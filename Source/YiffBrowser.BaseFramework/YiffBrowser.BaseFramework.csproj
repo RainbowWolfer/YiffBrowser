@@ -10,13 +10,12 @@
 		<PackageReference Include="RW.Common.WPF" Version="$(RW_Common_Version)" />
 
 		<PackageReference Include="RW.XamlAnimatedGif" Version="3.0.2" />
+		<PackageReference Include="RW.WPF.DragDrop" Version="4.0.1" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="HtmlAgilityPack" Version="1.12.4" />
 		<PackageReference Include="LiteDB" Version="5.0.21" />
-
-		<PackageReference Include="gong-wpf-dragdrop" Version="4.0.0" />
 
 		<PackageReference Include="HandyControls" Version="3.6.0" />
 

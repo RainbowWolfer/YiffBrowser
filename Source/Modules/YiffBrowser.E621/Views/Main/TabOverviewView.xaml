@@ -70,7 +70,7 @@
 				<Grid>
 					<Grid.ColumnDefinitions>
 						<ColumnDefinition Width="*"/>
-						<ColumnDefinition Width="{Binding BookmarksPanelWidth}"/>
+						<ColumnDefinition d:Width="280" Width="{Binding BookmarksPanelWidth}"/>
 					</Grid.ColumnDefinitions>
 
 					<Border Grid.Column="0">
