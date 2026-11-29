@@ -77,6 +77,7 @@ internal partial class E621MainViewModel(
 			bool previous = GetProperty(() => IsTabsManageSelecting);
 			SetProperty(() => IsTabsManageSelecting, value);
 			if (previous && !value) {
+				tabSelectionAnchor = null;
 				foreach (PostTabItem tab in Tabs) {
 					tab.IsManageSelected = false;
 				}

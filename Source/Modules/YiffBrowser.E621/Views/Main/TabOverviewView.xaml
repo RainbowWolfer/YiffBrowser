@@ -29,6 +29,20 @@
 		<wpf:CommandProxy x:Key="MoveTabToFrontCommand" Command="{Binding MoveTabToFrontCommand}"/>
 		<wpf:CommandProxy x:Key="SelectTabCardCommand" Command="{Binding SelectTabCardCommand}"/>
 		<wpf:CommandProxy x:Key="AddTabToBookmarksCommand" Command="{Binding AddTabToBookmarksCommand}"/>
+		<DataTemplate x:Key="TabDragAdorner">
+			<Border
+				MaxWidth="280"
+				Padding="8,3"
+				Background="{DynamicResource SecondaryRegionBrush}"
+				BorderBrush="{DynamicResource BorderBrush}"
+				BorderThickness="1"
+				CornerRadius="4">
+				<TextBlock
+					Foreground="{DynamicResource PrimaryTextBrush}"
+					Text="{Binding Title}"
+					TextTrimming="CharacterEllipsis"/>
+			</Border>
+		</DataTemplate>
 	</UserControl.Resources>
 	<Border BorderThickness="1,1,0,1" BorderBrush="{DynamicResource BorderBrush}">
 		<DockPanel>
@@ -75,10 +89,14 @@
 
 					<Border Grid.Column="0">
 						<hc:ScrollViewer hc:ScrollViewerAttach.AutoHide="False">
-							<ItemsControl
+							<c:TabCardItemsControl
+								dd:DragDrop.DragAdornerMultiItemTemplate="{StaticResource TabDragAdorner}"
+								dd:DragDrop.DragAdornerTemplate="{StaticResource TabDragAdorner}"
+								dd:DragDrop.DragAdornerTranslation="16,16"
+								dd:DragDrop.DragMouseAnchorPoint="0,0"
+								dd:DragDrop.DragPreviewMaxItemsCount="30"
 								dd:DragDrop.IsDragSource="True"
 								dd:DragDrop.IsDropTarget="True"
-								dd:DragDrop.UseDefaultDragAdorner="True"
 								ItemsSource="{Binding Tabs}"
 								d:ItemsSource="{d:SampleData ItemCount=15}">
 
@@ -204,7 +222,7 @@
 									</DataTemplate>
 								</ItemsControl.ItemTemplate>
 
-							</ItemsControl>
+							</c:TabCardItemsControl>
 						</hc:ScrollViewer>
 					</Border>
 

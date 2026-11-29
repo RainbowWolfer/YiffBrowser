@@ -1,4 +1,6 @@
 using GongSolutions.Wpf.DragDrop;
+using System.Collections;
+using System.Linq;
 using System.Windows;
 
 namespace YiffBrowser.E621.ViewModels;
@@ -10,38 +12,66 @@ namespace YiffBrowser.E621.ViewModels;
 /// </summary>
 internal sealed class TabBookmarkDropHandler(E621MainViewModel owner) : IDropTarget {
 	public void DragOver(IDropInfo dropInfo) {
-		object? data = dropInfo.Data;
-		if (data is not PostTabItem and not BookmarkNode) {
-			dropInfo.Effects = DragDropEffects.None;
+		List<PostTabItem> tabs = GetDraggedTabs(dropInfo.Data);
+		if (tabs.Count > 0) {
+			ApplyTabDropTarget(dropInfo);
+			dropInfo.Effects = DragDropEffects.Copy;
+			ApplyDropAdorner(dropInfo);
 			return;
 		}
 
-		if (data is BookmarkNode moving && dropInfo.TargetItem is BookmarkNode targetNode) {
-			if (ReferenceEquals(moving, targetNode) || IsDescendant(moving, targetNode)) {
-				dropInfo.Effects = DragDropEffects.None;
-				return;
-			}
+		if (dropInfo.Data is not BookmarkNode moving) {
+			dropInfo.Effects = DragDropEffects.None;
+			dropInfo.DropTargetAdorner = null;
+			return;
 		}
 
-		if (dropInfo.TargetItem is BookmarkNode { IsBookmark: true } && data is PostTabItem) {
+		if (dropInfo.TargetItem is BookmarkNode targetNode && (ReferenceEquals(moving, targetNode) || IsDescendant(moving, targetNode))) {
+			dropInfo.Effects = DragDropEffects.None;
+			dropInfo.DropTargetAdorner = null;
+			return;
+		}
+
+		dropInfo.AcceptChildItem = dropInfo.TargetItem is BookmarkNode { IsFolder: true } || dropInfo.TargetItem is null;
+		dropInfo.Effects = DragDropEffects.Move;
+		ApplyDropAdorner(dropInfo);
+	}
+
+	public void Drop(IDropInfo dropInfo) {
+		List<PostTabItem> tabs = GetDraggedTabs(dropInfo.Data);
+		if (tabs.Count > 0) {
+			owner.BeginBookmarkDropChoice(tabs, dropInfo.TargetItem as BookmarkNode);
+			return;
+		}
+
+		if (dropInfo.Data is BookmarkNode node) {
+			owner.MoveBookmarkNode(node, dropInfo.TargetItem as BookmarkNode, dropInfo.InsertPosition);
+		}
+	}
+
+	private static void ApplyDropAdorner(IDropInfo dropInfo) {
+		bool intoItem = dropInfo.InsertPosition.HasFlag(RelativeInsertPosition.TargetItemCenter);
+		dropInfo.DropTargetAdorner = intoItem ? DropTargetAdorners.Highlight : DropTargetAdorners.Insert;
+	}
+
+	private static void ApplyTabDropTarget(IDropInfo dropInfo) {
+		if (dropInfo.TargetItem is BookmarkNode { IsBookmark: true }) {
 			dropInfo.AcceptChildItem = false;
 		} else if (dropInfo.TargetItem is BookmarkNode { IsFolder: true } || dropInfo.TargetItem is null) {
 			dropInfo.AcceptChildItem = true;
 		}
-
-		dropInfo.Effects = data is PostTabItem ? DragDropEffects.Copy : DragDropEffects.Move;
-		dropInfo.DropTargetAdorner = DropTargetAdorners.Highlight;
 	}
 
-	public void Drop(IDropInfo dropInfo) {
-		switch (dropInfo.Data) {
-			case PostTabItem tab:
-				owner.AddBookmarkFromTab(tab, dropInfo.TargetItem as BookmarkNode);
-				break;
-			case BookmarkNode node:
-				owner.MoveBookmarkNode(node, dropInfo.TargetItem as BookmarkNode, dropInfo.InsertPosition);
-				break;
+	private static List<PostTabItem> GetDraggedTabs(object? data) {
+		if (data is PostTabItem tab) {
+			return [tab];
 		}
+
+		if (data is IEnumerable items and not string) {
+			return items.OfType<PostTabItem>().ToList();
+		}
+
+		return [];
 	}
 
 	private static bool IsDescendant(BookmarkNode ancestor, BookmarkNode possibleDescendant) {

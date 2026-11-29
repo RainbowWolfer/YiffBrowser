@@ -19,6 +19,7 @@
 
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="pack://application:,,,/YiffBrowser.BaseFramework;component/Resources/FrameworkTheme.xaml"/>
+		<ResourceDictionary Source="Styles/TreeView.Small.xaml"/>
 	</ResourceDictionary.MergedDictionaries>
 
 	<con:TagsDisplayConverter x:Key="TagsDisplayConverter"/>

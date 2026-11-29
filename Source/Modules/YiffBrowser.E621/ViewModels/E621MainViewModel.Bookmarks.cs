@@ -166,6 +166,109 @@ internal partial class E621MainViewModel {
 		ScheduleBookmarksSave();
 	}
 
+	private List<PostTabItem>? pendingDropTabs;
+	private BookmarkNode? pendingDropTarget;
+
+	public bool IsBookmarkDropChoiceOpen {
+		get => GetProperty(() => IsBookmarkDropChoiceOpen);
+		set {
+			bool wasOpen = GetProperty(() => IsBookmarkDropChoiceOpen);
+			SetProperty(() => IsBookmarkDropChoiceOpen, value);
+			if (wasOpen && !value) {
+				pendingDropTabs = null;
+				pendingDropTarget = null;
+			}
+		}
+	}
+
+	public string BookmarkDropChoiceTitle {
+		get => GetProperty(() => BookmarkDropChoiceTitle);
+		private set => SetProperty(() => BookmarkDropChoiceTitle, value);
+	}
+
+	public string BookmarkDropChoiceDetail {
+		get => GetProperty(() => BookmarkDropChoiceDetail);
+		private set => SetProperty(() => BookmarkDropChoiceDetail, value);
+	}
+
+	public string BookmarkDropCloseLabel {
+		get => GetProperty(() => BookmarkDropCloseLabel);
+		private set => SetProperty(() => BookmarkDropCloseLabel, value);
+	}
+
+	public void BeginBookmarkDropChoice(IReadOnlyList<PostTabItem> tabs, BookmarkNode? target) {
+		List<PostTabItem> items = tabs.Where(tab => tab != null).ToList();
+		if (items.Count == 0) {
+			return;
+		}
+
+		pendingDropTabs = items;
+		pendingDropTarget = target;
+		BookmarkNode? folder = ResolveFolderTarget(target);
+		string destination = folder == null || string.IsNullOrWhiteSpace(folder.Name) ? "Bookmarks" : folder.Name;
+		BookmarkDropChoiceTitle = $"Add to {destination}";
+		BookmarkDropChoiceDetail = items.Count == 1 ? items[0].Title : $"{items.Count} tabs";
+		BookmarkDropCloseLabel = items.Count == 1 ? "Add Here and Close Tab" : "Add Here and Close Tabs";
+		addBookmarkDropCommand?.RaiseCanExecuteChanged();
+		addBookmarkDropAndCloseCommand?.RaiseCanExecuteChanged();
+		addBookmarkDropInNewFolderCommand?.RaiseCanExecuteChanged();
+
+		DispatcherService.Dispatcher.BeginInvoke(() => {
+			if (pendingDropTabs == null) {
+				return;
+			}
+
+			IsBookmarkDropChoiceOpen = true;
+		}, DispatcherPriority.ApplicationIdle);
+	}
+
+	private DelegateCommand? addBookmarkDropCommand;
+	public IDelegateCommand AddBookmarkDropCommand => addBookmarkDropCommand ??= new(() => CompleteBookmarkDrop(closeTabs: false, newFolder: false), CanCompleteBookmarkDrop);
+
+	private DelegateCommand? addBookmarkDropAndCloseCommand;
+	public IDelegateCommand AddBookmarkDropAndCloseCommand => addBookmarkDropAndCloseCommand ??= new(() => CompleteBookmarkDrop(closeTabs: true, newFolder: false), CanCompleteBookmarkDrop);
+
+	private DelegateCommand? addBookmarkDropInNewFolderCommand;
+	public IDelegateCommand AddBookmarkDropInNewFolderCommand => addBookmarkDropInNewFolderCommand ??= new(() => CompleteBookmarkDrop(closeTabs: false, newFolder: true), CanCompleteBookmarkDrop);
+
+	private DelegateCommand? cancelBookmarkDropChoiceCommand;
+	public IDelegateCommand CancelBookmarkDropChoiceCommand => cancelBookmarkDropChoiceCommand ??= new(CancelBookmarkDropChoice);
+
+	private void CancelBookmarkDropChoice() {
+		IsBookmarkDropChoiceOpen = false;
+	}
+
+	private bool CanCompleteBookmarkDrop() => pendingDropTabs is { Count: > 0 };
+
+	private void CompleteBookmarkDrop(bool closeTabs, bool newFolder) {
+		List<PostTabItem>? tabs = pendingDropTabs?.ToList();
+		BookmarkNode? target = pendingDropTarget;
+		IsBookmarkDropChoiceOpen = false;
+		if (tabs == null || tabs.Count == 0) {
+			return;
+		}
+
+		if (newFolder) {
+			BookmarkNode? parent = ResolveFolderTarget(target);
+			ObservableCollection<BookmarkNode> siblings = parent?.Children ?? BookmarkRoots;
+			BookmarkNode folder = BookmarkNode.CreateFolder(NextUniqueName(siblings, "New Folder"), parent);
+			siblings.Add(folder);
+			target = folder;
+		}
+
+		foreach (PostTabItem tab in tabs) {
+			AddBookmarkFromTab(tab, target);
+		}
+
+		if (newFolder && target != null) {
+			SelectedBookmark = target;
+		}
+
+		if (closeTabs) {
+			CloseTabs([.. tabs.Where(Tabs.Contains)]);
+		}
+	}
+
 	public void MoveBookmarkNode(BookmarkNode node, BookmarkNode? target, RelativeInsertPosition insertPosition) {
 		if (target != null && (ReferenceEquals(node, target) || IsDescendantOf(node, target))) {
 			return;

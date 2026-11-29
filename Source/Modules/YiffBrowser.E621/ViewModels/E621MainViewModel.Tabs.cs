@@ -39,6 +39,8 @@ internal partial class E621MainViewModel {
 		ShowBookmarksPanel = !ShowBookmarksPanel;
 	}
 
+	private PostTabItem? tabSelectionAnchor;
+
 	private DelegateCommand<PostTabItem>? tabCardClickCommand;
 	public IDelegateCommand TabCardClickCommand => tabCardClickCommand ??= new(TabCardClick, CanTabCardClick);
 	private void TabCardClick(PostTabItem item) {
@@ -46,8 +48,20 @@ internal partial class E621MainViewModel {
 			return;
 		}
 
-		if (IsTabsManageSelecting) {
-			item.IsManageSelected = !item.IsManageSelected;
+		if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) {
+			SelectTabRange(item);
+			return;
+		}
+
+		if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control) || IsTabsManageSelecting) {
+			if (!IsTabsManageSelecting) {
+				IsTabsManageSelecting = true;
+				item.IsManageSelected = true;
+			} else {
+				item.IsManageSelected = !item.IsManageSelected;
+			}
+
+			tabSelectionAnchor = item;
 			return;
 		}
 
@@ -61,6 +75,26 @@ internal partial class E621MainViewModel {
 		ShowTabsManage = false;
 	}
 	private bool CanTabCardClick(PostTabItem item) => item != null;
+
+	private void SelectTabRange(PostTabItem item) {
+		int currentIndex = Tabs.IndexOf(item);
+		if (currentIndex < 0) {
+			return;
+		}
+
+		int anchorIndex = tabSelectionAnchor != null ? Tabs.IndexOf(tabSelectionAnchor) : -1;
+		if (anchorIndex < 0) {
+			tabSelectionAnchor = item;
+			anchorIndex = currentIndex;
+		}
+
+		IsTabsManageSelecting = true;
+		int start = Math.Min(anchorIndex, currentIndex);
+		int end = Math.Max(anchorIndex, currentIndex);
+		for (int i = start; i <= end; i++) {
+			Tabs[i].IsManageSelected = true;
+		}
+	}
 
 
 	private DelegateCommand<PostTabItem>? cloneTabCommand;
@@ -118,6 +152,7 @@ internal partial class E621MainViewModel {
 
 		IsTabsManageSelecting = true;
 		item.IsManageSelected = true;
+		tabSelectionAnchor = item;
 	}
 	private bool CanSelectTabCard(PostTabItem item) => item != null;
 
@@ -134,17 +169,34 @@ internal partial class E621MainViewModel {
 	private DelegateCommand<PostTabItem>? addTabToBookmarksCommand;
 	public IDelegateCommand AddTabToBookmarksCommand => addTabToBookmarksCommand ??= new(AddTabToBookmarks, CanAddTabToBookmarks);
 	private void AddTabToBookmarks(PostTabItem item) {
-		if (CanAddTabToBookmarks(item)) {
-			AddBookmarkFromTab(item, SelectedBookmark);
+		if (!CanAddTabToBookmarks(item)) {
+			return;
 		}
+
+		if (IsTabsManageSelecting && item.IsManageSelected) {
+			foreach (PostTabItem tab in Tabs.Where(tab => tab.IsManageSelected && CanAddTabToBookmarks(tab)).ToList()) {
+				AddBookmarkFromTab(tab, SelectedBookmark);
+			}
+
+			return;
+		}
+
+		AddBookmarkFromTab(item, SelectedBookmark);
 	}
 	private bool CanAddTabToBookmarks(PostTabItem item) => item is { Kind: PostTabKind.Search };
 
 	public ICommand CloseTabCommand => new DelegateCommand<PostTabItem>(CloseTab, CanCloseTab);
 	private void CloseTab(PostTabItem item) {
-		if (CanCloseTab(item)) {
-			CloseTabs([item]);
+		if (!CanCloseTab(item)) {
+			return;
 		}
+
+		if (IsTabsManageSelecting && item.IsManageSelected) {
+			CloseTabs([.. Tabs.Where(tab => tab.IsManageSelected)]);
+			return;
+		}
+
+		CloseTabs([item]);
 	}
 	private bool CanCloseTab(PostTabItem item) => item != null;
 
@@ -208,6 +260,9 @@ internal partial class E621MainViewModel {
 		recentClosedBatches.Insert(0, batch);
 		TrimStoredClosedBatches();
 		NotifyClosedTabsChanged(persist: true);
+		if (tabSelectionAnchor != null && !Tabs.Contains(tabSelectionAnchor)) {
+			tabSelectionAnchor = null;
+		}
 	}
 
 	private DelegateCommand? viewAllClosedTabsCommand;
