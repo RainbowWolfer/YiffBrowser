@@ -10,6 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModels;
@@ -86,6 +87,51 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 
 	public static readonly DependencyProperty LoadingStatusProperty = LoadingStatusPropertyKey.DependencyProperty;
 
+	/// <summary>Raised when the toolbar toggle saves <see cref="AppSettingsModel.ShowImageNotes"/>.</summary>
+	internal static event Action? ShowNotesPreferenceChanged;
+
+	internal static void NotifyShowNotesPreferenceChanged() => ShowNotesPreferenceChanged?.Invoke();
+
+	public bool ShowNotes => AppSettingsService.Instance.Model.ShowImageNotes;
+
+	public bool IsLoadingNotes {
+		get => (bool)GetValue(IsLoadingNotesProperty);
+		set => SetValue(IsLoadingNotesProperty, value);
+	}
+
+	public static readonly DependencyProperty IsLoadingNotesProperty = DependencyProperty.Register(
+		nameof(IsLoadingNotes),
+		typeof(bool),
+		typeof(ImageDisplayer),
+		new PropertyMetadata(false, OnNotesHintChanged)
+	);
+
+	public bool NotesLoadFailed { get; private set; }
+
+	public string? NotesHint {
+		get {
+			if (!ShowNotes) {
+				return null;
+			}
+
+			if (IsLoadingNotes) {
+				return "Loading notes…";
+			}
+
+			if (NotesLoadFailed) {
+				return "Couldn't load notes — click to retry";
+			}
+
+			if (noteSource.Length > 0 && Notes.Count == 0) {
+				return "Placing notes…";
+			}
+
+			return null;
+		}
+	}
+
+	public bool ShowNotesHint => NotesHint != null;
+
 	public ObservableCollection<ImageNoteOverlay> Notes { get; } = [];
 
 	private CancellationTokenSource? notesCts;
@@ -93,15 +139,69 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 	private int noteOriginalWidth;
 	private int noteOriginalHeight;
 	private Rect lastNoteImageRect = Rect.Empty;
+	private int noteFront;
+
+	private static void OnNotesHintChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((ImageDisplayer)d).RaiseNotesUi();
 
 	public ImageDisplayer() {
 		InitializeComponent();
-		Loaded += (_, _) => RestoreAfterLoad();
+		Loaded += (_, _) => {
+			HookShowNotesPreference(true);
+			RestoreAfterLoad();
+		};
+		Unloaded += (_, _) => HookShowNotesPreference(false);
 		IsVisibleChanged += (_, e) => {
 			if (e.NewValue is true) {
 				RestoreAfterLoad();
 			}
 		};
+		PreviewKeyDown += ImageDisplayer_PreviewKeyDown;
+		PreviewMouseLeftButtonDown += ImageDisplayer_PreviewMouseLeftButtonDown;
+	}
+
+	private void ImageDisplayer_PreviewKeyDown(object sender, KeyEventArgs e) {
+		if (e.Key == Key.Escape) {
+			EndReading();
+			e.Handled = true;
+		}
+	}
+
+	private void ImageDisplayer_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
+		if (e.OriginalSource is not DependencyObject source) {
+			return;
+		}
+
+		if (VisualHelper.GetParent<ImageNoteControl>(source) != null) {
+			return;
+		}
+
+		EndReading();
+	}
+
+	private bool showNotesPrefHooked;
+
+	private void HookShowNotesPreference(bool on) {
+		if (on == showNotesPrefHooked) {
+			return;
+		}
+
+		showNotesPrefHooked = on;
+		if (on) {
+			ShowNotesPreferenceChanged += OnShowNotesPreferenceChanged;
+		} else {
+			ShowNotesPreferenceChanged -= OnShowNotesPreferenceChanged;
+		}
+	}
+
+	private void OnShowNotesPreferenceChanged() {
+		lastNoteImageRect = Rect.Empty;
+		SetNotesLayoutHook(ShowNotes && noteSource.Length > 0);
+		if (!ShowNotes) {
+			EndReading();
+		}
+
+		RelayoutNotes();
+		RaiseNotesUi();
 	}
 
 	private void RestoreAfterLoad() {
@@ -288,6 +388,9 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		} else {
 			Dispatcher.Invoke(Apply);
 		}
+
+		lastNoteImageRect = Rect.Empty;
+		_ = Dispatcher.BeginInvoke(() => RelayoutNotes(), DispatcherPriority.Loaded);
 	}
 
 	private DelegateCommand? reloadCommand;
@@ -331,6 +434,9 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		noteOriginalWidth = 0;
 		noteOriginalHeight = 0;
 		lastNoteImageRect = Rect.Empty;
+		noteFront = 0;
+		NotesLoadFailed = false;
+		IsLoadingNotes = false;
 		Notes.Clear();
 		SetNotesLayoutHook(false);
 		RaiseNotesUi();
@@ -356,6 +462,9 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 
 	private async Task LoadNotesAsync(E621Post post) {
 		if (!post.HasNotes || ModuleType is not ModuleType moduleType) {
+			IsLoadingNotes = false;
+			NotesLoadFailed = false;
+			RaiseNotesUi();
 			return;
 		}
 
@@ -365,6 +474,9 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 
 		noteOriginalWidth = post.File?.Width ?? 0;
 		noteOriginalHeight = post.File?.Height ?? 0;
+		NotesLoadFailed = false;
+		IsLoadingNotes = true;
+		RaiseNotesUi();
 
 		try {
 			E621Note[] notes = await E621API.GetAPI(moduleType).GetNotesAsync(post.ID, cts.Token);
@@ -373,7 +485,8 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 			}
 
 			noteSource = [.. notes.Where(n => n.IsActive && n.Width > 0 && n.Height > 0)];
-			SetNotesLayoutHook(noteSource.Length > 0);
+			IsLoadingNotes = false;
+			SetNotesLayoutHook(ShowNotes && noteSource.Length > 0);
 			RaiseNotesUi();
 			RelayoutNotes();
 		} catch (OperationCanceledException) {
@@ -381,9 +494,55 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 			if (!cts.IsCancellationRequested) {
 				noteSource = [];
 				Notes.Clear();
+				IsLoadingNotes = false;
+				NotesLoadFailed = true;
 				SetNotesLayoutHook(false);
 				RaiseNotesUi();
 			}
+		}
+	}
+
+	private void NotesHint_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
+		if (NotesLoadFailed && Post is { } post) {
+			e.Handled = true;
+			_ = LoadNotesAsync(post);
+		}
+	}
+
+	internal void ActivateNote(ImageNoteOverlay? note, bool read) {
+		if (note == null) {
+			return;
+		}
+
+		foreach (ImageNoteOverlay other in Notes) {
+			if (!ReferenceEquals(other, note)) {
+				other.IsReading = false;
+			}
+		}
+
+		note.ZIndex = ++noteFront;
+		if (read) {
+			note.IsReading = true;
+			_ = Dispatcher.BeginInvoke(() => FocusNoteReader(this, note), DispatcherPriority.Input);
+		}
+	}
+
+	private static void FocusNoteReader(DependencyObject root, ImageNoteOverlay note) {
+		int count = VisualTreeHelper.GetChildrenCount(root);
+		for (int i = 0; i < count; i++) {
+			DependencyObject child = VisualTreeHelper.GetChild(root, i);
+			if (child is ImageNoteControl control && ReferenceEquals(control.DataContext, note)) {
+				control.FocusReader();
+				return;
+			}
+
+			FocusNoteReader(child, note);
+		}
+	}
+
+	private void EndReading() {
+		foreach (ImageNoteOverlay note in Notes) {
+			note.IsReading = false;
 		}
 	}
 
@@ -429,31 +588,21 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 				Notes.Add(new ImageNoteOverlay(left, top, width, height, body));
 			}
 		}
+
+		RaiseNotesUi();
 	}
 
 	public bool HasNotes => noteSource.Length > 0;
 
 	public int NoteCount => noteSource.Length;
 
-	public bool ShowNotes {
-		get => AppSettingsService.Instance.Model.ShowImageNotes;
-		set {
-			if (AppSettingsService.Instance.Model.ShowImageNotes == value) {
-				return;
-			}
-
-			AppSettingsService.Instance.Model.ShowImageNotes = value;
-			AppSettingsService.Instance.SaveSettings();
-			lastNoteImageRect = Rect.Empty;
-			RelayoutNotes();
-			RaiseNotesUi();
-		}
-	}
-
 	private void RaiseNotesUi() {
 		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasNotes)));
 		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NoteCount)));
 		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowNotes)));
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NotesLoadFailed)));
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NotesHint)));
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowNotesHint)));
 	}
 
 	public event PropertyChangedEventHandler? PropertyChanged;
@@ -508,11 +657,32 @@ public sealed class ImageNoteOverlay : BindableBase {
 		private set => SetProperty(() => Body, value);
 	}
 
+	public int ZIndex {
+		get => GetProperty(() => ZIndex);
+		set => SetProperty(() => ZIndex, value);
+	}
+
+	public bool IsReading {
+		get => GetProperty(() => IsReading);
+		set {
+			if (SetProperty(() => IsReading, value)) {
+				RaisePropertyChanged(() => DisplayWidth);
+				RaisePropertyChanged(() => DisplayHeight);
+			}
+		}
+	}
+
+	public double DisplayWidth => IsReading ? Math.Max(Width, 180) : Width;
+
+	public double DisplayHeight => IsReading ? Math.Max(Height, 100) : Height;
+
 	public void Update(double left, double top, double width, double height, string body) {
 		Left = left;
 		Top = top;
 		Width = width;
 		Height = height;
 		Body = body;
+		RaisePropertyChanged(() => DisplayWidth);
+		RaisePropertyChanged(() => DisplayHeight);
 	}
 }

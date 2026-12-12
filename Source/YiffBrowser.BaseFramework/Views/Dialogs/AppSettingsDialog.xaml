@@ -208,7 +208,7 @@
 							<wpf:TitleContent Title="Memory Cache Limit (MB, 0 = unlimited)">
 								<hc:NumericUpDown
 									Minimum="0"
-									Maximum="{x:Static services:MediaMemoryCache.MaxLimitMegabytes}"
+									Maximum="{x:Static services:MediaMemoryCache.MaxLimitMegabytesDouble}"
 									Increment="100"
 									Value="{Binding Model.MediaMemoryLimitMegabytes, UpdateSourceTrigger=PropertyChanged}"/>
 							</wpf:TitleContent>

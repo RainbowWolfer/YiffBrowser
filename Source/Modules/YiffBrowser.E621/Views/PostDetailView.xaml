@@ -24,7 +24,10 @@
 
 	<Control.Resources>
 		<DataTemplate x:Key="PostDisplayImageTemplate">
-			<subs:ImageDisplayer ModuleType="{Binding ParentViewModel.ModuleType}" Post="{Binding Post}"/>
+			<subs:ImageDisplayer
+				IsLoadingNotes="{Binding IsLoadingNotes, Mode=OneWayToSource}"
+				ModuleType="{Binding ParentViewModel.ModuleType}"
+				Post="{Binding Post}"/>
 		</DataTemplate>
 		<DataTemplate x:Key="PostDisplayVideoTemplate">
 			<subs:VideoDisplayer Post="{Binding Post}" VideoControlsParameters="{Binding VideoControlsService.Parameters}"/>
@@ -56,6 +59,26 @@
 				<DockPanel>
 					<Border DockPanel.Dock="Right">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}">
+
+							<ToggleButton
+								Width="30"
+								Height="30"
+								Padding="0"
+								IsChecked="{Binding ShowNotes, Mode=TwoWay}"
+								ToolTip="{Binding NotesToggleToolTip}"
+								Visibility="{Binding HasNotes, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<Grid>
+									<bf:IconText Icon="CommentNote" Visibility="{Binding IsLoadingNotes, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+									<ProgressBar
+										Width="16"
+										Height="4"
+										VerticalAlignment="Center"
+										IsIndeterminate="True"
+										Visibility="{Binding IsLoadingNotes, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+								</Grid>
+							</ToggleButton>
+
+							<Border Style="{StaticResource HorizontalSeparator}" Visibility="{Binding HasNotes, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 							<ToggleButton x:Name="SlidePanelToggleButton"
 								Width="30"

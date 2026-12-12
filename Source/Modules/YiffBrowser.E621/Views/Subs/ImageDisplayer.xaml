@@ -24,36 +24,33 @@
 
 		<Grid>
 
-			<Border>
+			<Border ClipToBounds="True">
 				<Grid>
 					<bf:ImageViewer x:Name="ImageViewer"
 						BorderThickness="0"
 						MouseDoubleClick="ImageViewer_MouseDoubleClick"
 						MouseUp="ImageViewer_MouseUp"/>
-					<ItemsControl ItemsSource="{Binding Notes}">
+					<ItemsControl
+						Panel.ZIndex="1"
+						ClipToBounds="False"
+						IsHitTestVisible="True"
+						ItemsSource="{Binding Notes}"
+						Visibility="{Binding ShowNotes, Converter={StaticResource Boolean2VisibilityConverter}}">
 						<ItemsControl.ItemsPanel>
 							<ItemsPanelTemplate>
-								<Canvas/>
+								<Canvas IsHitTestVisible="True"/>
 							</ItemsPanelTemplate>
 						</ItemsControl.ItemsPanel>
 						<ItemsControl.ItemContainerStyle>
 							<Style TargetType="ContentPresenter">
 								<Setter Property="Canvas.Left" Value="{Binding Left}"/>
 								<Setter Property="Canvas.Top" Value="{Binding Top}"/>
+								<Setter Property="Panel.ZIndex" Value="{Binding ZIndex}"/>
 							</Style>
 						</ItemsControl.ItemContainerStyle>
 						<ItemsControl.ItemTemplate>
 							<DataTemplate>
-								<Border
-									Width="{Binding Width}"
-									Height="{Binding Height}"
-									Background="#40FFC107"
-									BorderBrush="{DynamicResource WarningBrush}"
-									BorderThickness="1">
-									<Border.ToolTip>
-										<TextBlock MaxWidth="360" Text="{Binding Body}" TextWrapping="Wrap"/>
-									</Border.ToolTip>
-								</Border>
+								<local:ImageNoteControl Width="{Binding DisplayWidth}" Height="{Binding DisplayHeight}"/>
 							</DataTemplate>
 						</ItemsControl.ItemTemplate>
 					</ItemsControl>
@@ -61,16 +58,32 @@
 				</Grid>
 			</Border>
 
-			<ToggleButton
+			<Border
 				Margin="8"
-				Padding="8,2"
+				Padding="8,4"
 				HorizontalAlignment="Right"
 				VerticalAlignment="Top"
-				Content="{Binding NoteCount}"
-				ContentStringFormat="Notes ({0})"
-				IsChecked="{Binding ShowNotes, Mode=TwoWay}"
-				ToolTip="Show or hide translation notes"
-				Visibility="{Binding HasNotes, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+				Background="{DynamicResource RegionBrush}"
+				BorderBrush="{DynamicResource BorderBrush}"
+				BorderThickness="1"
+				CornerRadius="4"
+				Cursor="Hand"
+				MouseLeftButtonDown="NotesHint_MouseLeftButtonDown"
+				Opacity="0.92"
+				Visibility="{Binding ShowNotesHint, Converter={StaticResource Boolean2VisibilityConverter}}">
+				<StackPanel Orientation="Horizontal">
+					<ProgressBar
+						Width="72"
+						Height="4"
+						VerticalAlignment="Center"
+						IsIndeterminate="True"
+						Visibility="{Binding NotesLoadFailed, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+					<TextBlock
+						Margin="8,0,0,0"
+						VerticalAlignment="Center"
+						Text="{Binding NotesHint}"/>
+				</StackPanel>
+			</Border>
 
 			<c:LoadingProgresControl
 				Margin="4"

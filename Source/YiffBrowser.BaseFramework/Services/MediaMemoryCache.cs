@@ -12,6 +12,7 @@ namespace YiffBrowser.BaseFramework.Services;
 public static class MediaMemoryCache {
 	public const int DefaultLimitMegabytes = 500;
 	public const int MaxLimitMegabytes = 65536;
+	public const double MaxLimitMegabytesDouble = MaxLimitMegabytes;
 
 	internal const string BitmapPrefix = "b:";
 	internal const string VideoPrefix = "v:";

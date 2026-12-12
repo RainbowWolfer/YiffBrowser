@@ -12,6 +12,7 @@ using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
+using YiffBrowser.E621.Views.Subs;
 
 namespace YiffBrowser.E621.Views;
 
@@ -39,6 +40,8 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 			SetProperty(() => Post, value);
 			RaisePropertyChanged(() => FileType);
 			RaisePropertyChanged(() => DisplayType);
+			RaisePropertyChanged(() => HasNotes);
+			IsLoadingNotes = false;
 			RaisePropertyChanged(() => IsCurrentPostSelected);
 			RaisePropertyChanged(() => IsCurrentPostDownloaded);
 			copyPostUrlCommand?.RaiseCanExecuteChanged();
@@ -71,6 +74,33 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 	public bool ShowSlidePanel {
 		get => GetProperty(() => ShowSlidePanel);
 		set => SetProperty(() => ShowSlidePanel, value);
+	}
+
+	public bool HasNotes => Post?.HasNotes == true;
+
+	public bool IsLoadingNotes {
+		get => GetProperty(() => IsLoadingNotes);
+		set {
+			if (SetProperty(() => IsLoadingNotes, value)) {
+				RaisePropertyChanged(() => NotesToggleToolTip);
+			}
+		}
+	}
+
+	public string NotesToggleToolTip => IsLoadingNotes ? "Loading notes…" : "Show or hide notes";
+
+	public bool ShowNotes {
+		get => AppSettingsService.Instance.Model.ShowImageNotes;
+		set {
+			if (AppSettingsService.Instance.Model.ShowImageNotes == value) {
+				return;
+			}
+
+			AppSettingsService.Instance.Model.ShowImageNotes = value;
+			AppSettingsService.Instance.SaveSettings();
+			RaisePropertyChanged(() => ShowNotes);
+			ImageDisplayer.NotifyShowNotesPreferenceChanged();
+		}
 	}
 
 	public PostsViewModel? ParentViewModel {
