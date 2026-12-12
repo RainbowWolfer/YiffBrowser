@@ -194,9 +194,22 @@
 												<wpf:ClippingBorder Background="{DynamicResource SecondaryRegionBrush}" CornerRadius="4">
 													<Grid>
 														<Border Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
+															<Border.Style>
+																<Style TargetType="Border">
+																	<Style.Triggers>
+																		<DataTrigger Binding="{Binding IsBlurActive, ElementName=GraphBlacklistCover}" Value="True">
+																			<Setter Property="Effect">
+																				<Setter.Value>
+																					<BlurEffect KernelType="Gaussian" Radius="{StaticResource BlacklistBlurRadius.Thumbnail}"/>
+																				</Setter.Value>
+																			</Setter>
+																		</DataTrigger>
+																	</Style.Triggers>
+																</Style>
+															</Border.Style>
 															<Image Source="{Binding PreviewImage, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
 														</Border>
-														<c:BlacklistCover
+														<c:BlacklistCover x:Name="GraphBlacklistCover"
 															IsHitTestVisible="False"
 															ModuleType="{Binding ModuleType}"
 															Post="{Binding Post}"

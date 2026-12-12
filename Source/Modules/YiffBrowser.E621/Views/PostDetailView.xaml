@@ -381,21 +381,36 @@
 					<bf:ListBoxEx.ItemTemplate>
 						<DataTemplate>
 							<Grid Width="80" Height="80">
-								<c:SlidePanelImageControl wpf:ToolTipExtension.FastToolTip="True" wpf:ToolTipExtension.FastToolTipDelay="500" Url="{Binding Preview.URL}">
-									<c:SlidePanelImageControl.IsDownloaded>
-										<MultiBinding Converter="{StaticResource PostIsDownloadedMultiConverter}">
-											<Binding/>
-											<Binding Path="DataContext.ParentViewModel.DownloadIndexVersion" RelativeSource="{RelativeSource AncestorType=local:PostDetailView}"/>
-											<Binding Path="DataContext.ParentViewModel" RelativeSource="{RelativeSource AncestorType=local:PostDetailView}"/>
-										</MultiBinding>
-									</c:SlidePanelImageControl.IsDownloaded>
-									<c:SlidePanelImageControl.ToolTip>
-										<StackPanel>
-											<TextBlock Text="{Binding ID, StringFormat='{}#{0}'}"/>
-											<TextBlock Text="{Binding Converter={StaticResource E621TypeHintConverter}, ConverterParameter=2}"/>
-										</StackPanel>
-									</c:SlidePanelImageControl.ToolTip>
-								</c:SlidePanelImageControl>
+								<Border ClipToBounds="True">
+									<Border.Style>
+										<Style TargetType="Border">
+											<Style.Triggers>
+												<DataTrigger Binding="{Binding IsBlurActive, ElementName=SlideBlacklistCover}" Value="True">
+													<Setter Property="Effect">
+														<Setter.Value>
+															<BlurEffect KernelType="Gaussian" Radius="{StaticResource BlacklistBlurRadius.Thumbnail}"/>
+														</Setter.Value>
+													</Setter>
+												</DataTrigger>
+											</Style.Triggers>
+										</Style>
+									</Border.Style>
+									<c:SlidePanelImageControl wpf:ToolTipExtension.FastToolTip="True" wpf:ToolTipExtension.FastToolTipDelay="500" Url="{Binding Preview.URL}">
+										<c:SlidePanelImageControl.IsDownloaded>
+											<MultiBinding Converter="{StaticResource PostIsDownloadedMultiConverter}">
+												<Binding/>
+												<Binding Path="DataContext.ParentViewModel.DownloadIndexVersion" RelativeSource="{RelativeSource AncestorType=local:PostDetailView}"/>
+												<Binding Path="DataContext.ParentViewModel" RelativeSource="{RelativeSource AncestorType=local:PostDetailView}"/>
+											</MultiBinding>
+										</c:SlidePanelImageControl.IsDownloaded>
+										<c:SlidePanelImageControl.ToolTip>
+											<StackPanel>
+												<TextBlock Text="{Binding ID, StringFormat='{}#{0}'}"/>
+												<TextBlock Text="{Binding Converter={StaticResource E621TypeHintConverter}, ConverterParameter=2}"/>
+											</StackPanel>
+										</c:SlidePanelImageControl.ToolTip>
+									</c:SlidePanelImageControl>
+								</Border>
 								<c:BlacklistCover x:Name="SlideBlacklistCover"
 									IsHitTestVisible="False"
 									ModuleType="{Binding DataContext.ParentViewModel.ModuleType, RelativeSource={RelativeSource AncestorType=local:PostDetailView}}"
@@ -440,7 +455,7 @@
 											<DataTrigger Binding="{Binding IsBlurActive, ElementName=DetailBlacklistCover}" Value="True">
 												<Setter Property="Effect">
 													<Setter.Value>
-														<BlurEffect KernelType="Gaussian" Radius="80"/>
+														<BlurEffect KernelType="Gaussian" Radius="{StaticResource BlacklistBlurRadius.Detail}"/>
 													</Setter.Value>
 												</Setter>
 											</DataTrigger>
@@ -469,8 +484,7 @@
 							<c:BlacklistCover x:Name="DetailBlacklistCover"
 								ModuleType="{Binding ParentViewModel.ModuleType}"
 								Post="{Binding Post}"
-								RevealOnClick="True"
-								UseLiveBlur="True"/>
+								RevealOnClick="True"/>
 						</Grid>
 					</Border>
 

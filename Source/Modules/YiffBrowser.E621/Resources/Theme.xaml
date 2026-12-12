@@ -14,6 +14,7 @@
 	xmlns:models_e621="clr-namespace:YiffBrowser.E621.Models.E621"
 	xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
 	xmlns:sw="clr-namespace:System.Windows;assembly=PresentationFramework"
+	xmlns:sys="clr-namespace:System;assembly=mscorlib"
 	xmlns:wpf="RW.Common.WPF"
 	mc:Ignorable="d">
 
@@ -21,6 +22,14 @@
 		<ResourceDictionary Source="pack://application:,,,/YiffBrowser.BaseFramework;component/Resources/FrameworkTheme.xaml"/>
 		<ResourceDictionary Source="Styles/TreeView.Small.xaml"/>
 	</ResourceDictionary.MergedDictionaries>
+
+	<!--
+		Blacklist blur look — change only these two numbers.
+		Thumbnail: posts grid, slide strip, relations graph.
+		Detail: full post preview.
+	-->
+	<sys:Double x:Key="BlacklistBlurRadius.Thumbnail">100</sys:Double>
+	<sys:Double x:Key="BlacklistBlurRadius.Detail">100</sys:Double>
 
 	<con:TagsDisplayConverter x:Key="TagsDisplayConverter"/>
 	<con:E621TagCategoryBrushConverter x:Key="E621TagCategoryBrushConverter"/>
@@ -401,6 +410,19 @@
 							<Grid>
 
 								<Border ClipToBounds="True">
+									<Border.Style>
+										<Style TargetType="Border">
+											<Style.Triggers>
+												<DataTrigger Binding="{Binding IsBlurActive, ElementName=CardBlacklistCover}" Value="True">
+													<Setter Property="Effect">
+														<Setter.Value>
+															<BlurEffect KernelType="Gaussian" Radius="{StaticResource BlacklistBlurRadius.Thumbnail}"/>
+														</Setter.Value>
+													</Setter>
+												</DataTrigger>
+											</Style.Triggers>
+										</Style>
+									</Border.Style>
 
 									<Border x:Name="ImageMotion"
 										Background="Transparent"
@@ -422,7 +444,7 @@
 									</Border>
 								</Border>
 
-								<c:BlacklistCover
+								<c:BlacklistCover x:Name="CardBlacklistCover"
 									Panel.ZIndex="2"
 									IsHitTestVisible="False"
 									ModuleType="{TemplateBinding ModuleType}"

@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using XamlAnimatedGif;
+using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Extensions;
 using YiffBrowser.BaseFramework.Models;
 
 namespace YiffBrowser.BaseFramework.Controls;
@@ -21,10 +23,15 @@ public class ImageExtend : Image {
 	public ImageExtend() {
 		Loaded += (_, _) => RestoreSource();
 		IsVisibleChanged += (_, e) => {
-			if (e.NewValue is true) {
-				AnimationBehavior.GetAnimator(this)?.Play();
-			} else {
+			if (e.NewValue is not true) {
 				AnimationBehavior.GetAnimator(this)?.Pause();
+				return;
+			}
+
+			// Hover / never are owned by ImageExtension; only resume here when that mode allows it.
+			GifAutoPlayType type = ImageExtension.GetGifAutoPlayType(this);
+			if (type == GifAutoPlayType.Always || (type == GifAutoPlayType.WhenMouseOver && IsMouseOver)) {
+				AnimationBehavior.GetAnimator(this)?.Play();
 			}
 		};
 	}
@@ -91,9 +98,18 @@ public class ImageExtend : Image {
 		ClearValue(AnimationBehavior.SourceStreamProperty);
 		Source = null;
 		MemoryStream? stream = gifImage.GetMemoryStream();
-		if (stream != null) {
-			AnimationBehavior.SetSourceStream(this, stream);
+		if (stream == null) {
+			return;
 		}
+
+		GifAutoPlayType type = ImageExtension.GetGifAutoPlayType(this);
+		AnimationBehavior.SetAutoStart(this, type == GifAutoPlayType.Always);
+		AnimationBehavior.SetSourceStream(this, stream);
+		if (type == GifAutoPlayType.Always) {
+			return;
+		}
+
+		AnimationBehavior.GetAnimator(this)?.Pause();
 	}
 
 	private void LoadBitmap(BitmapImage bitmapImage) {
