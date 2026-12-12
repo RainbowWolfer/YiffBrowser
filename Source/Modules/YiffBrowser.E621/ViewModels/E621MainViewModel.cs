@@ -33,7 +33,8 @@ internal partial class E621MainViewModel(
 	ISearchRecordHistoryService searchRecordHistoryService,
 	IViewConfigService viewConfigService,
 	IDownloadService downloadService,
-	IAppProfileService appProfileService
+	IAppProfileService appProfileService,
+	IAppLog appLog
 ) : ViewModelBase {
 	public IDownloadService DownloadService { get; } = downloadService;
 
@@ -438,7 +439,7 @@ internal partial class E621MainViewModel(
 				await UserService.Initialize();
 			}
 		} catch (Exception ex) {
-			AppLog.For<E621MainViewModel>().Error(ex, "Auto-login failed");
+			appLog.Error(ex, "Auto-login failed");
 			Debug.WriteLine(ex);
 		}
 	}

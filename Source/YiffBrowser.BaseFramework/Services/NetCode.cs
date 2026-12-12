@@ -24,6 +24,8 @@ public static class NetCode {
 	private static readonly AsyncLocal<int> highPriorityDepth = new();
 	private static int pendingHighPriority;
 	private static DateTime lastRequestUtc = DateTime.MinValue;
+	private static IAppLog? log;
+	private static IAppLog Log => log ??= AppLogService.Instance.For(nameof(NetCode));
 
 	public static IDisposable UseHighPriority() {
 		highPriorityDepth.Value++;
@@ -165,7 +167,7 @@ public static class NetCode {
 
 						if (rateLimited && attempt < MaxAttempts) {
 							TimeSpan backoff = GetRetryDelay(response, attempt);
-							AppLog.For(nameof(NetCode)).Warn(
+							Log.Warn(
 								"Rate limited {Status} on {Method} {Url}, retry {Attempt}/{Max} after {Seconds}s",
 								(int)code,
 								method,

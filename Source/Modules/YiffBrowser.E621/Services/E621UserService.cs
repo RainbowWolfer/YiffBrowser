@@ -1,6 +1,5 @@
 ﻿using YiffBrowser.BaseFramework.Services;
 using DevExpress.Mvvm;
-using NLog;
 using RW.Base.WPF.Extensions;
 using RW.Common;
 using RW.Common.Helpers;
@@ -13,7 +12,8 @@ using YiffBrowser.E621.Enums;
 namespace YiffBrowser.E621.Services;
 
 public class E621UserService(ModuleType moduleType) : BindableBase {
-	private static readonly Logger Log = AppLog.For<E621UserService>();
+	private static IAppLog? log;
+	private static IAppLog Log => log ??= AppLogService.Instance.For<E621UserService>();
 
 	private static E621UserService User_E621 { get; } = new(ModuleType.E621);
 	private static E621UserService User_E6AI { get; } = new(ModuleType.E6AI);

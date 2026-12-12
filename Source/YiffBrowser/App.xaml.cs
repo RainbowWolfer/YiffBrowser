@@ -58,6 +58,7 @@ public partial class App : ApplicationBase {
 	public E621MainWindow? Window_E926 { get; private set; }
 	public E621MainWindow? Window_E6AI { get; private set; }
 
+	private AppLogService AppLog { get; }
 	private AppSettingsService AppSettingsService { get; }
 	private AppProfileService AppProfileService { get; }
 
@@ -76,13 +77,13 @@ public partial class App : ApplicationBase {
 
 		AppFolderConfig folderConfig = (AppFolderConfig)FolderConfig;
 
-		AppLog.Initialize(folderConfig.LoggingFolder);
+		AppLog = new AppLogService(folderConfig);
 		AppLog.For<App>().Info(
 			"Starting {App} {Version} ({Mode}), logs at {LogDir}",
 			AppConfig.DisplayAppName,
 			AppManager.AppVersion.FullVersion,
 			AppManager.BuildMode,
-			folderConfig.LoggingFolder);
+			AppLog.LogDirectory);
 
 		FileActionHelper.OnException = ex => {
 			Debug.WriteLine(ex);
@@ -175,7 +176,7 @@ public partial class App : ApplicationBase {
 	}
 
 #if DEBUG
-	private static void StartWpfVisualTreeInspector() {
+	private void StartWpfVisualTreeInspector() {
 		try {
 			InspectorService.Initialize(Process.GetCurrentProcess().Id);
 		} catch (Exception ex) {
@@ -184,7 +185,7 @@ public partial class App : ApplicationBase {
 		}
 	}
 
-	private static void StopWpfVisualTreeInspector() {
+	private void StopWpfVisualTreeInspector() {
 		try {
 			InspectorService.Instance?.Dispose();
 		} catch (Exception ex) {
@@ -549,6 +550,7 @@ public partial class App : ApplicationBase {
 		protected override void InitializeDependencies() {
 			base.InitializeDependencies();
 
+			builder.RegisterInstance(application.AppLog).As<IAppLog>().AsSelf();
 			builder.RegisterInstance(application.AppSettingsService).As<IAppSettingsService>();
 			builder.RegisterInstance(application.AppProfileService).As<IAppProfileService>();
 			builder.RegisterInstance(application.SystemTrayIconService).As<ISystemTrayIconService>();
