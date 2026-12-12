@@ -16,9 +16,7 @@ namespace YiffBrowser.BaseFramework.Controls;
 [TemplatePart(Name = ElementImageMain, Type = typeof(Image))]
 public class ImageViewer : Control, IDisposable {
 
-	static ImageViewer() {
-		DefaultStyleKeyProperty.OverrideMetadata(typeof(ImageViewer), new FrameworkPropertyMetadata(typeof(ImageViewer)));
-	}
+	static ImageViewer() => DefaultStyleKeyProperty.OverrideMetadata(typeof(ImageViewer), new FrameworkPropertyMetadata(typeof(ImageViewer)));
 
 	#region Constants
 
@@ -159,9 +157,7 @@ public class ImageViewer : Control, IDisposable {
 		new PropertyMetadata(null, OnGifImageChanged, CoerceGifImage)
 	);
 
-	private static object CoerceGifImage(DependencyObject d, object baseValue) {
-		return baseValue;
-	}
+	private static object CoerceGifImage(DependencyObject d, object baseValue) => baseValue;
 
 	private static void OnGifImageChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
 	}
@@ -183,8 +179,7 @@ public class ImageViewer : Control, IDisposable {
 
 	public bool HasImage => ImageOriginalWidth >= 1 && ImageOriginalHeight >= 1;
 
-	public void SetBitmapImage(BitmapImage bitmapImage) {
-		ReplaceSource(
+	public void SetBitmapImage(BitmapImage bitmapImage) => ReplaceSource(
 			bitmapImage.PixelWidth,
 			bitmapImage.PixelHeight,
 			() => {
@@ -194,10 +189,8 @@ public class ImageViewer : Control, IDisposable {
 				}
 				BitmapImage = bitmapImage;
 			});
-	}
 
-	public void SetGifImage(GifImage gifImage) {
-		ReplaceSource(
+	public void SetGifImage(GifImage gifImage) => ReplaceSource(
 			gifImage.Width,
 			gifImage.Height,
 			() => {
@@ -207,7 +200,6 @@ public class ImageViewer : Control, IDisposable {
 				}
 				GifImage = gifImage;
 			});
-	}
 
 	public void Clear() {
 		ImageOriginalWidth = 0;
@@ -365,9 +357,7 @@ public class ImageViewer : Control, IDisposable {
 		Cursor = Cursors.SizeAll;
 	}
 
-	protected override void OnPreviewMouseUp(MouseButtonEventArgs e) {
-		EndPan();
-	}
+	protected override void OnPreviewMouseUp(MouseButtonEventArgs e) => EndPan();
 
 	protected override void OnLostMouseCapture(MouseEventArgs e) {
 		EndPan();
@@ -579,9 +569,7 @@ public class ImageViewer : Control, IDisposable {
 		_imgActualMargin = ImageMargin;
 	}
 
-	private static void OnMoveGestureChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		((ImageViewer)d).OnMoveGestureChanged((MouseGesture)e.NewValue);
-	}
+	private static void OnMoveGestureChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((ImageViewer)d).OnMoveGestureChanged((MouseGesture)e.NewValue);
 
 	private void OnMoveGestureChanged(MouseGesture newValue) {
 		InputBindings.Remove(_mouseMoveBinding);

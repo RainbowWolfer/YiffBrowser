@@ -19,9 +19,7 @@ public class GlyphIconExtension : MarkupExtension {
 
 	public GlyphIconExtension() { }
 
-	public GlyphIconExtension(IconNameEnum icon) {
-		Icon = icon;
-	}
+	public GlyphIconExtension(IconNameEnum icon) => Icon = icon;
 
 	public override object ProvideValue(IServiceProvider serviceProvider) {
 		IconText iconText = new() {

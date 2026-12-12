@@ -15,7 +15,6 @@ internal class TagsSearchService : BindableBase {
 
 
 	private CancellationTokenSource? cts = null;
-	private string[]? currentTags;
 
 	public bool InternalChange { get; set; }
 
@@ -23,8 +22,8 @@ internal class TagsSearchService : BindableBase {
 
 	public string? Word { get; set; }
 	public string[] CurrentTags {
-		get => currentTags ?? [];
-		set => currentTags = value;
+		get => field ?? [];
+		set;
 	}
 
 	public string SearchText {
@@ -219,9 +218,7 @@ internal class TagsSearchService : BindableBase {
 
 
 	public ICommand ClearCommand => new DelegateCommand(Clear);
-	public void Clear() {
-		SearchText = string.Empty;
-	}
+	public void Clear() => SearchText = string.Empty;
 
 	public void OnSearchTextSelectionChanged() {
 		if (ignoreTextCallbacks) {
@@ -317,9 +314,7 @@ internal class TagsSearchService : BindableBase {
 		CurrentTags = [.. tags];
 	}
 
-	public string GetCurrentWord() {
-		return GetCurrentWord(out int _);
-	}
+	public string GetCurrentWord() => GetCurrentWord(out int _);
 
 	public string GetCurrentWord(out int index) {
 		index = 0;
@@ -415,9 +410,7 @@ internal class TagsSearchService : BindableBase {
 		UpdateMetaProperties();
 	}
 
-	public void PutSelectionAtTheEnd() {
-		SearchTextSelectionStart = SearchText.Length;
-	}
+	public void PutSelectionAtTheEnd() => SearchTextSelectionStart = SearchText.Length;
 
 	public void ReplaceCurrentWord(string tag) {
 		string text = SearchText ?? string.Empty;
@@ -487,9 +480,7 @@ internal class TagsSearchService : BindableBase {
 		PutSelectionAtTheEnd();
 	}
 
-	private void RemoveMeta(string root) {
-		ReplaceMeta(root, "");
-	}
+	private void RemoveMeta(string root) => ReplaceMeta(root, "");
 
 	private static string RemoveToken(string text, string token) {
 		string[] parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);

@@ -22,9 +22,7 @@ using ProxyModeType = YiffBrowser.BaseFramework.Enums.ProxyMode;
 namespace YiffBrowser.BaseFramework.Views.Dialogs;
 
 public partial class AppSettingsDialog : UserControl {
-	public AppSettingsDialog() {
-		InitializeComponent();
-	}
+	public AppSettingsDialog() => InitializeComponent();
 
 	private void InsertFileNameMacro_Click(object sender, RoutedEventArgs e) {
 		if (sender is not Button { Content: string macro } || DataContext is not AppSettingsDialogViewModel viewModel) {
@@ -280,6 +278,7 @@ public class AppSettingsDialogViewModel(
 	private AsyncCommand? clearMediaCacheCommand;
 	public IDelegateCommand ClearMediaCacheCommand => clearMediaCacheCommand ??= new(ClearMediaCache, CanClearMediaCache);
 	private bool CanClearMediaCache() => !IsClearingMediaCache;
+
 	private async Task ClearMediaCache() {
 		if (!CanClearMediaCache()) {
 			return;
@@ -359,6 +358,4 @@ public class AppSettingsDialogViewModel(
 		}
 	}
 	private bool CanGenerateDiagnosticsFile() => !IsGeneratingDiagnosticsFile;
-
-
 }

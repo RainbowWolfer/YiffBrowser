@@ -31,18 +31,14 @@ public static class CommonHelper {
 		return true;
 	}
 
-	public static string ToFullString(this IEnumerable<string> tags) {
-		return string.Join(" ", tags);
-	}
+	public static string ToFullString(this IEnumerable<string> tags) => string.Join(" ", tags);
 
-	public static bool IsNumber(this object value) {
-		return value is byte or sbyte or
+	public static bool IsNumber(this object value) => value is byte or sbyte or
 			short or ushort or
 			int or uint or
 			long or ulong or
 			float or double or
 			decimal;
-	}
 
 	//public static double Abs(object value) {
 	//    if (IsNumber(value)) {

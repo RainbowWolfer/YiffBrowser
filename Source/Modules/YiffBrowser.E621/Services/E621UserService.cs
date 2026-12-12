@@ -12,21 +12,18 @@ using YiffBrowser.E621.Models.E621;
 namespace YiffBrowser.E621.Services;
 
 public class E621UserService(ModuleType moduleType) : BindableBase {
-	private static IAppLog? log;
-	private static IAppLog Log => log ??= AppLogService.Instance.For<E621UserService>();
+	private static IAppLog Log => field ??= AppLogService.Instance.For<E621UserService>();
 
 	private static E621UserService User_E621 { get; } = new(ModuleType.E621);
 	private static E621UserService User_E6AI { get; } = new(ModuleType.E6AI);
 	private static E621UserService User_E926 { get; } = new(ModuleType.E926);
 
-	public static E621UserService GetUserService(ModuleType moduleType) {
-		return moduleType switch {
-			ModuleType.E621 => User_E621,
-			ModuleType.E6AI => User_E6AI,
-			ModuleType.E926 => User_E926,
-			_ => throw new NotImplementedException(),
-		};
-	}
+	public static E621UserService GetUserService(ModuleType moduleType) => moduleType switch {
+		ModuleType.E621 => User_E621,
+		ModuleType.E6AI => User_E6AI,
+		ModuleType.E926 => User_E926,
+		_ => throw new NotImplementedException(),
+	};
 
 	private readonly IE621ProfileService profileService = IoC.GetService<IE621ProfileService>();
 
@@ -135,14 +132,12 @@ public class E621UserService(ModuleType moduleType) : BindableBase {
 		return new Exception(message);
 	}
 
-	private static string FormatLoginFailure(HttpResult<string> result) {
-		return result.StatusCode switch {
-			HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "Invalid username or API key",
-			HttpStatusCode.TooManyRequests => "Rate limited. Try again in a moment.",
-			HttpStatusCode.ServiceUnavailable => "e621 is unavailable. Try again in a moment.",
-			_ when result.Result == HttpResultType.Canceled => "Login canceled",
-			_ => result.Helper.IsNotBlank() ? $"Login failed ({result.Helper})" : "Login failed",
-		};
-	}
+	private static string FormatLoginFailure(HttpResult<string> result) => result.StatusCode switch {
+		HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "Invalid username or API key",
+		HttpStatusCode.TooManyRequests => "Rate limited. Try again in a moment.",
+		HttpStatusCode.ServiceUnavailable => "e621 is unavailable. Try again in a moment.",
+		_ when result.Result == HttpResultType.Canceled => "Login canceled",
+		_ => result.Helper.IsNotBlank() ? $"Login failed ({result.Helper})" : "Login failed",
+	};
 
 }

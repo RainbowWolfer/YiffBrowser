@@ -23,9 +23,7 @@ internal class AppMemoryCounter : BindableBase, IDisposable {
 		dispatcherTimerController.Start();
 	}
 
-	public void Dispose() {
-		dispatcherTimerController.Dispose();
-	}
+	public void Dispose() => dispatcherTimerController.Dispose();
 
 	private async Task Tick() {
 		Stopwatch stopwatch = Stopwatch.StartNew();
@@ -52,8 +50,6 @@ internal class AppMemoryCounter : BindableBase, IDisposable {
 		yield return $"Start Time: {process.StartTime}";
 	}
 
-	private static string FormatBytes(long bytes) {
-		return $"{bytes / 1024.0 / 1024.0:0.##} MB";
-	}
+	private static string FormatBytes(long bytes) => $"{bytes / 1024.0 / 1024.0:0.##} MB";
 
 }

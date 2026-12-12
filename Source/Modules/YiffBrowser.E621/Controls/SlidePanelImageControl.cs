@@ -8,9 +8,7 @@ using YiffBrowser.BaseFramework.Services;
 namespace YiffBrowser.E621.Controls;
 
 internal class SlidePanelImageControl : Control {
-	static SlidePanelImageControl() {
-		DefaultStyleKeyProperty.OverrideMetadata(typeof(SlidePanelImageControl), new FrameworkPropertyMetadata(typeof(SlidePanelImageControl)));
-	}
+	static SlidePanelImageControl() => DefaultStyleKeyProperty.OverrideMetadata(typeof(SlidePanelImageControl), new FrameworkPropertyMetadata(typeof(SlidePanelImageControl)));
 
 	public string Url {
 		get => (string)GetValue(UrlProperty);
@@ -24,9 +22,7 @@ internal class SlidePanelImageControl : Control {
 		new PropertyMetadata(string.Empty, OnUrlChanged)
 	);
 
-	private static void OnUrlChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		((SlidePanelImageControl)d).Reload();
-	}
+	private static void OnUrlChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((SlidePanelImageControl)d).Reload();
 
 	public bool IsDownloaded {
 		get => (bool)GetValue(IsDownloadedProperty);

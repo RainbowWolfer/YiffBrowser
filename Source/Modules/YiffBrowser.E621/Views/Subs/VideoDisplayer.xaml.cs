@@ -28,7 +28,6 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	public event PropertyChangedEventHandler? PropertyChanged;
 	private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
-
 	public E621Post? Post {
 		get => (E621Post)GetValue(PostProperty);
 		set => SetValue(PostProperty, value);
@@ -41,9 +40,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		new PropertyMetadata(null, OnPostChanged)
 	);
 
-	private static void OnPostChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		((VideoDisplayer)d).Update();
-	}
+	private static void OnPostChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((VideoDisplayer)d).Update();
 
 
 
@@ -143,9 +140,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		}
 	}
 
-	private void VideoDisplayer_Unloaded(object sender, RoutedEventArgs e) {
-		HidePlayback();
-	}
+	private void VideoDisplayer_Unloaded(object sender, RoutedEventArgs e) => HidePlayback();
 
 	private void VideoDisplayer_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) {
 		if (IsVisible) {
@@ -445,9 +440,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		}
 	}
 
-	private void Update() {
-		Update(Post);
-	}
+	private void Update() => Update(Post);
 
 	private async void Update(E621Post? post) {
 		if (Player is null) {

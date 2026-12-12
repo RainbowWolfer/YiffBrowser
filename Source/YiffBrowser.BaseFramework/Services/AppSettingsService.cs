@@ -11,13 +11,12 @@ public interface IAppSettingsService : ISettingsServiceBase<AppSettingsModel> {
 }
 
 public class AppSettingsService : JsonSettingsServiceBase<AppSettingsModel>, ISingletonDependency, IAppSettingsService {
-	private static AppSettingsService? instance;
-	public static AppSettingsService Instance => instance!;
+	public static AppSettingsService Instance { get => field!; private set; }
 
 	private readonly AppFolderConfig appFolderConfig;
 
 	public AppSettingsService(AppFolderConfig appFolderConfig) {
-		instance = this;
+		Instance = this;
 		this.appFolderConfig = appFolderConfig;
 	}
 

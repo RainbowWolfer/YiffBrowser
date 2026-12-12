@@ -11,11 +11,7 @@ public class IconEnumExtension : MarkupExtension {
 
 	public IconEnumExtension() { }
 
-	public IconEnumExtension(IconNameEnum icon) {
-		Icon = icon;
-	}
+	public IconEnumExtension(IconNameEnum icon) => Icon = icon;
 
-	public override object ProvideValue(IServiceProvider serviceProvider) {
-		return Icon.GetImageSource();
-	}
+	public override object ProvideValue(IServiceProvider serviceProvider) => Icon.GetImageSource();
 }

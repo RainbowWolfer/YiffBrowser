@@ -19,8 +19,6 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	public event PropertyChangedEventHandler? PropertyChanged;
 	private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
-
-
 	public ModuleType? ModuleType {
 		get => (ModuleType?)GetValue(ModuleTypeProperty);
 		set => SetValue(ModuleTypeProperty, value);
@@ -356,7 +354,5 @@ public sealed class PoolChipItem {
 	public int PoolId { get; }
 	public string Label => $"Pool #{PoolId}";
 
-	public PoolChipItem(int poolId) {
-		PoolId = poolId;
-	}
+	public PoolChipItem(int poolId) => PoolId = poolId;
 }

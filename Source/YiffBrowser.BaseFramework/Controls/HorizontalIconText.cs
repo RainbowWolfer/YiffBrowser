@@ -6,9 +6,7 @@ using System.Windows.Media;
 namespace YiffBrowser.BaseFramework.Controls;
 
 public class HorizontalIconText : Control {
-	static HorizontalIconText() {
-		DefaultStyleKeyProperty.OverrideMetadata(typeof(HorizontalIconText), new FrameworkPropertyMetadata(typeof(HorizontalIconText)));
-	}
+	static HorizontalIconText() => DefaultStyleKeyProperty.OverrideMetadata(typeof(HorizontalIconText), new FrameworkPropertyMetadata(typeof(HorizontalIconText)));
 
 	public CornerRadius CornerRadius {
 		get => (CornerRadius)GetValue(CornerRadiusProperty);

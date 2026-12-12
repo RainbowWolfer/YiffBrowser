@@ -32,9 +32,7 @@ public class DialogWindowWrapper : ContentControl {
 		new PropertyMetadata(null, OnDialogViewModelChanged)
 	);
 
-	private static void OnDialogViewModelChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		((DialogWindowWrapper)d).OnDialogViewModelChanged();
-	}
+	private static void OnDialogViewModelChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((DialogWindowWrapper)d).OnDialogViewModelChanged();
 
 	public IEnumerable<DialogCommand> DialogCommands {
 		get => (IEnumerable<DialogCommand>)GetValue(DialogCommandsProperty);
@@ -103,9 +101,7 @@ public class DialogWindowWrapper : ContentControl {
 		//Command = DialogButtonCommand;
 	}
 
-	private void OnDialogViewModelChanged() {
-		DialogCommands = DialogViewModel?.DialogCommands ?? [];
-	}
+	private void OnDialogViewModelChanged() => DialogCommands = DialogViewModel?.DialogCommands ?? [];
 
 
 
@@ -128,8 +124,6 @@ public class DialogWindowWrapper : ContentControl {
 		}
 	}
 	private bool CanDialogButton(DialogCommand command) => command != null;
-
-
 }
 
 

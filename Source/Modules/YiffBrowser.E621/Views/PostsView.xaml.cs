@@ -186,9 +186,7 @@ internal class PostsViewModel(
 		SyncTabDetailIndicator();
 	}
 
-	private void SyncTabDetailIndicator() {
-		TabItem?.UpdateDetailIndicator(CurrentPost, detailVideoPlaying);
-	}
+	private void SyncTabDetailIndicator() => TabItem?.UpdateDetailIndicator(CurrentPost, detailVideoPlaying);
 
 	public E621Post? LastViewedPost {
 		get => GetProperty(() => LastViewedPost);
@@ -561,8 +559,7 @@ internal class PostsViewModel(
 		string site = E621API.GetHost(ModuleType);
 		DownloadService.StartDownloads([new E621PostDownloadable(post!, site, subDirectory)], folder);
 	}
-	private bool CanDownloadPost(E621Post? post) =>
-		post?.File != null
+	private bool CanDownloadPost(E621Post? post) => post?.File != null
 		&& post.File.URL.IsNotBlank()
 		&& appSettingsService.Model.DownloadFolderPath.IsNotBlank();
 
@@ -635,8 +632,7 @@ internal class PostsViewModel(
 		RaiseSelectionCommandsCanExecuteChanged();
 	}
 
-	private PostCardControl? FindCard(E621Post? post) =>
-		post == null ? null : Items.FirstOrDefault(x => x.Post.ID == post.ID);
+	private PostCardControl? FindCard(E621Post? post) => post == null ? null : Items.FirstOrDefault(x => x.Post.ID == post.ID);
 
 	public ICommand RefreshCommand => new DelegateCommand(Refresh);
 	private async void Refresh() {
@@ -799,9 +795,7 @@ internal class PostsViewModel(
 		}
 	}
 	[MemberNotNullWhen(true, nameof(CurrentPost))]
-	private bool CanNextPost() {
-		return CurrentPost != null;
-	}
+	private bool CanNextPost() => CurrentPost != null;
 
 
 	private DelegateCommand? previousPostCommand;
@@ -820,9 +814,7 @@ internal class PostsViewModel(
 		}
 	}
 	[MemberNotNullWhen(true, nameof(CurrentPost))]
-	private bool CanPreviousPost() {
-		return CurrentPost != null;
-	}
+	private bool CanPreviousPost() => CurrentPost != null;
 
 
 
@@ -839,8 +831,6 @@ internal class PostsViewModel(
 	[MemberNotNullWhen(true, nameof(LastViewedPost))]
 	private bool CanLocateLastViewed() => LastViewedPost != null;
 
-
-
 	private DelegateCommand? openLastViewedPostCommand;
 	public IDelegateCommand OpenLastViewedPostCommand => openLastViewedPostCommand ??= new(OpenLastViewedPost, CanOpenLastViewedPost);
 	private void OpenLastViewedPost() {
@@ -850,9 +840,6 @@ internal class PostsViewModel(
 	}
 	[MemberNotNullWhen(true, nameof(LastViewedPost))]
 	private bool CanOpenLastViewedPost() => LastViewedPost != null;
-
-
-
 
 	private DelegateCommand<FunctionEventArgs<int>>? pageUpdatedCommand;
 	public IDelegateCommand PageUpdatedCommand => pageUpdatedCommand ??= new(PageUpdated);
@@ -896,8 +883,6 @@ internal class PostsViewModel(
 	}
 	private bool CanJump() => true;
 
-
-
 	private DelegateCommand? downloadSelectedCommand;
 	public IDelegateCommand DownloadSelectedCommand => downloadSelectedCommand ??= new(DownloadSelected, CanDownloadSelected);
 	private void DownloadSelected() {
@@ -913,8 +898,6 @@ internal class PostsViewModel(
 	}
 	private bool CanDownloadSelected() => SelectedItems.IsNotEmpty();
 
-
-
 	private DelegateCommand? downloadCurrentPageCommand;
 	public IDelegateCommand DownloadCurrentPageCommand => downloadCurrentPageCommand ??= new(DownloadCurrentPage, CanDownloadCurrentPage);
 	private void DownloadCurrentPage() {
@@ -929,8 +912,6 @@ internal class PostsViewModel(
 		}
 	}
 	private bool CanDownloadCurrentPage() => Items.IsNotEmpty();
-
-
 
 	private DelegateCommand? customDownloadCommand;
 	public IDelegateCommand CustomDownloadCommand => customDownloadCommand ??= new(CustomDownload, CanCustomDownload);
@@ -948,19 +929,14 @@ internal class PostsViewModel(
 	}
 	private bool CanCustomDownload() => true;
 
-
 	private DelegateCommand? dismissDownloadCommand;
 	public IDelegateCommand DismissDownloadCommand => dismissDownloadCommand ??= new(DismissDownload);
-	public void DismissDownload() {
-		DownloadMode = DownloadMode.None;
-	}
+	public void DismissDownload() => DownloadMode = DownloadMode.None;
 
 
 	private DelegateCommand? openSettingsCommand;
 	public IDelegateCommand OpenSettingsCommand => openSettingsCommand ??= new(OpenSettings);
-	private void OpenSettings() {
-		AppSettingsDialog.ShowOKCancel(this, null);
-	}
+	private void OpenSettings() => AppSettingsDialog.ShowOKCancel(this, null);
 
 }
 
@@ -1007,6 +983,7 @@ internal abstract class DownloadConfigViewModel : BindableBase, IDisposable {
 	public string DestinationFolder => UseCustomPath ? CustomPath : AppSettingsDownloadFolder;
 
 	public void RaiseDestinationFolder() => RaisePropertyChanged(() => DestinationFolder);
+
 	public DownloadConfigViewModel() {
 		UseCustomPath = false;
 
@@ -1044,9 +1021,7 @@ internal abstract class DownloadConfigViewModel : BindableBase, IDisposable {
 		}
 	}
 
-	protected virtual bool CanConfirm() {
-		return DestinationFolder.IsNotBlank();
-	}
+	protected virtual bool CanConfirm() => DestinationFolder.IsNotBlank();
 
 
 
@@ -1059,7 +1034,6 @@ internal abstract class DownloadConfigViewModel : BindableBase, IDisposable {
 		}
 	}
 	private bool CanCancelLoading() => true;
-
 
 	public virtual void Dispose() {
 
@@ -1076,26 +1050,18 @@ internal abstract class DownloadConfigViewModel : BindableBase, IDisposable {
 internal class DownloadSelectedViewModel : DownloadConfigViewModel {
 	public required IReadOnlyList<E621Post> Posts { get; init; }
 
-	public override async Task<IEnumerable<E621Post>> GetPostsAsync(CancellationToken token) {
-		return Posts;
-	}
+	public override async Task<IEnumerable<E621Post>> GetPostsAsync(CancellationToken token) => Posts;
 
-	protected override bool CanConfirm() {
-		return base.CanConfirm() && Posts.IsNotEmpty();
-	}
+	protected override bool CanConfirm() => base.CanConfirm() && Posts.IsNotEmpty();
 }
 
 internal class DownloadCurrentPageViewModel : DownloadConfigViewModel {
 	public required IReadOnlyList<E621Post> Posts { get; init; }
 
-	public override async Task<IEnumerable<E621Post>> GetPostsAsync(CancellationToken token) {
-		return Posts;
-	}
+	public override async Task<IEnumerable<E621Post>> GetPostsAsync(CancellationToken token) => Posts;
 
 
-	protected override bool CanConfirm() {
-		return base.CanConfirm() && Posts.IsNotEmpty();
-	}
+	protected override bool CanConfirm() => base.CanConfirm() && Posts.IsNotEmpty();
 }
 
 internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadConfigViewModel {
@@ -1188,9 +1154,7 @@ internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadCon
 		return posts;
 	}
 
-	protected override bool CanConfirm() {
-		return base.CanConfirm() && FromPage <= ToPage;
-	}
+	protected override bool CanConfirm() => base.CanConfirm() && FromPage <= ToPage;
 
 	public override void Dispose() {
 		base.Dispose();

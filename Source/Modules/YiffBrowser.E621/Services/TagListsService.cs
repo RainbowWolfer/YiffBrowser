@@ -75,9 +75,7 @@ internal sealed class TagListsService {
 		return TagListsEvaluator.Evaluate(State, post);
 	}
 
-	public bool ShouldHideInGrid(E621Post post, BlacklistDisplayMode mode) {
-		return mode == BlacklistDisplayMode.Hide && Evaluate(post).IsBlacklisted;
-	}
+	public bool ShouldHideInGrid(E621Post post, BlacklistDisplayMode mode) => mode == BlacklistDisplayMode.Hide && Evaluate(post).IsBlacklisted;
 
 	public bool IsRevealed(int postId) => revealedPostIds.Contains(postId);
 
@@ -466,6 +464,7 @@ internal sealed class TagListsService {
 
 	private void RaiseChanged() {
 		void Invoke() => Changed?.Invoke(this, EventArgs.Empty);
+
 		Dispatcher? dispatcher = Application.Current?.Dispatcher;
 		if (dispatcher == null || dispatcher.CheckAccess()) {
 			Invoke();

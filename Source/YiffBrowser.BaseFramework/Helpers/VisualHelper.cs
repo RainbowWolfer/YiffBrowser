@@ -46,19 +46,16 @@ public static class VisualHelper {
 		return default;
 	}
 
-	public static T? GetParent<T>(DependencyObject d) where T : DependencyObject {
-		return d switch {
-			null => default,
-			T t => t,
-			Window _ => null,
-			_ => GetParent<T>(VisualTreeHelper.GetParent(d))
-		};
-	}
+	public static T? GetParent<T>(DependencyObject d) where T : DependencyObject => d switch {
+		null => default,
+		T t => t,
+		Window _ => null,
+		_ => GetParent<T>(VisualTreeHelper.GetParent(d))
+	};
 
 	public static IntPtr GetHandle(this Visual visual) => (PresentationSource.FromVisual(visual) as HwndSource)?.Handle ?? IntPtr.Zero;
 
-	internal static void HitTestVisibleElements(Visual visual, HitTestResultCallback resultCallback, HitTestParameters parameters) =>
-		VisualTreeHelper.HitTest(visual, ExcludeNonVisualElements, resultCallback, parameters);
+	internal static void HitTestVisibleElements(Visual visual, HitTestResultCallback resultCallback, HitTestParameters parameters) => VisualTreeHelper.HitTest(visual, ExcludeNonVisualElements, resultCallback, parameters);
 
 	private static HitTestFilterBehavior ExcludeNonVisualElements(DependencyObject potentialHitTestTarget) {
 		if (potentialHitTestTarget is not Visual) {

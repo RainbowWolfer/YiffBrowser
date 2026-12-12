@@ -30,15 +30,11 @@ internal partial class E621MainViewModel {
 
 	private DelegateCommand? toggleTabsManageSelectingCommand;
 	public IDelegateCommand ToggleTabsManageSelectingCommand => toggleTabsManageSelectingCommand ??= new(ToggleTabsManageSelecting);
-	private void ToggleTabsManageSelecting() {
-		IsTabsManageSelecting = !IsTabsManageSelecting;
-	}
+	private void ToggleTabsManageSelecting() => IsTabsManageSelecting = !IsTabsManageSelecting;
 
 	private DelegateCommand? toggleBookmarksPanelCommand;
 	public IDelegateCommand ToggleBookmarksPanelCommand => toggleBookmarksPanelCommand ??= new(ToggleBookmarksPanel);
-	private void ToggleBookmarksPanel() {
-		ShowBookmarksPanel = !ShowBookmarksPanel;
-	}
+	private void ToggleBookmarksPanel() => ShowBookmarksPanel = !ShowBookmarksPanel;
 
 	private PostTabItem? tabSelectionAnchor;
 
@@ -120,7 +116,6 @@ internal partial class E621MainViewModel {
 	}
 	private bool CanCloneTab(PostTabItem item) => item != null;
 
-
 	private DelegateCommand<PostTabItem>? refreshTabCommand;
 	public IDelegateCommand RefreshTabCommand => refreshTabCommand ??= new(RefreshTab, CanRefreshTab);
 	private void RefreshTab(PostTabItem item) {
@@ -129,7 +124,6 @@ internal partial class E621MainViewModel {
 		}
 	}
 	private bool CanRefreshTab(PostTabItem item) => item != null;
-
 
 	private DelegateCommand<PostTabItem>? moveTabToFrontCommand;
 	public IDelegateCommand MoveTabToFrontCommand => moveTabToFrontCommand ??= new(MoveTabToFront, CanMoveTabToFront);
@@ -145,7 +139,6 @@ internal partial class E621MainViewModel {
 		}
 	}
 	private bool CanMoveTabToFront(PostTabItem item) => item != null && Tabs.IndexOf(item) > 0;
-
 
 	private DelegateCommand<PostTabItem>? selectTabCardCommand;
 	public IDelegateCommand SelectTabCardCommand => selectTabCardCommand ??= new(SelectTabCard, CanSelectTabCard);
@@ -309,7 +302,6 @@ internal partial class E621MainViewModel {
 	}
 	private bool CanCloseTab(PostTabItem item) => item != null;
 
-
 	private DelegateCommand<PostTabItem>? closeAllTabsCommand;
 	public IDelegateCommand CloseAllTabsCommand => closeAllTabsCommand ??= new(CloseAllTabs, CanCloseAllTabs);
 	private void CloseAllTabs(PostTabItem? item) {
@@ -318,8 +310,6 @@ internal partial class E621MainViewModel {
 		}
 	}
 	private bool CanCloseAllTabs(PostTabItem? item) => Tabs.Count > 0;
-
-
 
 	private DelegateCommand<PostTabItem>? closeAllBeforeTabsCommand;
 	public IDelegateCommand CloseAllBeforeTabsCommand => closeAllBeforeTabsCommand ??= new(CloseAllBeforeTabs, CanCloseAllBeforeTabs);
@@ -331,8 +321,6 @@ internal partial class E621MainViewModel {
 	}
 	private bool CanCloseAllBeforeTabs(PostTabItem item) => item != null && Tabs.IndexOf(item) > 0;
 
-
-
 	private DelegateCommand<PostTabItem>? closeAllAfterTabsCommand;
 	public IDelegateCommand CloseAllAfterTabsCommand => closeAllAfterTabsCommand ??= new(CloseAllAfterTabs, CanCloseAllAfterTabs);
 	private void CloseAllAfterTabs(PostTabItem item) {
@@ -342,8 +330,6 @@ internal partial class E621MainViewModel {
 		}
 	}
 	private bool CanCloseAllAfterTabs(PostTabItem item) => item != null && Tabs.IndexOf(item) >= 0 && Tabs.IndexOf(item) < Tabs.Count - 1;
-
-
 
 	private DelegateCommand<PostTabItem>? closeAllOtherTabsCommand;
 	public IDelegateCommand CloseAllOtherTabsCommand => closeAllOtherTabsCommand ??= new(CloseAllOtherTabs, CanCloseAllOtherTabs);
@@ -483,9 +469,7 @@ internal partial class E621MainViewModel {
 
 	private DelegateCommand? viewAllClosedTabsCommand;
 	public IDelegateCommand ViewAllClosedTabsCommand => viewAllClosedTabsCommand ??= new(ViewAllClosedTabs);
-	private void ViewAllClosedTabs() {
-		ShowClosedTabsPanel();
-	}
+	private void ViewAllClosedTabs() => ShowClosedTabsPanel();
 
 	private DelegateCommand<ClosedTabBatch>? restoreClosedBatchCommand;
 	public IDelegateCommand RestoreClosedBatchCommand => restoreClosedBatchCommand ??= new(RestoreClosedBatch, CanRestoreClosedBatch);
@@ -535,9 +519,7 @@ internal partial class E621MainViewModel {
 	}
 	private bool CanRestoreClosedTabs() => recentClosedBatches.Count > 0;
 
-	public List<ClosedTabGridRow> GetClosedTabGridRows() {
-		return recentClosedBatches.Select(batch => new ClosedTabGridRow(batch)).ToList();
-	}
+	public List<ClosedTabGridRow> GetClosedTabGridRows() => recentClosedBatches.Select(batch => new ClosedTabGridRow(batch)).ToList();
 
 	private void NotifyClosedTabsChanged(bool persist) {
 		RebuildRecentClosedMenu();

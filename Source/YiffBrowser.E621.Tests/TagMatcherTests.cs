@@ -35,9 +35,7 @@ public class TagMatcherTests {
 	[InlineData("rating:s", E621Rating.Explicit, false)]
 	[InlineData("rating:safe", E621Rating.Safe, true)]
 	[InlineData("rating:q", E621Rating.Questionable, true)]
-	public void Rating_Tokens(string token, E621Rating rating, bool expected) {
-		Assert.Equal(expected, TagMatcher.MatchesBlacklistLine(Tags("wolf"), rating, token));
-	}
+	public void Rating_Tokens(string token, E621Rating rating, bool expected) => Assert.Equal(expected, TagMatcher.MatchesBlacklistLine(Tags("wolf"), rating, token));
 
 	[Fact]
 	public void Empty_And_Whitespace_Lines_Do_Not_Match() {
@@ -47,9 +45,7 @@ public class TagMatcherTests {
 	}
 
 	[Fact]
-	public void Matching_Is_Case_Insensitive() {
-		Assert.True(TagMatcher.MatchesBlacklistLine(Tags("Feet"), E621Rating.Safe, "FEET"));
-	}
+	public void Matching_Is_Case_Insensitive() => Assert.True(TagMatcher.MatchesBlacklistLine(Tags("Feet"), E621Rating.Safe, "FEET"));
 
 	[Fact]
 	public void Highlight_Requires_Every_Tag() {

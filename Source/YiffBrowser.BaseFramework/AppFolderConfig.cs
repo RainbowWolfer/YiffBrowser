@@ -5,13 +5,9 @@ using System.IO;
 namespace YiffBrowser.BaseFramework;
 
 public class AppFolderConfig : FolderConfig {
+	public static AppFolderConfig Instance { get => field!; private set; }
 
-	private static AppFolderConfig? instance;
-	public static AppFolderConfig Instance => instance!;
-
-	public AppFolderConfig(IAppManager appManager) : base(appManager) {
-		instance = this;
-	}
+	public AppFolderConfig(IAppManager appManager) : base(appManager) => Instance = this;
 
 	public string AppSettingsFilePath => Path.Combine(DataFolder, "AppSettings.json");
 	public string AppProfileFilePath => Path.Combine(DataFolder, "AppProfile.json");

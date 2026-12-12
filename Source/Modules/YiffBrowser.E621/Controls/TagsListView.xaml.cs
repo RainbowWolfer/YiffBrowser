@@ -35,9 +35,7 @@ public partial class TagsListView : UserControl {
 		new PropertyMetadata(null, OnTagsChanged)
 	);
 
-	private static void OnTagsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		((TagsListView)d).Update();
-	}
+	private static void OnTagsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((TagsListView)d).Update();
 
 	public ObservableCollection<TagListItem> Items { get; } = [];
 	public CollectionViewSource CollectionViewSource { get; } = new();
@@ -63,9 +61,7 @@ public partial class TagsListView : UserControl {
 		}
 	}
 
-	private void TagsListView_Loaded(object sender, RoutedEventArgs e) {
-		subscriptionToken ??= IoC.EventAggregator.GetEvent<ThemeChangedEvent>().Subscribe(OnThemeChanged);
-	}
+	private void TagsListView_Loaded(object sender, RoutedEventArgs e) => subscriptionToken ??= IoC.EventAggregator.GetEvent<ThemeChangedEvent>().Subscribe(OnThemeChanged);
 
 	private void TagsListView_Unloaded(object sender, RoutedEventArgs e) {
 		if (subscriptionToken != null) {
@@ -79,13 +75,9 @@ public partial class TagsListView : UserControl {
 		}
 	}
 
-	private void TagsSearchBar_SearchStarted(object? sender, FunctionEventArgs<string> e) {
-		UpdateSearchCondition();
-	}
+	private void TagsSearchBar_SearchStarted(object? sender, FunctionEventArgs<string> e) => UpdateSearchCondition();
 
-	private void TagsSearchBar_TextChanged(object sender, TextChangedEventArgs e) {
-		UpdateSearchCondition();
-	}
+	private void TagsSearchBar_TextChanged(object sender, TextChangedEventArgs e) => UpdateSearchCondition();
 
 	private void UpdateSearchCondition() {
 		string searchText = TagsSearchBar.Text.SafeString().Trim().ToLower();
@@ -234,13 +226,9 @@ public partial class TagsListView : UserControl {
 		url.OpenInBrowser();
 	}
 
-	private void SearchTags(string[] tags) {
-		GetMainViewModel()?.SearchSubmit(tags);
-	}
+	private void SearchTags(string[] tags) => GetMainViewModel()?.SearchSubmit(tags);
 
-	private string[] GetCurrentTabTags() {
-		return GetDetailViewModel()?.ParentViewModel?.TabItem.Tags ?? [];
-	}
+	private string[] GetCurrentTabTags() => GetDetailViewModel()?.ParentViewModel?.TabItem.Tags ?? [];
 
 	private string[] MergeWithCurrentTags(string tag) {
 		string[] current = GetCurrentTabTags();
@@ -267,9 +255,7 @@ public partial class TagsListView : UserControl {
 		return [.. tags];
 	}
 
-	private ModuleType GetModuleType() {
-		return GetDetailViewModel()?.ParentViewModel?.ModuleType ?? ModuleType.E621;
-	}
+	private ModuleType GetModuleType() => GetDetailViewModel()?.ParentViewModel?.ModuleType ?? ModuleType.E621;
 
 	private PostDetailViewModel? GetDetailViewModel() {
 		if (DataContext is PostDetailViewModel detail) {
@@ -334,7 +320,5 @@ public class TagListItem(E621TagCategory category, string text) : BindableBase {
 	public E621TagCategory Category { get; } = category;
 	public string Text { get; } = text;
 
-	public void Raise() {
-		RaisePropertyChanged(() => Category);
-	}
+	public void Raise() => RaisePropertyChanged(() => Category);
 }

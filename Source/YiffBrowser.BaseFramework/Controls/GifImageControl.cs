@@ -17,9 +17,7 @@ public class GifImageControl : Image {
 
 	private WriteableBitmap? baseImage;
 
-	public GifImageControl() {
-		IndexTimer.Tick += IndexTimer_Tick;
-	}
+	public GifImageControl() => IndexTimer.Tick += IndexTimer_Tick;
 
 	private void IndexTimer_Tick(object? sender, EventArgs e) {
 		if (baseImage is null || _gifDecoder is null) {
@@ -75,7 +73,7 @@ public class GifImageControl : Image {
 		//);
 		//_animation.RepeatBehavior = RepeatBehavior.Forever;
 		Index = 0;
-		this.Source = baseImage;
+		Source = baseImage;
 
 		_isInitialized = true;
 	}
@@ -109,23 +107,20 @@ public class GifImageControl : Image {
 	}
 
 	public string GifSource {
-		get { return (string)GetValue(GifSourceProperty); }
-		set { SetValue(GifSourceProperty, value); }
+		get => (string)GetValue(GifSourceProperty); set => SetValue(GifSourceProperty, value);
 	}
 
 	public static readonly DependencyProperty GifSourceProperty =
 		DependencyProperty.Register("GifSource", typeof(string), typeof(GifImageControl), new UIPropertyMetadata(string.Empty, GifSourcePropertyChanged));
 
-	private static void GifSourcePropertyChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e) {
-		((GifImageControl)sender).Initialize();
-	}
+	private static void GifSourcePropertyChanged(DependencyObject sender, DependencyPropertyChangedEventArgs e) => ((GifImageControl)sender).Initialize();
 
 	/// <summary>
 	/// Starts the animation
 	/// </summary>
 	public void StartAnimation() {
 		if (!_isInitialized) {
-			this.Initialize();
+			Initialize();
 		}
 		IndexTimer.Start();
 		//BeginAnimation(FrameIndexProperty, _animation);
@@ -134,8 +129,5 @@ public class GifImageControl : Image {
 	/// <summary>
 	/// Stops the animation
 	/// </summary>
-	public void StopAnimation() {
-		IndexTimer.Stop();
-		//BeginAnimation(FrameIndexProperty, null);
-	}
+	public void StopAnimation() => IndexTimer.Stop();//BeginAnimation(FrameIndexProperty, null);
 }

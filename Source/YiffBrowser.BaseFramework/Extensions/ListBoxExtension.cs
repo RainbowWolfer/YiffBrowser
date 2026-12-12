@@ -7,13 +7,9 @@ using System.Windows.Media;
 namespace YiffBrowser.BaseFramework.Extensions;
 
 public static class ListBoxExtension {
-	public static bool GetClickBlankToDeselect(DependencyObject obj) {
-		return (bool)obj.GetValue(ClickBlankToDeselectProperty);
-	}
+	public static bool GetClickBlankToDeselect(DependencyObject obj) => (bool)obj.GetValue(ClickBlankToDeselectProperty);
 
-	public static void SetClickBlankToDeselect(DependencyObject obj, bool value) {
-		obj.SetValue(ClickBlankToDeselectProperty, value);
-	}
+	public static void SetClickBlankToDeselect(DependencyObject obj, bool value) => obj.SetValue(ClickBlankToDeselectProperty, value);
 
 	public static readonly DependencyProperty ClickBlankToDeselectProperty = DependencyProperty.RegisterAttached(
 		"ClickBlankToDeselect",
@@ -40,13 +36,9 @@ public static class ListBoxExtension {
 		}
 	}
 
-	public static bool GetEscapeToDeselect(DependencyObject obj) {
-		return (bool)obj.GetValue(EscapeToDeselectProperty);
-	}
+	public static bool GetEscapeToDeselect(DependencyObject obj) => (bool)obj.GetValue(EscapeToDeselectProperty);
 
-	public static void SetEscapeToDeselect(DependencyObject obj, bool value) {
-		obj.SetValue(EscapeToDeselectProperty, value);
-	}
+	public static void SetEscapeToDeselect(DependencyObject obj, bool value) => obj.SetValue(EscapeToDeselectProperty, value);
 
 	public static readonly DependencyProperty EscapeToDeselectProperty = DependencyProperty.RegisterAttached(
 		"EscapeToDeselect",

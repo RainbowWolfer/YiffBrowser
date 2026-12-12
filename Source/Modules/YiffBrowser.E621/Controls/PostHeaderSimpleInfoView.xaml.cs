@@ -38,9 +38,7 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 		new PropertyMetadata(ModuleType.E621)
 	);
 
-	private static void OnPostChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		((PostHeaderSimpleInfoView)d).Update();
-	}
+	private static void OnPostChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((PostHeaderSimpleInfoView)d).Update();
 
 	public PostHeaderSimpleInfoView() {
 		InitializeComponent();
@@ -97,11 +95,7 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 		}
 	}
 
-	private void CopyUrlButton_Click(object sender, RoutedEventArgs e) {
-		Post?.GetPostLink(ModuleType).CopyToClipboard();
-	}
+	private void CopyUrlButton_Click(object sender, RoutedEventArgs e) => Post?.GetPostLink(ModuleType).CopyToClipboard();
 
-	private void OpenBrowserButton_Click(object sender, RoutedEventArgs e) {
-		Post?.GetPostLink(ModuleType).OpenInBrowser();
-	}
+	private void OpenBrowserButton_Click(object sender, RoutedEventArgs e) => Post?.GetPostLink(ModuleType).OpenInBrowser();
 }

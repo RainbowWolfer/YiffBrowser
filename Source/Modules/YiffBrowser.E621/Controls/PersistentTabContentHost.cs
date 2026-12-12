@@ -16,9 +16,7 @@ internal class PersistentTabContentHost : Grid {
 	private readonly Dictionary<object, ContentPresenter> presenters = [];
 	private INotifyCollectionChanged? subscribed;
 
-	public PersistentTabContentHost() {
-		Unloaded += (_, _) => Unsubscribe();
-	}
+	public PersistentTabContentHost() => Unloaded += (_, _) => Unsubscribe();
 
 	public IEnumerable? ItemsSource {
 		get => (IEnumerable?)GetValue(ItemsSourceProperty);
@@ -56,17 +54,11 @@ internal class PersistentTabContentHost : Grid {
 		new PropertyMetadata(null, OnItemTemplateChanged)
 	);
 
-	private static void OnItemsSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		((PersistentTabContentHost)d).OnItemsSourceChanged(e.OldValue as IEnumerable, e.NewValue as IEnumerable);
-	}
+	private static void OnItemsSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((PersistentTabContentHost)d).OnItemsSourceChanged(e.OldValue as IEnumerable, e.NewValue as IEnumerable);
 
-	private static void OnSelectedItemChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		((PersistentTabContentHost)d).ShowSelected();
-	}
+	private static void OnSelectedItemChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((PersistentTabContentHost)d).ShowSelected();
 
-	private static void OnItemTemplateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		((PersistentTabContentHost)d).ApplyTemplateToPresenters();
-	}
+	private static void OnItemTemplateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((PersistentTabContentHost)d).ApplyTemplateToPresenters();
 
 	private void OnItemsSourceChanged(IEnumerable? oldValue, IEnumerable? newValue) {
 		Unsubscribe();

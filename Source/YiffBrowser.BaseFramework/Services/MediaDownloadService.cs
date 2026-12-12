@@ -53,8 +53,7 @@ public static class MediaDownloadService {
 		};
 	}
 
-	public static Task<byte[]> DownloadAsync(Uri uri, Action<int>? progress = null, CancellationToken token = default)
-		=> DownloadAsync(uri, MediaDownloadPriority.Background, progress, token);
+	public static Task<byte[]> DownloadAsync(Uri uri, Action<int>? progress = null, CancellationToken token = default) => DownloadAsync(uri, MediaDownloadPriority.Background, progress, token);
 
 	/// <param name="progress">Reports 0-100, only when the content length is known.</param>
 	public static async Task<byte[]> DownloadAsync(
@@ -67,8 +66,7 @@ public static class MediaDownloadService {
 		return await ReadAllBytesAsync(uri, progress, token).ConfigureAwait(false);
 	}
 
-	public static Task DownloadToFileAsync(Uri uri, string destination, Action<int>? progress = null, CancellationToken token = default)
-		=> DownloadToFileAsync(uri, destination, MediaDownloadPriority.Background, progress, token);
+	public static Task DownloadToFileAsync(Uri uri, string destination, Action<int>? progress = null, CancellationToken token = default) => DownloadToFileAsync(uri, destination, MediaDownloadPriority.Background, progress, token);
 
 	/// <summary>Same gate and client as <see cref="DownloadAsync"/>, but writes straight to disk.</summary>
 	public static async Task DownloadToFileAsync(
@@ -82,9 +80,7 @@ public static class MediaDownloadService {
 		await WriteToFileAsync(uri, destination, progress, token).ConfigureAwait(false);
 	}
 
-	public static void RaisePriority(Uri uri, MediaDownloadPriority priority) {
-		PriorityGate.RaisePriority(uri, priority);
-	}
+	public static void RaisePriority(Uri uri, MediaDownloadPriority priority) => PriorityGate.RaisePriority(uri, priority);
 
 	private static async Task<byte[]> ReadAllBytesAsync(Uri uri, Action<int>? progress, CancellationToken token) {
 		using HttpRequestMessage request = new(HttpMethod.Get, uri);

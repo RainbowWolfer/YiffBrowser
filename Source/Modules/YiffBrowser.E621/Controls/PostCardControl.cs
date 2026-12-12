@@ -175,9 +175,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		new PropertyMetadata(false, OnIsBlacklistBlurChanged)
 	);
 
-	private static void OnIsBlacklistBlurChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		((PostCardControl)d).UpdateBlacklistBlur();
-	}
+	private static void OnIsBlacklistBlurChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((PostCardControl)d).UpdateBlacklistBlur();
 
 	public int ExtraHighlightCount {
 		get => (int)GetValue(ExtraHighlightCountProperty);
@@ -316,9 +314,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		UpdateLoad();
 	}
 
-	private void SyncListActive() {
-		listActive = !parentViewModel.CurrentHasPost || parentViewModel.CurrentPost?.ID == Post.ID;
-	}
+	private void SyncListActive() => listActive = !parentViewModel.CurrentHasPost || parentViewModel.CurrentPost?.ID == Post.ID;
 
 	public void SetInViewport(bool visible) {
 		if (inViewport == visible) {
@@ -341,9 +337,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		ImageLoader.Initialize(MediaDownloadPriority.Visible);
 	}
 
-	private void ViewConfigService_PostItemSizeChanged(IViewConfigService sender, EventArgs args) {
-		CalculateSpans();
-	}
+	private void ViewConfigService_PostItemSizeChanged(IViewConfigService sender, EventArgs args) => CalculateSpans();
 
 	private void CalculateSpans() {
 		Vector2 size = Post.GetSize();
@@ -428,9 +422,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		scoreStatButton = null;
 	}
 
-	private void ScoreStatButton_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e) {
-		e.Handled = true;
-	}
+	private void ScoreStatButton_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e) => e.Handled = true;
 
 	private void ScoreStatButton_PreviewMouseRightButtonUp(object sender, MouseButtonEventArgs e) {
 		if (VoteDownCommand.CanExecute(null)) {
@@ -604,8 +596,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		AnimateDouble(imageTranslate, TranslateTransform.YProperty, lift, duration);
 	}
 
-	private Color FindColor(string key, Color fallback) =>
-		TryFindResource(key) is Color color ? color : fallback;
+	private Color FindColor(string key, Color fallback) => TryFindResource(key) is Color color ? color : fallback;
 
 	private Color FindAccentColor() {
 		if (TryFindResource("PrimaryBrush") is SolidColorBrush brush) {

@@ -143,9 +143,7 @@ public partial class BlacklistCover : UserControl {
 	private TagListsService? subscribedService;
 	private bool eventsHooked;
 
-	private static void OnAppearanceSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		((BlacklistCover)d).Refresh();
-	}
+	private static void OnAppearanceSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((BlacklistCover)d).Refresh();
 
 	private void OnLoaded(object sender, RoutedEventArgs e) {
 		if (ViewHelper.IsInDesignerMode) {
@@ -156,9 +154,7 @@ public partial class BlacklistCover : UserControl {
 		Refresh();
 	}
 
-	private void OnUnloaded(object sender, RoutedEventArgs e) {
-		UnhookEvents();
-	}
+	private void OnUnloaded(object sender, RoutedEventArgs e) => UnhookEvents();
 
 	protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) {
 		base.OnMouseLeftButtonDown(e);

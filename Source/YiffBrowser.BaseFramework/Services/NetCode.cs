@@ -24,8 +24,8 @@ public static class NetCode {
 	private static readonly AsyncLocal<int> highPriorityDepth = new();
 	private static int pendingHighPriority;
 	private static DateTime lastRequestUtc = DateTime.MinValue;
-	private static IAppLog? log;
-	private static IAppLog Log => log ??= AppLogService.Instance.For(nameof(NetCode));
+
+	private static IAppLog Log => field ??= AppLogService.Instance.For(nameof(NetCode));
 
 	public static IDisposable UseHighPriority() {
 		highPriorityDepth.Value++;
@@ -50,9 +50,7 @@ public static class NetCode {
 	private static HttpClientWrapper currentClientWrapper;
 	private static readonly Lock @lock = new();
 
-	static NetCode() {
-		currentClientWrapper = new HttpClientWrapper(CreateClient());
-	}
+	static NetCode() => currentClientWrapper = new HttpClientWrapper(CreateClient());
 
 	public static void CreateNewClient() {
 		lock (@lock) {
@@ -97,17 +95,13 @@ public static class NetCode {
 		}
 	}
 
-	public static Task<HttpResult<string>> ReadURLAsync(string url, string? username, string? api, CancellationToken? token = null)
-		=> SendRequestAsync(HttpMethod.Get, url, null, username, api, token);
+	public static Task<HttpResult<string>> ReadURLAsync(string url, string? username, string? api, CancellationToken? token = null) => SendRequestAsync(HttpMethod.Get, url, null, username, api, token);
 
-	public static Task<HttpResult<string>> PutRequestAsync(string url, KeyValuePair<string, string> pair, string? username, string? api, CancellationToken? token = null)
-		=> SendRequestAsync(HttpMethod.Put, url, () => new FormUrlEncodedContent([pair]), username, api, token);
+	public static Task<HttpResult<string>> PutRequestAsync(string url, KeyValuePair<string, string> pair, string? username, string? api, CancellationToken? token = null) => SendRequestAsync(HttpMethod.Put, url, () => new FormUrlEncodedContent([pair]), username, api, token);
 
-	public static Task<HttpResult<string>> PostRequestAsync(string url, List<KeyValuePair<string, string>> pairs, string? username, string? api, CancellationToken? token = null)
-		=> SendRequestAsync(HttpMethod.Post, url, () => new FormUrlEncodedContent(pairs), username, api, token);
+	public static Task<HttpResult<string>> PostRequestAsync(string url, List<KeyValuePair<string, string>> pairs, string? username, string? api, CancellationToken? token = null) => SendRequestAsync(HttpMethod.Post, url, () => new FormUrlEncodedContent(pairs), username, api, token);
 
-	public static Task<HttpResult<string>> DeleteRequestAsync(string url, string? username, string? api, CancellationToken? token = null)
-		=> SendRequestAsync(HttpMethod.Delete, url, null, username, api, token);
+	public static Task<HttpResult<string>> DeleteRequestAsync(string url, string? username, string? api, CancellationToken? token = null) => SendRequestAsync(HttpMethod.Delete, url, null, username, api, token);
 
 	private static Task<HttpResult<string>> SendRequestAsync(
 		HttpMethod method,
@@ -116,9 +110,7 @@ public static class NetCode {
 		string? username,
 		string? api,
 		CancellationToken? token = null
-	) {
-		return SendRequestAsync(method, url, contentFactory, username, api, token ?? CancellationToken.None);
-	}
+	) => SendRequestAsync(method, url, contentFactory, username, api, token ?? CancellationToken.None);
 
 	private static async Task<HttpResult<string>> SendRequestAsync(
 		HttpMethod method,

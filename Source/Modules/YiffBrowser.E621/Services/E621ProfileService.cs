@@ -23,14 +23,12 @@ internal class E621ProfileService : JsonSettingsServiceBase<E621ProfileModel>, I
 	public override string FilePath => appFolderConfig.E621ProfileFilePath;
 	public override E621ProfileModel GetDefaultModel() => new();
 
-	public (string? username, string? apiKey) GetUser(ModuleType moduleType) {
-		return moduleType switch {
-			ModuleType.E621 => (Model.E621_Username ?? string.Empty, Model.E621_ApiKey ?? string.Empty),
-			ModuleType.E6AI => (Model.E6AI_Username ?? string.Empty, Model.E6AI_ApiKey ?? string.Empty),
-			ModuleType.E926 => (Model.E926_Username ?? string.Empty, Model.E926_ApiKey ?? string.Empty),
-			_ => throw new NotImplementedException(),
-		};
-	}
+	public (string? username, string? apiKey) GetUser(ModuleType moduleType) => moduleType switch {
+		ModuleType.E621 => (Model.E621_Username ?? string.Empty, Model.E621_ApiKey ?? string.Empty),
+		ModuleType.E6AI => (Model.E6AI_Username ?? string.Empty, Model.E6AI_ApiKey ?? string.Empty),
+		ModuleType.E926 => (Model.E926_Username ?? string.Empty, Model.E926_ApiKey ?? string.Empty),
+		_ => throw new NotImplementedException(),
+	};
 
 	public void SetUser(ModuleType moduleType, string? username, string? apiKey) {
 		switch (moduleType) {

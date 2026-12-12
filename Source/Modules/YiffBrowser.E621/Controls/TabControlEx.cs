@@ -204,13 +204,9 @@ internal class TabControlEx : TabControl {
 		}
 	}
 
-	protected override bool IsItemItsOwnContainerOverride(object item) {
-		return item is TabItemEx;
-	}
+	protected override bool IsItemItsOwnContainerOverride(object item) => item is TabItemEx;
 
-	protected override DependencyObject GetContainerForItemOverride() {
-		return new TabItemEx();
-	}
+	protected override DependencyObject GetContainerForItemOverride() => new TabItemEx();
 }
 
 public class TabItemEx : TabItem {
@@ -261,9 +257,7 @@ public class TabItemEx : TabItem {
 		base.OnMouseRightButtonDown(e);
 	}
 
-	protected override void OnContextMenuClosing(ContextMenuEventArgs e) {
-		base.OnContextMenuClosing(e);
-	}
+	protected override void OnContextMenuClosing(ContextMenuEventArgs e) => base.OnContextMenuClosing(e);
 }
 
 internal enum MultiSelectMode { None, Ctrl, Shift }

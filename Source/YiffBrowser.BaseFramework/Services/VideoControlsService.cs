@@ -30,9 +30,7 @@ internal class VideoControlsService(IAppProfileService appProfileService) : IVid
 
 public class VideoControlsParameters : BindableBase {
 
-	public VideoControlsParameters() {
-		Apply(new VideoControlsState());
-	}
+	public VideoControlsParameters() => Apply(new VideoControlsState());
 
 	public void Apply(VideoControlsState state) {
 		AlwaysShowControls = state.AlwaysShowControls;

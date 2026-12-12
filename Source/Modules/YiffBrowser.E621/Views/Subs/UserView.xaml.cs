@@ -9,9 +9,7 @@ using YiffBrowser.E621.ViewModels;
 namespace YiffBrowser.E621.Views.Subs;
 
 public partial class UserView : UserControl {
-	public UserView() {
-		InitializeComponent();
-	}
+	public UserView() => InitializeComponent();
 }
 
 internal class UserViewModel : E621ViewModelBase {
@@ -49,9 +47,7 @@ internal class UserViewModel : E621ViewModelBase {
 		this.parentViewModel = parentViewModel as E621MainViewModel;
 	}
 
-	private void UserService_LoginChanged(E621User? sender, E621Post? args) {
-		ApplyUser(sender, args);
-	}
+	private void UserService_LoginChanged(E621User? sender, E621Post? args) => ApplyUser(sender, args);
 
 	private void ApplyUser(E621User? user, E621Post? avatar) {
 		User = user;
@@ -62,9 +58,7 @@ internal class UserViewModel : E621ViewModelBase {
 	}
 
 	public ICommand LogoutCommand => new DelegateCommand(Logout);
-	private void Logout() {
-		UserService.Logout();
-	}
+	private void Logout() => UserService.Logout();
 
 	private DelegateCommand? openFavoritesCommand;
 	public IDelegateCommand OpenFavoritesCommand => openFavoritesCommand ??= new(OpenFavorites, CanOpenUserSearch);

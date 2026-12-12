@@ -17,13 +17,11 @@ internal static class InternalHelper {
 		};
 	}
 
-	public static IconNameEnum GetRatingIcon(this E621Rating rating) {
-		return rating switch {
-			E621Rating.Safe => IconNameEnum.CheckmarkCircle,
-			E621Rating.Questionable => IconNameEnum.QuestionCircle,
-			E621Rating.Explicit => IconNameEnum.Warning,
-			_ => IconNameEnum.Dismiss,
-		};
-	}
+	public static IconNameEnum GetRatingIcon(this E621Rating rating) => rating switch {
+		E621Rating.Safe => IconNameEnum.CheckmarkCircle,
+		E621Rating.Questionable => IconNameEnum.QuestionCircle,
+		E621Rating.Explicit => IconNameEnum.Warning,
+		_ => IconNameEnum.Dismiss,
+	};
 
 }

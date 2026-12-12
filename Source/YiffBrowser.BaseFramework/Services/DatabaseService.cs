@@ -35,9 +35,7 @@ internal class DatabaseService(AppFolderConfig appFolderConfig) : IDatabaseServi
 		}
 	}
 
-	async Task IAppInitializeAsync.AppInitializeAsync(IStatusReport statusReport) {
-		await Task.CompletedTask;
-	}
+	async Task IAppInitializeAsync.AppInitializeAsync(IStatusReport statusReport) => await Task.CompletedTask;
 
 	private class _BsonMapper : BsonMapper {
 

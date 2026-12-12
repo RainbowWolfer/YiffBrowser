@@ -9,9 +9,7 @@ namespace YiffBrowser.E621.Controls;
 
 internal class ScrollViewerEx : HandyControl.Controls.ScrollViewer {
 
-	public ScrollViewerEx() {
-		Loaded += ScrollViewerEx_Loaded;
-	}
+	public ScrollViewerEx() => Loaded += ScrollViewerEx_Loaded;
 
 	public override void OnApplyTemplate() {
 		base.OnApplyTemplate();
@@ -20,9 +18,7 @@ internal class ScrollViewerEx : HandyControl.Controls.ScrollViewer {
 	}
 
 
-	private void ScrollViewerEx_Loaded(object sender, RoutedEventArgs e) {
-		DisableClipping();
-	}
+	private void ScrollViewerEx_Loaded(object sender, RoutedEventArgs e) => DisableClipping();
 
 	private void DisableClipping() {
 		//if (GetTemplateChild("PART_ScrollContentPresenter") is UIElement cp) {

@@ -48,7 +48,5 @@ public static class E621MediaCacheKeys {
 		return string.IsNullOrEmpty(ext) ? "bin" : ext;
 	}
 
-	private static string HashUrl(string url) {
-		return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..16].ToLowerInvariant();
-	}
+	private static string HashUrl(string url) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..16].ToLowerInvariant();
 }

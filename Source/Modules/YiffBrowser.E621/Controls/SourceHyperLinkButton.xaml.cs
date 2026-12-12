@@ -19,15 +19,9 @@ public partial class SourceHyperLinkButton : UserControl {
 		new PropertyMetadata(string.Empty)
 	);
 
-	public SourceHyperLinkButton() {
-		InitializeComponent();
-	}
+	public SourceHyperLinkButton() => InitializeComponent();
 
-	private void MainButton_Click(object sender, RoutedEventArgs e) {
-		URL.OpenInBrowser();
-	}
+	private void MainButton_Click(object sender, RoutedEventArgs e) => URL.OpenInBrowser();
 
-	private void CopyItem_Click(object sender, RoutedEventArgs e) {
-		URL.CopyToClipboard();
-	}
+	private void CopyItem_Click(object sender, RoutedEventArgs e) => URL.CopyToClipboard();
 }

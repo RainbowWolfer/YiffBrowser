@@ -30,12 +30,9 @@ internal partial class E621MainViewModel {
 	}
 	private bool CanCloseDockPanel(IDockPanel dockPanel) => dockPanel != null;
 
-
 	private DelegateCommand? closeAllDockPanelsCommand;
 	public IDelegateCommand CloseAllDockPanelsCommand => closeAllDockPanelsCommand ??= new(CloseAllDockPanels);
-	private void CloseAllDockPanels() {
-		DockPanelManager.CloseAll();
-	}
+	private void CloseAllDockPanels() => DockPanelManager.CloseAll();
 
 	public void ShowSearchPanel() {
 		SelectedDockPanelItem = DockPanelManager.ShowSingle<SearchPanelItem>();
@@ -46,6 +43,7 @@ internal partial class E621MainViewModel {
 	public void ShowSearchPopup(string[]? tags = null) {
 		SearchPopupService.Object.Show();
 		void Fill() => SearchPopupViewModel?.Prefill(tags);
+
 		Fill();
 		DispatcherService.Dispatcher.BeginInvoke(Fill, DispatcherPriority.Loaded);
 	}
@@ -73,9 +71,7 @@ internal partial class E621MainViewModel {
 
 	private DelegateCommand? collapseDockPanelCommand;
 	public IDelegateCommand CollapseDockPanelCommand => collapseDockPanelCommand ??= new(CollapseDockPanel);
-	private void CollapseDockPanel() {
-		IsDockPanelCollapsed = true;
-	}
+	private void CollapseDockPanel() => IsDockPanelCollapsed = true;
 
 	private DelegateCommand? expandDockPanelCommand;
 	public IDelegateCommand ExpandDockPanelCommand => expandDockPanelCommand ??= new(ExpandDockPanel, CanExpandDockPanel);
@@ -86,19 +82,14 @@ internal partial class E621MainViewModel {
 	}
 	private bool CanExpandDockPanel() => IsDockPanelCollapsed;
 
-
 	private DelegateCommand? dockPanelGridSplitterDoubleClickCommand;
 	public IDelegateCommand DockPanelGridSplitterDoubleClickCommand => dockPanelGridSplitterDoubleClickCommand ??= new(DockPanelGridSplitterDoubleClick);
-	private void DockPanelGridSplitterDoubleClick() {
-		IsDockPanelCollapsed = true;
-	}
+	private void DockPanelGridSplitterDoubleClick() => IsDockPanelCollapsed = true;
 
 
 	private DelegateCommand? dockPanelTabItemHeaderDoubleClickCommand;
 	public IDelegateCommand DockPanelTabItemHeaderDoubleClickCommand => dockPanelTabItemHeaderDoubleClickCommand ??= new(DockPanelTabItemHeaderDoubleClick);
-	private void DockPanelTabItemHeaderDoubleClick() {
-		IsDockPanelCollapsed = !IsDockPanelCollapsed;
-	}
+	private void DockPanelTabItemHeaderDoubleClick() => IsDockPanelCollapsed = !IsDockPanelCollapsed;
 
 	private void EnsureDockLayoutListening() {
 		if (dockLayoutListening) {

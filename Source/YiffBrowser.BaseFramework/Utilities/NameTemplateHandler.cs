@@ -126,8 +126,7 @@ public static partial class NameTemplateHandler {
 	}
 
 	/// <summary>Generates a sample filename for settings preview using mock post data.</summary>
-	public static string GeneratePreviewFilename(string template) =>
-		GenerateFilename(new MockPost(), template);
+	public static string GeneratePreviewFilename(string template) => GenerateFilename(new MockPost(), template);
 
 	/// <summary>
 	/// 核心替换逻辑

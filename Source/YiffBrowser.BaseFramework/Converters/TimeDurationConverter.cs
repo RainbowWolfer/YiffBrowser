@@ -13,9 +13,7 @@ public class TimeDurationConverter : IValueConverter {
 		return Convert(raw);
 	}
 
-	public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) {
-		throw new NotSupportedException();
-	}
+	public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 
 	public static string Convert(string? str) {
 		if (double.TryParse(str, out double seconds)) {

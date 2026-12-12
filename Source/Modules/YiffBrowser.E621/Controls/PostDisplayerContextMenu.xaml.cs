@@ -56,7 +56,5 @@ public partial class PostDisplayerContextMenu : ContextMenu {
 		new PropertyMetadata(null)
 	);
 
-	public PostDisplayerContextMenu() {
-		InitializeComponent();
-	}
+	public PostDisplayerContextMenu() => InitializeComponent();
 }

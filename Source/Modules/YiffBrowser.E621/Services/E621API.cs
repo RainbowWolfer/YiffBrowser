@@ -19,37 +19,29 @@ public class E621API(ModuleType moduleType) {
 	private static E621API API_E926 { get; } = new(ModuleType.E926);
 	private static E621API API_E6AI { get; } = new(ModuleType.E6AI);
 
-	public static E621API GetAPI(ModuleType moduleType) {
-		return moduleType switch {
-			ModuleType.E621 => API_E621,
-			ModuleType.E6AI => API_E6AI,
-			ModuleType.E926 => API_E926,
-			_ => throw new NotImplementedException(),
-		};
-	}
+	public static E621API GetAPI(ModuleType moduleType) => moduleType switch {
+		ModuleType.E621 => API_E621,
+		ModuleType.E6AI => API_E6AI,
+		ModuleType.E926 => API_E926,
+		_ => throw new NotImplementedException(),
+	};
 
-	public static string GetHost(ModuleType moduleType) {
-		return moduleType switch {
-			ModuleType.E621 => "e621.net",
-			ModuleType.E6AI => "e6ai.net",
-			ModuleType.E926 => "e926.net",
-			_ => throw new NotSupportedException(),
-		};
-	}
+	public static string GetHost(ModuleType moduleType) => moduleType switch {
+		ModuleType.E621 => "e621.net",
+		ModuleType.E6AI => "e6ai.net",
+		ModuleType.E926 => "e926.net",
+		_ => throw new NotSupportedException(),
+	};
 
 	private readonly IE621ProfileService profileService = IoC.GetService<IE621ProfileService>();
 
 	public ModuleType ModuleType { get; } = moduleType;
 
-	public string GetHost() {
-		return GetHost(ModuleType);
-	}
+	public string GetHost() => GetHost(ModuleType);
 
 	#region API
 
-	public async Task<HttpResult<string>> ReadURLAsync(string url, string username, string api, CancellationToken? token = null) {
-		return await NetCode.ReadURLAsync(url, username, api, token);
-	}
+	public async Task<HttpResult<string>> ReadURLAsync(string url, string username, string api, CancellationToken? token = null) => await NetCode.ReadURLAsync(url, username, api, token);
 
 	public async Task<HttpResult<string>> ReadURLAsync(string url, CancellationToken? token = null) {
 		(string? username, string? apiKey) = profileService.GetUser(ModuleType);
@@ -438,12 +430,10 @@ public class E621API(ModuleType moduleType) {
 			HtmlDocument doc = new();
 			doc.LoadHtml(html);
 
-			HtmlNode? GetNodeByClasses(HtmlDocument doc, string[] targetClasses) {
-				return doc.DocumentNode.Descendants().FirstOrDefault(n => {
-					string[] classes = n.GetAttributeValue("class", "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-					return targetClasses.All(tc => classes.Contains(tc));
-				});
-			}
+			HtmlNode? GetNodeByClasses(HtmlDocument doc, string[] targetClasses) => doc.DocumentNode.Descendants().FirstOrDefault(n => {
+				string[] classes = n.GetAttributeValue("class", "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+				return targetClasses.All(tc => classes.Contains(tc));
+			});
 
 			HtmlNode? node = GetNodeByClasses(doc, ["page", "last"])
 				?? GetNodeByClasses(doc, ["page", "current"]);

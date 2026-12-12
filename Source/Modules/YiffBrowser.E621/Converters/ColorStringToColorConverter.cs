@@ -19,7 +19,5 @@ public class ColorStringToColorConverter : IValueConverter {
 		return Colors.Orange;
 	}
 
-	public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) {
-		throw new NotSupportedException();
-	}
+	public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }

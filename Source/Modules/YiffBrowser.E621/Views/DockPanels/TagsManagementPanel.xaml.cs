@@ -15,9 +15,7 @@ using YiffBrowser.E621.ViewModels;
 namespace YiffBrowser.E621.Views.DockPanels;
 
 public partial class TagsManagementPanel : UserControl {
-	public TagsManagementPanel() {
-		InitializeComponent();
-	}
+	public TagsManagementPanel() => InitializeComponent();
 
 	private void ListsTree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e) {
 		if (DataContext is TagsManagementPanelViewModel vm) {
@@ -48,8 +46,7 @@ internal class TagTreeEditorTemplateSelector : DataTemplateSelector {
 	public DataTemplate? BookmarkFolderTemplate { get; set; }
 	public DataTemplate? BookmarkItemTemplate { get; set; }
 
-	public override DataTemplate? SelectTemplate(object item, DependencyObject container) {
-		return item is TagTreeNode node
+	public override DataTemplate? SelectTemplate(object item, DependencyObject container) => item is TagTreeNode node
 			? node.Kind switch {
 				TagTreeKind.BlockGroup => BlockGroupTemplate,
 				TagTreeKind.HighlightGroup => HighlightGroupTemplate,
@@ -59,7 +56,6 @@ internal class TagTreeEditorTemplateSelector : DataTemplateSelector {
 				_ => EmptyTemplate,
 			}
 			: EmptyTemplate;
-	}
 }
 
 internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagementPanelItem> {

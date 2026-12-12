@@ -22,9 +22,7 @@ internal class ThemeManager(IEventAggregator eventAggregator) : IThemeManager, I
 	string IAppInitialize.Description => "";
 	int IPriority.Priority => IntPriority.Higher;
 
-	void IAppInitialize.AppInitialize(IStatusReport statusReport) {
-		SetCustomResources(IsDarkTheme());
-	}
+	void IAppInitialize.AppInitialize(IStatusReport statusReport) => SetCustomResources(IsDarkTheme());
 
 	public void SetCustomResources(bool isDark) {
 		const string ThemePrefix = "/YiffBrowser.Resources;component/";
@@ -51,9 +49,7 @@ internal class ThemeManager(IEventAggregator eventAggregator) : IThemeManager, I
 		}
 	}
 
-	public bool IsDarkTheme() {
-		return WindowFrameTheme.IsDark();
-	}
+	public bool IsDarkTheme() => WindowFrameTheme.IsDark();
 
 	public void ToggleTheme() {
 		bool isDark;

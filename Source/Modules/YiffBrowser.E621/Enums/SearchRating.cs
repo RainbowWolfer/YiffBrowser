@@ -18,14 +18,12 @@ public enum MetaCompare {
 }
 
 public static class SearchRatingExtension {
-	public static string GetMeta(this SearchRating rating) {
-		return rating switch {
-			SearchRating.Safe => "rating:safe",
-			SearchRating.Questionable => "rating:questionable",
-			SearchRating.Explicit => "rating:explicit",
-			_ => "",
-		};
-	}
+	public static string GetMeta(this SearchRating rating) => rating switch {
+		SearchRating.Safe => "rating:safe",
+		SearchRating.Questionable => "rating:questionable",
+		SearchRating.Explicit => "rating:explicit",
+		_ => "",
+	};
 
 	public static SearchRating GetSearchRating(this IEnumerable<string> tags) {
 		foreach (string tag in tags) {
@@ -46,15 +44,13 @@ public static class SearchRatingExtension {
 }
 
 public static class CountTag {
-	public static string Format(string root, MetaCompare compare, int from, int to) {
-		return compare switch {
-			MetaCompare.Equal => $"{root}{from}",
-			MetaCompare.GreaterOrEqual => $"{root}>={from}",
-			MetaCompare.LessOrEqual => $"{root}<={from}",
-			MetaCompare.Range => $"{root}{Math.Min(from, to)}..{Math.Max(from, to)}",
-			_ => "",
-		};
-	}
+	public static string Format(string root, MetaCompare compare, int from, int to) => compare switch {
+		MetaCompare.Equal => $"{root}{from}",
+		MetaCompare.GreaterOrEqual => $"{root}>={from}",
+		MetaCompare.LessOrEqual => $"{root}<={from}",
+		MetaCompare.Range => $"{root}{Math.Min(from, to)}..{Math.Max(from, to)}",
+		_ => "",
+	};
 
 	public static bool TryParse(string token, string root, out MetaCompare compare, out int from, out int to) {
 		compare = MetaCompare.None;

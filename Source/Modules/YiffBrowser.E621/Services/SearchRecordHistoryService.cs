@@ -22,9 +22,7 @@ internal class SearchRecordHistoryService(IDatabaseService databaseService) : IS
 
 	private readonly HashSet<string> _ensuredTables = [];
 
-	public string GetTableName(ModuleType moduleType) {
-		return $"SearchRecordHistory_{moduleType}";
-	}
+	public string GetTableName(ModuleType moduleType) => $"SearchRecordHistory_{moduleType}";
 
 	private ILiteCollection<SearchTagsRecord> GetCollection(ModuleType moduleType) {
 		string tableName = GetTableName(moduleType);

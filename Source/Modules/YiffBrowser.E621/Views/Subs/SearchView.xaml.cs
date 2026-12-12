@@ -18,9 +18,7 @@ using YiffBrowser.E621.ViewModels;
 namespace YiffBrowser.E621.Views.Subs;
 
 public partial class SearchView : UserControl {
-	public SearchView() {
-		InitializeComponent();
-	}
+	public SearchView() => InitializeComponent();
 }
 
 internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModelBase {
@@ -65,9 +63,7 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 
 	private DelegateCommand? loadedCommand;
 	public IDelegateCommand LoadedCommand => loadedCommand ??= new(Loaded);
-	private void Loaded() {
-		SearchBoxService.Focus();
-	}
+	private void Loaded() => SearchBoxService.Focus();
 
 	public ICommand SubmitCommand => new DelegateCommand(Submit);
 	private void Submit() {
@@ -147,22 +143,16 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 	public ICommand OnSearchTextBoxLoadedCommand => new DelegateCommand(OnSearchTextBoxLoaded);
 	private void OnSearchTextBoxLoaded() => FocusSearchBox();
 
-	public void FocusSearchBox() {
-		DispatcherService.Dispatcher.Invoke(SearchBoxService.Focus, DispatcherPriority.Loaded);
-	}
+	public void FocusSearchBox() => DispatcherService.Dispatcher.Invoke(SearchBoxService.Focus, DispatcherPriority.Loaded);
 
 	private DelegateCommand? openSearchPanelCommand;
 	public IDelegateCommand OpenSearchPanelCommand => openSearchPanelCommand ??= new(OpenSearchPanel);
-	private void OpenSearchPanel() {
-		parentViewModel?.ShowSearchPanel();
-	}
+	private void OpenSearchPanel() => parentViewModel?.ShowSearchPanel();
 
 
 	private DelegateCommand? openSearchHistoryPanelCommand;
 	public IDelegateCommand OpenSearchHistoryPanelCommand => openSearchHistoryPanelCommand ??= new(OpenSearchHistoryPanel);
-	private void OpenSearchHistoryPanel() {
-		parentViewModel?.ShowSearchHistoryPanel();
-	}
+	private void OpenSearchHistoryPanel() => parentViewModel?.ShowSearchHistoryPanel();
 
 
 

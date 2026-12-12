@@ -7,13 +7,9 @@ using YiffBrowser.BaseFramework.Controls;
 namespace YiffBrowser.BaseFramework.Extensions;
 
 public static class IconExtension {
-	public static IconNameEnum GetIcon(DependencyObject obj) {
-		return (IconNameEnum)obj.GetValue(IconProperty);
-	}
+	public static IconNameEnum GetIcon(DependencyObject obj) => (IconNameEnum)obj.GetValue(IconProperty);
 
-	public static void SetIcon(DependencyObject obj, IconNameEnum value) {
-		obj.SetValue(IconProperty, value);
-	}
+	public static void SetIcon(DependencyObject obj, IconNameEnum value) => obj.SetValue(IconProperty, value);
 
 	public static readonly DependencyProperty IconProperty = DependencyProperty.RegisterAttached(
 		"Icon",
@@ -47,13 +43,9 @@ public static class IconExtension {
 		};
 	}
 
-	public static Brush GetForeground(DependencyObject obj) {
-		return (Brush)obj.GetValue(ForegroundProperty);
-	}
+	public static Brush GetForeground(DependencyObject obj) => (Brush)obj.GetValue(ForegroundProperty);
 
-	public static void SetForeground(DependencyObject obj, Brush value) {
-		obj.SetValue(ForegroundProperty, value);
-	}
+	public static void SetForeground(DependencyObject obj, Brush value) => obj.SetValue(ForegroundProperty, value);
 
 	public static readonly DependencyProperty ForegroundProperty = DependencyProperty.RegisterAttached(
 		"Foreground",
@@ -68,7 +60,5 @@ public static class IconExtension {
 		}
 	}
 
-	private static IconText? GetIconText(DependencyObject obj) {
-		return obj is MenuItem { Icon: IconText iconText } ? iconText : null;
-	}
+	private static IconText? GetIconText(DependencyObject obj) => obj is MenuItem { Icon: IconText iconText } ? iconText : null;
 }

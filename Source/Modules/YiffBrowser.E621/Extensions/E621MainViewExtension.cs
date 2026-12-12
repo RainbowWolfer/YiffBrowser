@@ -5,29 +5,29 @@ namespace YiffBrowser.E621.Extensions;
 
 internal static class E621MainViewExtension {
 	public static bool? GetDockPanelShow(DependencyObject obj) => (bool?)obj.GetValue(DockPanelShowProperty);
+
 	public static void SetDockPanelShow(DependencyObject obj, bool? value) => obj.SetValue(DockPanelShowProperty, value);
+
 	public static readonly DependencyProperty DockPanelShowProperty = DependencyProperty.RegisterAttached(
 		"DockPanelShow",
 		typeof(bool?),
 		typeof(E621MainViewExtension),
 		new PropertyMetadata(null, OnDockPanelShowChanged)
 	);
-	private static void OnDockPanelShowChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		Update(d);
-	}
+	private static void OnDockPanelShowChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => Update(d);
 
 
 	public static bool GetIsDockPanelCollapsed(DependencyObject obj) => (bool)obj.GetValue(IsDockPanelCollapsedProperty);
+
 	public static void SetIsDockPanelCollapsed(DependencyObject obj, bool value) => obj.SetValue(IsDockPanelCollapsedProperty, value);
+
 	public static readonly DependencyProperty IsDockPanelCollapsedProperty = DependencyProperty.RegisterAttached(
 		"IsDockPanelCollapsed",
 		typeof(bool),
 		typeof(E621MainViewExtension),
 		new PropertyMetadata(false, OnIsDockPanelCollapsedChanged)
 	);
-	private static void OnIsDockPanelCollapsedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		Update(d);
-	}
+	private static void OnIsDockPanelCollapsedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => Update(d);
 
 	private static void Update(DependencyObject d) {
 

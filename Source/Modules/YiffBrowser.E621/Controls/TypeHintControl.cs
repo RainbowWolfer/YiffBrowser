@@ -11,7 +11,6 @@ internal class TypeHintControl : Control, INotifyPropertyChanged {
 	public event PropertyChangedEventHandler? PropertyChanged;
 	private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
-
 	public E621Post Post {
 		get => (E621Post)GetValue(PostProperty);
 		set => SetValue(PostProperty, value);

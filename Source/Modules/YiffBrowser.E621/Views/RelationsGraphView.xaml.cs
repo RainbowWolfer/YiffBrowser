@@ -456,9 +456,7 @@ internal class RelationsGraphViewModel : ViewModelBase, IDisposable {
 		GraphVisibility = hasPost ? Visibility.Collapsed : Visibility.Visible;
 	}
 
-	public void OpenNode(RelationGraphNodeVm node) {
-		PostsHost?.CurrentPost = node.Post;
-	}
+	public void OpenNode(RelationGraphNodeVm node) => PostsHost?.CurrentPost = node.Post;
 
 	private DelegateCommand? refreshCommand;
 	public IDelegateCommand RefreshCommand => refreshCommand ??= new(Refresh);

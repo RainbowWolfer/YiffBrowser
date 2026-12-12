@@ -39,8 +39,7 @@ public interface IDownloadIndexService {
 /// Keeps a memory set for fast UI lookups against the settings download folder.
 /// </summary>
 public class DownloadIndexService : IDownloadIndexService, ISingletonDependency, IAppInitializeAsync {
-	private static DownloadIndexService? instance;
-	public static DownloadIndexService Instance => instance!;
+	public static DownloadIndexService Instance { get => field!; private set; }
 
 	private const string IndexFolderName = ".yiffbrowser";
 	private const string IndexFileName = "index.db";
@@ -74,7 +73,7 @@ public class DownloadIndexService : IDownloadIndexService, ISingletonDependency,
 	int IPriority.Priority => IntPriority.Normal;
 
 	public DownloadIndexService(IAppSettingsService appSettingsService) {
-		instance = this;
+		Instance = this;
 		this.appSettingsService = appSettingsService;
 	}
 
@@ -84,9 +83,7 @@ public class DownloadIndexService : IDownloadIndexService, ISingletonDependency,
 		await Task.CompletedTask;
 	}
 
-	public void EnsureRoot(string? downloadRootFolder) {
-		EnsureRoot(downloadRootFolder, loadMemoryIndex: true);
-	}
+	public void EnsureRoot(string? downloadRootFolder) => EnsureRoot(downloadRootFolder, loadMemoryIndex: true);
 
 	private void EnsureRoot(string? downloadRootFolder, bool loadMemoryIndex) {
 		string? normalized = NormalizeRoot(downloadRootFolder);

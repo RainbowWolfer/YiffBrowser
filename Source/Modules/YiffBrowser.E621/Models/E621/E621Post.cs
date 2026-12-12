@@ -118,13 +118,9 @@ public class E621Post : INotifyPropertyChanged {
 		}
 	}
 
-	private static bool IsAbsoluteUrl(string? url) {
-		return url.IsNotBlank() && Uri.TryCreate(url, UriKind.Absolute, out _);
-	}
+	private static bool IsAbsoluteUrl(string? url) => url.IsNotBlank() && Uri.TryCreate(url, UriKind.Absolute, out _);
 
-	public override string ToString() {
-		return $"E621Post ({ID}.{File?.Ext})";
-	}
+	public override string ToString() => $"E621Post ({ID}.{File?.Ext})";
 
 	public Vector2 GetSize() {
 		if (Preview != null) {
@@ -136,9 +132,7 @@ public class E621Post : INotifyPropertyChanged {
 		}
 	}
 
-	public string GetPostLink(ModuleType type) {
-		return @$"https://{E621API.GetHost(type)}/posts/{ID}";
-	}
+	public string GetPostLink(ModuleType type) => @$"https://{E621API.GetHost(type)}/posts/{ID}";
 }
 
 public class E621PostsRoot {
@@ -338,9 +332,7 @@ public class Tags : ICloneable {
 		return clone;
 	}
 
-	public object Clone() {
-		return MemberwiseClone();
-	}
+	public object Clone() => MemberwiseClone();
 
 }
 

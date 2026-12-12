@@ -23,13 +23,9 @@ public class GridDefinitionModel : BindableBase {
 
 	private DelegateCommand? toggleIsExpandedCommand;
 	public IDelegateCommand ToggleIsExpandedCommand => toggleIsExpandedCommand ??= new(ToggleIsExpanded);
-	private void ToggleIsExpanded() {
-		IsExpanded = !IsExpanded;
-	}
+	private void ToggleIsExpanded() => IsExpanded = !IsExpanded;
 
-	public GridDefinitionModel() {
-		IsExpanded = true;
-	}
+	public GridDefinitionModel() => IsExpanded = true;
 
 	public GridDefinitionModel(bool isExpanded, double min, GridLength lastSize) {
 		IsExpanded = isExpanded;

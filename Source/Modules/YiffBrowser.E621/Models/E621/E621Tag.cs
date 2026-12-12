@@ -31,17 +31,11 @@ public class E621Tag {
 
 	public static ConcurrentDictionary<string, E621Tag> Pool { get; } = [];
 
-	public override string ToString() {
-		return $"E621Tags:({ID})({Name})({RelatedTags})({PostCount})({Category})";
-	}
+	public override string ToString() => $"E621Tags:({ID})({Name})({RelatedTags})({PostCount})({Category})";
 
-	public static string GetCategory(E621TagCategory category) {
-		return category.ToString();
-	}
+	public static string GetCategory(E621TagCategory category) => category.ToString();
 
-	public static string GetCategory(int category) {
-		return GetCategory((E621TagCategory)category);
-	}
+	public static string GetCategory(int category) => GetCategory((E621TagCategory)category);
 
 	public static Color GetCategoryColor(E621TagCategory category) {
 		bool isDarkTheme = IoC.GetService<IThemeManager>().IsDarkTheme();

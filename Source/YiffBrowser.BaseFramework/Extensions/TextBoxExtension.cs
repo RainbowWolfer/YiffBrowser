@@ -7,13 +7,9 @@ namespace YiffBrowser.BaseFramework.Extensions;
 
 public static class TextBoxExtension {
 
-	public static ICommand GetSelectionChangedCommand(DependencyObject obj) {
-		return (ICommand)obj.GetValue(SelectionChangedCommandProperty);
-	}
+	public static ICommand GetSelectionChangedCommand(DependencyObject obj) => (ICommand)obj.GetValue(SelectionChangedCommandProperty);
 
-	public static void SetSelectionChangedCommand(DependencyObject obj, ICommand value) {
-		obj.SetValue(SelectionChangedCommandProperty, value);
-	}
+	public static void SetSelectionChangedCommand(DependencyObject obj, ICommand value) => obj.SetValue(SelectionChangedCommandProperty, value);
 
 	public static readonly DependencyProperty SelectionChangedCommandProperty = DependencyProperty.RegisterAttached(
 		"SelectionChangedCommand",
@@ -33,9 +29,7 @@ public static class TextBoxExtension {
 		}
 	}
 
-	private static void TextBoxBase_SelectionChanged(object sender, RoutedEventArgs e) {
-		GetSelectionChangedCommand((DependencyObject)sender)?.Execute(e);
-	}
+	private static void TextBoxBase_SelectionChanged(object sender, RoutedEventArgs e) => GetSelectionChangedCommand((DependencyObject)sender)?.Execute(e);
 
 	public static readonly DependencyProperty ReplaceNewlineOnPasteProperty = DependencyProperty.RegisterAttached(
 		"ReplaceNewlineOnPaste",
@@ -45,6 +39,7 @@ public static class TextBoxExtension {
 	);
 
 	public static void SetReplaceNewlineOnPaste(DependencyObject obj, bool value) => obj.SetValue(ReplaceNewlineOnPasteProperty, value);
+
 	public static bool GetReplaceNewlineOnPaste(DependencyObject obj) => (bool)obj.GetValue(ReplaceNewlineOnPasteProperty);
 
 	private static void OnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
@@ -70,7 +65,9 @@ public static class TextBoxExtension {
 
 
 	public static bool GetEscapeToClearFocus(DependencyObject obj) => (bool)obj.GetValue(EscapeToClearFocusProperty);
+
 	public static void SetEscapeToClearFocus(DependencyObject obj, bool value) => obj.SetValue(EscapeToClearFocusProperty, value);
+
 	public static readonly DependencyProperty EscapeToClearFocusProperty = DependencyProperty.RegisterAttached(
 		"EscapeToClearFocus",
 		typeof(bool),

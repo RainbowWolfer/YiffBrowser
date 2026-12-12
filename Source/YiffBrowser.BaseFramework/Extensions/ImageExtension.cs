@@ -11,13 +11,9 @@ public static class ImageExtension {
 
 	private static readonly Dictionary<ScrollViewer, List<WeakReference<Image>>> TrackedImages = [];
 
-	public static GifAutoPlayType GetGifAutoPlayType(DependencyObject obj) {
-		return (GifAutoPlayType)obj.GetValue(GifAutoPlayTypeProperty);
-	}
+	public static GifAutoPlayType GetGifAutoPlayType(DependencyObject obj) => (GifAutoPlayType)obj.GetValue(GifAutoPlayTypeProperty);
 
-	public static void SetGifAutoPlayType(DependencyObject obj, GifAutoPlayType value) {
-		obj.SetValue(GifAutoPlayTypeProperty, value);
-	}
+	public static void SetGifAutoPlayType(DependencyObject obj, GifAutoPlayType value) => obj.SetValue(GifAutoPlayTypeProperty, value);
 
 	public static readonly DependencyProperty GifAutoPlayTypeProperty = DependencyProperty.RegisterAttached(
 		"GifAutoPlayType",

@@ -69,16 +69,14 @@ internal class DownloadService(
 		};
 	}
 
-	private static int GetMaxConcurrentDownloads(IAppSettingsService settingsService) =>
-		Math.Clamp(settingsService.Model.MaxConcurrentDownloads, 1, 10);
+	private static int GetMaxConcurrentDownloads(IAppSettingsService settingsService) => Math.Clamp(settingsService.Model.MaxConcurrentDownloads, 1, 10);
 
 	private HttpClient httpClient = CreateHttpClient(appSettingsService.Model);
 	private readonly SemaphoreSlim globalConcurrencySemaphore = new(GetMaxConcurrentDownloads(appSettingsService));
 
-	public void RecreateHttpClient() {
+	public void RecreateHttpClient() =>
 		// In-flight DownloadItems keep their existing HttpClient reference.
 		httpClient = CreateHttpClient(appSettingsService.Model);
-	}
 
 	/// <summary>
 	/// Items belonging to the current download session.
@@ -185,17 +183,11 @@ internal class DownloadService(
 		_ = ProcessBatchInternalAsync(list, destinationFolder);
 	}
 
-	public void ClearCompleted() {
-		RemoveItems(DownloadItems.Where(i => i.IsCompleted));
-	}
+	public void ClearCompleted() => RemoveItems(DownloadItems.Where(i => i.IsCompleted));
 
-	public void ClearFailed() {
-		RemoveItems(DownloadItems.Where(i => i.IsFailed));
-	}
+	public void ClearFailed() => RemoveItems(DownloadItems.Where(i => i.IsFailed));
 
-	public void RemoveItem(DownloadItem item) {
-		RemoveItems([item]);
-	}
+	public void RemoveItem(DownloadItem item) => RemoveItems([item]);
 
 	private void RemoveItems(IEnumerable<DownloadItem> items) {
 		foreach (DownloadItem item in items.ToList()) {
@@ -356,68 +348,66 @@ internal class DownloadService(
 		}
 	}
 
-	private void UpdateOverallStatus() {
-		Application.Current.Dispatcher.Invoke(() => {
-			List<DownloadItem> activeItems = DownloadItems.Where(i => i.IsActive).ToList();
-			int activeCount = activeItems.Count;
+	private void UpdateOverallStatus() => Application.Current.Dispatcher.Invoke(() => {
+		List<DownloadItem> activeItems = DownloadItems.Where(i => i.IsActive).ToList();
+		int activeCount = activeItems.Count;
 
-			if (activeCount == 0) {
-				OverallStatus.ShowLoading = false;
-				OverallStatus.DownloadInfo = "No active downloads";
-				OverallStatus.SpeedText = "—";
-				OverallStatus.EtaText = "—";
-				OverallStatus.BytesPerSecond = 0;
-				OverallStatus.BytesRemaining = 0;
-				OverallStatus.Progress = null;
-				return;
+		if (activeCount == 0) {
+			OverallStatus.ShowLoading = false;
+			OverallStatus.DownloadInfo = "No active downloads";
+			OverallStatus.SpeedText = "—";
+			OverallStatus.EtaText = "—";
+			OverallStatus.BytesPerSecond = 0;
+			OverallStatus.BytesRemaining = 0;
+			OverallStatus.Progress = null;
+			return;
+		}
+
+		// Session progress: finished items count as 100%, active items contribute their own progress.
+		// Starting a new batch while idle resets the session so the next run begins near 0%.
+		List<DownloadItem> session = sessionItems.Where(DownloadItems.Contains).ToList();
+		int sessionTotal = session.Count;
+		if (sessionTotal == 0) {
+			session = activeItems;
+			sessionTotal = activeCount;
+			foreach (DownloadItem item in activeItems) {
+				sessionItems.Add(item);
 			}
+		}
 
-			// Session progress: finished items count as 100%, active items contribute their own progress.
-			// Starting a new batch while idle resets the session so the next run begins near 0%.
-			List<DownloadItem> session = sessionItems.Where(DownloadItems.Contains).ToList();
-			int sessionTotal = session.Count;
-			if (sessionTotal == 0) {
-				session = activeItems;
-				sessionTotal = activeCount;
-				foreach (DownloadItem item in activeItems) {
-					sessionItems.Add(item);
-				}
-			}
+		int sessionFinished = session.Count(i => i.IsFinished);
+		double activeContribution = session
+			.Where(i => i.IsActive)
+			.Sum(i => (i.Status.Progress ?? 0) / 100.0);
+		double globalProgress = (sessionFinished + activeContribution) / sessionTotal * 100;
 
-			int sessionFinished = session.Count(i => i.IsFinished);
-			double activeContribution = session
-				.Where(i => i.IsActive)
-				.Sum(i => (i.Status.Progress ?? 0) / 100.0);
-			double globalProgress = (sessionFinished + activeContribution) / sessionTotal * 100;
+		int downloadingCount = activeItems.Count(i => i.State == DownloadItemState.Downloading);
+		int pendingCount = activeItems.Count(i => i.State == DownloadItemState.Pending);
+		int pausedCount = activeItems.Count(i => i.State == DownloadItemState.Paused);
 
-			int downloadingCount = activeItems.Count(i => i.State == DownloadItemState.Downloading);
-			int pendingCount = activeItems.Count(i => i.State == DownloadItemState.Pending);
-			int pausedCount = activeItems.Count(i => i.State == DownloadItemState.Paused);
+		IEnumerable<DownloadItem> transferring = activeItems.Where(i => i.State == DownloadItemState.Downloading);
+		double totalBps = transferring.Sum(i => i.Status.BytesPerSecond);
+		long totalRemaining = transferring.Sum(i => i.Status.BytesRemaining);
+		string speedText = FormatSpeed(totalBps);
+		string etaText = LoadingStatus.FormatEtaText(totalRemaining, totalBps);
 
-			IEnumerable<DownloadItem> transferring = activeItems.Where(i => i.State == DownloadItemState.Downloading);
-			double totalBps = transferring.Sum(i => i.Status.BytesPerSecond);
-			long totalRemaining = transferring.Sum(i => i.Status.BytesRemaining);
-			string speedText = FormatSpeed(totalBps);
-			string etaText = LoadingStatus.FormatEtaText(totalRemaining, totalBps);
+		string info = $"{sessionFinished} / {sessionTotal} finished · {activeCount} active";
+		List<string> parts = [];
+		if (downloadingCount > 0) {
+			parts.Add($"{downloadingCount} downloading");
+		}
+		if (pendingCount > 0) {
+			parts.Add($"{pendingCount} pending");
+		}
+		if (pausedCount > 0) {
+			parts.Add($"{pausedCount} paused");
+		}
+		if (parts.Count > 0) {
+			info = $"{sessionFinished} / {sessionTotal} · {string.Join(" · ", parts)}";
+		}
 
-			string info = $"{sessionFinished} / {sessionTotal} finished · {activeCount} active";
-			List<string> parts = [];
-			if (downloadingCount > 0) {
-				parts.Add($"{downloadingCount} downloading");
-			}
-			if (pendingCount > 0) {
-				parts.Add($"{pendingCount} pending");
-			}
-			if (pausedCount > 0) {
-				parts.Add($"{pausedCount} paused");
-			}
-			if (parts.Count > 0) {
-				info = $"{sessionFinished} / {sessionTotal} · {string.Join(" · ", parts)}";
-			}
-
-			OverallStatus.SetProgress(globalProgress, info, speedText, etaText, totalBps, totalRemaining);
-		});
-	}
+		OverallStatus.SetProgress(globalProgress, info, speedText, etaText, totalBps, totalRemaining);
+	});
 
 	private static string FormatSpeed(double bytesPerSecond) {
 		if (bytesPerSecond < 1) {

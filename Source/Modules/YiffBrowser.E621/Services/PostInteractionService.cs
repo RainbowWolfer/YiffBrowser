@@ -8,8 +8,7 @@ namespace YiffBrowser.E621.Services;
 internal static class PostInteractionService {
 	private static readonly ConcurrentDictionary<string, byte> busy = new(StringComparer.Ordinal);
 
-	public static bool IsLoggedIn(ModuleType moduleType) =>
-		E621UserService.GetUserService(moduleType).LoggedInUser != null;
+	public static bool IsLoggedIn(ModuleType moduleType) => E621UserService.GetUserService(moduleType).LoggedInUser != null;
 
 	public static async Task<bool> ToggleFavoriteAsync(E621Post post, ModuleType moduleType) {
 		if (!IsLoggedIn(moduleType) || !TryLock($"p-fav:{post.ID}")) {
@@ -127,8 +126,7 @@ internal static class PostInteractionService {
 	private static void Unlock(string key) => busy.TryRemove(key, out _);
 
 	private readonly record struct ScoreSnapshot(int Up, int Down, int Total, bool HadScore) {
-		public static ScoreSnapshot Capture(Score? score) =>
-			score == null ? new ScoreSnapshot(0, 0, 0, false) : new ScoreSnapshot(score.Up, score.Down, score.Total, true);
+		public static ScoreSnapshot Capture(Score? score) => score == null ? new ScoreSnapshot(0, 0, 0, false) : new ScoreSnapshot(score.Up, score.Down, score.Total, true);
 
 		public void Restore(E621Post post) {
 			if (!HadScore) {

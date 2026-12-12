@@ -19,18 +19,16 @@ public class TextBoxExtend : HandyControl.Controls.TextBox {
 
 	private bool changeFromUI;
 
-	public TextBoxExtend() : base() {
-		this.SelectionChanged += this.OnSelectionChanged;
-	}
+	public TextBoxExtend() : base() => SelectionChanged += OnSelectionChanged;
 
 	public int BindableSelectionStart {
-		get => (int)this.GetValue(BindableSelectionStartProperty);
-		set => this.SetValue(BindableSelectionStartProperty, value);
+		get => (int)GetValue(BindableSelectionStartProperty);
+		set => SetValue(BindableSelectionStartProperty, value);
 	}
 
 	public int BindableSelectionLength {
-		get => (int)this.GetValue(BindableSelectionLengthProperty);
-		set => this.SetValue(BindableSelectionLengthProperty, value);
+		get => (int)GetValue(BindableSelectionLengthProperty);
+		set => SetValue(BindableSelectionLengthProperty, value);
 	}
 
 	private static void OnBindableSelectionStartChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs args) {
@@ -56,14 +54,14 @@ public class TextBoxExtend : HandyControl.Controls.TextBox {
 	}
 
 	private void OnSelectionChanged(object sender, RoutedEventArgs e) {
-		if (this.BindableSelectionStart != this.SelectionStart) {
-			this.changeFromUI = true;
-			this.BindableSelectionStart = this.SelectionStart;
+		if (BindableSelectionStart != SelectionStart) {
+			changeFromUI = true;
+			BindableSelectionStart = SelectionStart;
 		}
 
-		if (this.BindableSelectionLength != this.SelectionLength) {
-			this.changeFromUI = true;
-			this.BindableSelectionLength = this.SelectionLength;
+		if (BindableSelectionLength != SelectionLength) {
+			changeFromUI = true;
+			BindableSelectionLength = SelectionLength;
 		}
 	}
 }

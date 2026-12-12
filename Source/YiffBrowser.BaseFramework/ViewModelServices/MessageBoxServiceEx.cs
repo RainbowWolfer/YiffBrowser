@@ -5,9 +5,7 @@ using System.Windows;
 namespace YiffBrowser.BaseFramework.ViewModelServices;
 
 public class MessageBoxServiceEx : MessageBoxService, IMessageBoxServiceEx {
-	public MessageBoxServiceEx() {
-		MessageTitle = AppConfig.AppName;
-	}
+	public MessageBoxServiceEx() => MessageTitle = AppConfig.AppName;
 
 	public override MessageResult Show(string messageBoxText, string caption, MessageButton button, MessageIcon icon, MessageResult defaultResult) {
 

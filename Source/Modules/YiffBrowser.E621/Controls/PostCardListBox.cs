@@ -42,9 +42,7 @@ public class PostCardListBox : VariableSizedWrapGridView {
 		Dispatcher.BeginInvoke(RefreshDownloadVisibility, DispatcherPriority.Loaded);
 	}
 
-	private void ScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e) {
-		RefreshDownloadVisibility();
-	}
+	private void ScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e) => RefreshDownloadVisibility();
 
 	public void RefreshDownloadVisibility() {
 		if (scrollViewer == null) {
@@ -81,9 +79,7 @@ public class PostCardListBox : VariableSizedWrapGridView {
 		}
 	}
 
-	protected override void PrepareContainerForItemOverride(DependencyObject element, object item) {
-		base.PrepareContainerForItemOverride(element, item);
-	}
+	protected override void PrepareContainerForItemOverride(DependencyObject element, object item) => base.PrepareContainerForItemOverride(element, item);
 
 	protected override DependencyObject GetContainerForItemOverride() => new PostCardListBoxItem(this);
 
@@ -91,33 +87,22 @@ public class PostCardListBox : VariableSizedWrapGridView {
 }
 
 public class PostCardListBoxItem : ListBoxItemEx {
-	static PostCardListBoxItem() {
+	static PostCardListBoxItem() =>
 		// Use a dedicated default style key so construction does not pick up the theme
 		// ListBoxItem style (RelativeSource FindAncestor ItemsControl → Error 4 off-tree).
 		DefaultStyleKeyProperty.OverrideMetadata(
 			typeof(PostCardListBoxItem),
 			new FrameworkPropertyMetadata(typeof(PostCardListBoxItem)));
-	}
 
-	public PostCardListBoxItem(PostCardListBox parentListBox) {
-		ParentListBox = parentListBox;
-	}
+	public PostCardListBoxItem(PostCardListBox parentListBox) => ParentListBox = parentListBox;
 
 	public PostCardListBox ParentListBox { get; }
 
-	protected override void OnSelected(RoutedEventArgs e) {
-		base.OnSelected(e);
-	}
+	protected override void OnSelected(RoutedEventArgs e) => base.OnSelected(e);
 
-	protected override void OnUnselected(RoutedEventArgs e) {
-		base.OnUnselected(e);
-	}
+	protected override void OnUnselected(RoutedEventArgs e) => base.OnUnselected(e);
 
-	protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) {
-		base.OnMouseLeftButtonDown(e);
-	}
+	protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) => base.OnMouseLeftButtonDown(e);
 
-	protected override void OnMouseRightButtonDown(MouseButtonEventArgs e) {
-		base.OnMouseRightButtonDown(e);
-	}
+	protected override void OnMouseRightButtonDown(MouseButtonEventArgs e) => base.OnMouseRightButtonDown(e);
 }

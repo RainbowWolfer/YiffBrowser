@@ -154,9 +154,7 @@ internal partial class E621MainViewModel(
 		}
 	}
 
-	private bool tabWorkspaceReady;
-
-	public bool IsTabOverviewVisible => tabWorkspaceReady && (ShowTabsManage || Tabs.Count == 0);
+	public bool IsTabOverviewVisible { get => field && (ShowTabsManage || Tabs.Count == 0); private set; }
 
 	private readonly TabActivationHistory<PostTabItem> tabActivationHistory = new();
 	private bool suppressTabHistory;
@@ -304,9 +302,7 @@ internal partial class E621MainViewModel(
 		return item;
 	}
 
-	private PostTabItem CreateTabFromRecord(ClosedTabRecord record) {
-		return CreateTabFromKind(record.Kind, record.Tags, record.Page, record.PoolId, record.RelationsRootPostId);
-	}
+	private PostTabItem CreateTabFromRecord(ClosedTabRecord record) => CreateTabFromKind(record.Kind, record.Tags, record.Page, record.PoolId, record.RelationsRootPostId);
 
 	private PostTabItem CreateTabFromSession(TabSessionState tab) {
 		PostTabKind kind = Enum.IsDefined(typeof(PostTabKind), tab.Kind) ? (PostTabKind)tab.Kind : PostTabKind.Search;
@@ -319,21 +315,17 @@ internal partial class E621MainViewModel(
 		int page,
 		int? poolId,
 		int? relationsRootPostId
-	) {
-		return kind switch {
-			PostTabKind.Pool when poolId is int pid => PostTabItem.CreatePool(this, pid, page),
-			PostTabKind.Relations when relationsRootPostId is int rid => PostTabItem.CreateRelations(this, rid),
-			_ => CreateTabItem(tags is { Length: > 0 } ? tags : ["wallpaper", "rating:safe"], page),
-		};
-	}
+	) => kind switch {
+		PostTabKind.Pool when poolId is int pid => PostTabItem.CreatePool(this, pid, page),
+		PostTabKind.Relations when relationsRootPostId is int rid => PostTabItem.CreateRelations(this, rid),
+		_ => CreateTabItem(tags is { Length: > 0 } ? tags : ["wallpaper", "rating:safe"], page),
+	};
 
-	private PostTabItem CloneTabItem(PostTabItem item) {
-		return item.Kind switch {
-			PostTabKind.Pool when item.PoolId is int pid => PostTabItem.CreatePool(this, pid, item.GetContentPage()),
-			PostTabKind.Relations when item.RelationsRootPostId is int rid => PostTabItem.CreateRelations(this, rid),
-			_ => CreateTabItem(item.Tags, item.GetContentPage()),
-		};
-	}
+	private PostTabItem CloneTabItem(PostTabItem item) => item.Kind switch {
+		PostTabKind.Pool when item.PoolId is int pid => PostTabItem.CreatePool(this, pid, item.GetContentPage()),
+		PostTabKind.Relations when item.RelationsRootPostId is int rid => PostTabItem.CreateRelations(this, rid),
+		_ => CreateTabItem(item.Tags, item.GetContentPage()),
+	};
 
 	public void OpenPoolTab(int poolId) {
 		if (ViewParameter == null || poolId <= 0) {
@@ -395,13 +387,11 @@ internal partial class E621MainViewModel(
 
 	private DelegateCommand? loadedCommand;
 	public IDelegateCommand LoadedCommand => loadedCommand ??= new(Loaded);
-	private void Loaded() {
-		DispatcherService.Dispatcher.BeginInvoke(async () => {
-			RestoreDockLayout();
-			await InitializeLoginAsync();
-			RestoreOrCreateTabs();
-		}, DispatcherPriority.Background);
-	}
+	private void Loaded() => DispatcherService.Dispatcher.BeginInvoke(async () => {
+		RestoreDockLayout();
+		await InitializeLoginAsync();
+		RestoreOrCreateTabs();
+	}, DispatcherPriority.Background);
 
 	private void RestoreOrCreateTabs() {
 		if (ViewParameter == null) {
@@ -426,7 +416,7 @@ internal partial class E621MainViewModel(
 			}
 		} finally {
 			isRestoringSession = false;
-			tabWorkspaceReady = true;
+			IsTabOverviewVisible = true;
 			RaisePropertyChanged(() => IsTabOverviewVisible);
 		}
 	}
@@ -460,9 +450,7 @@ internal partial class E621MainViewModel(
 
 	}
 
-	private void UserService_LoginChanged(E621User? sender, E621Post? args) {
-		IsLoggedIn = sender != null;
-	}
+	private void UserService_LoginChanged(E621User? sender, E621Post? args) => IsLoggedIn = sender != null;
 
 	public ICommand ShowE621Command => new DelegateCommand(() => {
 		SitePopupService.Object.Hide();
@@ -490,19 +478,14 @@ internal partial class E621MainViewModel(
 	}
 	private bool CanShowAppSettingsDialog() => true;
 
-
 	private DelegateCommand? switchThemeCommand;
 	public IDelegateCommand SwitchThemeCommand => switchThemeCommand ??= new(SwitchTheme);
-	private void SwitchTheme() {
-		themeManager.ToggleTheme();
-	}
+	private void SwitchTheme() => themeManager.ToggleTheme();
 
 
 
 
 	private DelegateCommand? openDownloadCommand;
 	public IDelegateCommand OpenDownloadCommand => openDownloadCommand ??= new(OpenDownload);
-	private void OpenDownload() {
-		DownloadDialog.ShowDialog(this, null);
-	}
+	private void OpenDownload() => DownloadDialog.ShowDialog(this, null);
 }

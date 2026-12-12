@@ -92,9 +92,7 @@ internal partial class E621MainViewModel {
 
 	private DelegateCommand<BookmarkNode>? cancelRenameBookmarkCommand;
 	public IDelegateCommand CancelRenameBookmarkCommand => cancelRenameBookmarkCommand ??= new(CancelRenameBookmark);
-	private void CancelRenameBookmark(BookmarkNode node) {
-		node?.IsRenamePopupOpen = false;
-	}
+	private void CancelRenameBookmark(BookmarkNode node) => node?.IsRenamePopupOpen = false;
 
 	private DelegateCommand<BookmarkNode>? beginEditBookmarkCommand;
 	public IDelegateCommand BeginEditBookmarkCommand => beginEditBookmarkCommand ??= new(BeginEditBookmark, CanBeginEditBookmark);
@@ -132,9 +130,7 @@ internal partial class E621MainViewModel {
 
 	private DelegateCommand<BookmarkNode>? cancelEditBookmarkCommand;
 	public IDelegateCommand CancelEditBookmarkCommand => cancelEditBookmarkCommand ??= new(CancelEditBookmark);
-	private void CancelEditBookmark(BookmarkNode node) {
-		node?.IsEditPopupOpen = false;
-	}
+	private void CancelEditBookmark(BookmarkNode node) => node?.IsEditPopupOpen = false;
 
 	private void CloseAllBookmarkPopups() {
 		foreach (BookmarkNode node in EnumerateBookmarkNodes(BookmarkRoots)) {
@@ -235,9 +231,7 @@ internal partial class E621MainViewModel {
 	private DelegateCommand? cancelBookmarkDropChoiceCommand;
 	public IDelegateCommand CancelBookmarkDropChoiceCommand => cancelBookmarkDropChoiceCommand ??= new(CancelBookmarkDropChoice);
 
-	private void CancelBookmarkDropChoice() {
-		IsBookmarkDropChoiceOpen = false;
-	}
+	private void CancelBookmarkDropChoice() => IsBookmarkDropChoiceOpen = false;
 
 	private bool CanCompleteBookmarkDrop() => pendingDropTabs is { Count: > 0 };
 

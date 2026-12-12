@@ -6,9 +6,7 @@ using YiffBrowser.E621.ViewModels;
 namespace YiffBrowser.E621.Views;
 
 public partial class BookmarkPaneView : UserControl {
-	public BookmarkPaneView() {
-		InitializeComponent();
-	}
+	public BookmarkPaneView() => InitializeComponent();
 
 	private void BookmarkTree_MouseDoubleClick(object sender, MouseButtonEventArgs e) {
 		if (DataContext is E621MainViewModel vm && vm.OpenBookmarkCommand.CanExecute(null)) {

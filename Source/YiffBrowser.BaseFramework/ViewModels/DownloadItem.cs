@@ -14,7 +14,6 @@ namespace YiffBrowser.BaseFramework.ViewModels;
 public class DownloadItem : BindableBase {
 	private readonly HttpClient httpClient;
 	private readonly SemaphoreSlim semaphore;
-	private readonly FileCollisionBehaviorType collisionBehavior;
 	private CancellationTokenSource? cts;
 	private readonly Stopwatch downloadStopwatch = new();
 	private long lastUiUpdateMs;
@@ -27,7 +26,7 @@ public class DownloadItem : BindableBase {
 	public string FileName { get; private set; }
 	public string DirectoryPath { get; private set; }
 	public string? PreviewUrl { get; }
-	public FileCollisionBehaviorType CollisionBehavior => collisionBehavior;
+	public FileCollisionBehaviorType CollisionBehavior { get; }
 
 	/// <summary>Download-root folder used for the on-disk index (batch destination).</summary>
 	public string? IndexRootFolder { get; private set; }
@@ -137,7 +136,7 @@ public class DownloadItem : BindableBase {
 		IndexMd5 = indexMd5;
 		this.httpClient = httpClient;
 		this.semaphore = semaphore;
-		this.collisionBehavior = collisionBehavior;
+		CollisionBehavior = collisionBehavior;
 
 		State = DownloadItemState.Pending;
 		Status.Initialize("Pending in Queue");
@@ -227,7 +226,7 @@ public class DownloadItem : BindableBase {
 		CompletionSummary = CompletionSummary,
 		CompletionReason = CompletionReason,
 		FileSizeText = FileSizeText,
-		CollisionBehavior = collisionBehavior,
+		CollisionBehavior = CollisionBehavior,
 		IndexRootFolder = IndexRootFolder,
 		IndexSite = IndexSite,
 		IndexItemId = IndexItemId,
@@ -309,7 +308,7 @@ public class DownloadItem : BindableBase {
 
 				// Skip-if-same-size when we only learned remote size from GET.
 				if (!isResume
-					&& collisionBehavior == FileCollisionBehaviorType.SkipIfSameSize
+					&& CollisionBehavior == FileCollisionBehaviorType.SkipIfSameSize
 					&& existingLength > 0
 					&& totalBytes is long remoteSize
 					&& existingLength == remoteSize) {
@@ -384,7 +383,7 @@ public class DownloadItem : BindableBase {
 			return false;
 		}
 
-		switch (collisionBehavior) {
+		switch (CollisionBehavior) {
 			case FileCollisionBehaviorType.Skip:
 				MarkCompleted("Skipped: file already exists");
 				return true;
@@ -564,12 +563,15 @@ public class DownloadItem : BindableBase {
 	}
 
 	private void Pause() => cts?.Cancel();
+
 	private bool CanPause() => State is DownloadItemState.Downloading or DownloadItemState.Pending;
 
 	private async Task ResumeAsync() => await StartDownloadAsync();
+
 	private bool CanResume() => State == DownloadItemState.Paused;
 
 	private async Task RetryAsync() => await StartDownloadAsync();
+
 	private bool CanRetry() => State is DownloadItemState.Error or DownloadItemState.Canceled;
 
 	private void Cancel() {

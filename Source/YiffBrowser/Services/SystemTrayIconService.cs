@@ -48,9 +48,7 @@ internal class SystemTrayIconService : ISystemTrayIconService {
 		notifyIcon.Initialize();
 	}
 
-	private void NotifyIcon_MouseDoubleClick(object sender, RoutedEventArgs e) {
-		ActivateWindow();
-	}
+	private void NotifyIcon_MouseDoubleClick(object sender, RoutedEventArgs e) => ActivateWindow();
 
 	public void ActivateWindow() {
 		IEnumerable<Window> windows = App.Instance.GetMainWindows();

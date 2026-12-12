@@ -46,9 +46,7 @@ public static class WindowExtension {
 		return new WindowInteropHelper(window).EnsureHandle();
 	}
 
-	private static void RefreshFrame(IntPtr hwnd) {
-		SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
-	}
+	private static void RefreshFrame(IntPtr hwnd) => SetWindowPos(hwnd, IntPtr.Zero, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
 
 	private const uint SWP_NOSIZE = 0x0001;
 	private const uint SWP_NOMOVE = 0x0002;

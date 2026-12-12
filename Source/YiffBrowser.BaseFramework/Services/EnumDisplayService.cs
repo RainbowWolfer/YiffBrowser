@@ -31,7 +31,5 @@ public class EnumDisplayService : IAppInitializeAsync {
 }
 
 public static class EnumDisplayExtensions {
-	public static string GetEnumDisplay(this Enum @enum) {
-		return EnumDisplayService.EnumDisplayManager.GetDisplayText(@enum);
-	}
+	public static string GetEnumDisplay(this Enum @enum) => EnumDisplayService.EnumDisplayManager.GetDisplayText(@enum);
 }

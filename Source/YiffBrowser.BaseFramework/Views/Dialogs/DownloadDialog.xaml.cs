@@ -12,9 +12,7 @@ using YiffBrowser.BaseFramework.ViewModels;
 namespace YiffBrowser.BaseFramework.Views.Dialogs;
 
 public partial class DownloadDialog : UserControl {
-	public DownloadDialog() {
-		InitializeComponent();
-	}
+	public DownloadDialog() => InitializeComponent();
 }
 
 internal class DownloadDialogViewModel(IDownloadService downloadService) : DialogViewModel<object> {
@@ -81,11 +79,9 @@ internal class DownloadDialogViewModel(IDownloadService downloadService) : Dialo
 
 	private static ListCollectionView CreateFilteredView(
 		ObservableCollection<DownloadItem> source,
-		Predicate<DownloadItem> predicate) {
-		return new ListCollectionView(source) {
+		Predicate<DownloadItem> predicate) => new(source) {
 			Filter = obj => obj is DownloadItem item && predicate(item),
 		};
-	}
 
 	protected override void OnInitialized() {
 		base.OnInitialized();

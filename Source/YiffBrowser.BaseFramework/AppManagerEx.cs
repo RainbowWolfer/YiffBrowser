@@ -3,13 +3,9 @@
 namespace YiffBrowser.BaseFramework;
 
 public class AppManagerEx : AppManager {
+	public static AppManagerEx Instance { get => field!; private set; }
 
-	private static AppManagerEx? instance;
-	public static AppManagerEx Instance => instance!;
-
-	public AppManagerEx() {
-		instance = this;
-	}
+	public AppManagerEx() => Instance = this;
 
 	public override string AppName => AppConfig.AppName;
 	public override string BuildMode => AppConfig.IsRelease ? "Release" : "Debug";

@@ -7,9 +7,7 @@ namespace YiffBrowser.BaseFramework.Controls;
 
 public class PaginationEx : Pagination {
 
-	static PaginationEx() {
-		DefaultStyleKeyProperty.OverrideMetadata(typeof(PaginationEx), new FrameworkPropertyMetadata(typeof(PaginationEx)));
-	}
+	static PaginationEx() => DefaultStyleKeyProperty.OverrideMetadata(typeof(PaginationEx), new FrameworkPropertyMetadata(typeof(PaginationEx)));
 
 	public override void OnApplyTemplate() {
 		base.OnApplyTemplate();

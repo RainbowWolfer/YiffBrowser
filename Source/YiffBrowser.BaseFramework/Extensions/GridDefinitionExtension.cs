@@ -6,13 +6,9 @@ namespace YiffBrowser.BaseFramework.Extensions;
 
 public static class GridDefinitionExtension {
 
-	public static GridDefinitionModel GetModel(DependencyObject obj) {
-		return (GridDefinitionModel)obj.GetValue(ModelProperty);
-	}
+	public static GridDefinitionModel GetModel(DependencyObject obj) => (GridDefinitionModel)obj.GetValue(ModelProperty);
 
-	public static void SetModel(DependencyObject obj, GridDefinitionModel value) {
-		obj.SetValue(ModelProperty, value);
-	}
+	public static void SetModel(DependencyObject obj, GridDefinitionModel value) => obj.SetValue(ModelProperty, value);
 
 	public static readonly DependencyProperty ModelProperty = DependencyProperty.RegisterAttached(
 		"Model",

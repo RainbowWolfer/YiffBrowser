@@ -75,14 +75,12 @@ public class ListBoxEx : ListBox {
 		new PropertyMetadata(null)
 	);
 
-	public bool IsRightButtonScrolling => _isRightMouseButtonDragging;
+	public bool IsRightButtonScrolling { get; private set; }
 
 	private ScrollViewer? _scrollViewer;
 	private Window? associatedWindow;
 
 	private Point _lastMousePosition;
-	private bool _isRightMouseButtonDragging;
-
 	private bool _rightButtonDown;
 	private const double DragThreshold = 4.0;
 
@@ -113,13 +111,14 @@ public class ListBoxEx : ListBox {
 	}
 
 	private void Window_Deactivated(object? sender, EventArgs e) => CancelRightButtonDrag();
+
 	private void Window_Activated(object? sender, EventArgs e) => CancelRightButtonDrag();
 
 	private void CancelRightButtonDrag() {
 		_rightButtonDown = false;
 
-		if (_isRightMouseButtonDragging) {
-			_isRightMouseButtonDragging = false;
+		if (IsRightButtonScrolling) {
+			IsRightButtonScrolling = false;
 			ReleaseMouseCapture();
 
 			Cursor = null;
@@ -140,8 +139,8 @@ public class ListBoxEx : ListBox {
 	protected override void OnMouseRightButtonUp(MouseButtonEventArgs e) {
 		_rightButtonDown = false;
 
-		if (_isRightMouseButtonDragging) {
-			_isRightMouseButtonDragging = false;
+		if (IsRightButtonScrolling) {
+			IsRightButtonScrolling = false;
 			ReleaseMouseCapture();
 			Cursor = null;
 			e.Handled = true; // 吃掉拖拽结束
@@ -156,14 +155,14 @@ public class ListBoxEx : ListBox {
 				Point currentPosition = e.GetPosition(this);
 				Vector delta = currentPosition - _lastMousePosition;
 
-				if (!_isRightMouseButtonDragging) {
+				if (!IsRightButtonScrolling) {
 					if (delta.Length >= DragThreshold) {
-						_isRightMouseButtonDragging = CaptureMouse();
+						IsRightButtonScrolling = CaptureMouse();
 						Cursor = RightButtonScrollCursor;
 					}
 				}
 
-				if (_isRightMouseButtonDragging) {
+				if (IsRightButtonScrolling) {
 					_scrollViewer.ScrollToHorizontalOffset(_scrollViewer.HorizontalOffset - delta.X);
 					_scrollViewer.ScrollToVerticalOffset(_scrollViewer.VerticalOffset - delta.Y);
 					_lastMousePosition = currentPosition;
@@ -177,12 +176,12 @@ public class ListBoxEx : ListBox {
 	}
 
 	protected override void OnLostMouseCapture(MouseEventArgs e) {
-		_isRightMouseButtonDragging = false;
+		IsRightButtonScrolling = false;
 		base.OnLostMouseCapture(e);
 	}
 
 	protected override void OnLostFocus(RoutedEventArgs e) {
-		_isRightMouseButtonDragging = false;
+		IsRightButtonScrolling = false;
 		base.OnLostFocus(e);
 	}
 
@@ -192,13 +191,9 @@ public class ListBoxEx : ListBox {
 		}
 	}
 
-	protected override DependencyObject GetContainerForItemOverride() {
-		return new ListBoxItemEx();
-	}
+	protected override DependencyObject GetContainerForItemOverride() => new ListBoxItemEx();
 
-	protected override bool IsItemItsOwnContainerOverride(object item) {
-		return item is ListBoxItemEx;
-	}
+	protected override bool IsItemItsOwnContainerOverride(object item) => item is ListBoxItemEx;
 
 }
 
@@ -207,6 +202,7 @@ public class ListBoxItemEx : ListBoxItem {
 	private static readonly PropertyInfo _ParentListBox = typeof(ListBoxItem).GetProperty("ParentListBox", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
 	public ListBoxEx GetParentListBox() => (ListBoxEx)_ParentListBox.GetValue(this)!;
+
 	public void InvokeHandleMouseButtonDown(MouseButton mouseButton) => _HandleMouseButtonDown.Invoke(this, [mouseButton]);
 
 	// 记录哪一个按键被按下了，防止左键按下右键抬起的误操作
@@ -251,9 +247,7 @@ public class ListBoxItemEx : ListBoxItem {
 		}
 	}
 
-	protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) {
-		HandleMouseUp(MouseButton.Left, e);
-	}
+	protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) => HandleMouseUp(MouseButton.Left, e);
 
 	protected override void OnMouseRightButtonUp(MouseButtonEventArgs e) {
 		ListBoxEx listBox = GetParentListBox();

@@ -3,7 +3,5 @@
 namespace YiffBrowser.BaseFramework.Views;
 
 internal partial class TestView : UserControl {
-	public TestView() {
-		InitializeComponent();
-	}
+	public TestView() => InitializeComponent();
 }

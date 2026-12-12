@@ -9,9 +9,7 @@ namespace YiffBrowser.BaseFramework.Controls;
 /// 单色图标。FontSize 决定边长，Foreground 决定填充色。
 /// </summary>
 public class IconText : Control {
-	static IconText() {
-		DefaultStyleKeyProperty.OverrideMetadata(typeof(IconText), new FrameworkPropertyMetadata(typeof(IconText)));
-	}
+	static IconText() => DefaultStyleKeyProperty.OverrideMetadata(typeof(IconText), new FrameworkPropertyMetadata(typeof(IconText)));
 
 	public static readonly DependencyProperty IconProperty = DependencyProperty.Register(
 		nameof(Icon),
@@ -36,9 +34,7 @@ public class IconText : Control {
 		private set => SetValue(GeometryProperty, value);
 	}
 
-	public IconText() {
-		Geometry = IconLibrary.GetGeometry(Icon);
-	}
+	public IconText() => Geometry = IconLibrary.GetGeometry(Icon);
 
 	private static void OnIconChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
 		if (d is IconText self) {

@@ -13,7 +13,5 @@ public class E621RatingToIconConverter : IValueConverter {
 		return value;
 	}
 
-	public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) {
-		throw new NotSupportedException();
-	}
+	public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }

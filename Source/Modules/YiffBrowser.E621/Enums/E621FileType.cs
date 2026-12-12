@@ -37,40 +37,34 @@ public static class E621FileTypeExtension {
 		}
 	}
 
-	public static string GetMeta(this E621FileType? sortBy) {
-		return sortBy switch {
-			null => "",
-			E621FileType.Unknown => "",
-			E621FileType.PNG => "type:png",
-			E621FileType.JPG => "type:jpg",
-			E621FileType.GIF => "type:gif",
-			E621FileType.WEBM => "type:webm",
-			E621FileType.SWF => "type:anim",
-			E621FileType.MP4 => "type:mp4",
-			E621FileType.WEBP => "type:webp",
-			_ => "",
-		};
-	}
+	public static string GetMeta(this E621FileType? sortBy) => sortBy switch {
+		null => "",
+		E621FileType.Unknown => "",
+		E621FileType.PNG => "type:png",
+		E621FileType.JPG => "type:jpg",
+		E621FileType.GIF => "type:gif",
+		E621FileType.WEBM => "type:webm",
+		E621FileType.SWF => "type:anim",
+		E621FileType.MP4 => "type:mp4",
+		E621FileType.WEBP => "type:webp",
+		_ => "",
+	};
 
-	public static PostDisplayType GetPostDisplayType(this E621FileType fileType) {
-		return fileType switch {
-			E621FileType.Unknown => PostDisplayType.Unknown,
-			E621FileType.SWF => PostDisplayType.NotSupported,
-			E621FileType.PNG or E621FileType.JPG or E621FileType.WEBP or E621FileType.GIF => PostDisplayType.Image,
-			E621FileType.WEBM or E621FileType.MP4 => PostDisplayType.Video,
-			_ => PostDisplayType.Unknown,
-		};
-	}
+	public static PostDisplayType GetPostDisplayType(this E621FileType fileType) => fileType switch {
+		E621FileType.Unknown => PostDisplayType.Unknown,
+		E621FileType.SWF => PostDisplayType.NotSupported,
+		E621FileType.PNG or E621FileType.JPG or E621FileType.WEBP or E621FileType.GIF => PostDisplayType.Image,
+		E621FileType.WEBM or E621FileType.MP4 => PostDisplayType.Video,
+		_ => PostDisplayType.Unknown,
+	};
 
-	public static IconNameEnum GetIcon(this E621FileType fileType) {
-		return fileType switch {
-			E621FileType.PNG or E621FileType.JPG or E621FileType.WEBP => IconNameEnum.Image,
-			E621FileType.GIF => IconNameEnum.Gif,
-			E621FileType.WEBM or E621FileType.MP4 => IconNameEnum.Video,
-			E621FileType.SWF => IconNameEnum.Document,
-			_ => IconNameEnum.QuestionCircle,
-		};
-	}
+	public static IconNameEnum GetIcon(this E621FileType fileType) => fileType switch {
+		E621FileType.PNG or E621FileType.JPG or E621FileType.WEBP => IconNameEnum.Image,
+		E621FileType.GIF => IconNameEnum.Gif,
+		E621FileType.WEBM or E621FileType.MP4 => IconNameEnum.Video,
+		E621FileType.SWF => IconNameEnum.Document,
+		_ => IconNameEnum.QuestionCircle,
+	};
 
 	public static E621FileType GetFileType(this E621Post post) {
 		if (post.File is null || post.File.Ext is null) {
@@ -100,5 +94,4 @@ public static class E621FileTypeExtension {
 	public static bool IsVideo(this E621FileType fileType) => fileType is
 		E621FileType.WEBM
 		or E621FileType.MP4;
-
 }

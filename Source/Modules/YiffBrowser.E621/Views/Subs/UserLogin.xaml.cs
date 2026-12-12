@@ -7,9 +7,7 @@ using YiffBrowser.E621.ViewModels;
 namespace YiffBrowser.E621.Views.Subs;
 
 public partial class UserLogin : UserControl {
-	public UserLogin() {
-		InitializeComponent();
-	}
+	public UserLogin() => InitializeComponent();
 }
 
 internal class UserLoginViewModel(IE621ProfileService e621ProfileService) : E621ViewModelBase {
@@ -59,11 +57,7 @@ internal class UserLoginViewModel(IE621ProfileService e621ProfileService) : E621
 
 	private AsyncCommand? loginCommand;
 	public IDelegateCommand LoginCommand => loginCommand ??= new(Login, CanLogin);
-	private async Task Login() {
-		await UserService.TryLogin(Username, ApiKey);
-	}
-	private bool CanLogin() {
-		return Username.IsNotBlank() && ApiKey.IsNotBlank();
-	}
+	private async Task Login() => await UserService.TryLogin(Username, ApiKey);
+	private bool CanLogin() => Username.IsNotBlank() && ApiKey.IsNotBlank();
 
 }

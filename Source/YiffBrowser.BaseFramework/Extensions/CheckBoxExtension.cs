@@ -14,13 +14,9 @@ public static class CheckBoxExtension {
 		new PropertyMetadata(string.Empty, OnGroupNameChanged)
 	);
 
-	public static string GetGroupName(DependencyObject obj) {
-		return (string)obj.GetValue(GroupNameProperty);
-	}
+	public static string GetGroupName(DependencyObject obj) => (string)obj.GetValue(GroupNameProperty);
 
-	public static void SetGroupName(DependencyObject obj, string value) {
-		obj.SetValue(GroupNameProperty, value);
-	}
+	public static void SetGroupName(DependencyObject obj, string value) => obj.SetValue(GroupNameProperty, value);
 
 	private static void OnGroupNameChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
 		if (d is not CheckBox checkBox) {

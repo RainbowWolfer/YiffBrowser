@@ -25,8 +25,7 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 
 	#region HorizontalAlignment HorizontalChildrenAlignment
 	public HorizontalAlignment HorizontalChildrenAlignment {
-		get { return (HorizontalAlignment)GetValue(HorizontalChildrenAlignmentProperty); }
-		set { SetValue(HorizontalChildrenAlignmentProperty, value); }
+		get => (HorizontalAlignment)GetValue(HorizontalChildrenAlignmentProperty); set => SetValue(HorizontalChildrenAlignmentProperty, value);
 	}
 
 	public static readonly DependencyProperty HorizontalChildrenAlignmentProperty =
@@ -36,8 +35,7 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 
 	#region double ItemHeight
 	public double ItemHeight {
-		get { return (double)GetValue(ItemHeightProperty); }
-		set { SetValue(ItemHeightProperty, value); }
+		get => (double)GetValue(ItemHeightProperty); set => SetValue(ItemHeightProperty, value);
 	}
 
 	public static readonly DependencyProperty ItemHeightProperty =
@@ -47,8 +45,7 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 
 	#region double ItemWidth
 	public double ItemWidth {
-		get { return (double)GetValue(ItemWidthProperty); }
-		set { SetValue(ItemWidthProperty, value); }
+		get => (double)GetValue(ItemWidthProperty); set => SetValue(ItemWidthProperty, value);
 	}
 
 	public static readonly DependencyProperty ItemWidthProperty =
@@ -58,8 +55,7 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 
 	#region bool LatchIemSize
 	public bool LatchItemSize {
-		get { return (bool)GetValue(LatchItemSizeProperty); }
-		set { SetValue(LatchItemSizeProperty, value); }
+		get => (bool)GetValue(LatchItemSizeProperty); set => SetValue(LatchItemSizeProperty, value);
 	}
 
 	public static readonly DependencyProperty LatchItemSizeProperty =
@@ -69,8 +65,7 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 
 	#region int MaximumRowsOrColumns
 	public int MaximumRowsOrColumns {
-		get { return (int)GetValue(MaximumRowsOrColumnsProperty); }
-		set { SetValue(MaximumRowsOrColumnsProperty, value); }
+		get => (int)GetValue(MaximumRowsOrColumnsProperty); set => SetValue(MaximumRowsOrColumnsProperty, value);
 	}
 
 	public static readonly DependencyProperty MaximumRowsOrColumnsProperty =
@@ -80,8 +75,7 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 
 	#region Orientation Orientation
 	public Orientation Orientation {
-		get { return (Orientation)GetValue(OrientationProperty); }
-		set { SetValue(OrientationProperty, value); }
+		get => (Orientation)GetValue(OrientationProperty); set => SetValue(OrientationProperty, value);
 	}
 
 	public static readonly DependencyProperty OrientationProperty =
@@ -91,8 +85,7 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 
 	#region bool StrictItemOrder
 	public bool StrictItemOrder {
-		get { return (bool)GetValue(StrictItemOrderProperty); }
-		set { SetValue(StrictItemOrderProperty, value); }
+		get => (bool)GetValue(StrictItemOrderProperty); set => SetValue(StrictItemOrderProperty, value);
 	}
 
 	public static readonly DependencyProperty StrictItemOrderProperty =
@@ -102,8 +95,7 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 
 	#region VerticalAlignment VerticalChildrenAlignment
 	public VerticalAlignment VerticalChildrenAlignment {
-		get { return (VerticalAlignment)GetValue(VerticalChildrenAlignmentProperty); }
-		set { SetValue(VerticalChildrenAlignmentProperty, value); }
+		get => (VerticalAlignment)GetValue(VerticalChildrenAlignmentProperty); set => SetValue(VerticalChildrenAlignmentProperty, value);
 	}
 
 	public static readonly DependencyProperty VerticalChildrenAlignmentProperty =
@@ -112,13 +104,9 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 	#endregion
 
 	#region int ColumnSpan
-	public static int GetColumnSpan(DependencyObject obj) {
-		return (int)obj.GetValue(ColumnSpanProperty);
-	}
+	public static int GetColumnSpan(DependencyObject obj) => (int)obj.GetValue(ColumnSpanProperty);
 
-	public static void SetColumnSpan(DependencyObject obj, int value) {
-		obj.SetValue(ColumnSpanProperty, value);
-	}
+	public static void SetColumnSpan(DependencyObject obj, int value) => obj.SetValue(ColumnSpanProperty, value);
 
 	public static readonly DependencyProperty ColumnSpanProperty =
 		DependencyProperty.RegisterAttached("ColumnSpan", typeof(int), typeof(VariableSizedWrapGrid),
@@ -126,13 +114,9 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 	#endregion
 
 	#region int RowSpan
-	public static int GetRowSpan(DependencyObject obj) {
-		return (int)obj.GetValue(RowSpanProperty);
-	}
+	public static int GetRowSpan(DependencyObject obj) => (int)obj.GetValue(RowSpanProperty);
 
-	public static void SetRowSpan(DependencyObject obj, int value) {
-		obj.SetValue(RowSpanProperty, value);
-	}
+	public static void SetRowSpan(DependencyObject obj, int value) => obj.SetValue(RowSpanProperty, value);
 
 	public static readonly DependencyProperty RowSpanProperty =
 		DependencyProperty.RegisterAttached("RowSpan", typeof(int), typeof(VariableSizedWrapGrid),
@@ -304,8 +288,6 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 
 	private double _itemHeight;
 	private double _itemWidth;
-
-	private ScrollViewer? _owner;
 	private Size _extent;
 	private Size _viewport = new();
 	private Vector _offset = new();
@@ -313,14 +295,14 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 	private void SetViewport(Size size) {
 		if (_viewport != size) {
 			_viewport = size;
-			_owner?.InvalidateScrollInfo();
+			ScrollOwner?.InvalidateScrollInfo();
 		}
 	}
 
 	private void SetExtent(Size size) {
 		if (_extent != size) {
 			_extent = size;
-			_owner?.InvalidateScrollInfo();
+			ScrollOwner?.InvalidateScrollInfo();
 		}
 	}
 
@@ -441,44 +423,29 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 	#region IScrollInfo
 	// This property is not intended for use in your code. It is exposed publicly to fulfill an interface contract (IScrollInfo). Setting this property has no effect.
 	public bool CanVerticallyScroll {
-		get { return false; }
+		get => false;
 		set { }
 	}
 
 	// This property is not intended for use in your code. It is exposed publicly to fulfill an interface contract (IScrollInfo). Setting this property has no effect.
 	public bool CanHorizontallyScroll {
-		get { return false; }
+		get => false;
 		set { }
 	}
 
-	public double ExtentWidth {
-		get { return _extent.Width; }
-	}
+	public double ExtentWidth => _extent.Width;
 
-	public double ExtentHeight {
-		get { return _extent.Height; }
-	}
+	public double ExtentHeight => _extent.Height;
 
-	public double ViewportWidth {
-		get { return _viewport.Width; }
-	}
+	public double ViewportWidth => _viewport.Width;
 
-	public double ViewportHeight {
-		get { return _viewport.Height; }
-	}
+	public double ViewportHeight => _viewport.Height;
 
-	public double HorizontalOffset {
-		get { return _offset.X; }
-	}
+	public double HorizontalOffset => _offset.X;
 
-	public double VerticalOffset {
-		get { return _offset.Y; }
-	}
+	public double VerticalOffset => _offset.Y;
 
-	public ScrollViewer? ScrollOwner {
-		get { return _owner; }
-		set { _owner = value; }
-	}
+	public ScrollViewer? ScrollOwner { get; set; }
 
 	public void LineUp() {
 		double amount = VerticalScrollAmount ?? _itemHeight;
@@ -490,51 +457,31 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 		SetVerticalOffset(VerticalOffset + amount);
 	}
 
-	public void LineLeft() {
-		SetHorizontalOffset(HorizontalOffset - _itemWidth);
-	}
+	public void LineLeft() => SetHorizontalOffset(HorizontalOffset - _itemWidth);
 
-	public void LineRight() {
-		SetHorizontalOffset(HorizontalOffset + _itemWidth);
-	}
+	public void LineRight() => SetHorizontalOffset(HorizontalOffset + _itemWidth);
 
-	public void PageUp() {
-		SetVerticalOffset(VerticalOffset - Math.Max(_itemHeight, Math.Max(0, _viewport.Height - _itemHeight)));
-	}
+	public void PageUp() => SetVerticalOffset(VerticalOffset - Math.Max(_itemHeight, Math.Max(0, _viewport.Height - _itemHeight)));
 
-	public void PageDown() {
-		SetVerticalOffset(VerticalOffset + Math.Max(_itemHeight, Math.Max(0, _viewport.Height - _itemHeight)));
-	}
+	public void PageDown() => SetVerticalOffset(VerticalOffset + Math.Max(_itemHeight, Math.Max(0, _viewport.Height - _itemHeight)));
 
-	public void PageLeft() {
-		SetHorizontalOffset(HorizontalOffset - Math.Max(_itemWidth, Math.Max(0, _viewport.Width - _itemWidth)));
-	}
+	public void PageLeft() => SetHorizontalOffset(HorizontalOffset - Math.Max(_itemWidth, Math.Max(0, _viewport.Width - _itemWidth)));
 
-	public void PageRight() {
-		SetHorizontalOffset(HorizontalOffset + Math.Max(_itemWidth, Math.Max(0, _viewport.Width - _itemWidth)));
-	}
+	public void PageRight() => SetHorizontalOffset(HorizontalOffset + Math.Max(_itemWidth, Math.Max(0, _viewport.Width - _itemWidth)));
 
-	public void MouseWheelUp() {
-		LineUp();
-	}
+	public void MouseWheelUp() => LineUp();
 
-	public void MouseWheelDown() {
-		LineDown();
-	}
+	public void MouseWheelDown() => LineDown();
 
-	public void MouseWheelLeft() {
-		LineLeft();
-	}
+	public void MouseWheelLeft() => LineLeft();
 
-	public void MouseWheelRight() {
-		LineRight();
-	}
+	public void MouseWheelRight() => LineRight();
 
 	public void SetHorizontalOffset(double offset) {
 		offset = Math.Max(0, Math.Min(offset, ExtentWidth - ViewportWidth));
 		if (offset != _offset.X) {
 			_offset.X = offset;
-			_owner?.InvalidateScrollInfo();
+			ScrollOwner?.InvalidateScrollInfo();
 			InvalidateArrange();
 		}
 	}
@@ -543,7 +490,7 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 		offset = Math.Max(0, Math.Min(offset, ExtentHeight - ViewportHeight));
 		if (offset != _offset.Y) {
 			_offset.Y = offset;
-			_owner?.InvalidateScrollInfo();
+			ScrollOwner?.InvalidateScrollInfo();
 			InvalidateArrange();
 		}
 	}

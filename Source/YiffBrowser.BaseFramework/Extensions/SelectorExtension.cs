@@ -9,13 +9,9 @@ namespace YiffBrowser.BaseFramework.Extensions;
 
 public static class SelectorExtension {
 
-	public static ICommand GetSelectionChangedCommand(DependencyObject obj) {
-		return (ICommand)obj.GetValue(SelectionChangedCommandProperty);
-	}
+	public static ICommand GetSelectionChangedCommand(DependencyObject obj) => (ICommand)obj.GetValue(SelectionChangedCommandProperty);
 
-	public static void SetSelectionChangedCommand(DependencyObject obj, ICommand value) {
-		obj.SetValue(SelectionChangedCommandProperty, value);
-	}
+	public static void SetSelectionChangedCommand(DependencyObject obj, ICommand value) => obj.SetValue(SelectionChangedCommandProperty, value);
 
 	public static readonly DependencyProperty SelectionChangedCommandProperty = DependencyProperty.RegisterAttached(
 		"SelectionChangedCommand",
@@ -35,20 +31,14 @@ public static class SelectorExtension {
 		}
 	}
 
-	private static void Selector_SelectionChanged(object sender, SelectionChangedEventArgs e) {
-		GetSelectionChangedCommand((DependencyObject)sender)?.Execute(sender);
-	}
+	private static void Selector_SelectionChanged(object sender, SelectionChangedEventArgs e) => GetSelectionChangedCommand((DependencyObject)sender)?.Execute(sender);
 
 
 
 
-	public static IList GetSelectedItems(DependencyObject obj) {
-		return (IList)obj.GetValue(SelectedItemsProperty);
-	}
+	public static IList GetSelectedItems(DependencyObject obj) => (IList)obj.GetValue(SelectedItemsProperty);
 
-	public static void SetSelectedItems(DependencyObject obj, IList value) {
-		obj.SetValue(SelectedItemsProperty, value);
-	}
+	public static void SetSelectedItems(DependencyObject obj, IList value) => obj.SetValue(SelectedItemsProperty, value);
 
 	public static readonly DependencyProperty SelectedItemsProperty = DependencyProperty.RegisterAttached(
 		"SelectedItems",

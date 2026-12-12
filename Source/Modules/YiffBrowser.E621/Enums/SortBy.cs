@@ -13,17 +13,15 @@ public enum SortBy {
 
 public static class SortByExtension {
 
-	public static string GetMeta(this SortBy sortBy) {
-		return sortBy switch {
-			SortBy.Default => "",
-			SortBy.New => "order:new",
-			SortBy.Score => "order:score",
-			SortBy.FavCount => "order:favcount",
-			SortBy.Rank => "order:rank",
-			SortBy.Random => "order:random",
-			_ => "",
-		};
-	}
+	public static string GetMeta(this SortBy sortBy) => sortBy switch {
+		SortBy.Default => "",
+		SortBy.New => "order:new",
+		SortBy.Score => "order:score",
+		SortBy.FavCount => "order:favcount",
+		SortBy.Rank => "order:rank",
+		SortBy.Random => "order:random",
+		_ => "",
+	};
 
 	public static SortBy GetSortBy(this IEnumerable<string> set) {
 		if (set.Contains("order:new")) {

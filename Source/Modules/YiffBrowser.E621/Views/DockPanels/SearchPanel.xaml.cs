@@ -23,9 +23,7 @@ using YiffBrowser.E621.Views.Subs;
 namespace YiffBrowser.E621.Views.DockPanels;
 
 public partial class SearchPanel : UserControl {
-	public SearchPanel() {
-		InitializeComponent();
-	}
+	public SearchPanel() => InitializeComponent();
 }
 
 [DockPanelID(nameof(SearchPanelItem), remainInstance: true)]
@@ -76,9 +74,7 @@ internal class SearchPanelViewModel(IEventAggregator eventAggregator) : DockPane
 
 	private DelegateCommand? loadedCommand;
 	public IDelegateCommand LoadedCommand => loadedCommand ??= new(Loaded);
-	private void Loaded() {
-		SearchBoxService.Focus();
-	}
+	private void Loaded() => SearchBoxService.Focus();
 
 
 
@@ -136,9 +132,7 @@ internal class SearchPanelViewModel(IEventAggregator eventAggregator) : DockPane
 	public ICommand OnSearchTextBoxLoadedCommand => new DelegateCommand(OnSearchTextBoxLoaded);
 	private void OnSearchTextBoxLoaded() => FocusSearchBox();
 
-	public void FocusSearchBox() {
-		DispatcherService.Dispatcher.Invoke(SearchBoxService.Focus, DispatcherPriority.Loaded);
-	}
+	public void FocusSearchBox() => DispatcherService.Dispatcher.Invoke(SearchBoxService.Focus, DispatcherPriority.Loaded);
 
 
 
@@ -167,9 +161,7 @@ internal class SearchPanelViewModel(IEventAggregator eventAggregator) : DockPane
 
 	private DelegateCommand? openSearchHistoryPanelCommand;
 	public IDelegateCommand OpenSearchHistoryPanelCommand => openSearchHistoryPanelCommand ??= new(OpenSearchHistoryPanel);
-	private void OpenSearchHistoryPanel() {
-		MainViewModel?.ShowSearchHistoryPanel();
-	}
+	private void OpenSearchHistoryPanel() => MainViewModel?.ShowSearchHistoryPanel();
 
 	private DelegateCommand? openHotCommand;
 	public IDelegateCommand OpenHotCommand => openHotCommand ??= new(() => MainViewModel?.SearchSubmit(["order:rank"]));
@@ -197,7 +189,6 @@ internal class SearchPanelViewModel(IEventAggregator eventAggregator) : DockPane
 		}
 	}
 	private bool CanCopyRandomTags() => RandomTagText.IsNotBlank();
-
 
 	private AsyncCommand? getRandomTagsCommand;
 	public IDelegateCommand GetRandomTagsCommand => getRandomTagsCommand ??= new(GetRandomTags, CanGetRandomTags);
@@ -239,7 +230,4 @@ internal class SearchPanelViewModel(IEventAggregator eventAggregator) : DockPane
 	}
 	[MemberNotNullWhen(true, nameof(Api))]
 	private bool CanGetRandomTags() => Api != null && !RandomTagsLoadingStatus.ShowLoading;
-
-
-
 }

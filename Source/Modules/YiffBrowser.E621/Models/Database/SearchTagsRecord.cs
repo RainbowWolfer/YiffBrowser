@@ -7,10 +7,8 @@ public class SearchTagsRecord : RecordBase {
 	public required string[] Tags { get; set; }
 
 
-	public static SearchTagsRecord Create(IEnumerable<string> tags) {
-		return new SearchTagsRecord() {
-			DateTime = DateTime.Now,
-			Tags = [.. tags],
-		};
-	}
+	public static SearchTagsRecord Create(IEnumerable<string> tags) => new() {
+		DateTime = DateTime.Now,
+		Tags = [.. tags],
+	};
 }

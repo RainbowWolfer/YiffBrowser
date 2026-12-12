@@ -13,9 +13,7 @@ using YiffBrowser.E621.ViewModels;
 namespace YiffBrowser.E621.Views.DockPanels;
 
 public partial class ClosedTabsPanel : UserControl {
-	public ClosedTabsPanel() {
-		InitializeComponent();
-	}
+	public ClosedTabsPanel() => InitializeComponent();
 
 	private void ClosedTabLink_Click(object sender, RoutedEventArgs e) {
 		if (sender is not FrameworkElement element || element.ContextMenu is not { } menu) {
@@ -88,9 +86,7 @@ internal class ClosedTabsPanelViewModel : DockPanelViewModelBase<ClosedTabsPanel
 		isListening = true;
 	}
 
-	private void MainViewModel_RecentClosedTabsChanged(object? sender, EventArgs e) {
-		Refresh();
-	}
+	private void MainViewModel_RecentClosedTabsChanged(object? sender, EventArgs e) => Refresh();
 
 	private DelegateCommand? refreshCommand;
 	public IDelegateCommand RefreshCommand => refreshCommand ??= new(Refresh);
@@ -152,5 +148,6 @@ internal class ClosedTabsPanelViewModel : DockPanelViewModelBase<ClosedTabsPanel
 	}
 
 	private bool CanUseClosedTabLink(ClosedTabLink link) => link?.Record != null;
+
 	private bool CanUseClosedTabBatch(ClosedTabBatch batch) => batch is { Tabs.Count: > 0 };
 }

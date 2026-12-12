@@ -49,10 +49,7 @@ public class SearchTagItemControl : Control {
 		}
 	}
 
-	public override void OnApplyTemplate() {
-		base.OnApplyTemplate();
-
-	}
+	public override void OnApplyTemplate() => base.OnApplyTemplate();
 
 	public void Refresh() {
 		if (AutoComplete != null) {

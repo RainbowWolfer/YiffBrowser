@@ -18,16 +18,12 @@ public class ImageIconExtension : MarkupExtension {
 
 	public ImageIconExtension() { }
 
-	public ImageIconExtension(IconNameEnum icon) {
-		Icon = icon;
-	}
+	public ImageIconExtension(IconNameEnum icon) => Icon = icon;
 
-	public override object ProvideValue(IServiceProvider serviceProvider) {
-		return new Image() {
-			Source = Icon.GetImageSource(),
-			Width = Width,
-			Height = Height,
-			Margin = new Thickness(Margin),
-		};
-	}
+	public override object ProvideValue(IServiceProvider serviceProvider) => new Image() {
+		Source = Icon.GetImageSource(),
+		Width = Width,
+		Height = Height,
+		Margin = new Thickness(Margin),
+	};
 }

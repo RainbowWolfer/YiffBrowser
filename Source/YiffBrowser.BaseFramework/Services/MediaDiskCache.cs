@@ -298,12 +298,10 @@ public static class MediaDiskCache {
 		return fullCandidate.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase);
 	}
 
-	private static bool PathsEqual(string left, string right) {
-		return string.Equals(
+	private static bool PathsEqual(string left, string right) => string.Equals(
 			Path.GetFullPath(left).TrimEnd(Path.DirectorySeparatorChar),
 			Path.GetFullPath(right).TrimEnd(Path.DirectorySeparatorChar),
 			StringComparison.OrdinalIgnoreCase);
-	}
 
 	private static bool IsNested(string parent, string child) {
 		string fullParent = Path.GetFullPath(parent).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;

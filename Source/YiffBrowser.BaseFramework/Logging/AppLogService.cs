@@ -45,9 +45,7 @@ public sealed class AppLogService : IAppLog, INoDependency {
 		instance = this;
 	}
 
-	private AppLogService(Logger logger) {
-		this.logger = logger;
-	}
+	private AppLogService(Logger logger) => this.logger = logger;
 
 	public IAppLog For(string category) {
 		ArgumentException.ThrowIfNullOrWhiteSpace(category);
@@ -92,15 +90,13 @@ public sealed class AppLogService : IAppLog, INoDependency {
 		return config;
 	}
 
-	private static FileTarget CreateFileTarget(string name, string fileName, int maxArchiveDays) {
-		return new FileTarget(name) {
-			FileName = fileName,
-			Layout = LayoutText,
-			Encoding = Encoding.UTF8,
-			KeepFileOpen = true,
-			ArchiveEvery = FileArchivePeriod.Day,
-			ArchiveSuffixFormat = "_{1:yyyyMMdd}",
-			MaxArchiveDays = maxArchiveDays,
-		};
-	}
+	private static FileTarget CreateFileTarget(string name, string fileName, int maxArchiveDays) => new(name) {
+		FileName = fileName,
+		Layout = LayoutText,
+		Encoding = Encoding.UTF8,
+		KeepFileOpen = true,
+		ArchiveEvery = FileArchivePeriod.Day,
+		ArchiveSuffixFormat = "_{1:yyyyMMdd}",
+		MaxArchiveDays = maxArchiveDays,
+	};
 }

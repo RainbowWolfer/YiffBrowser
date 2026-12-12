@@ -15,11 +15,9 @@ public class AnimationHelper {
 	/// <param name="thickness"></param>
 	/// <param name="milliseconds"></param>
 	/// <returns></returns>
-	public static ThicknessAnimation CreateAnimation(Thickness thickness = default, double milliseconds = 200) {
-		return new(thickness, new Duration(TimeSpan.FromMilliseconds(milliseconds))) {
-			EasingFunction = new PowerEase { EasingMode = EasingMode.EaseInOut }
-		};
-	}
+	public static ThicknessAnimation CreateAnimation(Thickness thickness = default, double milliseconds = 200) => new(thickness, new Duration(TimeSpan.FromMilliseconds(milliseconds))) {
+		EasingFunction = new PowerEase { EasingMode = EasingMode.EaseInOut }
+	};
 
 	/// <summary>
 	///     创建一个Double动画
@@ -27,11 +25,9 @@ public class AnimationHelper {
 	/// <param name="toValue"></param>
 	/// <param name="milliseconds"></param>
 	/// <returns></returns>
-	public static DoubleAnimation CreateAnimation(double toValue, double milliseconds = 200) {
-		return new(toValue, new Duration(TimeSpan.FromMilliseconds(milliseconds))) {
-			EasingFunction = new PowerEase { EasingMode = EasingMode.EaseInOut }
-		};
-	}
+	public static DoubleAnimation CreateAnimation(double toValue, double milliseconds = 200) => new(toValue, new Duration(TimeSpan.FromMilliseconds(milliseconds))) {
+		EasingFunction = new PowerEase { EasingMode = EasingMode.EaseInOut }
+	};
 
 	//internal static void DecomposeGeometryStr(string geometryStr, out double[] arr) {
 	//	var collection = Regex.Matches(geometryStr, RegexPatterns.DigitsPattern);

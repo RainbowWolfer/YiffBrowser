@@ -103,9 +103,7 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 
 	}
 
-	private void PlayButton_Click(object sender, RoutedEventArgs e) {
-		Player?.TogglePlayPauseEx();
-	}
+	private void PlayButton_Click(object sender, RoutedEventArgs e) => Player?.TogglePlayPauseEx();
 
 	private void PlayTimeBorder_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
 		if (e.ChangedButton is MouseButton.Left && VideoControlsParameters != null) {
@@ -161,13 +159,9 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 		}, DispatcherPriority.Normal);
 	}
 
-	private void Slider_DragCompleted(object sender, MouseButtonEventArgs e) {
-		FinishScrub();
-	}
+	private void Slider_DragCompleted(object sender, MouseButtonEventArgs e) => FinishScrub();
 
-	private void Slider_LostMouseCapture(object sender, MouseEventArgs e) {
-		FinishScrub();
-	}
+	private void Slider_LostMouseCapture(object sender, MouseEventArgs e) => FinishScrub();
 
 	private void FinishScrub() {
 		if (!isScrubbing || Player is null) {

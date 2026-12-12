@@ -26,9 +26,7 @@ internal class DockPanelManager : BindableBase {
 	private ViewParameter? viewParameter;
 	private E621MainViewModel? mainViewModel;
 
-	public DockPanelManager() {
-		DockPanels.CollectionChanged += DockPanels_CollectionChanged;
-	}
+	public DockPanelManager() => DockPanels.CollectionChanged += DockPanels_CollectionChanged;
 
 	private void DockPanels_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) {
 		RaisePropertyChanged(() => DockPanels);
@@ -37,7 +35,7 @@ internal class DockPanelManager : BindableBase {
 
 	public async void Initialize(IApplication application, E621MainViewModel mainViewModel) {
 		this.mainViewModel = mainViewModel;
-		this.viewParameter = mainViewModel.ViewParameter;
+		viewParameter = mainViewModel.ViewParameter;
 
 		Type[] types = ReflectionHelper.FindAllDerivedTypes<IDockPanel>(application.DllLoader.GetTypes());
 		foreach (Type type in types) {
@@ -58,9 +56,7 @@ internal class DockPanelManager : BindableBase {
 		}
 	}
 
-	public T ShowSingle<T>() where T : IDockPanel, new() {
-		return (T)ShowSingle(typeof(T));
-	}
+	public T ShowSingle<T>() where T : IDockPanel, new() => (T)ShowSingle(typeof(T));
 
 	public IDockPanel ShowSingle(Type type) {
 		string? id = type.GetCustomAttribute<DockPanelIDAttribute>()?.ID;
@@ -134,15 +130,9 @@ internal class DockPanelManager : BindableBase {
 
 	}
 
-	public bool Contains(Guid id) {
-		return DockPanels.Any(x => x.InstanceID == id);
-	}
+	public bool Contains(Guid id) => DockPanels.Any(x => x.InstanceID == id);
 
-	public bool Contains<T>() {
-		return DockPanels.Any(x => x is T);
-	}
+	public bool Contains<T>() => DockPanels.Any(x => x is T);
 
-	public bool Contains(IDockPanel dockPanel) {
-		return DockPanels.Any(x => x == dockPanel);
-	}
+	public bool Contains(IDockPanel dockPanel) => DockPanels.Any(x => x == dockPanel);
 }

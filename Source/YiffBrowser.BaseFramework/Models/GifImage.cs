@@ -57,8 +57,6 @@ public class GifImage(Uri uri) : IDisposable {
 		}
 	}
 
-	void IDisposable.Dispose() {
-		Dispose(disposing: true);
-	}
+	void IDisposable.Dispose() => Dispose(disposing: true);
 
 }

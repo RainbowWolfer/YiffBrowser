@@ -13,9 +13,7 @@ using YiffBrowser.E621.ViewModels;
 namespace YiffBrowser.E621.Views.DockPanels;
 
 public partial class PoolsPanel : UserControl {
-	public PoolsPanel() {
-		InitializeComponent();
-	}
+	public PoolsPanel() => InitializeComponent();
 }
 
 [DockPanelID(nameof(PoolsPanelItem), remainInstance: true)]
@@ -76,9 +74,7 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 		PageIndex = 1;
 	}
 
-	public void ShowCatalog(int catalogIndex) {
-		SelectedCatalog = catalogIndex is 0 or 1 ? catalogIndex : 0;
-	}
+	public void ShowCatalog(int catalogIndex) => SelectedCatalog = catalogIndex is 0 or 1 ? catalogIndex : 0;
 
 	private DelegateCommand? refreshCommand;
 	public IDelegateCommand RefreshCommand => refreshCommand ??= new(() => _ = LoadAsync());

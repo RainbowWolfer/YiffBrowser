@@ -137,13 +137,9 @@ internal class PostTabItem : BindableBase, IDisposable {
 		View = (FrameworkElement)content;
 	}
 
-	public static PostTabItem CreatePool(E621MainViewModel parent, int poolId, int initialPage = 1) {
-		return new PostTabItem(parent, PostTabKind.Pool, [$"pool:{poolId}"], poolId, null, initialPage);
-	}
+	public static PostTabItem CreatePool(E621MainViewModel parent, int poolId, int initialPage = 1) => new(parent, PostTabKind.Pool, [$"pool:{poolId}"], poolId, null, initialPage);
 
-	public static PostTabItem CreateRelations(E621MainViewModel parent, int rootPostId) {
-		return new PostTabItem(parent, PostTabKind.Relations, [$"id:{rootPostId}"], null, rootPostId, 1);
-	}
+	public static PostTabItem CreateRelations(E621MainViewModel parent, int rootPostId) => new(parent, PostTabKind.Relations, [$"id:{rootPostId}"], null, rootPostId, 1);
 
 	private IPostTabContent CreatePostsContent() {
 		PostsView view = new(this);
@@ -155,9 +151,7 @@ internal class PostTabItem : BindableBase, IDisposable {
 		return view;
 	}
 
-	private void OnPostsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) {
-		UpdateCoverPreviews();
-	}
+	private void OnPostsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => UpdateCoverPreviews();
 
 	private void UpdateCoverPreviews() {
 		for (int i = 0; i < 4; i++) {

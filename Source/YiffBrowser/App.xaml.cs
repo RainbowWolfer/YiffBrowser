@@ -31,8 +31,7 @@ using WpfVisualTreeMcp.Inspector;
 namespace YiffBrowser;
 
 public partial class App : ApplicationBase {
-	private static App? instance;
-	public static App Instance => instance!;
+	public static App Instance { get => field!; private set; }
 
 	private static Window[] MainWindows { get; set; } = [];
 
@@ -65,7 +64,7 @@ public partial class App : ApplicationBase {
 	private bool isRestoringWindows;
 
 	public App() {
-		instance = this;
+		Instance = this;
 
 		string appDirectory = AppDomain.CurrentDomain.BaseDirectory;
 		string _ = Directory.GetCurrentDirectory();
@@ -116,19 +115,17 @@ public partial class App : ApplicationBase {
 		//FocusDebugLoop();
 	}
 
-	private void FocusDebugLoop() {
-		Dispatcher.Invoke(async () => {
-			while (true) {
-				Debug.WriteLine($"KeyboardFocus: {Keyboard.FocusedElement}");
-				Window? mainWindow = GetMainWindows().FirstOrDefault(x => x.IsActive);
-				if (mainWindow != null) {
-					Debug.WriteLine($"FocusManager: {FocusManager.GetFocusedElement(mainWindow)}");
-				}
-
-				await Task.Delay(1000);
+	private void FocusDebugLoop() => Dispatcher.Invoke(async () => {
+		while (true) {
+			Debug.WriteLine($"KeyboardFocus: {Keyboard.FocusedElement}");
+			Window? mainWindow = GetMainWindows().FirstOrDefault(x => x.IsActive);
+			if (mainWindow != null) {
+				Debug.WriteLine($"FocusManager: {FocusManager.GetFocusedElement(mainWindow)}");
 			}
-		});
-	}
+
+			await Task.Delay(1000);
+		}
+	});
 
 	protected override IStatusReport InitializeStatusReport() {
 		StatusReport statusReport = new();
@@ -264,9 +261,7 @@ public partial class App : ApplicationBase {
 	//}
 
 
-	protected override void ShowFatalDialog(Exception exception) {
-		MessageBox.Show(exception.ToString(), "Fatal Error");
-	}
+	protected override void ShowFatalDialog(Exception exception) => MessageBox.Show(exception.ToString(), "Fatal Error");
 
 	private void ShowE621() => EnsureWindow(ModuleType.E621).ActivateWindow();
 
@@ -513,9 +508,7 @@ public partial class App : ApplicationBase {
 
 	}
 
-	public IEnumerable<Window> GetMainWindows() {
-		return [.. Windows.OfType<IMainWindow>().Cast<Window>()];
-	}
+	public IEnumerable<Window> GetMainWindows() => [.. Windows.OfType<IMainWindow>().Cast<Window>()];
 
 	public bool AskExit() {
 		if (new MessageBoxServiceEx().ShowOkCancelQuestion("Are you sure to quit Yiff Browser?")) {
@@ -526,15 +519,16 @@ public partial class App : ApplicationBase {
 		}
 	}
 
-	protected override CultureInfo? GetCultureInfo() {
-		return null;
-	}
+	protected override CultureInfo? GetCultureInfo() => null;
 
 	protected override Window? GetMainWindow() => Window_E621 ?? Window_E926 ?? Window_E6AI;
 
 	protected override AppManager GetAppManager() => new AppManagerEx();
+
 	protected override DllLoader GetDllLoader() => new AppDllLoader();
+
 	protected override IoCInitializer GetIoCInitializer(IApplication application) => new _IoCInitializer(application);
+
 	protected override FolderConfig GetFolderConfig(IAppManager appManager) => new AppFolderConfig(appManager);
 
 	protected override void LogException(Exception exception, string flag) {

@@ -50,24 +50,16 @@ internal abstract class DockPanelItemBase<T> : BindableBase, IDockPanelEx where 
 
 	object IDockPanel.Content => Content;
 
-	public DockPanelItemBase() {
-		Content = new T();
-	}
+	public DockPanelItemBase() => Content = new T();
 
-	public void Initialize(DockPanelParameter parameter) {
-		ViewModelExtensions.SetParameter(Content, parameter);
-	}
+	public void Initialize(DockPanelParameter parameter) => ViewModelExtensions.SetParameter(Content, parameter);
 
 	public virtual void Closed() {
 
 	}
 
-	public virtual void Focus() {
-		Content.Focus();
-	}
+	public virtual void Focus() => Content.Focus();
 
-	public string? GetDockPanelID() {
-		return GetType().GetCustomAttribute<DockPanelIDAttribute>()?.ID;
-	}
+	public string? GetDockPanelID() => GetType().GetCustomAttribute<DockPanelIDAttribute>()?.ID;
 
 }

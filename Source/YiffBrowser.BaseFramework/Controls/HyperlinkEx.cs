@@ -24,8 +24,7 @@ public class HyperlinkEx : Hyperlink {
 		}
 	}
 
-	protected override void OnClick() {
+	protected override void OnClick() =>
 		//base.OnClick();
 		NavigateString.OpenInBrowser();
-	}
 }

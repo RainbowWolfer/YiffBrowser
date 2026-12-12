@@ -58,10 +58,8 @@ public static class TagMatcher {
 		return any;
 	}
 
-	public static string[] SplitTokens(string text) {
-		return text
+	public static string[] SplitTokens(string text) => text
 			.Split([' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-	}
 
 	public static string[] SplitLines(string? text) {
 		if (string.IsNullOrWhiteSpace(text)) {

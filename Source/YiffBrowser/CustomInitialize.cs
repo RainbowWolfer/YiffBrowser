@@ -5,9 +5,7 @@ using System.Windows;
 namespace YiffBrowser;
 
 public static class CustomInitialize {
-	public static void Initialize() {
-		ProgressBarExtension.OnProgressChangedHandler += ProgressBarExtension_OnProgressChangedHandler;
-	}
+	public static void Initialize() => ProgressBarExtension.OnProgressChangedHandler += ProgressBarExtension_OnProgressChangedHandler;
 
 	private static void ProgressBarExtension_OnProgressChangedHandler(DependencyObject d, DependencyPropertyChangedEventArgs e) {
 		if (d is CircleProgressBar circleProgressBar) {

@@ -17,9 +17,7 @@ internal class TabCardItemsControl : ItemsControl, IGetSelectedItems {
 
 	public void SuppressNextClick() => suppressClick = true;
 
-	public IEnumerable GetSelectedItems() {
-		return Items.OfType<PostTabItem>().Where(tab => tab.IsManageSelected).ToList();
-	}
+	public IEnumerable GetSelectedItems() => Items.OfType<PostTabItem>().Where(tab => tab.IsManageSelected).ToList();
 
 	protected override void OnPreviewMouseLeftButtonDown(MouseButtonEventArgs e) {
 		suppressClick = false;

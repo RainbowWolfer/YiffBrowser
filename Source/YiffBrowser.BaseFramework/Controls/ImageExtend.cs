@@ -9,18 +9,14 @@ namespace YiffBrowser.BaseFramework.Controls;
 
 public class ImageExtend : Image {
 
-	static ImageExtend() {
-		VisibilityProperty.OverrideMetadata(
+	static ImageExtend() => VisibilityProperty.OverrideMetadata(
 			typeof(ImageExtend),
 			new FrameworkPropertyMetadata(
 				AppConfig.SafeMode ? Visibility.Hidden : Visibility.Visible,
 				null,
 				CoerceVisibility));
-	}
 
-	private static object CoerceVisibility(DependencyObject d, object baseValue) {
-		return AppConfig.SafeMode ? Visibility.Hidden : baseValue;
-	}
+	private static object CoerceVisibility(DependencyObject d, object baseValue) => AppConfig.SafeMode ? Visibility.Hidden : baseValue;
 
 	public ImageExtend() {
 		Loaded += (_, _) => RestoreSource();
@@ -63,9 +59,7 @@ public class ImageExtend : Image {
 	}
 
 
-	private static object BitmapImageCoerce(DependencyObject d, object baseValue) {
-		return baseValue;
-	}
+	private static object BitmapImageCoerce(DependencyObject d, object baseValue) => baseValue;
 
 
 
@@ -90,9 +84,7 @@ public class ImageExtend : Image {
 		}
 	}
 
-	private static object GifImageCoerce(DependencyObject d, object baseValue) {
-		return baseValue;
-	}
+	private static object GifImageCoerce(DependencyObject d, object baseValue) => baseValue;
 
 
 	private void LoadGif(GifImage gifImage) {

@@ -17,9 +17,7 @@ public class ConnectedAnimation {
 	private readonly UIElement _source;
 	private readonly EventHandler _reportCompleted;
 
-	public bool TryStart([NotNull] UIElement destination) {
-		return TryStart(destination, []);
-	}
+	public bool TryStart([NotNull] UIElement destination) => TryStart(destination, []);
 
 	public bool TryStart([NotNull] UIElement destination, [NotNull] IEnumerable<UIElement> coordinatedElements) {
 		if (destination is null) {
@@ -70,9 +68,7 @@ public class ConnectedAnimation {
 
 		private static bool ValidateProgress(object value) => value is double progress && progress >= 0 && progress <= 1;
 
-		private static void OnProgressChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-			((ConnectedVisual)d).Render((double)e.NewValue);
-		}
+		private static void OnProgressChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((ConnectedVisual)d).Render((double)e.NewValue);
 
 		public ConnectedVisual([NotNull] Visual source, [NotNull] Visual destination) {
 			_source = source ?? throw new ArgumentNullException(nameof(source));

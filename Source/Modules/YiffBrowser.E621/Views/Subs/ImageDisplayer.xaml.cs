@@ -28,9 +28,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 		new PropertyMetadata(null, OnPostChanged)
 	);
 
-	private static void OnPostChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		((ImageDisplayer)d).Update();
-	}
+	private static void OnPostChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((ImageDisplayer)d).Update();
 
 	public bool IsFileReady {
 		get => (bool)GetValue(IsFileReadyProperty);
@@ -80,9 +78,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 		}
 	}
 
-	private void Update() {
-		Update(Post);
-	}
+	private void Update() => Update(Post);
 
 	private long fileSize = 0;
 
@@ -141,8 +137,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 		return item.IsNull ? null : item;
 	}
 
-	private static bool HasContent(BitmapCacheItem? item) =>
-		item != null && (item.Image != null || item.GifImage != null);
+	private static bool HasContent(BitmapCacheItem? item) => item != null && (item.Image != null || item.GifImage != null);
 
 	private void Unbind() {
 		preview?.Updated -= Preview_Updated;

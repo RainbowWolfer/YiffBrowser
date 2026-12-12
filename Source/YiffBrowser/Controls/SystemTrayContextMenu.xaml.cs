@@ -14,9 +14,7 @@ public partial class SystemTrayContextMenu : ContextMenu {
 		InitializeComponent();
 	}
 
-	private void ShowWindow_Click(object sender, RoutedEventArgs e) {
-		systemTrayIconService.ActivateWindow();
-	}
+	private void ShowWindow_Click(object sender, RoutedEventArgs e) => systemTrayIconService.ActivateWindow();
 
 	private void DisableTrayIcon_Click(object sender, RoutedEventArgs e) {
 		systemTrayIconService.Disable();
@@ -27,9 +25,7 @@ public partial class SystemTrayContextMenu : ContextMenu {
 		systemTrayIconService.ActivateWindow2();
 	}
 
-	private void Exit_Click(object sender, RoutedEventArgs e) {
-		App.Instance.Dispatcher.Invoke(() => {
-			App.Instance.AskExit();
-		});
-	}
+	private void Exit_Click(object sender, RoutedEventArgs e) => App.Instance.Dispatcher.Invoke(() => {
+		App.Instance.AskExit();
+	});
 }

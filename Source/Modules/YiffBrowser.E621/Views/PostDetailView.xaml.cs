@@ -16,9 +16,7 @@ using YiffBrowser.E621.Services;
 namespace YiffBrowser.E621.Views;
 
 public partial class PostDetailView : UserControl {
-	public PostDetailView() {
-		InitializeComponent();
-	}
+	public PostDetailView() => InitializeComponent();
 }
 
 public enum PostDisplayType {
@@ -127,9 +125,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 		Focus();
 	}
 
-	private void PostsViewModel_SelectionChanged(PostsViewModel sender, EventArgs args) {
-		RaisePropertyChanged(() => IsCurrentPostSelected);
-	}
+	private void PostsViewModel_SelectionChanged(PostsViewModel sender, EventArgs args) => RaisePropertyChanged(() => IsCurrentPostSelected);
 
 	private void ParentViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) {
 		if (e.PropertyName == nameof(PostsViewModel.DownloadIndexVersion)) {
@@ -142,15 +138,11 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 
 	public int CommentsTabRequest => ParentViewModel?.CommentsTabRequestVersion ?? 0;
 
-	public void EnsureRightDockVisible() {
-		RightSideGrid.IsExpanded = true;
-	}
+	public void EnsureRightDockVisible() => RightSideGrid.IsExpanded = true;
 
-	public void Focus() {
-		DispatcherService.Dispatcher.Invoke(() => {
-			UserControlService.Object.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
-		}, DispatcherPriority.Loaded);
-	}
+	public void Focus() => DispatcherService.Dispatcher.Invoke(() => {
+		UserControlService.Object.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+	}, DispatcherPriority.Loaded);
 
 
 	private DelegateCommand<KeyEventArgs>? keyDownCommand;
@@ -207,15 +199,11 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 
 	private DelegateCommand? toggleLeftPanelCommand;
 	public IDelegateCommand ToggleLeftPanelCommand => toggleLeftPanelCommand ??= new(ToggleLeftPanel);
-	private void ToggleLeftPanel() {
-		LeftSideGrid.IsExpanded = !LeftSideGrid.IsExpanded;
-	}
+	private void ToggleLeftPanel() => LeftSideGrid.IsExpanded = !LeftSideGrid.IsExpanded;
 
 	private DelegateCommand? toggleRightPanelCommand;
 	public IDelegateCommand ToggleRightPanelCommand => toggleRightPanelCommand ??= new(ToggleRightPanel);
-	private void ToggleRightPanel() {
-		RightSideGrid.IsExpanded = !RightSideGrid.IsExpanded;
-	}
+	private void ToggleRightPanel() => RightSideGrid.IsExpanded = !RightSideGrid.IsExpanded;
 
 	private AsyncCommand? toggleFavoriteCommand;
 	public IDelegateCommand ToggleFavoriteCommand => toggleFavoriteCommand ??= new AsyncCommand(ToggleFavoriteAsync, CanInteract);
@@ -226,8 +214,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 	private AsyncCommand? voteDownCommand;
 	public IDelegateCommand VoteDownCommand => voteDownCommand ??= new AsyncCommand(() => VoteAsync(-1), CanInteract);
 
-	private bool CanInteract() =>
-		!interactionBusy && Post != null && ParentViewModel != null && PostInteractionService.IsLoggedIn(ParentViewModel.ModuleType);
+	private bool CanInteract() => !interactionBusy && Post != null && ParentViewModel != null && PostInteractionService.IsLoggedIn(ParentViewModel.ModuleType);
 
 	private async Task ToggleFavoriteAsync() {
 		if (!CanInteract()) {

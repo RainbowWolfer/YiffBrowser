@@ -58,9 +58,7 @@ public class VideoCacheItem(string? url, long fileSize) {
 
 	/// <summary>Set when the bytes live in the disk cache. Prefer this over <see cref="MemoryStream"/>.</summary>
 	public string? LocalPath { get; private set; }
-
-	private MemoryStream? cacheStream;
-	public MemoryStream? MemoryStream => cacheStream;
+	public MemoryStream? MemoryStream { get; private set; }
 
 	private MediaCacheKey? cacheKey;
 	private int generation;
@@ -125,7 +123,7 @@ public class VideoCacheItem(string? url, long fileSize) {
 				return;
 			}
 
-			cacheStream = new MemoryStream(data, writable: false);
+			MemoryStream = new MemoryStream(data, writable: false);
 			Complete();
 		} catch (Exception ex) {
 			Debug.WriteLine(ex);
@@ -135,9 +133,7 @@ public class VideoCacheItem(string? url, long fileSize) {
 		}
 	}
 
-	private void OnProgress(int progress) {
-		Raise(new CacheLoadingModel(true, false, false, progress));
-	}
+	private void OnProgress(int progress) => Raise(new CacheLoadingModel(true, false, false, progress));
 
 	private void Fail(Exception ex) {
 		IsLoading = false;
@@ -152,9 +148,7 @@ public class VideoCacheItem(string? url, long fileSize) {
 		Raise(new CacheLoadingModel(true, false, true, 100));
 	}
 
-	private void Raise(CacheLoadingModel model) {
-		Updated?.Invoke(this, model);
-	}
+	private void Raise(CacheLoadingModel model) => Updated?.Invoke(this, model);
 
 	/// <summary>Drops the file so the next <see cref="Initialize"/> downloads it again.</summary>
 	public void DiscardDisk() {
@@ -173,8 +167,8 @@ public class VideoCacheItem(string? url, long fileSize) {
 			return;
 		}
 
-		if (cacheStream != null) {
-			MediaDiskCache.TryStore(cacheKey, cacheStream.ToArray());
+		if (MemoryStream != null) {
+			MediaDiskCache.TryStore(cacheKey, MemoryStream.ToArray());
 			return;
 		}
 
@@ -196,8 +190,8 @@ public class VideoCacheItem(string? url, long fileSize) {
 
 	public void Clear() {
 		generation++;
-		cacheStream?.Dispose();
-		cacheStream = null;
+		MemoryStream?.Dispose();
+		MemoryStream = null;
 		LocalPath = null;
 		HasCompleted = false;
 		HasError = false;

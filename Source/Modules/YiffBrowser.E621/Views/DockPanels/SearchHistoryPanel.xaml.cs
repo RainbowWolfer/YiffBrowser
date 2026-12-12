@@ -19,9 +19,7 @@ using YiffBrowser.E621.ViewModels;
 namespace YiffBrowser.E621.Views.DockPanels;
 
 public partial class SearchHistoryPanel : UserControl {
-	public SearchHistoryPanel() {
-		InitializeComponent();
-	}
+	public SearchHistoryPanel() => InitializeComponent();
 }
 
 [DockPanelID(nameof(SearchHistoryPanelItem), remainInstance: true)]
@@ -78,13 +76,9 @@ internal class SearchHistoryPanelViewModel(
 
 	}
 
-	private void SelectedRecordList_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) {
-		DeleteSelectedCommand.RaiseCanExecuteChanged();
-	}
+	private void SelectedRecordList_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => DeleteSelectedCommand.RaiseCanExecuteChanged();
 
-	private void RecordListToBeDeleted_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) {
-		ConfirmDeleteCommand.RaiseCanExecuteChanged();
-	}
+	private void RecordListToBeDeleted_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => ConfirmDeleteCommand.RaiseCanExecuteChanged();
 
 
 	private AsyncCommand? refreshCommand;
@@ -118,13 +112,9 @@ internal class SearchHistoryPanelViewModel(
 	}
 	private bool CanRefresh() => !LoadingStatus.ShowLoading;
 
-
-
 	private DelegateCommand? gotoSearchPanelCommand;
 	public IDelegateCommand GotoSearchPanelCommand => gotoSearchPanelCommand ??= new(GotoSearchPanel);
-	private void GotoSearchPanel() {
-		MainViewModel.ShowSearchPanel();
-	}
+	private void GotoSearchPanel() => MainViewModel.ShowSearchPanel();
 
 
 
@@ -138,7 +128,6 @@ internal class SearchHistoryPanelViewModel(
 	}
 	private bool CanCopyRecord(SearchTagsRecord item) => item != null && item.Tags != null && item.Tags.All(x => x.IsNotBlank());
 
-
 	private DelegateCommand<SearchTagsRecord>? searchRecordCommand;
 	public IDelegateCommand SearchRecordCommand => searchRecordCommand ??= new(SearchRecord, CanSearchRecord);
 	private void SearchRecord(SearchTagsRecord item) {
@@ -147,9 +136,6 @@ internal class SearchHistoryPanelViewModel(
 		}
 	}
 	private bool CanSearchRecord(SearchTagsRecord item) => item != null && item.Tags != null;
-
-
-
 
 	private DelegateCommand? deleteSelectedCommand;
 	public IDelegateCommand DeleteSelectedCommand => deleteSelectedCommand ??= new(DeleteSelected, CanDeleteSelected);
@@ -162,8 +148,6 @@ internal class SearchHistoryPanelViewModel(
 		}
 	}
 	private bool CanDeleteSelected() => SelectedRecordList.IsNotEmpty();
-
-
 
 	private AsyncCommand? confirmDeleteCommand;
 	public IDelegateCommand ConfirmDeleteCommand => confirmDeleteCommand ??= new(ConfirmDelete, CanConfirmDelete);
@@ -180,6 +164,4 @@ internal class SearchHistoryPanelViewModel(
 		}
 	}
 	private bool CanConfirmDelete() => RecordListToBeDeleted.IsNotEmpty();
-
-
 }
