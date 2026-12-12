@@ -6,6 +6,24 @@ namespace YiffBrowser.E621.Tests;
 public class TagsSearchServiceTests {
 
 	[Fact]
+	public void GetSearchTags_rewrites_numeric_post_id() {
+		TagsSearchService service = new() {
+			SearchText = "12345"
+		};
+
+		Assert.Equal(["id:12345"], service.GetSearchTags());
+	}
+
+	[Fact]
+	public void GetSearchTags_rewrites_post_url() {
+		TagsSearchService service = new() {
+			SearchText = "https://e621.net/posts/98765?q=foo"
+		};
+
+		Assert.Equal(["id:98765"], service.GetSearchTags());
+	}
+
+	[Fact]
 	public void PrefillTags_joins_tags_and_puts_caret_at_end() {
 		TagsSearchService service = new();
 		service.PrefillTags(["ruaidri", "female", "solo"]);

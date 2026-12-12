@@ -7,13 +7,16 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Models;
+using YiffBrowser.BaseFramework.Services;
 
 namespace YiffBrowser.BaseFramework.ViewModels;
 
 public class DownloadItem : BindableBase {
 	private readonly HttpClient httpClient;
-	private readonly SemaphoreSlim semaphore;
+	private readonly DownloadConcurrencyLimiter semaphore;
+	private static IAppLog Log => field ??= AppLogService.Instance.For(nameof(DownloadItem));
 	private CancellationTokenSource? cts;
 	private readonly Stopwatch downloadStopwatch = new();
 	private long lastUiUpdateMs;
@@ -114,11 +117,11 @@ public class DownloadItem : BindableBase {
 
 	public event EventHandler? RemoveRequested;
 
-	public DownloadItem(
+	internal DownloadItem(
 		string fileUrl,
 		string destinationPath,
 		HttpClient httpClient,
-		SemaphoreSlim semaphore,
+		DownloadConcurrencyLimiter semaphore,
 		string? previewUrl = null,
 		FileCollisionBehaviorType collisionBehavior = FileCollisionBehaviorType.SkipIfSameSize,
 		string? indexRootFolder = null,
@@ -275,6 +278,7 @@ public class DownloadItem : BindableBase {
 			lastUiUpdateMs = 0;
 
 			using HttpRequestMessage request = new(HttpMethod.Get, FileUrl);
+			ApplyUserAgent(request);
 			if (existingLength > 0) {
 				request.Headers.Range = new RangeHeaderValue(existingLength, null);
 			}
@@ -390,13 +394,17 @@ public class DownloadItem : BindableBase {
 
 			case FileCollisionBehaviorType.SkipIfSameSize: {
 				long? remoteSize = await TryGetRemoteContentLengthAsync(token);
-				if (remoteSize is long size && localLength == size) {
-					MarkCompleted("Skipped: file already exists with the same size");
-					return true;
+				if (remoteSize is long size) {
+					if (localLength == size) {
+						MarkCompleted("Skipped: file already exists with the same size");
+						return true;
+					}
+
+					TryDeleteDestination();
+					return false;
 				}
 
-				// Different size (or unknown remote size): overwrite and re-download.
-				TryDeleteDestination();
+				// HEAD failed: keep the local file and let GET compare sizes.
 				return false;
 			}
 
@@ -416,15 +424,25 @@ public class DownloadItem : BindableBase {
 	private async Task<long?> TryGetRemoteContentLengthAsync(CancellationToken token) {
 		try {
 			using HttpRequestMessage request = new(HttpMethod.Head, FileUrl);
+			ApplyUserAgent(request);
 			using HttpResponseMessage response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
 			if (response.IsSuccessStatusCode && response.Content.Headers.ContentLength is long length) {
 				return length;
 			}
 		} catch (Exception ex) {
+			Log.Warn(ex, "HEAD request failed for collision check: {Url}", FileUrl);
 			Debug.WriteLine($"HEAD request failed for collision check: {ex.Message}");
 		}
 
 		return null;
+	}
+
+	private static void ApplyUserAgent(HttpRequestMessage request) {
+		try {
+			request.Headers.UserAgent.ParseAdd(NetCode.UserAgent);
+		} catch (Exception ex) {
+			Debug.WriteLine(ex);
+		}
 	}
 
 	private void ApplyUniqueDestinationPath() {

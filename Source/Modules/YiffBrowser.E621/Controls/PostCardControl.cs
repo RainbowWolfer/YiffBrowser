@@ -702,7 +702,9 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		interactionBusy = true;
 		RaiseInteractionCommands();
 		try {
-			await PostInteractionService.VotePostAsync(Post, parentViewModel.ModuleType, score);
+			if (!await PostInteractionService.VotePostAsync(Post, parentViewModel.ModuleType, score)) {
+				parentViewModel.TabItem.ParentViewModel.ShowToast("Vote failed");
+			}
 		} finally {
 			interactionBusy = false;
 			RaiseInteractionCommands();
@@ -717,7 +719,9 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		interactionBusy = true;
 		RaiseInteractionCommands();
 		try {
-			await PostInteractionService.ToggleFavoriteAsync(Post, parentViewModel.ModuleType);
+			if (!await PostInteractionService.ToggleFavoriteAsync(Post, parentViewModel.ModuleType)) {
+				parentViewModel.TabItem.ParentViewModel.ShowToast("Favorite failed");
+			}
 		} finally {
 			interactionBusy = false;
 			RaiseInteractionCommands();

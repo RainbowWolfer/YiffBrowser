@@ -243,6 +243,7 @@ public class AppSettingsDialogViewModel(
 			NetCode.CreateNewClient();
 			MediaDownloadService.ResetClient();
 			downloadService.RecreateHttpClient();
+			downloadService.ApplyConcurrencyLimit();
 
 			return true;
 		} catch (Exception ex) {

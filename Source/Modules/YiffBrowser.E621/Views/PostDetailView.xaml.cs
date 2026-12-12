@@ -224,7 +224,9 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 		interactionBusy = true;
 		RaiseInteractionCommands();
 		try {
-			await PostInteractionService.ToggleFavoriteAsync(Post!, ParentViewModel!.ModuleType);
+			if (!await PostInteractionService.ToggleFavoriteAsync(Post!, ParentViewModel!.ModuleType)) {
+				ParentViewModel.TabItem.ParentViewModel.ShowToast("Favorite failed");
+			}
 		} finally {
 			interactionBusy = false;
 			RaiseInteractionCommands();
@@ -239,7 +241,9 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 		interactionBusy = true;
 		RaiseInteractionCommands();
 		try {
-			await PostInteractionService.VotePostAsync(Post!, ParentViewModel!.ModuleType, score);
+			if (!await PostInteractionService.VotePostAsync(Post!, ParentViewModel!.ModuleType, score)) {
+				ParentViewModel.TabItem.ParentViewModel.ShowToast("Vote failed");
+			}
 		} finally {
 			interactionBusy = false;
 			RaiseInteractionCommands();

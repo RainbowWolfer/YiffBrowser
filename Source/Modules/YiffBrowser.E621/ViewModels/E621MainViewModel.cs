@@ -248,22 +248,34 @@ internal partial class E621MainViewModel(
 			return;
 		}
 
+		ShowToast(
+			count == 1 ? "1 post added to downloads" : $"{count} posts added to downloads",
+			pulseDownloadButton: true);
+	}
+
+	public void ShowToast(string message, bool pulseDownloadButton = false) {
+		if (message.IsBlank()) {
+			return;
+		}
+
 		void Show() {
-			// Retrigger DataTrigger storyboards when feedback is already visible.
 			IsDownloadButtonFeedbackActive = false;
 			ShowDownloadAddedToast = false;
 
-			DownloadAddedToastText = count == 1
-				? "1 post added to downloads"
-				: $"{count} posts added to downloads";
-			IsDownloadButtonFeedbackActive = true;
+			DownloadAddedToastText = message;
+			if (pulseDownloadButton) {
+				IsDownloadButtonFeedbackActive = true;
+			}
+
 			ShowDownloadAddedToast = true;
 
-			downloadIconFeedbackTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
-			downloadIconFeedbackTimer.Tick -= OnDownloadIconFeedbackTimerTick;
-			downloadIconFeedbackTimer.Tick += OnDownloadIconFeedbackTimerTick;
-			downloadIconFeedbackTimer.Stop();
-			downloadIconFeedbackTimer.Start();
+			if (pulseDownloadButton) {
+				downloadIconFeedbackTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
+				downloadIconFeedbackTimer.Tick -= OnDownloadIconFeedbackTimerTick;
+				downloadIconFeedbackTimer.Tick += OnDownloadIconFeedbackTimerTick;
+				downloadIconFeedbackTimer.Stop();
+				downloadIconFeedbackTimer.Start();
+			}
 
 			downloadToastTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.5) };
 			downloadToastTimer.Tick -= OnDownloadToastTimerTick;

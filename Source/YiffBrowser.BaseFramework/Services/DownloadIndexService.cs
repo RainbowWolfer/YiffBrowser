@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Models;
 
 namespace YiffBrowser.BaseFramework.Services;
@@ -47,6 +48,7 @@ public class DownloadIndexService : IDownloadIndexService, ISingletonDependency,
 
 	private readonly IAppSettingsService appSettingsService;
 	private readonly object gate = new();
+	private static IAppLog Log => field ??= AppLogService.Instance.For(nameof(DownloadIndexService));
 
 	private LiteDatabase? database;
 	private ILiteCollection<DownloadedFileRecord>? collection;
@@ -139,6 +141,7 @@ public class DownloadIndexService : IDownloadIndexService, ISingletonDependency,
 			try {
 				collection?.Delete(key);
 			} catch (Exception ex) {
+				Log.Warn(ex, "Failed to prune missing download index entry {Key}", key);
 				Debug.WriteLine($"Failed to prune missing download index entry '{key}': {ex.Message}");
 			}
 		}
@@ -197,6 +200,7 @@ public class DownloadIndexService : IDownloadIndexService, ISingletonDependency,
 						|| !string.Equals(relativePaths.GetValueOrDefault(key), relative, StringComparison.OrdinalIgnoreCase);
 					relativePaths[key] = relative;
 				} catch (Exception ex) {
+					Log.Warn(ex, "Failed to upsert download index entry {Key}", key);
 					Debug.WriteLine($"Failed to upsert download index entry '{key}': {ex}");
 				}
 			} else {
@@ -204,6 +208,7 @@ public class DownloadIndexService : IDownloadIndexService, ISingletonDependency,
 				try {
 					UpsertToRootFile(normalizedRoot, record);
 				} catch (Exception ex) {
+					Log.Warn(ex, "Failed to upsert download index entry {Key} to {Root}", key, normalizedRoot);
 					Debug.WriteLine($"Failed to upsert download index entry '{key}' to '{normalizedRoot}': {ex}");
 				}
 			}
@@ -247,6 +252,7 @@ public class DownloadIndexService : IDownloadIndexService, ISingletonDependency,
 
 			return true;
 		} catch (Exception ex) {
+			Log.Error(ex, "Failed to open download index at {Root}", normalized);
 			Debug.WriteLine($"Failed to open download index at '{normalized}': {ex}");
 			CloseDatabase_NoLock();
 			downloadedKeys.Clear();
@@ -304,6 +310,7 @@ public class DownloadIndexService : IDownloadIndexService, ISingletonDependency,
 					RaiseIndexChanged();
 				}
 			} catch (Exception ex) {
+				Log.Warn(ex, "Failed to load download index keys");
 				Debug.WriteLine($"Failed to load download index keys: {ex}");
 			}
 		});

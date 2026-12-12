@@ -218,7 +218,7 @@ internal class PostsViewModel(
 	protected override void OnInitializeInRuntime() {
 		base.OnInitializeInRuntime();
 
-		MaxPage = 750;
+		MaxPage = 0;
 
 		SelectedItems.CollectionChanged += SelectedItems_CollectionChanged;
 
@@ -469,6 +469,10 @@ internal class PostsViewModel(
 	}
 
 	private void NextPage() {
+		if (MaxPage > 0 && CurrentPage >= MaxPage) {
+			return;
+		}
+
 		CurrentPage += 1;
 		Refresh();
 	}
@@ -543,12 +547,14 @@ internal class PostsViewModel(
 	private DelegateCommand<E621Post?>? downloadPostCommand;
 	public IDelegateCommand DownloadPostCommand => downloadPostCommand ??= new(DownloadPost, CanDownloadPost);
 	private void DownloadPost(E621Post? post) {
-		if (!CanDownloadPost(post)) {
+		if (post == null) {
 			return;
 		}
 
 		string folder = appSettingsService.Model.DownloadFolderPath;
 		if (folder.IsBlank()) {
+			TabItem.ParentViewModel.ShowToast("Set a download folder in Settings");
+			OpenSettings();
 			return;
 		}
 
@@ -559,9 +565,7 @@ internal class PostsViewModel(
 		string site = E621API.GetHost(ModuleType);
 		DownloadService.StartDownloads([new E621PostDownloadable(post!, site, subDirectory)], folder);
 	}
-	private bool CanDownloadPost(E621Post? post) => post?.File != null
-		&& post.File.URL.IsNotBlank()
-		&& appSettingsService.Model.DownloadFolderPath.IsNotBlank();
+	private bool CanDownloadPost(E621Post? post) => post?.File != null && post.File.URL.IsNotBlank();
 
 	private DelegateCommand<PostCardControl?>? selectPostCommand;
 	public IDelegateCommand SelectPostCommand => selectPostCommand ??= new(SelectPost, CanSelectPost);
@@ -636,9 +640,9 @@ internal class PostsViewModel(
 
 	public ICommand RefreshCommand => new DelegateCommand(Refresh);
 	private async void Refresh() {
-		if (TabItem.LoadingStatus.ShowLoading) {
-			return;
-		}
+		paginationLoadingCts?.Cancel();
+		paginationLoadingCts = new CancellationTokenSource();
+		CancellationToken token = paginationLoadingCts.Token;
 
 		TabItem.LoadingStatus.Initialize();
 		IsMultiSelecting = false;
@@ -649,10 +653,6 @@ internal class PostsViewModel(
 			}
 			Items.Clear();
 			TabItem.Posts.Clear();
-
-			paginationLoadingCts?.Cancel();
-			paginationLoadingCts = new CancellationTokenSource();
-			CancellationToken token = paginationLoadingCts.Token;
 
 			int pageLimit = 75;
 			E621Post[] posts;
@@ -690,6 +690,7 @@ internal class PostsViewModel(
 			token.ThrowIfCancellationRequested();
 
 			foreach (E621Post post in posts) {
+				token.ThrowIfCancellationRequested();
 				if (post.HasNoValidURLs()) {
 					continue;
 				}
@@ -708,11 +709,14 @@ internal class PostsViewModel(
 
 			TabItem.LoadingStatus.Done();
 		} catch (OperationCanceledException) {
-			TabItem.LoadingStatus.Done();
+			if (!token.IsCancellationRequested) {
+				TabItem.LoadingStatus.Done();
+			}
 		} catch (Exception ex) {
 			Debug.WriteLine(ex);
-			// Error() leaves ShowLoading set, which also disables refresh, so the bar never leaves.
-			TabItem.LoadingStatus.ErrorClose(ex.Message);
+			if (!token.IsCancellationRequested) {
+				TabItem.LoadingStatus.ErrorClose(ex.Message);
+			}
 		}
 	}
 
@@ -881,7 +885,7 @@ internal class PostsViewModel(
 			PaginationButtonPopupService.Object.Hide();
 		}
 	}
-	private bool CanJump() => true;
+	private bool CanJump() => PaginationInputPage >= 1 && (MaxPage <= 0 || PaginationInputPage <= MaxPage);
 
 	private DelegateCommand? downloadSelectedCommand;
 	public IDelegateCommand DownloadSelectedCommand => downloadSelectedCommand ??= new(DownloadSelected, CanDownloadSelected);
@@ -1017,7 +1021,7 @@ internal abstract class DownloadConfigViewModel : BindableBase, IDisposable {
 			LoadingStatus_GetPosts.Done();
 		} catch (Exception ex) {
 			Debug.WriteLine(ex);
-			LoadingStatus_GetPosts.Error(ex.Message);
+			LoadingStatus_GetPosts.ErrorClose(ex.Message);
 		}
 	}
 
@@ -1132,16 +1136,22 @@ internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadCon
 	public IDelegateCommand SelectAllPageCommand => selectAllPageCommand ??= new(SelectAllPage);
 	private void SelectAllPage() {
 		FromPage = 1;
-		ToPage = MaxPage;
+		ToPage = MaxPage > 0 ? MaxPage : Math.Max(1, CurrentPage);
 	}
 
 	public override async Task<IEnumerable<E621Post>> GetPostsAsync(CancellationToken token) {
 
 		List<E621Post> posts = [];
 
+		int from = Math.Max(1, FromPage);
+		int to = Math.Max(from, ToPage);
+		if (MaxPage > 0) {
+			to = Math.Min(to, MaxPage);
+		}
+
 		int index = 0;
-		int count = ToPage - FromPage + 1;
-		for (int i = FromPage; i <= ToPage; i++) {
+		int count = to - from + 1;
+		for (int i = from; i <= to; i++) {
 			LoadingStatus_GetPosts.DownloadInfo = $"Loading Posts: Page {i} ({++index}/{count})";
 			E621Post[] r = await api.GetPostsByTagsAsync(new E621PostParameters() {
 				Tags = Tags,

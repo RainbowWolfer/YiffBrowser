@@ -151,6 +151,9 @@
 						<GroupBox Margin="10,4" Padding="4" Header="App">
 							<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
 								<CheckBox Content="Enable System Tray Icon" IsChecked="{Binding Model.EnableTrayIcon}"/>
+								<wpf:TitleContent Title="Theme">
+									<hc:ComboBox wpf:EnumBindingExtension.SelectedEnum="{Binding Model.ThemeMode}" ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:AppThemeMode}, Converter={StaticResource EnumDisplayConverter}}"/>
+								</wpf:TitleContent>
 							</wpf:SpacingStackPanel>
 						</GroupBox>
 
@@ -182,6 +185,12 @@
 								<hc:ComboBox wpf:EnumBindingExtension.SelectedEnum="{Binding Model.GifAutoPlayType}" ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:GifAutoPlayType}, Converter={StaticResource EnumDisplayConverter}}"/>
 							</wpf:TitleContent>
 
+							<TextBlock
+								Margin="4,0,0,0"
+								Opacity="0.7"
+								Text="Controls how GIF posts play in the posts list. Play when visible only animates GIFs currently in the viewport."
+								TextWrapping="Wrap"/>
+
 							<Separator Margin="0,8"/>
 
 							<wpf:TitleContent Title="Blacklisted Posts">
@@ -192,12 +201,6 @@
 								Margin="4,0,0,0"
 								Opacity="0.7"
 								Text="Hide removes matching posts from the grid. Overlay and Blur still let you open a post; the full file is shown only after you click the cover in the detail view."
-								TextWrapping="Wrap"/>
-
-							<TextBlock
-								Margin="4,0,0,0"
-								Opacity="0.7"
-								Text="Controls how GIF posts play in the posts list. Play when visible only animates GIFs currently in the viewport."
 								TextWrapping="Wrap"/>
 
 							<Separator Margin="0,8"/>
@@ -392,18 +395,6 @@
 									TextWrapping="Wrap"
 									Visibility="{Binding HasFileNameTemplateError, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 							</StackPanel>
-
-							<Separator/>
-
-							<StackPanel>
-								<CheckBox Content="Save metadata to local database"/>
-								<TextBlock
-									Margin="22,2,0,0"
-									Opacity="0.7"
-									Text="Saves post metadata (tags, timestamp, ID, authors) to the local database."
-									TextWrapping="Wrap"/>
-							</StackPanel>
-
 
 						</wpf:SpacingStackPanel>
 					</ScrollViewer>
@@ -678,7 +669,7 @@
 									Command="{Binding GenerateDiagnosticsFileCommand}">
 									<c:BoolContent Bool="{Binding IsGeneratingDiagnosticsFile}">
 										<c:BoolContent.FalseContent>
-											<TextBlock Text="Generate Diagnotics File"/>
+											<TextBlock Text="Generate Diagnostics File"/>
 										</c:BoolContent.FalseContent>
 										<c:BoolContent.TrueContent>
 											<DockPanel>
@@ -687,7 +678,7 @@
 													Height="16"
 													Margin="0,0,4,0"
 													IsIndeterminate="True"/>
-												<TextBlock VerticalAlignment="Center" Text="Generate Diagnotics File"/>
+												<TextBlock VerticalAlignment="Center" Text="Generate Diagnostics File"/>
 											</DockPanel>
 										</c:BoolContent.TrueContent>
 									</c:BoolContent>

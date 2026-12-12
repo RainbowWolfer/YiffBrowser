@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.E621;
@@ -7,6 +8,7 @@ namespace YiffBrowser.E621.Services;
 
 internal static class PostInteractionService {
 	private static readonly ConcurrentDictionary<string, byte> busy = new(StringComparer.Ordinal);
+	private static IAppLog Log => field ??= AppLogService.Instance.For(nameof(PostInteractionService));
 
 	public static bool IsLoggedIn(ModuleType moduleType) => E621UserService.GetUserService(moduleType).LoggedInUser != null;
 
@@ -27,12 +29,14 @@ internal static class PostInteractionService {
 				: await api.PostDeleteFavoriteAsync(post.ID);
 			if (result.Result != HttpResultType.Success) {
 				ApplyFavorite(post, previous, previousCount);
+				Log.Warn("Favorite failed for post {PostId}: {Reason}", post.ID, result.DescribeFailure());
 				return false;
 			}
 
 			return true;
-		} catch {
+		} catch (Exception ex) {
 			ApplyFavorite(post, previous, previousCount);
+			Log.Error(ex, "Favorite threw for post {PostId}", post.ID);
 			return false;
 		} finally {
 			Unlock($"p-fav:{post.ID}");
@@ -52,13 +56,15 @@ internal static class PostInteractionService {
 			DataResult<E621Vote> result = await E621API.GetAPI(moduleType).VotePost(post.ID, score, no_unvote: false);
 			if (result.ResultType != HttpResultType.Success || result.Data == null) {
 				RestoreVote(post, previousVote, previousScore);
+				Log.Warn("Vote failed for post {PostId}", post.ID);
 				return false;
 			}
 
 			ApplyServerVote(post, result.Data);
 			return true;
-		} catch {
+		} catch (Exception ex) {
 			RestoreVote(post, previousVote, previousScore);
+			Log.Error(ex, "Vote threw for post {PostId}", post.ID);
 			return false;
 		} finally {
 			Unlock($"p-vote:{post.ID}");

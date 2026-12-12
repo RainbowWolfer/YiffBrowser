@@ -30,6 +30,10 @@ public class AppSettingsService : JsonSettingsServiceBase<AppSettingsModel>, ISi
 [JsonObject]
 public class AppSettingsModel {
 	public bool EnableTrayIcon { get; set; } = true;
+
+	public AppThemeMode ThemeMode { get; set; } = AppThemeMode.FollowSystem;
+
+	public double PostItemWidth { get; set; } = 396;
 	public string DownloadFolderPath { get; set; } = string.Empty;
 
 	public int MaxConcurrentDownloads { get; set; } = 3;

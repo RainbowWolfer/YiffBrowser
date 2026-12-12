@@ -199,12 +199,7 @@ internal class TagsSearchService : BindableBase {
 		PostSearch postSearchResult = GetPostSearchResult(SearchText, out string? resultPostID);
 
 		if (postSearchResult != PostSearch.None && resultPostID.IsNotBlank()) {
-			if (postSearchResult == PostSearch.PostID) {
-				AlternativeHintText = "Post ID Detected";
-			} else if (postSearchResult == PostSearch.URL) {
-				AlternativeHintText = "URL Detected";
-			}
-
+			AlternativeHintText = $"Press Enter to open post {resultPostID}";
 		} else {
 			AlternativeHintText = string.Empty;
 			Word = GetCurrentWord();
@@ -294,7 +289,15 @@ internal class TagsSearchService : BindableBase {
 
 		IsLoading = true;
 
-		E621AutoComplete[] completes = await Api.GetE621AutoCompleteAsync(tag, _cts.Token);
+		E621AutoComplete[] completes;
+		try {
+			completes = await Api.GetE621AutoCompleteAsync(tag, _cts.Token);
+		} catch (OperationCanceledException) {
+			IsLoading = false;
+			return;
+		} catch {
+			completes = [];
+		}
 
 		if (_cts.IsCancellationRequested) {
 			IsLoading = false;
@@ -354,34 +357,52 @@ internal class TagsSearchService : BindableBase {
 	public PostSearch GetPostSearchResult(string text, out string? resultPostID) {
 		resultPostID = null;
 
-		if (Api is null) {
-			return PostSearch.None;
-		}
-
 		string[] split = text.Split([' '], StringSplitOptions.RemoveEmptyEntries);
 		foreach (string item in split) {
 			if (item.Length >= 2 && item.OnlyContainDigits()) {
 				resultPostID = item;
 				return PostSearch.PostID;
-			} else if (item.StartsWith($"https://{Api.GetHost()}/posts/") ||
-					item.StartsWith($"{Api.GetHost()}/posts/")
-				) {
-				string endPostID = "";
-				int startIndex = item.LastIndexOf('/');
-				int endIndex = item.LastIndexOf('?');
-				if (endIndex == -1) {
-					endIndex = item.Length;
-				}
-				for (int i = startIndex + 1; i < endIndex; i++) {
-					endPostID += item[i];
-				}
-				if (endPostID.Length >= 2 && endPostID.OnlyContainDigits()) {
-					resultPostID = endPostID;
-					return PostSearch.URL;
-				}
+			}
+
+			if (TryReadPostIdFromUrl(item, out string? urlId)) {
+				resultPostID = urlId;
+				return PostSearch.URL;
 			}
 		}
+
 		return PostSearch.None;
+	}
+
+	private bool TryReadPostIdFromUrl(string item, out string? postId) {
+		postId = null;
+		string[] hosts = Api == null
+			? ["e621.net", "e926.net", "e6ai.net"]
+			: [Api.GetHost(), "e621.net", "e926.net", "e6ai.net"];
+
+		foreach (string host in hosts.Distinct(StringComparer.OrdinalIgnoreCase)) {
+			if (!item.StartsWith($"https://{host}/posts/", StringComparison.OrdinalIgnoreCase)
+				&& !item.StartsWith($"{host}/posts/", StringComparison.OrdinalIgnoreCase)) {
+				continue;
+			}
+
+			int startIndex = item.LastIndexOf('/');
+			int endIndex = item.LastIndexOf('?');
+			if (endIndex < 0) {
+				endIndex = item.Length;
+			}
+
+			if (startIndex < 0 || startIndex + 1 >= endIndex) {
+				return false;
+			}
+
+			string id = item[(startIndex + 1)..endIndex];
+			if (id.Length >= 2 && id.OnlyContainDigits()) {
+				postId = id;
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	public string GetSearchText() {
@@ -392,10 +413,15 @@ internal class TagsSearchService : BindableBase {
 
 	public string[] GetSearchTags() {
 		string text = GetSearchText();
+		if (GetPostSearchResult(text, out string? postId) != PostSearch.None && postId.IsNotBlank()) {
+			return [$"id:{postId}"];
+		}
+
 		string[] array = [.. text.Split(' ').Where(s => s.IsNotBlank())];
 		if (array.IsEmpty()) {
 			array = [""];
 		}
+
 		return array;
 	}
 

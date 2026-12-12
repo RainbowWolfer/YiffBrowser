@@ -1,9 +1,10 @@
 ﻿using DevExpress.Mvvm;
-using HandyControl.Themes;
 using RW.Base.WPF.Interfaces;
+using RW.Common;
 using System.Collections.ObjectModel;
 using System.Windows.Controls;
 using YiffBrowser.BaseFramework;
+using YiffBrowser.BaseFramework.Services;
 
 namespace YiffBrowser.E621.Services;
 
@@ -19,7 +20,7 @@ internal interface IViewConfigService {
 
 }
 
-internal class ViewConfigService(IE621ProfileService profileService) : BindableBase, IViewConfigService, IAppInitialize {
+internal class ViewConfigService(IAppSettingsService appSettingsService) : BindableBase, IViewConfigService, IAppInitialize {
 
 	string IAppInitialize.Description => "";
 	int IPriority.Priority => IntPriority.Normal;
@@ -51,6 +52,10 @@ internal class ViewConfigService(IE621ProfileService profileService) : BindableB
 			SetProperty(() => SelectedPostItemWidthOption, value);
 			if (value != null) {
 				PostItemWidth = value.Value;
+				if (Math.Abs(appSettingsService.Model.PostItemWidth - value.Value) > 0.5) {
+					appSettingsService.Model.PostItemWidth = value.Value;
+					appSettingsService.SaveSettings();
+				}
 			}
 			PostItemSizeChanged?.Invoke(this, EventArgs.Empty);
 		}
@@ -68,7 +73,10 @@ internal class ViewConfigService(IE621ProfileService profileService) : BindableB
 		PostItemWidthOptions.Add(new PostItemWidthOption("Large", 396));
 		PostItemWidthOptions.Add(new PostItemWidthOption("Extra Large", 460));
 
-		SelectedPostItemWidthOption = PostItemWidthOptions[3];
+		double savedWidth = appSettingsService.Model.PostItemWidth;
+		PostItemWidthOption option = PostItemWidthOptions.FirstOrDefault(o => Math.Abs(o.Value - savedWidth) < 0.5)
+			?? PostItemWidthOptions[3];
+		SelectedPostItemWidthOption = option;
 	}
 
 

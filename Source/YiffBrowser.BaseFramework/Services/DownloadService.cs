@@ -32,6 +32,7 @@ public interface IDownloadService {
 	void ResumePaused();
 	void RetryFailed();
 	void RecreateHttpClient();
+	void ApplyConcurrencyLimit();
 	void FlushPersistence();
 }
 
@@ -40,7 +41,7 @@ internal class DownloadService(
 	IDownloadPersistenceService downloadPersistenceService,
 	IDownloadIndexService downloadIndexService
 ) : IDownloadService, IAppInitializeAsync {
-	string IAppInitializeAsync.Description { get; } = "Initialzing Download Service";
+	string IAppInitializeAsync.Description { get; } = "Initializing Download Service";
 	int IPriority.Priority { get; } = IntPriority.Normal;
 
 	private bool isRestoring;
@@ -72,11 +73,15 @@ internal class DownloadService(
 	private static int GetMaxConcurrentDownloads(IAppSettingsService settingsService) => Math.Clamp(settingsService.Model.MaxConcurrentDownloads, 1, 10);
 
 	private HttpClient httpClient = CreateHttpClient(appSettingsService.Model);
-	private readonly SemaphoreSlim globalConcurrencySemaphore = new(GetMaxConcurrentDownloads(appSettingsService));
+	private readonly DownloadConcurrencyLimiter concurrencyLimiter = new(GetMaxConcurrentDownloads(appSettingsService));
+	private int overallStatusQueued;
 
-	public void RecreateHttpClient() =>
-		// In-flight DownloadItems keep their existing HttpClient reference.
+	public void RecreateHttpClient() {
 		httpClient = CreateHttpClient(appSettingsService.Model);
+		ApplyConcurrencyLimit();
+	}
+
+	public void ApplyConcurrencyLimit() => concurrencyLimiter.SetLimit(GetMaxConcurrentDownloads(appSettingsService));
 
 	/// <summary>
 	/// Items belonging to the current download session.
@@ -122,7 +127,7 @@ internal class DownloadService(
 					snapshot.FileUrl,
 					snapshot.DestinationPath,
 					httpClient,
-					globalConcurrencySemaphore,
+					concurrencyLimiter,
 					snapshot.PreviewUrl,
 					snapshot.CollisionBehavior,
 					snapshot.IndexRootFolder,
@@ -249,7 +254,7 @@ internal class DownloadService(
 					i.DownloadUrl,
 					destPath,
 					httpClient,
-					globalConcurrencySemaphore,
+					concurrencyLimiter,
 					i.PreviewUrl,
 					appSettingsService.Model.FileCollisionBehavior,
 					destinationFolder,
@@ -260,8 +265,7 @@ internal class DownloadService(
 				item.Status.PropertyChanged += OnItemStatusPropertyChanged;
 				item.RemoveRequested += OnItemRemoveRequested;
 
-				Application.Current.Dispatcher.Invoke(() => {
-					// New session when nothing is currently active (previous batch fully settled).
+				await Application.Current.Dispatcher.InvokeAsync(() => {
 					if (!DownloadItems.Any(existing => existing.IsActive)) {
 						sessionItems.Clear();
 					}
@@ -306,7 +310,7 @@ internal class DownloadService(
 			}
 
 			if (Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess()) {
-				dispatcher.Invoke(MoveToFront);
+				dispatcher.BeginInvoke(MoveToFront);
 			} else {
 				MoveToFront();
 			}
@@ -348,7 +352,24 @@ internal class DownloadService(
 		}
 	}
 
-	private void UpdateOverallStatus() => Application.Current.Dispatcher.Invoke(() => {
+	private void UpdateOverallStatus() {
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher != null && !dispatcher.CheckAccess()) {
+			if (Interlocked.Exchange(ref overallStatusQueued, 1) == 1) {
+				return;
+			}
+
+			dispatcher.BeginInvoke(() => {
+				Interlocked.Exchange(ref overallStatusQueued, 0);
+				UpdateOverallStatusCore();
+			});
+			return;
+		}
+
+		UpdateOverallStatusCore();
+	}
+
+	private void UpdateOverallStatusCore() {
 		List<DownloadItem> activeItems = DownloadItems.Where(i => i.IsActive).ToList();
 		int activeCount = activeItems.Count;
 
@@ -407,7 +428,7 @@ internal class DownloadService(
 		}
 
 		OverallStatus.SetProgress(globalProgress, info, speedText, etaText, totalBps, totalRemaining);
-	});
+	}
 
 	private static string FormatSpeed(double bytesPerSecond) {
 		if (bytesPerSecond < 1) {

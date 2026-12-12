@@ -278,7 +278,7 @@ internal sealed class TagListsService {
 				return;
 			}
 
-			ApplyAccountFromUser(user, notify: true);
+			ApplyAccountFromUser(user, notify: true, replace: true);
 			AccountSyncError = null;
 		} catch (Exception ex) {
 			AccountSyncError = ex.Message;
@@ -312,10 +312,10 @@ internal sealed class TagListsService {
 		}
 
 		EnsureLoaded();
-		ApplyAccountFromUser(user, notify: true);
+		ApplyAccountFromUser(user, notify: true, replace: false);
 	}
 
-	private void ApplyAccountFromUser(E621User? user, bool notify) {
+	private void ApplyAccountFromUser(E621User? user, bool notify, bool replace = false) {
 		TagBlockGroupState account = AccountGroup();
 		if (user == null) {
 			if (notify) {
@@ -325,7 +325,18 @@ internal sealed class TagListsService {
 			return;
 		}
 
-		account.Rules = [.. TagMatcher.SplitLines(user.BlacklistedTags)];
+		string[] serverRules = TagMatcher.SplitLines(user.BlacklistedTags);
+		if (replace || account.Rules.Count == 0) {
+			account.Rules = [.. serverRules];
+		} else {
+			HashSet<string> existing = new(account.Rules, StringComparer.OrdinalIgnoreCase);
+			foreach (string line in serverRules) {
+				if (existing.Add(line)) {
+					account.Rules.Add(line);
+				}
+			}
+		}
+
 		AccountSyncError = null;
 		saveDebounce.Schedule();
 		if (notify) {

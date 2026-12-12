@@ -208,7 +208,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 		} catch (Exception ex) {
 			if (!token.IsCancellationRequested) {
-				LoadingStatus.Error(ex.Message);
+				LoadingStatus.ErrorClose(ex.Message);
 				Debug.WriteLine(ex);
 			}
 		}
@@ -315,10 +315,9 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	}
 
 	private void RelationNeighbor_Click(object sender, MouseButtonEventArgs e) {
-		if (Post == null) {
-			return;
+		if (sender is FrameworkElement { DataContext: RelationNeighborItem item } && item.Post.ID > 0) {
+			GetMainViewModel()?.OpenRelationsTab(item.Post.ID);
 		}
-		GetMainViewModel()?.OpenRelationsTab(Post.ID);
 	}
 
 	private void PoolChip_Click(object sender, RoutedEventArgs e) {

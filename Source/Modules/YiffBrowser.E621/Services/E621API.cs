@@ -81,12 +81,8 @@ public class E621API(ModuleType moduleType) {
 		}
 
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
-
-		if (result.Result == HttpResultType.Success) {
-			return E621PostJson.ReadMany(result.Content);
-		} else {
-			return [];
-		}
+		result.EnsureSuccess();
+		return E621PostJson.ReadMany(result.Content);
 	}
 
 	public async ValueTask<E621Post?> GetPostAsync(int? postID, CancellationToken? token = null) {
@@ -95,11 +91,20 @@ public class E621API(ModuleType moduleType) {
 		}
 		string url = $"https://{GetHost()}/posts/{postID.Value}.json?mode=extended";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
-		if (result.Result == HttpResultType.Success) {
+		if (result.Result == HttpResultType.Canceled) {
+			throw new OperationCanceledException();
+		}
+
+		if (result.IsSuccess) {
 			return E621PostJson.ReadOne(result.Content);
-		} else {
+		}
+
+		if (result.StatusCode == System.Net.HttpStatusCode.NotFound) {
 			return null;
 		}
+
+		result.EnsureSuccess();
+		return null;
 	}
 
 	/// <summary>
@@ -224,11 +229,15 @@ public class E621API(ModuleType moduleType) {
 
 	public async ValueTask<E621AutoComplete[]> GetE621AutoCompleteAsync(string tag, CancellationToken? token = null) {
 		HttpResult<string> result = await ReadURLAsync($"https://{GetHost()}/tags/autocomplete.json?search[name_matches]={tag}", token: token);
-		if (result.Result == HttpResultType.Success) {
-			return JsonDeserialize<E621AutoComplete[]>(result.Content) ?? [];
-		} else {
+		if (result.Result == HttpResultType.Canceled) {
+			throw new OperationCanceledException();
+		}
+
+		if (result.Result != HttpResultType.Success) {
 			return [];
 		}
+
+		return JsonDeserialize<E621AutoComplete[]>(result.Content) ?? [];
 	}
 
 	public async ValueTask<E621Tag?> GetE621TagAsync(string tag, CancellationToken? token = null) {
@@ -297,14 +306,12 @@ public class E621API(ModuleType moduleType) {
 	public async ValueTask<E621Comment[]> GetCommentsAsync(int postID, CancellationToken? token = null) {
 		string url = $"https://{GetHost()}/comments.json?group_by=comment&search[post_id]={postID}";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
+		result.EnsureSuccess();
 		if (result.Content == "{\"comments\":[]}") {
 			return [];
 		}
-		if (result.Result == HttpResultType.Success) {
-			return JsonDeserialize<E621Comment[]>(result.Content) ?? [];
-		} else {
-			return [];
-		}
+
+		return JsonDeserialize<E621Comment[]>(result.Content) ?? [];
 	}
 
 	#endregion
@@ -314,11 +321,8 @@ public class E621API(ModuleType moduleType) {
 
 	public async ValueTask<E621Pool?> GetPoolAsync(string id, CancellationToken? token = null) {
 		HttpResult<string> result = await ReadURLAsync($"https://{GetHost()}/pools/{id}.json", token: token);
-		if (result.Result == HttpResultType.Success) {
-			return JsonDeserialize<E621Pool>(result.Content);
-		} else {
-			return null;
-		}
+		result.EnsureSuccess();
+		return JsonDeserialize<E621Pool>(result.Content);
 	}
 
 	public async ValueTask<E621Pool[]> GetPoolsAsync(string? query, int page, int limit = 25, CancellationToken? token = null) {
@@ -328,11 +332,8 @@ public class E621API(ModuleType moduleType) {
 		}
 
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
-		if (result.Result == HttpResultType.Success) {
-			return JsonDeserialize<E621Pool[]>(result.Content) ?? [];
-		}
-
-		return [];
+		result.EnsureSuccess();
+		return JsonDeserialize<E621Pool[]>(result.Content) ?? [];
 	}
 
 	#endregion
@@ -346,11 +347,8 @@ public class E621API(ModuleType moduleType) {
 		}
 
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
-		if (result.Result == HttpResultType.Success) {
-			return JsonDeserialize<E621PostSet[]>(result.Content) ?? [];
-		}
-
-		return [];
+		result.EnsureSuccess();
+		return JsonDeserialize<E621PostSet[]>(result.Content) ?? [];
 	}
 
 	#endregion
@@ -360,21 +358,15 @@ public class E621API(ModuleType moduleType) {
 	public async ValueTask<E621User?> GetUserAsync(string username, string apiKey, CancellationToken? token = null) {
 		string url = $"https://{GetHost()}/users.json?search[name_matches]={Uri.EscapeDataString(username)}";
 		HttpResult<string> result = await ReadURLAsync(url, username, apiKey, token);
-		if (result.Result == HttpResultType.Success) {
-			return JsonDeserialize<E621User[]>(result.Content)?.FirstOrDefault();
-		} else {
-			return null;
-		}
+		result.EnsureSuccess();
+		return JsonDeserialize<E621User[]>(result.Content)?.FirstOrDefault();
 	}
 
 	public async ValueTask<E621User?> GetUserAsync(int id, CancellationToken? token = null) {
 		string url = $"https://{GetHost()}/users.json?search[id]={id}";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
-		if (result.Result == HttpResultType.Success) {
-			return JsonDeserialize<E621User[]>(result.Content)?.FirstOrDefault();
-		} else {
-			return null;
-		}
+		result.EnsureSuccess();
+		return JsonDeserialize<E621User[]>(result.Content)?.FirstOrDefault();
 	}
 
 	public async ValueTask<HttpResult<string>> PostAddFavoriteAsync(int postID, CancellationToken? token = null) {
@@ -416,9 +408,7 @@ public class E621API(ModuleType moduleType) {
 
 		string url = $"https://{GetHost()}/posts?tags={tag}&page={page}&limit={pageLimit}";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
-		if (result.Result != HttpResultType.Success) {
-			return null;
-		}
+		result.EnsureSuccess();
 
 		if (result.Content.IsBlank()) {
 			return new E621Paginator();
@@ -450,9 +440,8 @@ public class E621API(ModuleType moduleType) {
 			};
 		} catch (Exception ex) {
 			Debug.WriteLine(ex);
-			//return 0 length paginator
 			return new E621Paginator() {
-				MaxPage = 750,
+				MaxPage = 0,
 			};
 		}
 	}
@@ -472,7 +461,8 @@ public class E621API(ModuleType moduleType) {
 	}
 
 	private void JsonDeserializeErrorHandler(object? sender, ErrorEventArgs e) {
-
+		Debug.WriteLine(e.ErrorContext.Error);
+		e.ErrorContext.Handled = true;
 	}
 }
 

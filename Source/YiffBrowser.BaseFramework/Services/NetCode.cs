@@ -1,6 +1,7 @@
 ﻿using RW.Base.WPF.Extensions;
 using RW.Base.WPF.Interfaces;
 using RW.Common.Helpers;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
@@ -11,7 +12,6 @@ using YiffBrowser.BaseFramework.Logging;
 
 namespace YiffBrowser.BaseFramework.Services;
 
-// todo: 改成不同的网站有自己的netcode实例
 public static class NetCode {
 	/// <summary>
 	/// e621 hard limit is 2 req/s; docs recommend staying at ~1 req/s sustained.
@@ -20,20 +20,20 @@ public static class NetCode {
 	private static readonly TimeSpan RateLimitBackoffBase = TimeSpan.FromSeconds(2);
 	private const int MaxAttempts = 3;
 
-	private static readonly SemaphoreSlim throttleLock = new(1, 1);
+	private static readonly ConcurrentDictionary<string, HostThrottle> hostThrottles = new(StringComparer.OrdinalIgnoreCase);
 	private static readonly AsyncLocal<int> highPriorityDepth = new();
-	private static int pendingHighPriority;
-	private static DateTime lastRequestUtc = DateTime.MinValue;
+	private static string? cachedUserAgent;
 
 	private static IAppLog Log => field ??= AppLogService.Instance.For(nameof(NetCode));
 
-	public static IDisposable UseHighPriority() {
+	public static IDisposable UseHighPriority(string host) {
+		HostThrottle throttle = GetThrottle(host);
 		highPriorityDepth.Value++;
-		Interlocked.Increment(ref pendingHighPriority);
-		return new HighPriorityScope();
+		Interlocked.Increment(ref throttle.PendingHighPriority);
+		return new HighPriorityScope(throttle);
 	}
 
-	private sealed class HighPriorityScope : IDisposable {
+	private sealed class HighPriorityScope(HostThrottle throttle) : IDisposable {
 		private int disposed;
 
 		public void Dispose() {
@@ -43,9 +43,23 @@ public static class NetCode {
 
 			int depth = highPriorityDepth.Value - 1;
 			highPriorityDepth.Value = depth < 0 ? 0 : depth;
-			Interlocked.Decrement(ref pendingHighPriority);
+			Interlocked.Decrement(ref throttle.PendingHighPriority);
 		}
 	}
+
+	private sealed class HostThrottle {
+		public SemaphoreSlim Gate { get; } = new(1, 1);
+		public int PendingHighPriority;
+		public DateTime LastRequestUtc = DateTime.MinValue;
+	}
+
+	private static HostThrottle GetThrottle(string? host) {
+		string key = string.IsNullOrWhiteSpace(host) ? "_" : host.Trim().ToLowerInvariant();
+		return hostThrottles.GetOrAdd(key, static _ => new HostThrottle());
+	}
+
+	private static string HostOf(string url) =>
+		Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) ? uri.Host : string.Empty;
 
 	private static HttpClientWrapper currentClientWrapper;
 	private static readonly Lock @lock = new();
@@ -90,8 +104,18 @@ public static class NetCode {
 
 	public static string UserAgent {
 		get {
-			IAppManager appManager = IoC.GetService<IAppManager>();
-			return $"{AppConfig.AppName}/{appManager.AppVersion.ShortVersion} (by {appManager.Author})";
+			if (cachedUserAgent != null) {
+				return cachedUserAgent;
+			}
+
+			try {
+				IAppManager appManager = IoC.GetService<IAppManager>();
+				cachedUserAgent = $"{AppConfig.AppName}/{appManager.AppVersion.ShortVersion} (by {appManager.Author})";
+			} catch {
+				cachedUserAgent = $"{AppConfig.AppName} (by RainbowWolfer)";
+			}
+
+			return cachedUserAgent;
 		}
 	}
 
@@ -133,7 +157,7 @@ public static class NetCode {
 		try {
 			for (int attempt = 1; attempt <= MaxAttempts; attempt++) {
 				token.ThrowIfCancellationRequested();
-				await ThrottleAsync(token).ConfigureAwait(false);
+				await ThrottleAsync(HostOf(url), token).ConfigureAwait(false);
 
 				HttpContent? content = contentFactory?.Invoke();
 				using HttpRequestMessage request = new(method, url) { Content = content };
@@ -189,6 +213,15 @@ public static class NetCode {
 			sw.Stop();
 		}
 
+		if (resultType == HttpResultType.Error) {
+			Log.Warn(
+				"Request failed {Method} {Url} status={Status} helper={Helper}",
+				method,
+				url,
+				(int)code,
+				helper);
+		}
+
 		return new HttpResult<string>(
 			Result: resultType,
 			StatusCode: code,
@@ -199,30 +232,27 @@ public static class NetCode {
 		);
 	}
 
-	private static async Task ThrottleAsync(CancellationToken token) {
+	private static async Task ThrottleAsync(string host, CancellationToken token) {
+		HostThrottle throttle = GetThrottle(host);
 		while (true) {
-			await throttleLock.WaitAsync(token).ConfigureAwait(false);
-			bool granted = false;
+			TimeSpan wait;
+			await throttle.Gate.WaitAsync(token).ConfigureAwait(false);
 			try {
 				bool highPriorityCaller = highPriorityDepth.Value > 0;
-				if (!highPriorityCaller && Volatile.Read(ref pendingHighPriority) > 0) {
-					granted = false;
+				if (!highPriorityCaller && Volatile.Read(ref throttle.PendingHighPriority) > 0) {
+					wait = TimeSpan.FromMilliseconds(20);
 				} else {
-					TimeSpan wait = MinRequestInterval - (DateTime.UtcNow - lastRequestUtc);
-					if (wait > TimeSpan.Zero) {
-						await Task.Delay(wait, token).ConfigureAwait(false);
+					wait = MinRequestInterval - (DateTime.UtcNow - throttle.LastRequestUtc);
+					if (wait <= TimeSpan.Zero) {
+						throttle.LastRequestUtc = DateTime.UtcNow;
+						return;
 					}
-					lastRequestUtc = DateTime.UtcNow;
-					granted = true;
-					return;
 				}
 			} finally {
-				throttleLock.Release();
+				throttle.Gate.Release();
 			}
 
-			if (!granted) {
-				await Task.Delay(20, token).ConfigureAwait(false);
-			}
+			await Task.Delay(wait, token).ConfigureAwait(false);
 		}
 	}
 
@@ -249,11 +279,11 @@ public static class NetCode {
 
 public class HttpClientWrapper(HttpClient httpClient) {
 	public HttpClient HttpClient { get; } = httpClient;
-	private int referenceCount = 0;
-	private bool isDeprecated = false;
+	private int referenceCount;
+	private int isDeprecated;
 
 	public void MarkAsDeprecated() {
-		isDeprecated = true;
+		Interlocked.Exchange(ref isDeprecated, 1);
 		CheckAndDispose();
 	}
 
@@ -263,7 +293,7 @@ public class HttpClientWrapper(HttpClient httpClient) {
 	}
 
 	private void CheckAndDispose() {
-		if (isDeprecated && Volatile.Read(ref referenceCount) <= 0) {
+		if (Volatile.Read(ref isDeprecated) == 1 && Volatile.Read(ref referenceCount) <= 0) {
 			HttpClient.Dispose();
 			Debug.WriteLine("HttpClient disposed after all tasks finished.");
 		}
@@ -284,7 +314,39 @@ public record class HttpResult<T>(
 	long Time,
 	DateTime StartTime,
 	string? Helper = null
-);
+) {
+	public bool IsSuccess => Result == HttpResultType.Success;
+
+	public string DescribeFailure() {
+		if (Result == HttpResultType.Canceled) {
+			return "Canceled";
+		}
+
+		if (Helper.IsNotBlank()) {
+			return Helper!;
+		}
+
+		if ((int)StatusCode > 0) {
+			return $"HTTP {(int)StatusCode} {StatusCode}";
+		}
+
+		return "Request failed";
+	}
+
+	public void EnsureSuccess() {
+		if (Result == HttpResultType.Canceled) {
+			throw new OperationCanceledException();
+		}
+
+		if (Result != HttpResultType.Success) {
+			throw new ApiRequestException(DescribeFailure(), StatusCode);
+		}
+	}
+}
+
+public class ApiRequestException(string message, HttpStatusCode statusCode) : Exception(message) {
+	public HttpStatusCode StatusCode { get; } = statusCode;
+}
 
 public record class DataResult<T>(HttpResultType ResultType, T? Data);
 
