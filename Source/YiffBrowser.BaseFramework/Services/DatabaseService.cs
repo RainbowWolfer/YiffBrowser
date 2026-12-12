@@ -12,13 +12,31 @@ internal class DatabaseService(AppFolderConfig appFolderConfig) : IDatabaseServi
 	string IAppInitializeAsync.Description => "Initializing Database";
 	int IPriority.Priority => IntPriority.Higher;
 
+	private readonly object gate = new();
 	private LiteDatabase? database;
-	ILiteDatabase IDatabaseService.Database => database!;
+
+	ILiteDatabase IDatabaseService.Database {
+		get {
+			LiteDatabase? existing = database;
+			if (existing != null) {
+				return existing;
+			}
+
+			lock (gate) {
+				if (database != null) {
+					return database;
+				}
+
+				string filePath = appFolderConfig.AppDatabaseFilePath;
+				Debug.WriteLine(filePath);
+				database = new LiteDatabase(filePath, new _BsonMapper());
+				return database;
+			}
+		}
+	}
 
 	async Task IAppInitializeAsync.AppInitializeAsync(IStatusReport statusReport) {
-		string filePath = appFolderConfig.AppDatabaseFilePath;
-		Debug.WriteLine(filePath);
-		database = new LiteDatabase(filePath, new _BsonMapper());
+		await Task.CompletedTask;
 	}
 
 	private class _BsonMapper : BsonMapper {

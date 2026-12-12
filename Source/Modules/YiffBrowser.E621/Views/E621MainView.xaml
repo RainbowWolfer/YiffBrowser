@@ -59,20 +59,8 @@
 						</Grid.RowDefinitions>
 
 						<Grid Grid.Row="0">
-							<bf:BoolContent d:Bool="False">
-								<bf:BoolContent.Bool>
-									<MultiBinding Converter="{StaticResource BooleanArr2BooleanOrConverter}">
-										<Binding Path="Tabs.Count" Converter="{StaticResource IListToBoolReConverter}"/>
-										<Binding Path="ShowTabsManage"/>
-									</MultiBinding>
-								</bf:BoolContent.Bool>
-								<bf:BoolContent.TrueContent>
-									<local:TabOverviewView/>
-								</bf:BoolContent.TrueContent>
-								<bf:BoolContent.FalseContent>
-									<local:PostTabControlView/>
-								</bf:BoolContent.FalseContent>
-							</bf:BoolContent>
+							<local:PostTabControlView Visibility="{Binding IsTabOverviewVisible, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+							<ContentControl x:Name="TabOverviewHost" Visibility="{Binding IsTabOverviewVisible, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 						</Grid>
 
 						<local:MainDockView Grid.Row="1"/>

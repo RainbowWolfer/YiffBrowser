@@ -4,6 +4,8 @@ using RW.Base.WPF.Interfaces;
 using RW.Common.Helpers;
 using System.Diagnostics;
 using System.IO;
+using System.Windows;
+using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Models;
 
 namespace YiffBrowser.BaseFramework.Services;
@@ -50,6 +52,7 @@ public class DownloadIndexService : IDownloadIndexService, ISingletonDependency,
 	private LiteDatabase? database;
 	private ILiteCollection<DownloadedFileRecord>? collection;
 	private string? currentRootFolder;
+	private int memoryIndexGeneration;
 
 	/// <summary>Keys are DownloadedFileRecord.MakeId(site, itemId).</summary>
 	private readonly HashSet<string> downloadedKeys = new(StringComparer.OrdinalIgnoreCase);
@@ -76,10 +79,16 @@ public class DownloadIndexService : IDownloadIndexService, ISingletonDependency,
 	}
 
 	async Task IAppInitializeAsync.AppInitializeAsync(IStatusReport statusReport) {
-		EnsureRoot(appSettingsService.Model.DownloadFolderPath);
+		EnsureRoot(appSettingsService.Model.DownloadFolderPath, loadMemoryIndex: false);
+		QueueBackgroundMemoryIndexLoad();
+		await Task.CompletedTask;
 	}
 
 	public void EnsureRoot(string? downloadRootFolder) {
+		EnsureRoot(downloadRootFolder, loadMemoryIndex: true);
+	}
+
+	private void EnsureRoot(string? downloadRootFolder, bool loadMemoryIndex) {
 		string? normalized = NormalizeRoot(downloadRootFolder);
 		bool raise;
 
@@ -89,10 +98,10 @@ public class DownloadIndexService : IDownloadIndexService, ISingletonDependency,
 				return;
 			}
 
-			raise = OpenRoot_NoLock(normalized);
+			raise = OpenRoot_NoLock(normalized, loadMemoryIndex);
 		}
 
-		if (raise) {
+		if (raise && loadMemoryIndex) {
 			RaiseIndexChanged();
 		}
 	}
@@ -178,7 +187,7 @@ public class DownloadIndexService : IDownloadIndexService, ISingletonDependency,
 
 			if (isCurrentRoot) {
 				if (collection == null) {
-					OpenRoot_NoLock(normalizedRoot);
+					OpenRoot_NoLock(normalizedRoot, loadMemoryIndex: true);
 				}
 
 				if (collection == null) {
@@ -208,7 +217,8 @@ public class DownloadIndexService : IDownloadIndexService, ISingletonDependency,
 		}
 	}
 
-	private bool OpenRoot_NoLock(string? normalized) {
+	private bool OpenRoot_NoLock(string? normalized, bool loadMemoryIndex) {
+		memoryIndexGeneration++;
 		CloseDatabase_NoLock();
 		downloadedKeys.Clear();
 		relativePaths.Clear();
@@ -234,15 +244,8 @@ public class DownloadIndexService : IDownloadIndexService, ISingletonDependency,
 			collection.EnsureIndex(x => x.ItemId);
 			collection.EnsureIndex(x => x.Md5);
 
-			foreach (DownloadedFileRecord record in collection.FindAll()) {
-				if (record.Id.IsBlank() || record.Site.IsBlank() || record.ItemId.IsBlank()) {
-					continue;
-				}
-
-				downloadedKeys.Add(record.Id);
-				if (record.RelativePath.IsNotBlank()) {
-					relativePaths[record.Id] = record.RelativePath;
-				}
+			if (loadMemoryIndex) {
+				LoadMemoryIndex_NoLock();
 			}
 
 			return true;
@@ -253,6 +256,60 @@ public class DownloadIndexService : IDownloadIndexService, ISingletonDependency,
 			relativePaths.Clear();
 			return true;
 		}
+	}
+
+	private void LoadMemoryIndex_NoLock() {
+		if (collection == null) {
+			return;
+		}
+
+		foreach (DownloadedFileRecord record in collection.FindAll()) {
+			if (record.Id.IsBlank() || record.Site.IsBlank() || record.ItemId.IsBlank()) {
+				continue;
+			}
+
+			downloadedKeys.Add(record.Id);
+			if (record.RelativePath.IsNotBlank()) {
+				relativePaths[record.Id] = record.RelativePath;
+			}
+		}
+	}
+
+	private void QueueBackgroundMemoryIndexLoad() {
+		int generation;
+		lock (gate) {
+			generation = memoryIndexGeneration;
+			if (collection == null) {
+				return;
+			}
+		}
+
+		ThreadPool.QueueUserWorkItem(_ => {
+			try {
+				bool raise = false;
+				lock (gate) {
+					if (generation != memoryIndexGeneration || collection == null) {
+						return;
+					}
+
+					LoadMemoryIndex_NoLock();
+					raise = true;
+				}
+
+				if (!raise) {
+					return;
+				}
+
+				Dispatcher? dispatcher = Application.Current?.Dispatcher;
+				if (dispatcher != null) {
+					dispatcher.BeginInvoke(RaiseIndexChanged);
+				} else {
+					RaiseIndexChanged();
+				}
+			} catch (Exception ex) {
+				Debug.WriteLine($"Failed to load download index keys: {ex}");
+			}
+		});
 	}
 
 	private static void UpsertToRootFile(string normalizedRoot, DownloadedFileRecord record) {

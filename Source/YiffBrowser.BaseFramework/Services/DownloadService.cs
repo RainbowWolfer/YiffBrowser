@@ -7,6 +7,7 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Windows;
+using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Interfaces;
@@ -46,7 +47,14 @@ internal class DownloadService(
 	private bool persistenceLoaded;
 
 	async Task IAppInitializeAsync.AppInitializeAsync(IStatusReport statusReport) {
-		RestoreFromPersistence();
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher != null) {
+			_ = dispatcher.BeginInvoke(RestoreFromPersistence, DispatcherPriority.Background);
+		} else {
+			RestoreFromPersistence();
+		}
+
+		await Task.CompletedTask;
 	}
 
 	private static HttpClient CreateHttpClient(AppSettingsModel model) {

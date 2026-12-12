@@ -147,8 +147,16 @@ internal partial class E621MainViewModel(
 
 	public bool ShowTabsManage {
 		get => GetProperty(() => ShowTabsManage);
-		set => SetProperty(() => ShowTabsManage, value);
+		set {
+			if (SetProperty(() => ShowTabsManage, value)) {
+				RaisePropertyChanged(() => IsTabOverviewVisible);
+			}
+		}
 	}
+
+	private bool tabWorkspaceReady;
+
+	public bool IsTabOverviewVisible => tabWorkspaceReady && (ShowTabsManage || Tabs.Count == 0);
 
 	private readonly TabActivationHistory<PostTabItem> tabActivationHistory = new();
 	private bool suppressTabHistory;
@@ -222,7 +230,6 @@ internal partial class E621MainViewModel(
 		UserService.LoginChanged += UserService_LoginChanged;
 
 		DockPanelManager.Initialize(application, this);
-		RestoreDockLayout();
 		EnsureDockLayoutListening();
 
 		BookmarkDropHandler = new TabBookmarkDropHandler(this);
@@ -388,6 +395,7 @@ internal partial class E621MainViewModel(
 	public IDelegateCommand LoadedCommand => loadedCommand ??= new(Loaded);
 	private void Loaded() {
 		DispatcherService.Dispatcher.BeginInvoke(() => {
+			RestoreDockLayout();
 			Initialize();
 			RestoreOrCreateTabs();
 		}, DispatcherPriority.Background);
@@ -416,6 +424,8 @@ internal partial class E621MainViewModel(
 			}
 		} finally {
 			isRestoringSession = false;
+			tabWorkspaceReady = true;
+			RaisePropertyChanged(() => IsTabOverviewVisible);
 		}
 	}
 

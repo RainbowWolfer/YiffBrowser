@@ -14,6 +14,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Interfaces;
@@ -32,12 +33,13 @@ public partial class App : ApplicationBase {
 
 	private static Window[] MainWindows { get; set; } = [];
 
-	private static readonly Stopwatch startupStopWatch = new();
+	private static readonly Stopwatch startupStopWatch = Stopwatch.StartNew();
+
+	private ModuleNavigationActions? moduleNavigationActions;
 
 	static App() {
 		DebugConfig.Print = o => Debug.WriteLine(o);
 		//DebugConfig.DebuggerBreak = Debugger.Break;
-		startupStopWatch.Start();
 
 		ControlConfig.DefaultDirectParameter = false;
 
@@ -140,51 +142,19 @@ public partial class App : ApplicationBase {
 	protected override void AfterLoadingModules() {
 		base.AfterLoadingModules();
 
-		try {
-			ModuleNavigationActions moduleNavigationActions = new(ShowE621, ShowE6AI, ShowE926);
-
-			Window_E621 = new E621MainWindow(new ViewParameter() {
-				ModuleType = ModuleType.E621,
-				ModuleNavigationActions = moduleNavigationActions,
-			});
-
-			Window_E926 = new E621MainWindow(new ViewParameter() {
-				ModuleType = ModuleType.E926,
-				ModuleNavigationActions = moduleNavigationActions,
-			});
-
-			Window_E6AI = new E621MainWindow(new ViewParameter() {
-				ModuleType = ModuleType.E6AI,
-				ModuleNavigationActions = moduleNavigationActions,
-			});
-
-			MainWindows = [Window_E621, Window_E926, Window_E6AI];
-			foreach (Window window in MainWindows) {
-				window.Closing += Window_Closing;
-				HookWindowStateEvents(window);
-			}
-
-		} catch (Exception ex) {
-			Fatal(ex);
-		}
+		moduleNavigationActions = new ModuleNavigationActions(ShowE621, ShowE6AI, ShowE926);
 
 		SystemTrayIconService.Initialize();
-
 		if (AppSettingsService.Model.EnableTrayIcon) {
-			SystemTrayIconService.Enable();
+			_ = Dispatcher.BeginInvoke(SystemTrayIconService.Enable, DispatcherPriority.Background);
 		}
-
-		//MessageBox.Show($"{IntPtr.Size}");
 	}
 
 	protected override void Loaded() {
 		base.Loaded();
 
 		RestoreModuleWindows();
-
 		startupStopWatch.Stop();
-		Debug.WriteLine($"app started in {startupStopWatch.ElapsedMilliseconds} ms");
-
 		((AppManagerEx)AppManager).AppStartupTimeSpan = TimeSpan.FromMilliseconds(startupStopWatch.ElapsedMilliseconds);
 	}
 
@@ -243,11 +213,68 @@ public partial class App : ApplicationBase {
 		MessageBox.Show(exception.ToString(), "Fatal Error");
 	}
 
-	private void ShowE621() => Window_E621.ActivateWindow();
+	private void ShowE621() => EnsureWindow(ModuleType.E621).ActivateWindow();
 
-	private void ShowE6AI() => Window_E6AI.ActivateWindow();
+	private void ShowE6AI() => EnsureWindow(ModuleType.E6AI).ActivateWindow();
 
-	private void ShowE926() => Window_E926.ActivateWindow();
+	private void ShowE926() => EnsureWindow(ModuleType.E926).ActivateWindow();
+
+	private IEnumerable<E621MainWindow> EnumerateCreatedWindows() {
+		if (Window_E621 != null) {
+			yield return Window_E621;
+		}
+
+		if (Window_E926 != null) {
+			yield return Window_E926;
+		}
+
+		if (Window_E6AI != null) {
+			yield return Window_E6AI;
+		}
+	}
+
+	private E621MainWindow? GetCreatedWindow(ModuleType type) => type switch {
+		ModuleType.E621 => Window_E621,
+		ModuleType.E926 => Window_E926,
+		ModuleType.E6AI => Window_E6AI,
+		_ => null,
+	};
+
+	private void SetCreatedWindow(ModuleType type, E621MainWindow window) {
+		switch (type) {
+			case ModuleType.E621:
+				Window_E621 = window;
+				break;
+			case ModuleType.E926:
+				Window_E926 = window;
+				break;
+			case ModuleType.E6AI:
+				Window_E6AI = window;
+				break;
+		}
+	}
+
+	private E621MainWindow EnsureWindow(ModuleType type) {
+		E621MainWindow? existing = GetCreatedWindow(type);
+		if (existing != null) {
+			return existing;
+		}
+
+		if (moduleNavigationActions == null) {
+			moduleNavigationActions = new ModuleNavigationActions(ShowE621, ShowE6AI, ShowE926);
+		}
+
+		E621MainWindow window = new(new ViewParameter {
+			ModuleType = type,
+			ModuleNavigationActions = moduleNavigationActions,
+		});
+
+		SetCreatedWindow(type, window);
+		window.Closing += Window_Closing;
+		HookWindowStateEvents(window);
+		MainWindows = [.. EnumerateCreatedWindows()];
+		return window;
+	}
 
 	private void HookWindowStateEvents(Window window) {
 		window.LocationChanged += (_, _) => ScheduleCaptureWindowStates();
@@ -276,14 +303,16 @@ public partial class App : ApplicationBase {
 	}
 
 	private void CaptureAllWindowStates() {
-		List<ModuleWindowState> states = [];
-		foreach (Window window in MainWindows) {
-			if (window is E621MainWindow mainWindow) {
-				states.Add(CaptureWindowState(mainWindow));
-			}
+		Dictionary<string, ModuleWindowState> states = AppProfileService.Model.Windows
+			.Where(w => w.Module.IsNotBlank())
+			.GroupBy(w => w.Module, StringComparer.OrdinalIgnoreCase)
+			.ToDictionary(g => g.Key, g => g.Last(), StringComparer.OrdinalIgnoreCase);
+
+		foreach (E621MainWindow window in EnumerateCreatedWindows()) {
+			states[window.ModuleType.ToString()] = CaptureWindowState(window);
 		}
 
-		AppProfileService.Model.Windows = states;
+		AppProfileService.Model.Windows = [.. states.Values];
 	}
 
 	private static ModuleWindowState CaptureWindowState(E621MainWindow window) {
@@ -325,23 +354,17 @@ public partial class App : ApplicationBase {
 				.GroupBy(w => w.Module, StringComparer.OrdinalIgnoreCase)
 				.ToDictionary(g => g.Key, g => g.Last(), StringComparer.OrdinalIgnoreCase);
 
-			E621MainWindow?[] all = [Window_E621, Window_E926, Window_E6AI];
 			List<E621MainWindow> openWindows = [];
-
-			foreach (E621MainWindow? window in all) {
-				if (window == null) {
+			foreach (ModuleType type in new[] { ModuleType.E621, ModuleType.E926, ModuleType.E6AI }) {
+				if (!savedByModule.TryGetValue(type.ToString(), out ModuleWindowState? state) || !state.IsOpen) {
 					continue;
 				}
 
-				string key = window.ModuleType.ToString();
-				if (savedByModule.TryGetValue(key, out ModuleWindowState? state)) {
-					ApplyWindowGeometry(window, state);
-					if (state.IsOpen) {
-						window.Show();
-						ApplyWindowState(window, state.WindowState);
-						openWindows.Add(window);
-					}
-				}
+				E621MainWindow window = EnsureWindow(type);
+				ApplyWindowGeometry(window, state);
+				window.Show();
+				ApplyWindowState(window, state.WindowState);
+				openWindows.Add(window);
 			}
 
 			string? lastFocused = AppProfileService.Model.LastFocusedModule;
@@ -356,40 +379,35 @@ public partial class App : ApplicationBase {
 			}
 
 			if (focusWindow == null) {
-				// Always show at least one window so startup does not look like the app failed to open.
-				E621MainWindow? fallback = ResolveWindowByModuleName(lastFocused) ?? Window_E6AI;
-				if (fallback != null) {
-					if (savedByModule.TryGetValue(fallback.ModuleType.ToString(), out ModuleWindowState? state)) {
-						ApplyWindowGeometry(fallback, state);
-					}
-
-					fallback.ActivateWindow();
-					focusWindow = fallback;
+				ModuleType fallbackType = TryParseModule(lastFocused, out ModuleType parsed)
+					? parsed
+					: ModuleType.E621;
+				E621MainWindow fallback = EnsureWindow(fallbackType);
+				if (savedByModule.TryGetValue(fallback.ModuleType.ToString(), out ModuleWindowState? state)) {
+					ApplyWindowGeometry(fallback, state);
 				}
+
+				fallback.ActivateWindow();
+				focusWindow = fallback;
 			} else {
 				focusWindow.Activate();
 				focusWindow.Focus();
 			}
 
-			if (focusWindow != null) {
-				AppProfileService.Model.LastFocusedModule = focusWindow.ModuleType.ToString();
-			}
+			AppProfileService.Model.LastFocusedModule = focusWindow.ModuleType.ToString();
 		} finally {
 			isRestoringWindows = false;
 		}
 	}
 
-	private E621MainWindow? ResolveWindowByModuleName(string? moduleName) {
-		if (moduleName.IsBlank()) {
-			return null;
+	private static bool TryParseModule(string? moduleName, out ModuleType type) {
+		if (Enum.TryParse(moduleName, ignoreCase: true, out type)
+			&& type is ModuleType.E621 or ModuleType.E926 or ModuleType.E6AI) {
+			return true;
 		}
 
-		return moduleName.ToUpperInvariant() switch {
-			"E621" => Window_E621,
-			"E926" => Window_E926,
-			"E6AI" => Window_E6AI,
-			_ => null,
-		};
+		type = ModuleType.E621;
+		return false;
 	}
 
 	private static void ApplyWindowGeometry(E621MainWindow window, ModuleWindowState state) {
@@ -456,7 +474,7 @@ public partial class App : ApplicationBase {
 		return null;
 	}
 
-	protected override Window? GetMainWindow() => null;
+	protected override Window? GetMainWindow() => Window_E621 ?? Window_E926 ?? Window_E6AI;
 
 	protected override AppManager GetAppManager() => new AppManagerEx();
 	protected override DllLoader GetDllLoader() => new AppDllLoader();
@@ -465,10 +483,6 @@ public partial class App : ApplicationBase {
 
 	private class _IoCInitializer(IApplication application) : IoCInitializer(application) {
 		private readonly App application = (App)application;
-
-		public override Autofac.IContainer CreateContainer() {
-			return base.CreateContainer();
-		}
 
 		protected override void InitializeDependencies() {
 			base.InitializeDependencies();

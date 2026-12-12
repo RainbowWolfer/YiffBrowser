@@ -3,7 +3,6 @@ using RW.Base.WPF.DependencyInjections;
 using RW.Base.WPF.Extensions;
 using RW.Base.WPF.Interfaces;
 using RW.Common.Helpers;
-using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -56,20 +55,5 @@ internal sealed class AppDllLoader : DllLoader {
 		}
 
 		return false;
-	}
-
-	protected override void AfterInitialized(IReadOnlyList<Assembly> assemblies, IReadOnlyList<Type> types) {
-		base.AfterInitialized(assemblies, types);
-
-#if DEBUG
-		Debug.WriteLine($"DllLoader whitelist: {assemblies.Count} assemblies, {types.Count} types");
-		foreach (Assembly assembly in assemblies.OrderBy(a => a.GetName().Name, StringComparer.Ordinal)) {
-			Debug.WriteLine($"  Assembly: {assembly.GetName().Name}");
-		}
-
-		foreach (Type type in types.OrderBy(t => t.FullName, StringComparer.Ordinal)) {
-			Debug.WriteLine($"  Type: {type.FullName}");
-		}
-#endif
 	}
 }

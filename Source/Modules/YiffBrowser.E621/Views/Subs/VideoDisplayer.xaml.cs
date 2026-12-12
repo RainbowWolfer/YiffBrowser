@@ -11,6 +11,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.Views;
@@ -125,6 +126,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	public Config? Config { get; private set; }
 
 	public VideoDisplayer() {
+		FlyleafEngine.EnsureStarted();
 		InitializeComponent();
 
 		dispatcherTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Normal, Tick, Dispatcher) {

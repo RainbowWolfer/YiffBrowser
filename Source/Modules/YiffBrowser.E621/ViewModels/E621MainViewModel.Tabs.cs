@@ -226,6 +226,7 @@ internal partial class E621MainViewModel {
 
 	private void NotifyTabOverviewChanged() {
 		RaisePropertyChanged(() => TabsOverviewTitle);
+		RaisePropertyChanged(() => IsTabOverviewVisible);
 		selectAllTabsCommand?.RaiseCanExecuteChanged();
 		deselectAllTabsCommand?.RaiseCanExecuteChanged();
 		closeSelectedTabsCommand?.RaiseCanExecuteChanged();

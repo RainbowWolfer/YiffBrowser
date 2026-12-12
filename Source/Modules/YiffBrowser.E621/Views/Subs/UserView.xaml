@@ -19,9 +19,9 @@
 	<Grid>
 		<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}" Margin="2">
 
-			<Border
-				Width="72"
-				Height="72"
+			<wpf:ClippingBorder
+				Width="250"
+				Height="250"
 				HorizontalAlignment="Left"
 				ClipToBounds="True"
 				CornerRadius="8">
@@ -33,12 +33,9 @@
 							FontSize="28"
 							Text="&#xE77B;"/>
 					</Border>
-					<Image
-						Stretch="UniformToFill"
-						Source="{Binding AvatarUrl, Converter={StaticResource NullImageSourceConverter}}"
-						Visibility="{Binding AvatarUrl, Converter={StaticResource String2VisibilityConverter}}"/>
+					<Image Source="{Binding AvatarUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill" Visibility="{Binding AvatarUrl, Converter={StaticResource String2VisibilityConverter}}"/>
 				</Grid>
-			</Border>
+			</wpf:ClippingBorder>
 
 			<StackPanel>
 				<bf:HorizontalIconText Margin="4,2" Glyph="&#xE723;" Text="User ID"/>

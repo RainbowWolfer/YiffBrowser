@@ -1,26 +1,31 @@
-﻿using Autofac;
-using FlyleafLib;
-using RW.Base.WPF.Interfaces;
+﻿using FlyleafLib;
 
 namespace YiffBrowser.BaseFramework;
 
-internal class Startup : IStartup {
-	public int Priority => IntPriority.Normal;
+public static class FlyleafEngine {
+	private static readonly object Gate = new();
+	private static bool started;
 
-	public void Initialize(ContainerBuilder builder) {
-		Engine.Start(new EngineConfig() {
+	public static void EnsureStarted() {
+		lock (Gate) {
+			if (started) {
+				return;
+			}
+
+			started = true;
+			Engine.Start(new EngineConfig() {
 #if DEBUG
-			LogOutput = ":debug",
-			LogLevel = LogLevel.Debug,
-			FFmpegLogLevel = Flyleaf.FFmpeg.LogLevel.Warning,
+				LogOutput = ":debug",
+				LogLevel = LogLevel.Debug,
+				FFmpegLogLevel = Flyleaf.FFmpeg.LogLevel.Warning,
 #endif
 
-			PluginsPath = ":Plugins",
-			FFmpegPath = ":FFmpeg",
+				PluginsPath = ":Plugins",
+				FFmpegPath = ":FFmpeg",
 
-			// Use UIRefresh to update Stats/BufferDuration (and CurTime more frequently than a second)
-			UIRefresh = true,
-			UIRefreshInterval = 100
-		});
+				UIRefresh = true,
+				UIRefreshInterval = 100
+			});
+		}
 	}
 }
