@@ -12,6 +12,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModelServices;
 using YiffBrowser.E621.Enums;
@@ -227,7 +228,9 @@ internal partial class E621MainViewModel(
 		Tabs.CollectionChanged += Tabs_CollectionChanged;
 
 		UserService = E621UserService.GetUserService(parameter.ModuleType);
+		IsLoggedIn = UserService.LoggedInUser != null;
 		UserService.LoginChanged += UserService_LoginChanged;
+		_ = UserService.Initialize();
 
 		DockPanelManager.Initialize(application, this);
 		EnsureDockLayoutListening();
@@ -394,9 +397,9 @@ internal partial class E621MainViewModel(
 	private DelegateCommand? loadedCommand;
 	public IDelegateCommand LoadedCommand => loadedCommand ??= new(Loaded);
 	private void Loaded() {
-		DispatcherService.Dispatcher.BeginInvoke(() => {
+		DispatcherService.Dispatcher.BeginInvoke(async () => {
 			RestoreDockLayout();
-			Initialize();
+			await InitializeLoginAsync();
 			RestoreOrCreateTabs();
 		}, DispatcherPriority.Background);
 	}
@@ -429,12 +432,13 @@ internal partial class E621MainViewModel(
 		}
 	}
 
-	private async void Initialize() {
+	private async Task InitializeLoginAsync() {
 		try {
 			if (UserService != null) {
 				await UserService.Initialize();
 			}
 		} catch (Exception ex) {
+			AppLog.For<E621MainViewModel>().Error(ex, "Auto-login failed");
 			Debug.WriteLine(ex);
 		}
 	}

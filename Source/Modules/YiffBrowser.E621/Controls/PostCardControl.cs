@@ -472,7 +472,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		}
 
 		if (IsBlacklistBlur) {
-			imageMotion.Effect ??= new BlurEffect { Radius = 22, KernelType = KernelType.Gaussian };
+			imageMotion.Effect ??= new BlurEffect { Radius = 50, KernelType = KernelType.Gaussian };
 		} else {
 			imageMotion.Effect = null;
 		}

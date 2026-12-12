@@ -19,6 +19,7 @@ using System.Windows.Threading;
 using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Interfaces;
+using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModelServices;
 using YiffBrowser.E621.Enums;
@@ -75,6 +76,19 @@ public partial class App : ApplicationBase {
 
 		AppFolderConfig folderConfig = (AppFolderConfig)FolderConfig;
 
+		AppLog.Initialize(folderConfig.LoggingFolder);
+		AppLog.For<App>().Info(
+			"Starting {App} {Version} ({Mode}), logs at {LogDir}",
+			AppConfig.DisplayAppName,
+			AppManager.AppVersion.FullVersion,
+			AppManager.BuildMode,
+			folderConfig.LoggingFolder);
+
+		FileActionHelper.OnException = ex => {
+			Debug.WriteLine(ex);
+			AppLog.For("FileAction").Error(ex, "File action failed");
+		};
+
 		AppSettingsService = new AppSettingsService(folderConfig);
 		AppSettingsService.LoadSettings();
 
@@ -87,10 +101,16 @@ public partial class App : ApplicationBase {
 
 		DispatcherUnhandledException += (_, args) => {
 			FlushSessionState();
+			AppLog.For<App>().Fatal(args.Exception, "DispatcherUnhandledException");
 			Debug.WriteLine(args.Exception);
 		};
 		AppDomain.CurrentDomain.UnhandledException += (_, args) => {
 			FlushSessionState();
+			if (args.ExceptionObject is Exception exception) {
+				AppLog.For<App>().Fatal(exception, "AppDomain.UnhandledException");
+			} else {
+				AppLog.For<App>().Fatal("AppDomain.UnhandledException: {Object}", args.ExceptionObject);
+			}
 			Debug.WriteLine(args.ExceptionObject);
 		};
 
@@ -120,9 +140,11 @@ public partial class App : ApplicationBase {
 #if DEBUG
 		StopWpfVisualTreeInspector();
 #endif
+		AppLog.For<App>().Info("Shutting down");
 		FlushSessionState();
 		base.BeforeTotalShutdown();
 		SystemTrayIconService.Disable();
+		AppLog.Shutdown();
 	}
 
 	private void FlushSessionState() {
@@ -130,12 +152,14 @@ public partial class App : ApplicationBase {
 			CaptureAllWindowStates();
 			AppProfileService.FlushSave();
 		} catch (Exception ex) {
+			AppLog.For<App>().Error(ex, "Failed to flush window session state");
 			Debug.WriteLine(ex);
 		}
 
 		try {
 			IoC.Resolve<IDownloadService>()?.FlushPersistence();
 		} catch (Exception ex) {
+			AppLog.For<App>().Error(ex, "Failed to flush download persistence");
 			Debug.WriteLine(ex);
 		}
 	}
@@ -155,6 +179,7 @@ public partial class App : ApplicationBase {
 		try {
 			InspectorService.Initialize(Process.GetCurrentProcess().Id);
 		} catch (Exception ex) {
+			AppLog.For<App>().Warn(ex, "Failed to start WPF visual tree inspector");
 			Debug.WriteLine(ex);
 		}
 	}
@@ -163,6 +188,7 @@ public partial class App : ApplicationBase {
 		try {
 			InspectorService.Instance?.Dispose();
 		} catch (Exception ex) {
+			AppLog.For<App>().Warn(ex, "Failed to stop WPF visual tree inspector");
 			Debug.WriteLine(ex);
 		}
 	}
@@ -185,6 +211,7 @@ public partial class App : ApplicationBase {
 		RestoreModuleWindows();
 		startupStopWatch.Stop();
 		((AppManagerEx)AppManager).AppStartupTimeSpan = TimeSpan.FromMilliseconds(startupStopWatch.ElapsedMilliseconds);
+		AppLog.For<App>().Info("Startup completed in {ElapsedMs} ms", startupStopWatch.ElapsedMilliseconds);
 	}
 
 	//protected override void OnStartup(StartupEventArgs e) {
@@ -302,6 +329,7 @@ public partial class App : ApplicationBase {
 		window.Closing += Window_Closing;
 		HookWindowStateEvents(window);
 		MainWindows = [.. EnumerateCreatedWindows()];
+		AppLog.For<App>().Info("Opened {Module} window", type);
 		return window;
 	}
 
@@ -509,6 +537,11 @@ public partial class App : ApplicationBase {
 	protected override DllLoader GetDllLoader() => new AppDllLoader();
 	protected override IoCInitializer GetIoCInitializer(IApplication application) => new _IoCInitializer(application);
 	protected override FolderConfig GetFolderConfig(IAppManager appManager) => new AppFolderConfig(appManager);
+
+	protected override void LogException(Exception exception, string flag) {
+		base.LogException(exception, flag);
+		AppLog.For<App>().Error(exception, flag);
+	}
 
 	private class _IoCInitializer(IApplication application) : IoCInitializer(application) {
 		private readonly App application = (App)application;

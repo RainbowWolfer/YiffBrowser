@@ -6,9 +6,9 @@
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:con="clr-namespace:YiffBrowser.E621.Converters"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:dd="urn:gong-wpf-dragdrop"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
-	xmlns:dd="urn:gong-wpf-dragdrop"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:models="clr-namespace:YiffBrowser.E621.Models"
 	xmlns:vm="clr-namespace:YiffBrowser.E621.ViewModels"
@@ -33,25 +33,19 @@
 
 		<DataTemplate x:Key="BlockGroupEditor" DataType="{x:Type vm:TagTreeNode}">
 			<DockPanel Margin="12">
-				<wpf:SpacingStackPanel DockPanel.Dock="Top" Style="{StaticResource CustomVerticalPanel2}">
+				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}" DockPanel.Dock="Top">
 					<wpf:TitleContent Title="Name">
 						<TextBox IsReadOnly="{Binding IsAccount}" Text="{Binding Name, UpdateSourceTrigger=LostFocus}"/>
 					</wpf:TitleContent>
 					<CheckBox Content="Enabled" IsChecked="{Binding IsEnabled}"/>
-					<TextBlock
-						Opacity="0.7"
-						Text="One rule per line. Tags on the same line must all match. Use -tag to exclude. rating:s / rating:q / rating:e are supported."
-						TextWrapping="Wrap"/>
+					<TextBlock Opacity="0.7" Text="One rule per line. Tags on the same line must all match. Use -tag to exclude. rating:s / rating:q / rating:e are supported." TextWrapping="Wrap"/>
 					<DockPanel Visibility="{Binding IsAccount, Converter={StaticResource Boolean2VisibilityConverter}}">
 						<Button
 							Margin="0,0,8,0"
 							Command="{Binding Data.PullAccountCommand, Source={StaticResource ViewModel}}"
 							Content="Pull from account"
 							DockPanel.Dock="Left"/>
-						<Button
-							Command="{Binding Data.PushAccountCommand, Source={StaticResource ViewModel}}"
-							Content="Upload"
-							DockPanel.Dock="Left"/>
+						<Button Command="{Binding Data.PushAccountCommand, Source={StaticResource ViewModel}}" Content="Upload" DockPanel.Dock="Left"/>
 						<TextBlock
 							Margin="12,0,0,0"
 							VerticalAlignment="Center"
@@ -62,8 +56,12 @@
 				</wpf:SpacingStackPanel>
 				<TextBox
 					Margin="0,8,0,0"
+					Padding="6,3"
+					VerticalContentAlignment="Top"
+					hc:ScrollViewerAttach.AutoHide="False"
 					AcceptsReturn="True"
 					HorizontalScrollBarVisibility="Auto"
+					ScrollViewer.VerticalScrollBarVisibility="Auto"
 					Text="{Binding RulesText, UpdateSourceTrigger=LostFocus}"
 					TextWrapping="NoWrap"
 					VerticalScrollBarVisibility="Auto"/>
@@ -148,21 +146,20 @@
 
 		<DataTemplate x:Key="BookmarkItemEditor" DataType="{x:Type vm:TagTreeNode}">
 			<DockPanel Margin="12">
-				<wpf:SpacingStackPanel DockPanel.Dock="Top" Style="{StaticResource CustomVerticalPanel2}">
+				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}" DockPanel.Dock="Top">
 					<wpf:TitleContent Title="Title">
 						<TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}"/>
 					</wpf:TitleContent>
 					<wpf:TitleContent Title="Tags">
 						<TextBox Text="{Binding TagsText, UpdateSourceTrigger=LostFocus}"/>
 					</wpf:TitleContent>
-					<Button
-						HorizontalAlignment="Left"
-						Command="{Binding Data.SearchBookmarkCommand, Source={StaticResource ViewModel}}"
-						Content="Search"/>
+					<Button HorizontalAlignment="Left" Command="{Binding Data.SearchBookmarkCommand, Source={StaticResource ViewModel}}" Content="Search"/>
 					<TextBlock FontWeight="Bold" Text="Notes"/>
 				</wpf:SpacingStackPanel>
 				<TextBox
 					Margin="0,8,0,0"
+					Padding="6,3"
+					VerticalContentAlignment="Top"
 					AcceptsReturn="True"
 					Text="{Binding Notes, UpdateSourceTrigger=LostFocus}"
 					TextWrapping="Wrap"
@@ -170,8 +167,7 @@
 			</DockPanel>
 		</DataTemplate>
 
-		<local:TagTreeEditorTemplateSelector
-			x:Key="EditorSelector"
+		<local:TagTreeEditorTemplateSelector x:Key="EditorSelector"
 			BlockGroupTemplate="{StaticResource BlockGroupEditor}"
 			BookmarkFolderTemplate="{StaticResource BookmarkFolderEditor}"
 			BookmarkItemTemplate="{StaticResource BookmarkItemEditor}"
@@ -208,15 +204,14 @@
 				</wpf:SpacingStackPanel>
 			</Border>
 
-			<TreeView
-				x:Name="ListsTree"
+			<TreeView x:Name="ListsTree"
 				Style="{StaticResource TreeView.Small}"
 				BorderThickness="0"
 				dd:DragDrop.DropHandler="{Binding DropHandler}"
 				dd:DragDrop.IsDragSource="True"
 				dd:DragDrop.IsDropTarget="True"
-				SelectedItemChanged="ListsTree_SelectedItemChanged"
 				MouseDoubleClick="ListsTree_MouseDoubleClick"
+				SelectedItemChanged="ListsTree_SelectedItemChanged"
 				ItemsSource="{Binding Roots}">
 				<TreeView.ItemContainerStyle>
 					<Style TargetType="TreeViewItem" BasedOn="{StaticResource TreeViewItemBaseStyle.Small}">

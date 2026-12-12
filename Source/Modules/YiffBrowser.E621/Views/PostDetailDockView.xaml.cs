@@ -175,7 +175,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			return;
 		}
 
-		if (commentsLoadedForPostId == Post.ID && Comments.Count > 0) {
+		if (commentsLoadedForPostId == Post.ID) {
 			return;
 		}
 

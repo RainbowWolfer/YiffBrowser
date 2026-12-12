@@ -87,12 +87,26 @@
 
 				<Border>
 					<Grid>
-						<Border Visibility="{Binding Post.CommentCount, Converter={StaticResource IListToVisibilityReConverter}}">
+						<Border>
+							<Border.Style>
+								<Style TargetType="Border">
+									<Setter Property="Visibility" Value="Collapsed"/>
+									<Style.Triggers>
+										<MultiDataTrigger>
+											<MultiDataTrigger.Conditions>
+												<Condition Binding="{Binding LoadingStatus.ShowLoading}" Value="False"/>
+												<Condition Binding="{Binding Post.CommentCount}" Value="0"/>
+											</MultiDataTrigger.Conditions>
+											<Setter Property="Visibility" Value="Visible"/>
+										</MultiDataTrigger>
+									</Style.Triggers>
+								</Style>
+							</Border.Style>
 							<TextBlock Margin="8,4" FontSize="18" Text="No Comments"/>
 						</Border>
 
 						<Border Margin="10" VerticalAlignment="Top" Visibility="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
-							<ProgressBar Height="8" IsIndeterminate="True"/>
+							<ProgressBar Height="8" IsIndeterminate="{Binding LoadingStatus.ShowLoading}"/>
 						</Border>
 
 						<Border Visibility="{Binding Post.CommentCount, Converter={StaticResource IListToVisibilityConverter}}">
@@ -133,8 +147,8 @@
 									Margin="4"
 									FontSize="24"
 									Foreground="{DynamicResource DangerBrush}"
-									IconName="Warning"
 									IconForeground="{DynamicResource DangerBrush}"
+									IconName="Warning"
 									IconSize="28"
 									Text="Error Loading"/>
 								<TextBlock
@@ -190,7 +204,7 @@
 										MouseLeftButtonUp="RelationNeighbor_Click">
 										<StackPanel>
 											<wpf:ClippingBorder Height="90" CornerRadius="3">
-												<Image Stretch="UniformToFill" Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"/>
+												<Image Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
 											</wpf:ClippingBorder>
 											<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="{Binding Title}"/>
 											<TextBlock
@@ -229,7 +243,7 @@
 										MouseLeftButtonUp="RelationNeighbor_Click">
 										<StackPanel>
 											<wpf:ClippingBorder Height="90" CornerRadius="3">
-												<Image Stretch="UniformToFill" Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"/>
+												<Image Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
 											</wpf:ClippingBorder>
 											<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="{Binding Title}"/>
 											<TextBlock

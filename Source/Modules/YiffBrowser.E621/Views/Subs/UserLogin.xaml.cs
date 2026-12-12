@@ -1,7 +1,6 @@
 ﻿using YiffBrowser.BaseFramework.Services;
 using DevExpress.Mvvm;
 using RW.Common.Helpers;
-using System.Windows;
 using System.Windows.Controls;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
@@ -62,10 +61,7 @@ internal class UserLoginViewModel(IE621ProfileService e621ProfileService) : E621
 	private AsyncCommand? loginCommand;
 	public IDelegateCommand LoginCommand => loginCommand ??= new(Login, CanLogin);
 	private async Task Login() {
-		Exception? exception = await UserService.TryLogin(Username, ApiKey);
-		if (exception != null) {
-			MessageBox.Show($"{exception.Message}", "Login Error", MessageBoxButton.OK, MessageBoxImage.Error);
-		}
+		await UserService.TryLogin(Username, ApiKey);
 	}
 	private bool CanLogin() {
 		return Username.IsNotBlank() && ApiKey.IsNotBlank();

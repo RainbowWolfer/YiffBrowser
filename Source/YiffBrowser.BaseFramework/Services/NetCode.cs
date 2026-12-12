@@ -7,6 +7,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Logging;
 
 namespace YiffBrowser.BaseFramework.Services;
 
@@ -20,7 +21,29 @@ public static class NetCode {
 	private const int MaxAttempts = 3;
 
 	private static readonly SemaphoreSlim throttleLock = new(1, 1);
+	private static readonly AsyncLocal<int> highPriorityDepth = new();
+	private static int pendingHighPriority;
 	private static DateTime lastRequestUtc = DateTime.MinValue;
+
+	public static IDisposable UseHighPriority() {
+		highPriorityDepth.Value++;
+		Interlocked.Increment(ref pendingHighPriority);
+		return new HighPriorityScope();
+	}
+
+	private sealed class HighPriorityScope : IDisposable {
+		private int disposed;
+
+		public void Dispose() {
+			if (Interlocked.Exchange(ref disposed, 1) != 0) {
+				return;
+			}
+
+			int depth = highPriorityDepth.Value - 1;
+			highPriorityDepth.Value = depth < 0 ? 0 : depth;
+			Interlocked.Decrement(ref pendingHighPriority);
+		}
+	}
 
 	private static HttpClientWrapper currentClientWrapper;
 	private static readonly Lock @lock = new();
@@ -142,6 +165,14 @@ public static class NetCode {
 
 						if (rateLimited && attempt < MaxAttempts) {
 							TimeSpan backoff = GetRetryDelay(response, attempt);
+							AppLog.For(nameof(NetCode)).Warn(
+								"Rate limited {Status} on {Method} {Url}, retry {Attempt}/{Max} after {Seconds}s",
+								(int)code,
+								method,
+								url,
+								attempt,
+								MaxAttempts,
+								backoff.TotalSeconds);
 							Debug.WriteLine($"Rate limited ({(int)code}), retry {attempt}/{MaxAttempts} after {backoff.TotalSeconds:0.#}s");
 							await Task.Delay(backoff, token).ConfigureAwait(false);
 							continue;
@@ -175,15 +206,29 @@ public static class NetCode {
 	}
 
 	private static async Task ThrottleAsync(CancellationToken token) {
-		await throttleLock.WaitAsync(token).ConfigureAwait(false);
-		try {
-			TimeSpan wait = MinRequestInterval - (DateTime.UtcNow - lastRequestUtc);
-			if (wait > TimeSpan.Zero) {
-				await Task.Delay(wait, token).ConfigureAwait(false);
+		while (true) {
+			await throttleLock.WaitAsync(token).ConfigureAwait(false);
+			bool granted = false;
+			try {
+				bool highPriorityCaller = highPriorityDepth.Value > 0;
+				if (!highPriorityCaller && Volatile.Read(ref pendingHighPriority) > 0) {
+					granted = false;
+				} else {
+					TimeSpan wait = MinRequestInterval - (DateTime.UtcNow - lastRequestUtc);
+					if (wait > TimeSpan.Zero) {
+						await Task.Delay(wait, token).ConfigureAwait(false);
+					}
+					lastRequestUtc = DateTime.UtcNow;
+					granted = true;
+					return;
+				}
+			} finally {
+				throttleLock.Release();
 			}
-			lastRequestUtc = DateTime.UtcNow;
-		} finally {
-			throttleLock.Release();
+
+			if (!granted) {
+				await Task.Delay(20, token).ConfigureAwait(false);
+			}
 		}
 	}
 

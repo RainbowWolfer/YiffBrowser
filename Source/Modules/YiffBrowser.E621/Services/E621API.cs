@@ -366,7 +366,7 @@ public class E621API(ModuleType moduleType) {
 	#region Users
 
 	public async ValueTask<E621User?> GetUserAsync(string username, string apiKey, CancellationToken? token = null) {
-		string url = $"https://{GetHost()}/users.json?search[name_matches]={username}";
+		string url = $"https://{GetHost()}/users.json?search[name_matches]={Uri.EscapeDataString(username)}";
 		HttpResult<string> result = await ReadURLAsync(url, username, apiKey, token);
 		if (result.Result == HttpResultType.Success) {
 			return JsonDeserialize<E621User[]>(result.Content)?.FirstOrDefault();

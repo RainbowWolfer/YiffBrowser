@@ -201,7 +201,7 @@
 																			<DataTrigger Binding="{Binding IsBlacklistBlur}" Value="True">
 																				<Setter Property="Effect">
 																					<Setter.Value>
-																						<BlurEffect Radius="16" KernelType="Gaussian"/>
+																						<BlurEffect Radius="36" KernelType="Gaussian"/>
 																					</Setter.Value>
 																				</Setter>
 																			</DataTrigger>

@@ -63,14 +63,7 @@
 								Padding="0"
 								IsChecked="{Binding ShowSlidePanel}"
 								ToolTip="Toggle Slide Panel">
-								<bf:BoolContent Bool="{Binding ElementName=SlidePanelToggleButton, Path=IsChecked}">
-									<bf:BoolContent.TrueContent>
-										<bf:IconText Icon="PanelRightContract"/>
-									</bf:BoolContent.TrueContent>
-									<bf:BoolContent.FalseContent>
-										<bf:IconText Icon="PanelRightExpand"/>
-									</bf:BoolContent.FalseContent>
-								</bf:BoolContent>
+								<bf:IconText Icon="TableStackAbove"/>
 							</ToggleButton>
 
 							<ToggleButton
@@ -219,6 +212,7 @@
 
 								<Button x:Name="ScoreDetailButton"
 									Height="30"
+									MinWidth="40"
 									Padding="8,0"
 									ToolTip="Score details">
 									<TextBlock VerticalAlignment="Center" FontWeight="Bold" TextAlignment="Center">
@@ -371,7 +365,7 @@
 												<DataTrigger Binding="{Binding IsBlurActive, ElementName=SlideBlacklistCover}" Value="True">
 													<Setter Property="Effect">
 														<Setter.Value>
-															<BlurEffect Radius="14"/>
+															<BlurEffect Radius="32" KernelType="Gaussian"/>
 														</Setter.Value>
 													</Setter>
 												</DataTrigger>
@@ -436,7 +430,7 @@
 											<DataTrigger Binding="{Binding IsBlurActive, ElementName=DetailBlacklistCover}" Value="True">
 												<Setter Property="Effect">
 													<Setter.Value>
-														<BlurEffect Radius="36"/>
+														<BlurEffect Radius="80" KernelType="Gaussian"/>
 													</Setter.Value>
 												</Setter>
 											</DataTrigger>

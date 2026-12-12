@@ -39,6 +39,13 @@
 			<bf:HyperlinkEx NavigateString="{Binding SignUpUrl}">Sign Up</bf:HyperlinkEx>
 		</TextBlock>
 
+		<TextBlock
+			Margin="4,6,4,0"
+			Foreground="{DynamicResource DangerBrush}"
+			Text="{Binding UserService.LastLoginError}"
+			TextWrapping="Wrap"
+			Visibility="{Binding UserService.LastLoginError, Converter={StaticResource String2VisibilityConverter}}"/>
+
 		<Grid Margin="0,4,0,0">
 
 			<Button
