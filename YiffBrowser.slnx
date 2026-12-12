@@ -2,6 +2,9 @@
 	<Folder Name="/Source/Modules/">
 		<Project Path="Source/Modules/YiffBrowser.E621/YiffBrowser.E621.csproj" />
 	</Folder>
+	<Folder Name="/Source/Tests/">
+		<Project Path="Source/Tests/YiffBrowser.E621.Tests/YiffBrowser.E621.Tests.csproj" />
+	</Folder>
 	<Folder Name="/_SolutionItems/">
 		<File Path=".editorconfig" />
 		<File Path=".gitattributes" />
@@ -10,14 +13,13 @@
 		<File Path="nuget.config" />
 		<File Path="README.md" />
 		<File Path="ResXManager.config.xml" />
-		<File Path="XAML_PRESETS.txt" />
 	</Folder>
 	<Folder Name="/Source/">
+		<File Path="Source/XAML_PRESETS.txt" />
 		<Project Path="Source/YiffBrowser.BaseFramework/YiffBrowser.BaseFramework.csproj" />
 		<Project Path="Source/YiffBrowser.Redist/YiffBrowser.Redist.csproj" Id="1505f856-e6ce-4ac4-812b-ddb95ce5932f" />
 		<Project Path="Source/YiffBrowser.Resources/YiffBrowser.Resources.csproj" Id="da400c7f-1930-471c-930b-29af57f6e113" />
 		<Project Path="Source/YiffBrowser.Strings/YiffBrowser.Strings.csproj" Id="9e022e7c-6598-42ef-993c-6a00a77aa101" />
 		<Project Path="Source/YiffBrowser/YiffBrowser.csproj" />
-		<Project Path="Source/YiffBrowser.E621.Tests/YiffBrowser.E621.Tests.csproj" />
 	</Folder>
 </Solution>
