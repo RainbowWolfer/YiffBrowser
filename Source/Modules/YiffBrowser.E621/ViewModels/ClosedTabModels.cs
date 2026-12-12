@@ -87,17 +87,27 @@ internal sealed class ClosedTabBatch {
 	};
 }
 
-/// <summary>Flat row for the View All Closed Tabs DataGrid.</summary>
-internal sealed class ClosedTabGridRow(ClosedTabBatch batch, ClosedTabRecord record) {
+/// <summary>One closed tab shown inside a batch row. A batch of one uses the same shape.</summary>
+internal sealed class ClosedTabLink(ClosedTabBatch batch, ClosedTabRecord record, bool hasPrefix) {
 	public ClosedTabBatch Batch { get; } = batch;
 	public ClosedTabRecord Record { get; } = record;
+	public string Text => Record.DisplayText;
+	public string Prefix => hasPrefix ? ", " : "";
+}
 
+/// <summary>One row per close action on the View All Closed Tabs page.</summary>
+internal sealed class ClosedTabGridRow {
+	public ClosedTabGridRow(ClosedTabBatch batch) {
+		Batch = batch;
+		Links = batch.Tabs.Select((record, index) => new ClosedTabLink(batch, record, index > 0)).ToList();
+	}
+
+	public ClosedTabBatch Batch { get; }
 	public DateTime ClosedAt => Batch.ClosedAt;
-	public int BatchSize => Batch.Tabs.Count;
-	public bool IsMultiBatch => Batch.Tabs.Count > 1;
-	public string BatchLabel => Batch.Tabs.Count == 1 ? "Single" : $"Batch · {Batch.Tabs.Count}";
-	public string TagsDisplay => Record.TagsDisplay;
-	public int Page => Record.Page;
+	public IReadOnlyList<ClosedTabLink> Links { get; }
+	public int Count => Batch.Tabs.Count;
+	public string CountLabel => Count == 1 ? "1 tab" : $"{Count} tabs";
+	public string Summary => string.Join(", ", Batch.Tabs.Select(tab => tab.DisplayText));
 }
 
 /// <summary>Menu-bindable entry for hierarchical Recent Closed Tabs menus.</summary>
@@ -120,6 +130,11 @@ internal sealed class RecentClosedMenuEntry : BindableBase {
 	public bool IsSeparator {
 		get => GetProperty(() => IsSeparator);
 		set => SetProperty(() => IsSeparator, value);
+	}
+
+	public string? Glyph {
+		get => GetProperty(() => Glyph);
+		set => SetProperty(() => Glyph, value);
 	}
 
 	public ObservableCollection<RecentClosedMenuEntry> Children { get; } = [];

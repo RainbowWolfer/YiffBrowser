@@ -82,6 +82,21 @@ internal partial class E621MainViewModel(
 					tab.IsManageSelected = false;
 				}
 			}
+
+			NotifyTabOverviewChanged();
+		}
+	}
+
+	public string TabsOverviewTitle {
+		get {
+			int count = Tabs.Count;
+			string tabs = count == 1 ? "1 tab" : $"{count} tabs";
+			if (!IsTabsManageSelecting) {
+				return tabs;
+			}
+
+			int selected = Tabs.Count(tab => tab.IsManageSelected);
+			return selected == 0 ? tabs : $"{tabs} · {selected} selected";
 		}
 	}
 
@@ -239,6 +254,7 @@ internal partial class E621MainViewModel(
 	private void Tabs_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) {
 		BackToTabsCommand.RaiseCanExecuteChanged();
 		RaisePropertyChanged(() => Tabs);
+		NotifyTabOverviewChanged();
 		ScheduleSessionSave();
 	}
 

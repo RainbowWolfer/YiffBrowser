@@ -23,6 +23,7 @@
 	mc:Ignorable="d">
 	<UserControl.Resources>
 		<wpf:CommandProxy x:Key="CloseTabCommand" Command="{Binding CloseTabCommand}"/>
+		<wpf:CommandProxy x:Key="PromptCloseTabCommand" Command="{Binding PromptCloseTabCommand}"/>
 		<wpf:CommandProxy x:Key="CloneTabCommand" Command="{Binding CloneTabCommand}"/>
 		<wpf:CommandProxy x:Key="RefresgTabCommand" Command="{Binding RefreshTabCommand}"/>
 		<wpf:CommandProxy x:Key="AppenSearchCommand" Command="{Binding AppendSearchCommand}"/>
@@ -37,6 +38,7 @@
 			<Setter Property="CommandParameter" Value="{Binding Parameter}"/>
 			<Setter Property="ItemsSource" Value="{Binding Children}"/>
 			<Setter Property="ItemContainerStyle" Value="{DynamicResource RecentClosedMenuItemStyle}"/>
+			<Setter Property="bf:IconExtension.Glyph" Value="{Binding Glyph}"/>
 			<Style.Triggers>
 				<DataTrigger Binding="{Binding IsSeparator}" Value="True">
 					<Setter Property="IsHitTestVisible" Value="False"/>
@@ -135,7 +137,7 @@
 
 								<MenuItem
 									bf:IconExtension.Glyph="&#xE711;"
-									Command="{StaticResource CloseTabCommand}"
+									Command="{StaticResource PromptCloseTabCommand}"
 									CommandParameter="{Binding}"
 									Header="Close"/>
 								<MenuItem

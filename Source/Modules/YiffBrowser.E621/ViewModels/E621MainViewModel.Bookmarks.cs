@@ -181,6 +181,11 @@ internal partial class E621MainViewModel {
 		}
 	}
 
+	public string BookmarkDropChoiceIcon {
+		get => GetProperty(() => BookmarkDropChoiceIcon);
+		private set => SetProperty(() => BookmarkDropChoiceIcon, value);
+	}
+
 	public string BookmarkDropChoiceTitle {
 		get => GetProperty(() => BookmarkDropChoiceTitle);
 		private set => SetProperty(() => BookmarkDropChoiceTitle, value);
@@ -206,6 +211,7 @@ internal partial class E621MainViewModel {
 		pendingDropTarget = target;
 		BookmarkNode? folder = ResolveFolderTarget(target);
 		string destination = folder == null || string.IsNullOrWhiteSpace(folder.Name) ? "Bookmarks" : folder.Name;
+		BookmarkDropChoiceIcon = folder == null ? "\uE8A5" : "\uE8B7";
 		BookmarkDropChoiceTitle = $"Add to {destination}";
 		BookmarkDropChoiceDetail = items.Count == 1 ? items[0].Title : $"{items.Count} tabs";
 		BookmarkDropCloseLabel = items.Count == 1 ? "Add Here and Close Tab" : "Add Here and Close Tabs";

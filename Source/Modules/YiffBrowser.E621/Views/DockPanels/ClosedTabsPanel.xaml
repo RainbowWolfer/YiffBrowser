@@ -16,8 +16,32 @@
 	mc:Ignorable="d">
 
 	<UserControl.Resources>
-		<wpf:CommandProxy x:Key="RestoreRecordCommand" Command="{Binding RestoreRecordCommand}"/>
 		<wpf:CommandProxy x:Key="RestoreBatchCommand" Command="{Binding RestoreBatchCommand}"/>
+		<wpf:CommandProxy x:Key="OpenClosedTabCommand" Command="{Binding OpenClosedTabCommand}"/>
+		<wpf:CommandProxy x:Key="CopyClosedTabCommand" Command="{Binding CopyClosedTabCommand}"/>
+		<wpf:CommandProxy x:Key="OpenAllClosedTabsCommand" Command="{Binding OpenAllClosedTabsCommand}"/>
+		<wpf:CommandProxy x:Key="CopyAllClosedTabsCommand" Command="{Binding CopyAllClosedTabsCommand}"/>
+		<Style x:Key="ClosedTabLinkButton" TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="BorderThickness" Value="0"/>
+			<Setter Property="Padding" Value="0"/>
+			<Setter Property="MinHeight" Value="0"/>
+			<Setter Property="MinWidth" Value="0"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+			<Setter Property="HorizontalAlignment" Value="Left"/>
+			<Setter Property="VerticalAlignment" Value="Center"/>
+			<Setter Property="HorizontalContentAlignment" Value="Left"/>
+			<Style.Triggers>
+				<Trigger Property="IsMouseOver" Value="True">
+					<Setter Property="TextBlock.TextDecorations" Value="Underline"/>
+					<Setter Property="Background" Value="Transparent"/>
+				</Trigger>
+				<Trigger Property="IsPressed" Value="True">
+					<Setter Property="Background" Value="Transparent"/>
+				</Trigger>
+			</Style.Triggers>
+		</Style>
 	</UserControl.Resources>
 
 	<Grid Margin="4">
@@ -57,35 +81,101 @@
 				ItemsSource="{Binding RecordList}"
 				d:ItemsSource="{d:SampleData ItemCount=8}">
 
+				<DataGrid.RowStyle>
+					<Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridRow.Custom}">
+						<Setter Property="ContextMenu">
+							<Setter.Value>
+								<ContextMenu>
+									<MenuItem
+										bf:IconExtension.Glyph="&#xE7A7;"
+										Command="{StaticResource OpenAllClosedTabsCommand}"
+										CommandParameter="{Binding Batch}"
+										Header="Open All"/>
+									<MenuItem
+										bf:IconExtension.Glyph="&#xE8C7;"
+										Command="{StaticResource CopyAllClosedTabsCommand}"
+										CommandParameter="{Binding Batch}"
+										Header="Copy All"/>
+								</ContextMenu>
+							</Setter.Value>
+						</Setter>
+					</Style>
+				</DataGrid.RowStyle>
+
 				<DataGrid.Columns>
 					<DataGridTextColumn Width="160" Binding="{Binding ClosedAt, StringFormat=G}" Header="Closed At"/>
-					<DataGridTextColumn Width="120" Binding="{Binding BatchLabel}" Header="Event"/>
-					<DataGridTextColumn Width="*" Binding="{Binding TagsDisplay}" Header="Tags"/>
-					<DataGridTextColumn Width="60" Binding="{Binding Page}" Header="Page"/>
-					<DataGridTemplateColumn Width="220" Header="Action">
+					<DataGridTextColumn Width="80" Binding="{Binding CountLabel}" Header="Tabs"/>
+					<DataGridTemplateColumn Width="*" Header="Closed Tabs">
 						<DataGridTemplateColumn.CellTemplate>
 							<DataTemplate>
-								<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
-									<Button
-										Padding="2,0"
-										BorderThickness="0"
-										bf:ButtonExtension.SetPreviewClick="True"
-										Background="Transparent"
-										Command="{StaticResource RestoreRecordCommand}"
-										CommandParameter="{Binding}">
-										<bf:HorizontalIconText Glyph="&#xE777;" Text="Restore"/>
-									</Button>
-									<Button
-										Padding="2,0"
-										BorderThickness="0"
-										bf:ButtonExtension.SetPreviewClick="True"
-										Background="Transparent"
-										Command="{StaticResource RestoreBatchCommand}"
-										CommandParameter="{Binding}"
-										Visibility="{Binding IsMultiBatch, Converter={StaticResource Boolean2VisibilityConverter}}">
-										<bf:HorizontalIconText Glyph="&#xE8C7;" Text="Restore Batch"/>
-									</Button>
-								</wpf:SpacingStackPanel>
+								<Grid ClipToBounds="True" ToolTip="{Binding Summary}">
+									<ItemsControl ItemsSource="{Binding Links}">
+										<ItemsControl.ItemsPanel>
+											<ItemsPanelTemplate>
+												<StackPanel Orientation="Horizontal"/>
+											</ItemsPanelTemplate>
+										</ItemsControl.ItemsPanel>
+										<ItemsControl.ItemTemplate>
+											<DataTemplate>
+												<StackPanel Orientation="Horizontal">
+													<TextBlock VerticalAlignment="Center" Text="{Binding Prefix}"/>
+													<Button
+														Style="{StaticResource ClosedTabLinkButton}"
+														bf:ButtonExtension.SetPreviewClick="True"
+														Click="ClosedTabLink_Click"
+														ToolTip="{Binding Text}">
+														<Button.Content>
+															<TextBlock Text="{Binding Text}"/>
+														</Button.Content>
+														<Button.ContextMenu>
+															<ContextMenu>
+																<MenuItem
+																	bf:IconExtension.Glyph="&#xE8A7;"
+																	Command="{StaticResource OpenClosedTabCommand}"
+																	CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+																	Header="Open"/>
+																<MenuItem
+																	bf:IconExtension.Glyph="&#xE8C8;"
+																	Command="{StaticResource CopyClosedTabCommand}"
+																	CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+																	Header="Copy"/>
+																<Separator/>
+																<MenuItem
+																	bf:IconExtension.Glyph="&#xE7A7;"
+																	Command="{StaticResource OpenAllClosedTabsCommand}"
+																	CommandParameter="{Binding PlacementTarget.DataContext.Batch, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+																	Header="Open All"/>
+																<MenuItem
+																	bf:IconExtension.Glyph="&#xE8C7;"
+																	Command="{StaticResource CopyAllClosedTabsCommand}"
+																	CommandParameter="{Binding PlacementTarget.DataContext.Batch, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
+																	Header="Copy All"/>
+															</ContextMenu>
+														</Button.ContextMenu>
+													</Button>
+												</StackPanel>
+											</DataTemplate>
+										</ItemsControl.ItemTemplate>
+									</ItemsControl>
+								</Grid>
+							</DataTemplate>
+						</DataGridTemplateColumn.CellTemplate>
+					</DataGridTemplateColumn>
+					<DataGridTemplateColumn Width="120" Header="Action">
+						<DataGridTemplateColumn.CellTemplate>
+							<DataTemplate>
+								<Button
+									Height="23"
+									Padding="2,0"
+									HorizontalAlignment="Left"
+									VerticalAlignment="Center"
+									BorderThickness="0"
+									bf:ButtonExtension.SetPreviewClick="True"
+									Background="Transparent"
+									Command="{StaticResource RestoreBatchCommand}"
+									CommandParameter="{Binding}">
+									<bf:HorizontalIconText Glyph="&#xE777;" IconSize="14" Text="Restore"/>
+								</Button>
 							</DataTemplate>
 						</DataGridTemplateColumn.CellTemplate>
 					</DataGridTemplateColumn>

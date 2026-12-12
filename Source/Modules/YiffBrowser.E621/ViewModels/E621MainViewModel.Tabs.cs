@@ -1,6 +1,7 @@
 using DevExpress.Mvvm;
 using RW.Common.Helpers;
 using System.Windows.Input;
+using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.Database;
@@ -62,6 +63,7 @@ internal partial class E621MainViewModel {
 			}
 
 			tabSelectionAnchor = item;
+			NotifyTabOverviewChanged();
 			return;
 		}
 
@@ -94,6 +96,8 @@ internal partial class E621MainViewModel {
 		for (int i = start; i <= end; i++) {
 			Tabs[i].IsManageSelected = true;
 		}
+
+		NotifyTabOverviewChanged();
 	}
 
 
@@ -153,8 +157,78 @@ internal partial class E621MainViewModel {
 		IsTabsManageSelecting = true;
 		item.IsManageSelected = true;
 		tabSelectionAnchor = item;
+		NotifyTabOverviewChanged();
 	}
 	private bool CanSelectTabCard(PostTabItem item) => item != null;
+
+	private DelegateCommand<PostTabItem>? openTabCardCommand;
+	public IDelegateCommand OpenTabCardCommand => openTabCardCommand ??= new(OpenTabCard, CanOpenTabCard);
+	private void OpenTabCard(PostTabItem item) {
+		if (!CanOpenTabCard(item)) {
+			return;
+		}
+
+		int index = Tabs.IndexOf(item);
+		if (index < 0) {
+			return;
+		}
+
+		TabSelectedIndex = index;
+		IsTabsManageSelecting = false;
+		ShowTabsManage = false;
+	}
+	private bool CanOpenTabCard(PostTabItem item) => item != null && Tabs.Contains(item);
+
+	private DelegateCommand? selectAllTabsCommand;
+	public IDelegateCommand SelectAllTabsCommand => selectAllTabsCommand ??= new(SelectAllTabs, CanSelectAllTabs);
+	private void SelectAllTabs() {
+		if (!CanSelectAllTabs()) {
+			return;
+		}
+
+		IsTabsManageSelecting = true;
+		foreach (PostTabItem tab in Tabs) {
+			tab.IsManageSelected = true;
+		}
+
+		tabSelectionAnchor = Tabs.FirstOrDefault();
+		NotifyTabOverviewChanged();
+	}
+	private bool CanSelectAllTabs() => Tabs.Any(tab => !tab.IsManageSelected);
+
+	private DelegateCommand? deselectAllTabsCommand;
+	public IDelegateCommand DeselectAllTabsCommand => deselectAllTabsCommand ??= new(DeselectAllTabs, CanDeselectAllTabs);
+	private void DeselectAllTabs() {
+		if (!CanDeselectAllTabs()) {
+			return;
+		}
+
+		foreach (PostTabItem tab in Tabs) {
+			tab.IsManageSelected = false;
+		}
+
+		tabSelectionAnchor = null;
+		NotifyTabOverviewChanged();
+	}
+	private bool CanDeselectAllTabs() => Tabs.Any(tab => tab.IsManageSelected);
+
+	private DelegateCommand? closeSelectedTabsCommand;
+	public IDelegateCommand CloseSelectedTabsCommand => closeSelectedTabsCommand ??= new(CloseSelectedTabs, CanCloseSelectedTabs);
+	private void CloseSelectedTabs() {
+		if (!CanCloseSelectedTabs()) {
+			return;
+		}
+
+		RequestCloseTabs([.. Tabs.Where(tab => tab.IsManageSelected)]);
+	}
+	private bool CanCloseSelectedTabs() => Tabs.Any(tab => tab.IsManageSelected);
+
+	private void NotifyTabOverviewChanged() {
+		RaisePropertyChanged(() => TabsOverviewTitle);
+		selectAllTabsCommand?.RaiseCanExecuteChanged();
+		deselectAllTabsCommand?.RaiseCanExecuteChanged();
+		closeSelectedTabsCommand?.RaiseCanExecuteChanged();
+	}
 
 
 	private DelegateCommand<PostTabItem>? appendSearchCommand;
@@ -185,6 +259,16 @@ internal partial class E621MainViewModel {
 	}
 	private bool CanAddTabToBookmarks(PostTabItem item) => item is { Kind: PostTabKind.Search };
 
+	private DelegateCommand<PostTabItem>? promptCloseTabCommand;
+	public IDelegateCommand PromptCloseTabCommand => promptCloseTabCommand ??= new(PromptCloseTab, CanCloseTab);
+	private void PromptCloseTab(PostTabItem item) {
+		if (!CanCloseTab(item)) {
+			return;
+		}
+
+		RequestCloseTabs([item], confirmSingle: true);
+	}
+
 	public ICommand CloseTabCommand => new DelegateCommand<PostTabItem>(CloseTab, CanCloseTab);
 	private void CloseTab(PostTabItem item) {
 		if (!CanCloseTab(item)) {
@@ -192,11 +276,11 @@ internal partial class E621MainViewModel {
 		}
 
 		if (IsTabsManageSelecting && item.IsManageSelected) {
-			CloseTabs([.. Tabs.Where(tab => tab.IsManageSelected)]);
+			RequestCloseTabs([.. Tabs.Where(tab => tab.IsManageSelected)]);
 			return;
 		}
 
-		CloseTabs([item]);
+		RequestCloseTabs([item]);
 	}
 	private bool CanCloseTab(PostTabItem item) => item != null;
 
@@ -205,7 +289,7 @@ internal partial class E621MainViewModel {
 	public IDelegateCommand CloseAllTabsCommand => closeAllTabsCommand ??= new(CloseAllTabs, CanCloseAllTabs);
 	private void CloseAllTabs(PostTabItem? item) {
 		if (CanCloseAllTabs(item)) {
-			CloseTabs([.. Tabs]);
+			RequestCloseTabs([.. Tabs], confirmSingle: true);
 		}
 	}
 	private bool CanCloseAllTabs(PostTabItem? item) => Tabs.Count > 0;
@@ -217,7 +301,7 @@ internal partial class E621MainViewModel {
 	private void CloseAllBeforeTabs(PostTabItem item) {
 		if (CanCloseAllBeforeTabs(item)) {
 			int index = Tabs.IndexOf(item);
-			CloseTabs([.. Tabs.Take(index)]);
+			RequestCloseTabs([.. Tabs.Take(index)], confirmSingle: true);
 		}
 	}
 	private bool CanCloseAllBeforeTabs(PostTabItem item) => item != null && Tabs.IndexOf(item) > 0;
@@ -229,7 +313,7 @@ internal partial class E621MainViewModel {
 	private void CloseAllAfterTabs(PostTabItem item) {
 		if (CanCloseAllAfterTabs(item)) {
 			int index = Tabs.IndexOf(item);
-			CloseTabs([.. Tabs.Skip(index + 1)]);
+			RequestCloseTabs([.. Tabs.Skip(index + 1)], confirmSingle: true);
 		}
 	}
 	private bool CanCloseAllAfterTabs(PostTabItem item) => item != null && Tabs.IndexOf(item) >= 0 && Tabs.IndexOf(item) < Tabs.Count - 1;
@@ -240,10 +324,95 @@ internal partial class E621MainViewModel {
 	public IDelegateCommand CloseAllOtherTabsCommand => closeAllOtherTabsCommand ??= new(CloseAllOtherTabs, CanCloseAllOtherTabs);
 	private void CloseAllOtherTabs(PostTabItem item) {
 		if (CanCloseAllOtherTabs(item)) {
-			CloseTabs([.. Tabs.Where(x => x != item)]);
+			RequestCloseTabs([.. Tabs.Where(x => x != item)], confirmSingle: true);
 		}
 	}
 	private bool CanCloseAllOtherTabs(PostTabItem item) => item != null && Tabs.Count > 1 && Tabs.Contains(item);
+
+	private List<PostTabItem>? pendingCloseTabs;
+
+	public bool IsCloseTabsConfirmOpen {
+		get => GetProperty(() => IsCloseTabsConfirmOpen);
+		set {
+			bool wasOpen = GetProperty(() => IsCloseTabsConfirmOpen);
+			SetProperty(() => IsCloseTabsConfirmOpen, value);
+			if (wasOpen && !value) {
+				pendingCloseTabs = null;
+				CloseTabsConfirmStaysOpen = false;
+			}
+		}
+	}
+
+	public bool CloseTabsConfirmStaysOpen {
+		get => GetProperty(() => CloseTabsConfirmStaysOpen);
+		private set => SetProperty(() => CloseTabsConfirmStaysOpen, value);
+	}
+
+	public string CloseTabsConfirmTitle {
+		get => GetProperty(() => CloseTabsConfirmTitle);
+		private set => SetProperty(() => CloseTabsConfirmTitle, value);
+	}
+
+	public string CloseTabsConfirmDetail {
+		get => GetProperty(() => CloseTabsConfirmDetail);
+		private set => SetProperty(() => CloseTabsConfirmDetail, value);
+	}
+
+	private void RequestCloseTabs(IReadOnlyList<PostTabItem> tabs, bool confirmSingle = false) {
+		List<PostTabItem> items = tabs.Where(tab => tab != null && Tabs.Contains(tab)).Distinct().ToList();
+		if (items.Count == 0) {
+			return;
+		}
+
+		if (items.Count == 1 && !confirmSingle) {
+			pendingCloseTabs = null;
+			IsCloseTabsConfirmOpen = false;
+			CloseTabs(items);
+			return;
+		}
+
+		pendingCloseTabs = items;
+		if (items.Count == 1) {
+			CloseTabsConfirmTitle = "Close this tab?";
+			CloseTabsConfirmDetail = items[0].Title;
+		} else {
+			CloseTabsConfirmTitle = $"Close {items.Count} tabs?";
+			int shown = Math.Min(3, items.Count);
+			string names = string.Join(", ", items.Take(shown).Select(tab => tab.Title));
+			int extra = items.Count - shown;
+			CloseTabsConfirmDetail = extra > 0 ? $"{names} +{extra}" : names;
+		}
+
+		confirmCloseTabsCommand?.RaiseCanExecuteChanged();
+
+		DispatcherService.Dispatcher.BeginInvoke(() => {
+			if (pendingCloseTabs == null) {
+				return;
+			}
+
+			CloseTabsConfirmStaysOpen = true;
+			IsCloseTabsConfirmOpen = true;
+			DispatcherService.Dispatcher.BeginInvoke(() => {
+				if (IsCloseTabsConfirmOpen) {
+					CloseTabsConfirmStaysOpen = false;
+				}
+			}, DispatcherPriority.Input);
+		}, DispatcherPriority.ApplicationIdle);
+	}
+
+	private DelegateCommand? confirmCloseTabsCommand;
+	public IDelegateCommand ConfirmCloseTabsCommand => confirmCloseTabsCommand ??= new(ConfirmCloseTabs, CanConfirmCloseTabs);
+	private void ConfirmCloseTabs() {
+		List<PostTabItem>? tabs = pendingCloseTabs?.Where(Tabs.Contains).ToList();
+		IsCloseTabsConfirmOpen = false;
+		if (tabs is { Count: > 0 }) {
+			CloseTabs(tabs);
+		}
+	}
+	private bool CanConfirmCloseTabs() => pendingCloseTabs is { Count: > 0 };
+
+	private DelegateCommand? cancelCloseTabsConfirmCommand;
+	public IDelegateCommand CancelCloseTabsConfirmCommand => cancelCloseTabsConfirmCommand ??= new(() => IsCloseTabsConfirmOpen = false);
 
 	private void CloseTabs(IReadOnlyList<PostTabItem> tabs) {
 		if (tabs.Count == 0) {
@@ -320,14 +489,7 @@ internal partial class E621MainViewModel {
 	private bool CanRestoreClosedTabs() => recentClosedBatches.Count > 0;
 
 	public List<ClosedTabGridRow> GetClosedTabGridRows() {
-		List<ClosedTabGridRow> rows = [];
-		foreach (ClosedTabBatch batch in recentClosedBatches) {
-			foreach (ClosedTabRecord record in batch.Tabs) {
-				rows.Add(new ClosedTabGridRow(batch, record));
-			}
-		}
-
-		return rows;
+		return recentClosedBatches.Select(batch => new ClosedTabGridRow(batch)).ToList();
 	}
 
 	private void NotifyClosedTabsChanged(bool persist) {
@@ -345,6 +507,7 @@ internal partial class E621MainViewModel {
 		RecentClosedMenuItems.Add(new RecentClosedMenuEntry {
 			Header = "View All Closed Tabs",
 			Command = ViewAllClosedTabsCommand,
+			Glyph = "\uE7B3",
 		});
 		RecentClosedMenuItems.Add(new RecentClosedMenuEntry { IsSeparator = true });
 
@@ -355,6 +518,7 @@ internal partial class E621MainViewModel {
 					Header = only.DisplayText,
 					Command = RestoreClosedTabCommand,
 					Parameter = only,
+					Glyph = "\uE81C",
 				});
 				continue;
 			}
@@ -362,12 +526,14 @@ internal partial class E621MainViewModel {
 			// Parent is a submenu title only — WPF does not reliably fire Command on parents with children.
 			RecentClosedMenuEntry batchEntry = new() {
 				Header = $"{batch.Tabs.Count} closed tabs",
+				Glyph = "\uE823",
 			};
 
 			batchEntry.Children.Add(new RecentClosedMenuEntry {
 				Header = $"Restore All ({batch.Tabs.Count})",
 				Command = RestoreClosedBatchCommand,
 				Parameter = batch,
+				Glyph = "\uE7A7",
 			});
 			batchEntry.Children.Add(new RecentClosedMenuEntry { IsSeparator = true });
 
@@ -376,6 +542,7 @@ internal partial class E621MainViewModel {
 					Header = record.DisplayText,
 					Command = RestoreClosedTabCommand,
 					Parameter = record,
+					Glyph = "\uE81C",
 				});
 			}
 

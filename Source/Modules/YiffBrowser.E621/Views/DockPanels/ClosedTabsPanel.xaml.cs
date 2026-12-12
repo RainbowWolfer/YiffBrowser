@@ -1,8 +1,11 @@
 using YiffBrowser.BaseFramework.Attributes;
 using DevExpress.Mvvm;
 using HandyControl.Tools.Extension;
+using RW.Common.WPF.Helpers;
 using System.Collections.ObjectModel;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.ViewModels;
 
@@ -11,6 +14,17 @@ namespace YiffBrowser.E621.Views.DockPanels;
 public partial class ClosedTabsPanel : UserControl {
 	public ClosedTabsPanel() {
 		InitializeComponent();
+	}
+
+	private void ClosedTabLink_Click(object sender, RoutedEventArgs e) {
+		if (sender is not FrameworkElement element || element.ContextMenu is not { } menu) {
+			return;
+		}
+
+		menu.PlacementTarget = element;
+		menu.Placement = PlacementMode.Bottom;
+		menu.IsOpen = true;
+		e.Handled = true;
 	}
 }
 
@@ -95,15 +109,6 @@ internal class ClosedTabsPanelViewModel : DockPanelViewModelBase<ClosedTabsPanel
 		RecordList.AddRange(allRows.Skip((page - 1) * PageSize).Take(PageSize));
 	}
 
-	private DelegateCommand<ClosedTabGridRow>? restoreRecordCommand;
-	public IDelegateCommand RestoreRecordCommand => restoreRecordCommand ??= new(RestoreRecord, CanRestoreRecord);
-	private void RestoreRecord(ClosedTabGridRow row) {
-		if (CanRestoreRecord(row)) {
-			MainViewModel.RestoreClosedTabCommand.Execute(row.Record);
-		}
-	}
-	private bool CanRestoreRecord(ClosedTabGridRow row) => row?.Record != null;
-
 	private DelegateCommand<ClosedTabGridRow>? restoreBatchCommand;
 	public IDelegateCommand RestoreBatchCommand => restoreBatchCommand ??= new(RestoreBatch, CanRestoreBatch);
 	private void RestoreBatch(ClosedTabGridRow row) {
@@ -111,5 +116,40 @@ internal class ClosedTabsPanelViewModel : DockPanelViewModelBase<ClosedTabsPanel
 			MainViewModel.RestoreClosedBatchCommand.Execute(row.Batch);
 		}
 	}
-	private bool CanRestoreBatch(ClosedTabGridRow row) => row?.Batch is { Tabs.Count: > 1 };
+	private bool CanRestoreBatch(ClosedTabGridRow row) => row?.Batch is { Tabs.Count: > 0 };
+
+	private DelegateCommand<ClosedTabLink>? openClosedTabCommand;
+	public IDelegateCommand OpenClosedTabCommand => openClosedTabCommand ??= new(OpenClosedTab, CanUseClosedTabLink);
+	private void OpenClosedTab(ClosedTabLink link) {
+		if (CanUseClosedTabLink(link)) {
+			MainViewModel.RestoreClosedTabCommand.Execute(link.Record);
+		}
+	}
+
+	private DelegateCommand<ClosedTabLink>? copyClosedTabCommand;
+	public IDelegateCommand CopyClosedTabCommand => copyClosedTabCommand ??= new(CopyClosedTab, CanUseClosedTabLink);
+	private void CopyClosedTab(ClosedTabLink link) {
+		if (CanUseClosedTabLink(link)) {
+			link.Text.CopyToClipboard();
+		}
+	}
+
+	private DelegateCommand<ClosedTabBatch>? openAllClosedTabsCommand;
+	public IDelegateCommand OpenAllClosedTabsCommand => openAllClosedTabsCommand ??= new(OpenAllClosedTabs, CanUseClosedTabBatch);
+	private void OpenAllClosedTabs(ClosedTabBatch batch) {
+		if (CanUseClosedTabBatch(batch)) {
+			MainViewModel.RestoreClosedBatchCommand.Execute(batch);
+		}
+	}
+
+	private DelegateCommand<ClosedTabBatch>? copyAllClosedTabsCommand;
+	public IDelegateCommand CopyAllClosedTabsCommand => copyAllClosedTabsCommand ??= new(CopyAllClosedTabs, CanUseClosedTabBatch);
+	private void CopyAllClosedTabs(ClosedTabBatch batch) {
+		if (CanUseClosedTabBatch(batch)) {
+			string.Join(Environment.NewLine, batch.Tabs.Select(tab => tab.DisplayText)).CopyToClipboard();
+		}
+	}
+
+	private bool CanUseClosedTabLink(ClosedTabLink link) => link?.Record != null;
+	private bool CanUseClosedTabBatch(ClosedTabBatch batch) => batch is { Tabs.Count: > 0 };
 }

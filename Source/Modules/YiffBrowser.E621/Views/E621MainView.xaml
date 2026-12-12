@@ -38,7 +38,7 @@
 		<bf:AppSettingsDialogService/>
 		<bf:DownloadDialogService/>
 	</dxmvvm:Interaction.Behaviors>
-	<Grid>
+	<Grid x:Name="MainRoot">
 		<DockPanel>
 			<local:MainRailView DockPanel.Dock="Left"/>
 
@@ -112,6 +112,44 @@
 				</Grid>
 			</Border>
 		</DockPanel>
+
+		<wpf:CustomPopup
+			d:IsHidden="True"
+			d:IsOpen="False"
+			HorizontalOffset="8"
+			IsOpen="{Binding IsCloseTabsConfirmOpen, Mode=TwoWay}"
+			Placement="Mouse"
+			PlacementTarget="{Binding ElementName=MainRoot}"
+			StaysOpen="{Binding CloseTabsConfirmStaysOpen}"
+			VerticalOffset="8">
+			<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="240" MaxWidth="360">
+				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+					<DockPanel LastChildFill="True">
+						<wpf:FontIcon
+							Width="16"
+							Margin="4,0,8,0"
+							VerticalAlignment="Center"
+							DockPanel.Dock="Left"
+							FontSize="16"
+							Text="&#xE946;"/>
+						<StackPanel>
+							<TextBlock FontWeight="SemiBold" Text="{Binding CloseTabsConfirmTitle}"/>
+							<TextBlock
+								Opacity="0.75"
+								Text="{Binding CloseTabsConfirmDetail}"
+								TextTrimming="CharacterEllipsis"
+								TextWrapping="Wrap"/>
+						</StackPanel>
+					</DockPanel>
+					<Border>
+						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}" HorizontalAlignment="Right">
+							<Button Padding="8,2" Command="{Binding CancelCloseTabsConfirmCommand}" Content="Cancel"/>
+							<Button Padding="8,2" Command="{Binding ConfirmCloseTabsCommand}" Content="Confirm"/>
+						</wpf:SpacingStackPanel>
+					</Border>
+				</wpf:SpacingStackPanel>
+			</Border>
+		</wpf:CustomPopup>
 	</Grid>
 
 </UserControl>
