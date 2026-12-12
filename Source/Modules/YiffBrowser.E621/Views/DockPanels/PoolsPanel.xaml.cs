@@ -1,5 +1,4 @@
 using DevExpress.Mvvm;
-using HandyControl.Tools.Extension;
 using RW.Common.Helpers;
 using System.Collections.ObjectModel;
 using System.Windows.Controls;

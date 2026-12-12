@@ -52,23 +52,59 @@
 				<TextBox IsReadOnly="True" Text="{Binding User.Email, Mode=OneWay}"/>
 			</StackPanel>
 
-			<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel3}">
-				<Button HorizontalAlignment="Stretch" Command="{Binding OpenFavoritesCommand}" Content="My Favorites"/>
-				<Button HorizontalAlignment="Stretch" Command="{Binding OpenUploadsCommand}" Content="My Uploads"/>
-				<Button HorizontalAlignment="Stretch" Command="{Binding OpenVotedCommand}" Content="Voted"/>
-			</wpf:SpacingStackPanel>
-
 			<Grid>
+				<Grid.Resources>
+					<Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+						<Setter Property="Height" Value="50"/>
+						<Setter Property="Padding" Value="0"/>
+						<Setter Property="HorizontalAlignment" Value="Stretch"/>
+						<Setter Property="HorizontalContentAlignment" Value="Center"/>
+					</Style>
+				</Grid.Resources>
+				<Grid.ColumnDefinitions>
+					<ColumnDefinition Width="*"/>
+					<ColumnDefinition Width="*"/>
+					<ColumnDefinition Width="*"/>
+				</Grid.ColumnDefinitions>
 				<Button
-					Style="{DynamicResource ButtonPrimary}"
-					Height="20"
-					Margin="0,4,0,0"
-					Padding="0"
-					HorizontalAlignment="Stretch"
-					Command="{Binding LogoutCommand}">
-					<TextBlock Text="Logout"/>
+					Grid.Column="0"
+					Margin="0,0,2,0"
+					Command="{Binding OpenFavoritesCommand}"
+					ToolTip="Posts you favorited">
+					<StackPanel>
+						<wpf:FontIcon HorizontalAlignment="Center" FontSize="16" Text="&#xEB51;"/>
+						<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="Favorites"/>
+					</StackPanel>
+				</Button>
+				<Button
+					Grid.Column="1"
+					Margin="1,0"
+					Command="{Binding OpenUploadsCommand}"
+					ToolTip="Posts you uploaded">
+					<StackPanel>
+						<wpf:FontIcon HorizontalAlignment="Center" FontSize="16" Text="&#xE898;"/>
+						<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="Uploads"/>
+					</StackPanel>
+				</Button>
+				<Button
+					Grid.Column="2"
+					Margin="2,0,0,0"
+					Command="{Binding OpenVotedCommand}"
+					ToolTip="Posts you voted on">
+					<StackPanel>
+						<wpf:FontIcon HorizontalAlignment="Center" FontSize="16" Text="&#xE74D;"/>
+						<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="Voted"/>
+					</StackPanel>
 				</Button>
 			</Grid>
+
+			<Button
+				Style="{DynamicResource ButtonPrimary}"
+				Padding="0"
+				HorizontalAlignment="Stretch"
+				Command="{Binding LogoutCommand}">
+				<bf:HorizontalIconText Glyph="&#xF3B1;" Text="Logout"/>
+			</Button>
 
 		</wpf:SpacingStackPanel>
 	</Grid>

@@ -1,7 +1,6 @@
 ﻿using YiffBrowser.BaseFramework.Attributes;
 using YiffBrowser.BaseFramework.ViewModels;
 using DevExpress.Mvvm;
-using HandyControl.Tools.Extension;
 using RW.Base.WPF.ViewModelServices;
 using RW.Common.Helpers;
 using RW.Common.WPF.Controls;

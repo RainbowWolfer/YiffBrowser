@@ -6,9 +6,14 @@ using YiffBrowser.E621.Services;
 namespace YiffBrowser.E621.Controls;
 
 internal class PostItemWidthOptionSelector : Control {
-
-
-
+	public PostItemWidthOptionSelector() {
+		Loaded += (_, _) => UpdateSelection();
+		IsVisibleChanged += (_, _) => {
+			if (IsVisible) {
+				UpdateSelection();
+			}
+		};
+	}
 
 	public IReadOnlyList<PostItemWidthOption> PostItemWidthOptions {
 		get => (IReadOnlyList<PostItemWidthOption>)GetValue(PostItemWidthOptionsProperty);
@@ -52,7 +57,6 @@ internal class PostItemWidthOptionSelector : Control {
 		base.OnApplyTemplate();
 
 		buttonGroup = (ButtonGroup?)GetTemplateChild("PART_ButtonGroup");
-
 		UpdateItemsSource();
 	}
 
@@ -74,7 +78,7 @@ internal class PostItemWidthOptionSelector : Control {
 			}
 		}
 
-		buttonGroup.InvalidateVisual();
+		UpdateSelection();
 	}
 
 	private void UpdateSelection() {
@@ -82,22 +86,22 @@ internal class PostItemWidthOptionSelector : Control {
 			return;
 		}
 
-		if (SelectedPostItemWidthOption is null) {
-			return;
-		}
-
+		PostItemWidthOption? selected = SelectedPostItemWidthOption;
 		foreach (RadioButton button in buttonGroup.Items.OfType<RadioButton>()) {
-			if (button.Tag is PostItemWidthOption item) {
-				button.IsChecked = item == SelectedPostItemWidthOption;
+			if (button.Tag is not PostItemWidthOption item) {
+				continue;
+			}
+
+			bool isSelected = selected is not null && item.Equals(selected);
+			if (button.IsChecked != isSelected) {
+				button.IsChecked = isSelected;
 			}
 		}
-
-		buttonGroup.InvalidateVisual();
 	}
 
 	private void Button_Click(object sender, RoutedEventArgs e) {
-		if (sender is RadioButton radioButton) {
-			SelectedPostItemWidthOption = (PostItemWidthOption)radioButton.Tag;
+		if (sender is RadioButton radioButton && radioButton.Tag is PostItemWidthOption item) {
+			SelectedPostItemWidthOption = item;
 		}
 	}
 }
