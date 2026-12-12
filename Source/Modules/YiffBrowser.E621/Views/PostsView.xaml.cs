@@ -20,6 +20,7 @@ using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Interfaces;
+using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Utilities;
 using YiffBrowser.BaseFramework.ViewModels;
@@ -75,6 +76,8 @@ internal class PostsViewModel(
 	IDownloadService downloadService,
 	IDownloadIndexService downloadIndexService
 ) : ViewModelBase, IDisposable {
+	private static IAppLog Log => field ??= AppLogService.Instance.For(nameof(PostsViewModel));
+
 	public IUIObjectService<PostCardListBox> PostsListBoxService => GetService<ITypedUIObjectService>(nameof(PostsListBoxService)).As<PostCardListBox>();
 	public IUIObjectService<ButtonPopup> PaginationButtonPopupService => GetService<ITypedUIObjectService>(nameof(PaginationButtonPopupService)).As<ButtonPopup>();
 
@@ -113,18 +116,37 @@ internal class PostsViewModel(
 		set => SetProperty(() => IsLoadingPagination, value);
 	}
 
+	/// <summary>Known page count, or 0 while unknown (not scraped yet or scraping failed).</summary>
 	public int MaxPage {
 		get => GetProperty(() => MaxPage);
-		set => SetProperty(() => MaxPage, value);
+		set {
+			SetProperty(() => MaxPage, value);
+			RaisePropertyChanged(() => PaginationMaxPage);
+		}
 	}
+
+	/// <summary>e621 refuses numbered pages past this.</summary>
+	public const int SiteMaxPage = 750;
+	public static double SiteMaxPageDouble = SiteMaxPage;
+
+	private bool lastPageWasFull;
+
+	/// <summary>
+	/// Upper bound for the pagination control. HandyControl clamps <c>PageIndex</c> to it, so an
+	/// unknown count must never collapse to 1; allow one page past a full page instead.
+	/// </summary>
+	public int PaginationMaxPage => MaxPage > 0
+		? MaxPage
+		: Math.Clamp(CurrentPage + (lastPageWasFull ? 1 : 0), 1, SiteMaxPage);
 
 	public int CurrentPage {
 		get => GetProperty(() => CurrentPage);
 		set {
-			int clamped = NumberHelper.Clamp(value, 1, int.MaxValue);
+			int clamped = NumberHelper.Clamp(value, 1, SiteMaxPage);
 			int previous = GetProperty(() => CurrentPage);
 			SetProperty(() => CurrentPage, clamped);
 			RaisePropertyChanged(() => CanGoLeft);
+			RaisePropertyChanged(() => PaginationMaxPage);
 			TabItem?.CurrentPage = clamped;
 
 			if (previous != clamped && TabItem != null) {
@@ -287,6 +309,8 @@ internal class PostsViewModel(
 		eventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
 		DownloadIndexService.IndexChanged -= OnDownloadIndexChanged;
 		UnsubscribeTagLists();
+		paginationLoadingCts?.Cancel();
+		pageCountCts?.Cancel();
 
 		// Cards stay subscribed to the static image cache, so a closed tab would never be collected.
 		foreach (PostCardControl item in Items) {
@@ -503,7 +527,7 @@ internal class PostsViewModel(
 	}
 
 	private void NextPage() {
-		if (MaxPage > 0 && CurrentPage >= MaxPage) {
+		if (CurrentPage >= (MaxPage > 0 ? MaxPage : SiteMaxPage)) {
 			return;
 		}
 
@@ -672,8 +696,42 @@ internal class PostsViewModel(
 
 	private PostCardControl? FindCard(E621Post? post) => post == null ? null : Items.FirstOrDefault(x => x.Post.ID == post.ID);
 
-	public ICommand RefreshCommand => new DelegateCommand(Refresh);
-	private async void Refresh() {
+	public ICommand RefreshCommand => new DelegateCommand(() => Refresh(reloadPageCount: true));
+
+	/// <summary>Tags the current <see cref="MaxPage"/> was scraped for; null when not attempted.</summary>
+	private string? pageCountTagsKey;
+
+	private CancellationTokenSource? pageCountCts;
+
+	private void Refresh() => Refresh(reloadPageCount: false);
+
+	private async Task LoadPageCountAsync(int pageLimit) {
+		pageCountCts?.Cancel();
+		CancellationTokenSource cts = new();
+		pageCountCts = cts;
+		string[] tags = TabItem.Tags;
+
+		IsLoadingPagination = true;
+		try {
+			E621Paginator? r = await TabItem.Api.GetPaginatorAsync(tags, pageLimit, CurrentPage, cts.Token);
+			if (!cts.IsCancellationRequested) {
+				MaxPage = r?.MaxPage ?? 0;
+			}
+		} catch (OperationCanceledException) {
+		} catch (Exception ex) {
+			Log.Warn(ex, "Failed to load page count");
+			if (!cts.IsCancellationRequested) {
+				// Unknown count; the next refresh on this search retries.
+				pageCountTagsKey = null;
+			}
+		} finally {
+			if (ReferenceEquals(pageCountCts, cts)) {
+				IsLoadingPagination = false;
+			}
+		}
+	}
+
+	private async void Refresh(bool reloadPageCount) {
 		paginationLoadingCts?.Cancel();
 		paginationLoadingCts = new CancellationTokenSource();
 		CancellationToken token = paginationLoadingCts.Token;
@@ -696,31 +754,21 @@ internal class PostsViewModel(
 			} else if (TabItem.Kind == PostTabKind.Set && TabItem.SetId is int setId) {
 				posts = await LoadSetPageAsync(setId, pageLimit, token);
 			} else {
-				_ = Task.Run(async () => {
-					IsLoadingPagination = true;
-					try {
-						E621Paginator? r = await TabItem.Api.GetPaginatorAsync(TabItem.Tags, pageLimit, CurrentPage, token);
-						if (r != null && !token.IsCancellationRequested) {
-							DispatcherService.Invoke(() => {
-								MaxPage = r.MaxPage;
-							});
-						}
-					} catch (OperationCanceledException) {
-
-					} catch (Exception ex) {
-						Debug.WriteLine(ex);
-					} finally {
-						if (!token.IsCancellationRequested) {
-							IsLoadingPagination = false;
-						}
-					}
-				});
-
 				posts = await TabItem.Api.GetPostsByTagsAsync(new E621PostParameters() {
 					Tags = TabItem.Tags,
 					Page = CurrentPage,
 					PageLimit = pageLimit,
 				}, token);
+				lastPageWasFull = posts.Length >= pageLimit;
+				RaisePropertyChanged(() => PaginationMaxPage);
+
+				// The count is scraped from the HTML listing, an expensive extra request that
+				// rarely changes between pages, so it runs once per search after the posts.
+				string tagsKey = string.Join(" ", TabItem.Tags);
+				if (reloadPageCount || pageCountTagsKey != tagsKey) {
+					pageCountTagsKey = tagsKey;
+					_ = LoadPageCountAsync(pageLimit);
+				}
 			}
 
 			token.ThrowIfCancellationRequested();
@@ -939,7 +987,7 @@ internal class PostsViewModel(
 			PaginationButtonPopupService.Object.Hide();
 		}
 	}
-	private bool CanJump() => PaginationInputPage >= 1 && (MaxPage <= 0 || PaginationInputPage <= MaxPage);
+	private bool CanJump() => PaginationInputPage >= 1 && PaginationInputPage <= (MaxPage > 0 ? MaxPage : SiteMaxPage);
 
 	private DelegateCommand? downloadSelectedCommand;
 	public IDelegateCommand DownloadSelectedCommand => downloadSelectedCommand ??= new(DownloadSelected, CanDownloadSelected);
@@ -1145,10 +1193,19 @@ internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadCon
 		set => SetProperty(() => ToPage, value);
 	}
 
+	/// <summary>Known page count, or 0 while unknown.</summary>
 	public int MaxPage {
 		get => GetProperty(() => MaxPage);
-		set => SetProperty(() => MaxPage, value);
+		set {
+			SetProperty(() => MaxPage, value);
+			RaisePropertyChanged(() => PageRangeMax);
+			RaisePropertyChanged(() => MaxPageText);
+		}
 	}
+
+	public int PageRangeMax => MaxPage > 0 ? MaxPage : PostsViewModel.SiteMaxPage;
+
+	public string MaxPageText => MaxPage > 0 ? MaxPage.ToString() : "?";
 
 	public LoadingStatus LoadingStatus { get; } = new();
 
@@ -1161,7 +1218,9 @@ internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadCon
 		FromPage = 1;
 		ToPage = 1;
 
-		_ = RefreshMaxPage();
+		if (MaxPage <= 0 || UsesOrderedIds) {
+			_ = RefreshMaxPage();
+		}
 	}
 
 	private bool UsesOrderedIds => PoolId is > 0 || SetId is > 0;
@@ -1227,10 +1286,7 @@ internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadCon
 		List<E621Post> posts = [];
 
 		int from = Math.Max(1, FromPage);
-		int to = Math.Max(from, ToPage);
-		if (MaxPage > 0) {
-			to = Math.Min(to, MaxPage);
-		}
+		int to = Math.Min(Math.Max(from, ToPage), PageRangeMax);
 
 		int index = 0;
 		int count = to - from + 1;
@@ -1258,6 +1314,10 @@ internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadCon
 				Page = i,
 			}, token);
 			posts.AddRange(r);
+			if (r.Length < pageLimit) {
+				// Short page: there is nothing further, whatever the requested range says.
+				break;
+			}
 		}
 
 		return posts;

@@ -272,14 +272,16 @@ public class DownloadItem : BindableBase {
 			}
 
 			State = DownloadItemState.Downloading;
-			Status.Initialize(existingLength > 0 ? "Resuming" : "Downloading");
+			Status.Initialize(isResume && existingLength > 0 ? "Resuming" : "Downloading");
 			ApplyPreservedProgress(preservedProgress, preservedInfo, existingLength);
 			downloadStopwatch.Restart();
 			lastUiUpdateMs = 0;
 
 			using HttpRequestMessage request = new(HttpMethod.Get, FileUrl);
 			ApplyUserAgent(request);
-			if (existingLength > 0) {
+			// A file kept by the collision check is not ours to append to; only our own partial is.
+			bool requestRange = isResume && existingLength > 0;
+			if (requestRange) {
 				request.Headers.Range = new RangeHeaderValue(existingLength, null);
 			}
 
@@ -288,7 +290,7 @@ public class DownloadItem : BindableBase {
 			long startOffset = 0;
 			long? totalBytes = null;
 
-			if (response.StatusCode == HttpStatusCode.PartialContent) {
+			if (requestRange && response.StatusCode == HttpStatusCode.PartialContent) {
 				// Server accepted Range — continue from existing bytes.
 				startOffset = existingLength;
 				if (response.Content.Headers.ContentRange?.Length is long totalLength) {
@@ -296,9 +298,9 @@ public class DownloadItem : BindableBase {
 				} else if (response.Content.Headers.ContentLength is long contentLength) {
 					totalBytes = existingLength + contentLength;
 				}
-			} else if (response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable) {
+			} else if (requestRange && response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable) {
 				// 416: local file may already be complete.
-				if (existingLength > 0 && response.Content.Headers.ContentRange?.Length is long completeLength && existingLength >= completeLength) {
+				if ( response.Content.Headers.ContentRange?.Length is long completeLength && existingLength >= completeLength) {
 					MarkCompleted("Skipped: local file already complete");
 					return;
 				}

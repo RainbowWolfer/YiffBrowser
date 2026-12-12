@@ -358,6 +358,8 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 	private IEasingFunction? chromeEasing;
 
 	private static readonly TimeSpan ChromeDuration = TimeSpan.FromMilliseconds(200);
+	private static readonly TimeSpan MotionDuration = TimeSpan.FromMilliseconds(300);
+	private static readonly IEasingFunction MotionEasing = new CubicEase { EasingMode = EasingMode.EaseOut };
 	private static readonly Color BadgeIdleColor = Color.FromArgb(0x99, 0, 0, 0);
 
 	public override void OnApplyTemplate() {
@@ -524,7 +526,8 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		bool pressed = isPressed;
 		bool hover = IsHot && !pressed;
 		bool selectionChrome = IsSelectionMode && (selected || hover || pressed);
-		TimeSpan duration = useTransitions ? ChromeDuration : TimeSpan.Zero;
+		TimeSpan chromeDuration = useTransitions ? ChromeDuration : TimeSpan.Zero;
+		TimeSpan motionDuration = useTransitions ? MotionDuration : TimeSpan.Zero;
 
 		double overlay = 0;
 		if (pressed) {
@@ -553,16 +556,16 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 			lift = -2.5;
 		}
 
-		AnimateColor(rootBorderBrush, selectionChrome ? accent : border, duration);
-		AnimateColor(bottomBorderBrush, selectionChrome ? accent : footer, duration);
-		AnimateColor(selectionBadgeBrush, selected ? accent : BadgeIdleColor, duration);
-		AnimateOpacity(selectionHoverOverlay, overlay, duration);
-		AnimateOpacity(selectionBadge, selected || (IsSelectionMode && (hover || pressed)) ? 1 : 0, duration);
-		AnimateOpacity(selectionCheck, selected ? 1 : 0, duration);
-		AnimateDouble(imageScale, ScaleTransform.ScaleXProperty, scale, duration);
-		AnimateDouble(imageScale, ScaleTransform.ScaleYProperty, scale, duration);
-		AnimateDouble(imageRotate, RotateTransform.AngleProperty, angle, duration);
-		AnimateDouble(imageTranslate, TranslateTransform.YProperty, lift, duration);
+		AnimateColor(rootBorderBrush, selectionChrome ? accent : border, chromeDuration);
+		AnimateColor(bottomBorderBrush, selectionChrome ? accent : footer, chromeDuration);
+		AnimateColor(selectionBadgeBrush, selected ? accent : BadgeIdleColor, chromeDuration);
+		AnimateOpacity(selectionHoverOverlay, overlay, chromeDuration);
+		AnimateOpacity(selectionBadge, selected || (IsSelectionMode && (hover || pressed)) ? 1 : 0, chromeDuration);
+		AnimateOpacity(selectionCheck, selected ? 1 : 0, chromeDuration);
+		AnimateDouble(imageScale, ScaleTransform.ScaleXProperty, scale, motionDuration, MotionEasing);
+		AnimateDouble(imageScale, ScaleTransform.ScaleYProperty, scale, motionDuration, MotionEasing);
+		AnimateDouble(imageRotate, RotateTransform.AngleProperty, angle, motionDuration, MotionEasing);
+		AnimateDouble(imageTranslate, TranslateTransform.YProperty, lift, motionDuration, MotionEasing);
 	}
 
 	private Color FindColor(string key, Color fallback) => TryFindResource(key) is Color color ? color : fallback;
@@ -611,7 +614,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		});
 	}
 
-	private void AnimateDouble(Animatable? target, DependencyProperty property, double to, TimeSpan duration) {
+	private void AnimateDouble(Animatable? target, DependencyProperty property, double to, TimeSpan duration, IEasingFunction? easing = null) {
 		if (target == null) {
 			return;
 		}
@@ -623,7 +626,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		}
 
 		target.BeginAnimation(property, new DoubleAnimation(to, duration) {
-			EasingFunction = chromeEasing,
+			EasingFunction = easing ?? chromeEasing,
 		});
 	}
 

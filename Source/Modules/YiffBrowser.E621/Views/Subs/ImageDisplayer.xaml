@@ -49,14 +49,28 @@
 									Height="{Binding Height}"
 									Background="#40FFC107"
 									BorderBrush="{DynamicResource WarningBrush}"
-									BorderThickness="1"
-									ToolTip="{Binding Body}"/>
+									BorderThickness="1">
+									<Border.ToolTip>
+										<TextBlock MaxWidth="360" Text="{Binding Body}" TextWrapping="Wrap"/>
+									</Border.ToolTip>
+								</Border>
 							</DataTemplate>
 						</ItemsControl.ItemTemplate>
 					</ItemsControl>
 					<d:Image Source="{StaticResource Temp1_JPG}" Stretch="UniformToFill"/>
 				</Grid>
 			</Border>
+
+			<ToggleButton
+				Margin="8"
+				Padding="8,2"
+				HorizontalAlignment="Right"
+				VerticalAlignment="Top"
+				Content="{Binding NoteCount}"
+				ContentStringFormat="Notes ({0})"
+				IsChecked="{Binding ShowNotes, Mode=TwoWay}"
+				ToolTip="Show or hide translation notes"
+				Visibility="{Binding HasNotes, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 			<c:LoadingProgresControl
 				Margin="4"

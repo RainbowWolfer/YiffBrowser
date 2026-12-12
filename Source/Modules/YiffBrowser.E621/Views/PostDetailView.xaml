@@ -24,7 +24,7 @@
 
 	<Control.Resources>
 		<DataTemplate x:Key="PostDisplayImageTemplate">
-			<subs:ImageDisplayer Post="{Binding Post}"/>
+			<subs:ImageDisplayer ModuleType="{Binding ParentViewModel.ModuleType}" Post="{Binding Post}"/>
 		</DataTemplate>
 		<DataTemplate x:Key="PostDisplayVideoTemplate">
 			<subs:VideoDisplayer Post="{Binding Post}" VideoControlsParameters="{Binding VideoControlsService.Parameters}"/>

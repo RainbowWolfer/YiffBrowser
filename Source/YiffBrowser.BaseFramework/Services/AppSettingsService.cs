@@ -34,6 +34,9 @@ public class AppSettingsModel {
 	public AppThemeMode ThemeMode { get; set; } = AppThemeMode.FollowSystem;
 
 	public double PostItemWidth { get; set; } = 396;
+
+	public bool ShowImageNotes { get; set; } = true;
+
 	public string DownloadFolderPath { get; set; } = string.Empty;
 
 	public int MaxConcurrentDownloads { get; set; } = 3;

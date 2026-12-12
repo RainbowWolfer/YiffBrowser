@@ -68,8 +68,7 @@ internal sealed class TagListsService {
 		EnsureDefaults(saved);
 		State = saved;
 		loaded = true;
-		ApplyAccountFromUser(userService.LoggedInUser, notify: false);
-		ApplyFollowFromUser(userService.LoggedInUser, notify: false);
+		SyncWithServer(userService.LoggedInUser, notify: false);
 		return State;
 	}
 
@@ -90,17 +89,28 @@ internal sealed class TagListsService {
 
 	public void NotifyChanged(bool uploadAccount = false, bool uploadFollow = false) {
 		EnsureLoaded();
+		if (uploadAccount) {
+			State.AccountPendingUpload = true;
+			accountEditVersion++;
+			if (IsLoggedIn) {
+				uploadDebounce.Schedule();
+			}
+		}
+
+		if (uploadFollow) {
+			State.FollowPendingUpload = true;
+			followEditVersion++;
+			if (IsLoggedIn) {
+				followUploadDebounce.Schedule();
+			}
+		}
+
 		saveDebounce.Schedule();
-		if (uploadAccount && IsLoggedIn) {
-			uploadDebounce.Schedule();
-		}
-
-		if (uploadFollow && IsLoggedIn) {
-			followUploadDebounce.Schedule();
-		}
-
 		RaiseChanged();
 	}
+
+	private int accountEditVersion;
+	private int followEditVersion;
 
 	public TagBlockGroupState GetDefaultBlockGroup() {
 		EnsureLoaded();
@@ -195,18 +205,17 @@ internal sealed class TagListsService {
 	public void RemoveBlockTag(string tag) {
 		string normalized = tag.Trim().ToLowerInvariant();
 		bool changed = false;
+		bool accountChanged = false;
 		foreach (TagBlockGroupState group in EnsureLoaded().BlockGroups) {
 			int removed = group.Rules.RemoveAll(r => string.Equals(r, normalized, StringComparison.OrdinalIgnoreCase));
 			if (removed > 0) {
 				changed = true;
-				if (group.IsAccount) {
-					NotifyChanged(uploadAccount: true);
-				}
+				accountChanged |= group.IsAccount;
 			}
 		}
 
 		if (changed) {
-			NotifyChanged();
+			NotifyChanged(uploadAccount: accountChanged);
 		}
 	}
 
@@ -284,7 +293,6 @@ internal sealed class TagListsService {
 
 	public async Task PullAccountAsync() {
 		EnsureLoaded();
-		TagBlockGroupState account = AccountGroup();
 		if (userService.LoggedInUser is null) {
 			AccountSyncError = "Sign in to sync the account blacklist.";
 			RaiseChanged();
@@ -306,8 +314,12 @@ internal sealed class TagListsService {
 				return;
 			}
 
-			ApplyAccountFromUser(user, notify: true, replace: true);
+			ReplaceAccountRules(user);
+			State.AccountPendingUpload = false;
+			State.SyncedUser = user.Name;
 			AccountSyncError = null;
+			saveDebounce.Schedule();
+			RaiseChanged();
 		} catch (Exception ex) {
 			AccountSyncError = ex.Message;
 			RaiseChanged();
@@ -320,12 +332,16 @@ internal sealed class TagListsService {
 			return;
 		}
 
+		int version = accountEditVersion;
 		IsAccountUploading = true;
 		RaiseChanged();
 		try {
 			string[] lines = [.. AccountGroup().Rules];
 			bool ok = await userService.Api.UploadBlacklistTags(username, lines);
 			AccountSyncError = ok ? null : "Failed to upload account blacklist.";
+			if (ok) {
+				MarkUploaded(username, version == accountEditVersion, follow: false);
+			}
 		} catch (Exception ex) {
 			AccountSyncError = ex.Message;
 		} finally {
@@ -340,14 +356,13 @@ internal sealed class TagListsService {
 			return;
 		}
 
+		int version = followEditVersion;
 		try {
-			string[] tags = [.. FollowGroup().Rules
-				.SelectMany(r => r.Tags)
-				.Select(t => t.Trim().ToLowerInvariant())
-				.Where(t => t.Length > 0)
-				.Distinct()];
-			bool ok = await userService.Api.UploadFavoriteTags(username, tags);
+			bool ok = await userService.Api.UploadFavoriteTags(username, FollowedTags());
 			AccountSyncError = ok ? null : "Failed to upload followed tags.";
+			if (ok) {
+				MarkUploaded(username, version == followEditVersion, follow: true);
+			}
 		} catch (Exception ex) {
 			AccountSyncError = ex.Message;
 		} finally {
@@ -355,18 +370,39 @@ internal sealed class TagListsService {
 		}
 	}
 
+	private void MarkUploaded(string username, bool unchangedSinceStart, bool follow) {
+		State.SyncedUser = username;
+		if (unchangedSinceStart) {
+			if (follow) {
+				State.FollowPendingUpload = false;
+			} else {
+				State.AccountPendingUpload = false;
+			}
+		}
+
+		saveDebounce.Schedule();
+	}
+
+	private string[] FollowedTags() => [.. FollowGroup().Rules
+		.SelectMany(r => r.Tags)
+		.Select(t => t.Trim().ToLowerInvariant())
+		.Where(t => t.Length > 0)
+		.Distinct()];
+
 	private void UserService_LoginChanged(E621User? user, E621Post? args) {
 		if (!loaded && user == null) {
 			return;
 		}
 
 		EnsureLoaded();
-		ApplyAccountFromUser(user, notify: false, replace: false);
-		ApplyFollowFromUser(user, notify: true, replace: false);
+		SyncWithServer(user, notify: true);
 	}
 
-	private void ApplyAccountFromUser(E621User? user, bool notify, bool replace = false) {
-		TagBlockGroupState account = AccountGroup();
+	/// <summary>
+	/// The server copy wins unless this machine has edits it never managed to upload for the same
+	/// account; then those edits are pushed instead. Either way deletions propagate.
+	/// </summary>
+	private void SyncWithServer(E621User? user, bool notify) {
 		if (user == null) {
 			if (notify) {
 				RaiseChanged();
@@ -375,18 +411,25 @@ internal sealed class TagListsService {
 			return;
 		}
 
-		string[] serverRules = TagMatcher.SplitLines(user.BlacklistedTags);
-		if (replace || account.Rules.Count == 0) {
-			account.Rules = [.. serverRules];
-		} else {
-			HashSet<string> existing = new(account.Rules, StringComparer.OrdinalIgnoreCase);
-			foreach (string line in serverRules) {
-				if (existing.Add(line)) {
-					account.Rules.Add(line);
-				}
-			}
+		bool sameAccount = string.Equals(State.SyncedUser, user.Name, StringComparison.OrdinalIgnoreCase);
+		if (!sameAccount) {
+			State.AccountPendingUpload = false;
+			State.FollowPendingUpload = false;
 		}
 
+		if (State.AccountPendingUpload) {
+			uploadDebounce.Schedule();
+		} else {
+			ReplaceAccountRules(user);
+		}
+
+		if (State.FollowPendingUpload) {
+			followUploadDebounce.Schedule();
+		} else {
+			ReplaceFollowRules(user);
+		}
+
+		State.SyncedUser = user.Name;
 		AccountSyncError = null;
 		saveDebounce.Schedule();
 		if (notify) {
@@ -394,26 +437,23 @@ internal sealed class TagListsService {
 		}
 	}
 
-	private void ApplyFollowFromUser(E621User? user, bool notify, bool replace = false) {
+	private void ReplaceAccountRules(E621User user) =>
+		AccountGroup().Rules = [.. TagMatcher.SplitLines(user.BlacklistedTags)];
+
+	/// <summary>Mirrors the server list while keeping names, colors and glyphs of surviving rules.</summary>
+	private void ReplaceFollowRules(E621User user) {
 		HighlightGroupState follow = FollowGroup();
-		if (user == null) {
-			if (notify) {
-				RaiseChanged();
-			}
+		HashSet<string> serverTags = new(SplitFavoriteTags(user.FavoriteTags), StringComparer.OrdinalIgnoreCase);
 
-			return;
+		foreach (HighlightRuleState rule in follow.Rules) {
+			rule.Tags = [.. rule.Tags.Where(serverTags.Contains)];
 		}
 
-		string[] serverTags = SplitFavoriteTags(user.FavoriteTags);
-		if (replace) {
-			follow.Rules.Clear();
-		}
+		follow.Rules.RemoveAll(r => r.Tags.Count == 0);
 
-		HashSet<string> existing = new(
-			follow.Rules.SelectMany(r => r.Tags),
-			StringComparer.OrdinalIgnoreCase);
+		HashSet<string> present = new(follow.Rules.SelectMany(r => r.Tags), StringComparer.OrdinalIgnoreCase);
 		foreach (string tag in serverTags) {
-			if (existing.Add(tag)) {
+			if (present.Add(tag)) {
 				follow.Rules.Add(new HighlightRuleState {
 					Name = tag,
 					Tags = [tag],
@@ -422,14 +462,9 @@ internal sealed class TagListsService {
 				});
 			}
 		}
-
-		saveDebounce.Schedule();
-		if (notify) {
-			RaiseChanged();
-		}
 	}
 
-	private static string[] SplitFavoriteTags(string? value) {
+	internal static string[] SplitFavoriteTags(string? value) {
 		if (value.IsBlank()) {
 			return [];
 		}

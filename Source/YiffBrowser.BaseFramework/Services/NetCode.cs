@@ -177,8 +177,9 @@ public static class NetCode {
 							break;
 						}
 
-						bool rateLimited = code is HttpStatusCode.TooManyRequests
-							or HttpStatusCode.ServiceUnavailable;
+						// A 503 POST may already have been applied (votes toggle), so only 429 is safe to replay.
+						bool rateLimited = code == HttpStatusCode.TooManyRequests
+							|| (code == HttpStatusCode.ServiceUnavailable && method != HttpMethod.Post);
 						helper = $"Status Code: {code}";
 
 						if (rateLimited && attempt < MaxAttempts) {

@@ -24,7 +24,7 @@ using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.Views;
 using YiffBrowser.Services;
-#if DEBUG
+#if WPF_INSPECTOR
 using WpfVisualTreeMcp.Inspector;
 #endif
 
@@ -133,7 +133,7 @@ public partial class App : ApplicationBase {
 	}
 
 	protected override void BeforeTotalShutdown() {
-#if DEBUG
+#if WPF_INSPECTOR
 		StopWpfVisualTreeInspector();
 #endif
 		AppLog.For<App>().Info("Shutting down");
@@ -162,7 +162,7 @@ public partial class App : ApplicationBase {
 
 	protected override void BeforeLoadingModules() {
 		base.BeforeLoadingModules();
-#if DEBUG
+#if WPF_INSPECTOR
 		StartWpfVisualTreeInspector();
 #endif
 
@@ -170,7 +170,7 @@ public partial class App : ApplicationBase {
 		Resources.MergedDictionaries.RemoveAt(2);
 	}
 
-#if DEBUG
+#if WPF_INSPECTOR
 	private void StartWpfVisualTreeInspector() {
 		try {
 			InspectorService.Initialize(Process.GetCurrentProcess().Id);

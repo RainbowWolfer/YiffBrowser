@@ -177,7 +177,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	private int commentsPage;
 	private bool isPostingComment;
 	private const int CommentPageSize = 75;
-	private readonly IAppLog appLog = IoC.GetService<IAppLog>();
+	private static IAppLog Log => field ??= AppLogService.Instance.For(nameof(PostDetailDockView));
 
 	private void DockTabs_SelectionChanged(object sender, SelectionChangedEventArgs e) {
 		if (selectCommentsPending && CommentsTab is { IsSelected: false }) {
@@ -231,10 +231,12 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	}
 
 	private async void LoadMoreComments_Click(object sender, RoutedEventArgs e) {
-		if (HasMoreComments) {
+		if (HasMoreComments && !isLoadingComments) {
 			await LoadCommentsPageAsync(replace: false);
 		}
 	}
+
+	private bool isLoadingComments;
 
 	private async Task LoadCommentsPageAsync(bool replace) {
 		if (ModuleType is null || Post is null) {
@@ -246,6 +248,8 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		comment_cts = newCts;
 		CancellationToken token = newCts.Token;
 
+		int requestedPage = replace ? 1 : commentsPage + 1;
+		isLoadingComments = true;
 		try {
 			LoadingStatus.Initialize();
 			RaiseCommentUi();
@@ -255,20 +259,24 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 					item.Dispose();
 				}
 				Comments.Clear();
-				commentsPage = 1;
-			} else {
-				commentsPage++;
+				commentsPage = 0;
+				HasMoreComments = false;
 			}
 
 			E621Comment[] comments = await E621API.GetAPI(ModuleType.Value)
-				.GetCommentsAsync(Post.ID, commentsPage, CommentPageSize, token);
+				.GetCommentsAsync(Post.ID, requestedPage, CommentPageSize, token);
 
 			token.ThrowIfCancellationRequested();
 
+			// Comments posted meanwhile shift page offsets, so the next page can repeat entries.
+			HashSet<int> known = [.. Comments.Select(c => c.Comment.Id)];
 			foreach (E621Comment item in comments) {
-				Comments.Add(new E621CommentViewModel(item, ModuleType.Value));
+				if (known.Add(item.Id)) {
+					Comments.Add(new E621CommentViewModel(item, ModuleType.Value));
+				}
 			}
 
+			commentsPage = requestedPage;
 			HasMoreComments = comments.Length >= CommentPageSize;
 			if (Post.CommentCount < Comments.Count) {
 				Post.CommentCount = Comments.Count;
@@ -283,8 +291,12 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		} catch (Exception ex) {
 			if (!token.IsCancellationRequested) {
 				LoadingStatus.ErrorClose(ex.Message);
-				appLog.Error(ex, "Failed to load comments");
+				Log.Error(ex, "Failed to load comments");
 				RaiseCommentUi();
+			}
+		} finally {
+			if (ReferenceEquals(comment_cts, newCts)) {
+				isLoadingComments = false;
 			}
 		}
 	}
@@ -311,7 +323,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			RaiseCommentUi();
 		} catch (Exception ex) {
 			CommentPostError = ex.Message;
-			appLog.Error(ex, "Failed to post comment");
+			Log.Error(ex, "Failed to post comment");
 		} finally {
 			isPostingComment = false;
 			Raise(nameof(CanPostComment));

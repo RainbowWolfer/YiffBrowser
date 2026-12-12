@@ -32,6 +32,19 @@ internal class ThemeManager(IEventAggregator eventAggregator, IAppSettingsServic
 	void IAppInitialize.AppInitialize(IStatusReport statusReport) {
 		ApplyTheme(appSettingsService.Model.ThemeMode, persist: false);
 		eventAggregator.GetEvent<AppSettingsChangedEvent>().Subscribe(args => ApplyTheme(args.Model.ThemeMode, persist: false));
+		SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
+	}
+
+	private void SystemEvents_UserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e) {
+		if (e.Category != UserPreferenceCategory.General || appSettingsService.Model.ThemeMode != AppThemeMode.FollowSystem) {
+			return;
+		}
+
+		Application.Current?.Dispatcher.BeginInvoke(() => {
+			if (appSettingsService.Model.ThemeMode == AppThemeMode.FollowSystem) {
+				ApplyTheme(AppThemeMode.FollowSystem, persist: false);
+			}
+		});
 	}
 
 	public void SetCustomResources(bool isDark) {

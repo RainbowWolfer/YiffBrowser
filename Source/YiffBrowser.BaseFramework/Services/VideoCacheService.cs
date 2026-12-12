@@ -33,7 +33,6 @@ public static class VideoCacheService {
 
 		VideoCacheItem item = Pool.GetOrAdd(url, key => new VideoCacheItem(key, fileSize));
 		item.AttachKey(cacheKey);
-		MediaMemoryCache.TouchVideo(url);
 		return item;
 	}
 
@@ -51,19 +50,14 @@ public static class VideoCacheService {
 		}
 	}
 
-	internal static bool CanEvict(string url) =>
-		Pool.TryGetValue(url, out VideoCacheItem? item) && item.CanEvict;
-
-	internal static void ReleaseDecoded(string url) {
-		if (Pool.TryGetValue(url, out VideoCacheItem? item)) {
-			item.ReleaseDecoded();
-		}
-	}
-
-	internal static int ReleaseAllDecoded() {
+	/// <summary>
+	/// Resets every item no player is using, so the next open reloads from the (possibly cleared)
+	/// disk cache. Items in use are left alone.
+	/// </summary>
+	internal static int ReleaseUnused() {
 		int count = 0;
 		foreach (VideoCacheItem item in Pool.Values) {
-			if (item.IsNull) {
+			if (item.IsNull || item.IsInUse || (item.MemoryStream == null && item.LocalPath == null)) {
 				continue;
 			}
 
@@ -102,6 +96,7 @@ public class VideoCacheItem(string? url, long fileSize) {
 
 	private MediaCacheKey? cacheKey;
 	private int generation;
+	private CancellationTokenSource? loadCts;
 	public long FileSize { get; } = fileSize;
 
 	public void AttachKey(MediaCacheKey? key) {
@@ -139,14 +134,15 @@ public class VideoCacheItem(string? url, long fileSize) {
 		}
 
 		IsLoading = true;
+		loadCts = new CancellationTokenSource();
 		Raise(new CacheLoadingModel(false, false, false, 0));
-		_ = LoadAsync(Uri, generation, priority);
+		_ = LoadAsync(Uri, generation, priority, loadCts.Token);
 	}
 
-	private async Task LoadAsync(Uri uri, int startedGeneration, MediaDownloadPriority priority) {
+	private async Task LoadAsync(Uri uri, int startedGeneration, MediaDownloadPriority priority, CancellationToken token) {
 		try {
 			if (cacheKey != null && MediaDiskCache.IsEnabled) {
-				string? path = await MediaDiskCache.DownloadToFileAsync(cacheKey, uri, FileSize, OnProgress, priority: priority).ConfigureAwait(false);
+				string? path = await MediaDiskCache.DownloadToFileAsync(cacheKey, uri, FileSize, OnProgress, token, priority).ConfigureAwait(false);
 				if (startedGeneration != generation) {
 					return;
 				}
@@ -158,13 +154,14 @@ public class VideoCacheItem(string? url, long fileSize) {
 				}
 			}
 
-			byte[] data = await MediaDownloadService.DownloadAsync(uri, priority, OnProgress).ConfigureAwait(false);
+			byte[] data = await MediaDownloadService.DownloadAsync(uri, priority, OnProgress, token).ConfigureAwait(false);
 			if (startedGeneration != generation) {
 				return;
 			}
 
 			MemoryStream = new MemoryStream(data, writable: false);
 			Complete();
+		} catch (OperationCanceledException) when (token.IsCancellationRequested) {
 		} catch (Exception ex) {
 			VideoCacheService.Log?.Warn(ex, "Video cache load failed: {Url}", UrlString ?? "");
 			if (startedGeneration == generation) {
@@ -185,10 +182,6 @@ public class VideoCacheItem(string? url, long fileSize) {
 		IsLoading = false;
 		HasError = false;
 		HasCompleted = true;
-		if (UrlString != null && EstimatedBytes > 0) {
-			MediaMemoryCache.NotifyVideoDecoded(UrlString, EstimatedBytes);
-		}
-
 		Raise(new CacheLoadingModel(true, false, true, 100));
 	}
 
@@ -232,39 +225,56 @@ public class VideoCacheItem(string? url, long fileSize) {
 		});
 	}
 
-	internal bool HasListeners => Updated != null;
+	private int pinCount;
 
-	internal long EstimatedBytes => MemoryStream?.Length ?? 0;
+	/// <summary>
+	/// Keeps the in-memory stream alive while a player reads from it. Dispose the lease when the
+	/// player stops using <see cref="MemoryStream"/>.
+	/// </summary>
+	public IDisposable Pin() {
+		Interlocked.Increment(ref pinCount);
+		return new PinLease(this);
+	}
 
-	internal bool CanEvict => !IsNull && HasCompleted && !IsLoading && !HasListeners && EstimatedBytes > 0;
+	private sealed class PinLease(VideoCacheItem item) : IDisposable {
+		private int disposed;
 
-	internal bool ReleaseDecoded() {
-		if (IsNull || MemoryStream == null) {
-			MediaMemoryCache.RemoveVideo(UrlString);
-			return false;
+		public void Dispose() {
+			if (Interlocked.Exchange(ref disposed, 1) == 0) {
+				Interlocked.Decrement(ref item.pinCount);
+			}
+		}
+	}
+
+	internal bool IsInUse => Volatile.Read(ref pinCount) > 0 || Updated != null || IsLoading;
+
+	/// <summary>
+	/// Called when a view that used this video goes away for good. Drops the RAM copy, or stops an
+	/// unfinished download, unless another player still uses it. Disk-cached videos hold no RAM.
+	/// </summary>
+	public void ReleaseIfUnused() {
+		if (IsNull || Volatile.Read(ref pinCount) > 0 || Updated != null) {
+			return;
 		}
 
-		DropMemory();
-		MediaMemoryCache.RemoveVideo(UrlString);
-		return true;
+		if (IsLoading || MemoryStream != null) {
+			Clear();
+		}
 	}
 
 	public void Clear() {
 		generation++;
-		DropMemory();
+		try {
+			loadCts?.Cancel();
+		} catch (ObjectDisposedException) {
+		}
+		loadCts = null;
+		MemoryStream?.Dispose();
+		MemoryStream = null;
 		LocalPath = null;
 		HasCompleted = false;
 		HasError = false;
 		IsLoading = false;
-		MediaMemoryCache.RemoveVideo(UrlString);
-	}
-
-	private void DropMemory() {
-		MemoryStream?.Dispose();
-		MemoryStream = null;
-		if (LocalPath == null) {
-			HasCompleted = false;
-		}
 	}
 
 	public static VideoCacheItem Null => new(null, 0);

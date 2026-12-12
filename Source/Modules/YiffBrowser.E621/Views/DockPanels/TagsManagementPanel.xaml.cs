@@ -307,6 +307,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		bool into = insertPosition.HasFlag(RelativeInsertPosition.TargetItemCenter);
 		bool before = insertPosition.HasFlag(RelativeInsertPosition.BeforeTargetItem);
 		ModuleTagListsState state = service.EnsureLoaded();
+		bool followTouched = moving.Kind == TagTreeKind.HighlightRule && (moving.IsFollow || target.IsFollow);
 
 		switch (moving.Kind) {
 			case TagTreeKind.BlockGroup when moving.BlockGroup != null:
@@ -326,7 +327,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		}
 
 		selectedId = moving.Id;
-		service.NotifyChanged(uploadAccount: moving.IsAccount);
+		service.NotifyChanged(uploadAccount: moving.IsAccount, uploadFollow: followTouched);
 		RebuildTree();
 	}
 

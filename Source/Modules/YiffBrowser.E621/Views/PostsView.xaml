@@ -70,10 +70,7 @@
 										FontWeight="Bold"
 										Text="{Binding CollectionTitle}"
 										TextWrapping="Wrap"/>
-									<TextBlock
-										Margin="0,2,0,0"
-										Opacity="0.75"
-										Text="{Binding CollectionMeta}"/>
+									<TextBlock Margin="0,2,0,0" Opacity="0.75" Text="{Binding CollectionMeta}"/>
 									<TextBlock
 										MaxHeight="72"
 										Margin="0,4,0,0"
@@ -643,7 +640,7 @@
 															MinWidth="40"
 															Padding="4,0"
 															Minimum="1"
-															Maximum="{Binding MaxPage}"
+															Maximum="{Binding PageRangeMax}"
 															Value="{Binding FromPage, UpdateSourceTrigger=PropertyChanged}"/>
 
 														<Border Width="1"/>
@@ -654,23 +651,23 @@
 															MinWidth="40"
 															Padding="4,0"
 															Minimum="1"
-															Maximum="{Binding MaxPage}"
+															Maximum="{Binding PageRangeMax}"
 															Value="{Binding ToPage, UpdateSourceTrigger=PropertyChanged}"/>
 
 														<Border Width="1"/>
 
 														<TextBlock VerticalAlignment="Center" Text="Max"/>
-														<TextBlock VerticalAlignment="Center" Text="{Binding MaxPage}"/>
+														<TextBlock VerticalAlignment="Center" Text="{Binding MaxPageText}"/>
 													</wpf:SpacingStackPanel>
 												</Grid>
 
 												<hc:RangeSlider
 													Minimum="1"
-													Maximum="{Binding MaxPage}"
+													Maximum="{Binding PageRangeMax}"
 													Background="{DynamicResource BorderBrush}"
 													Interval="1"
 													IsSnapToTickEnabled="False"
-													TickFrequency="{DXBinding 'MaxPage / 30'}"
+													TickFrequency="{DXBinding 'PageRangeMax / 30'}"
 													TickPlacement="BottomRight"
 													ValueEnd="{Binding ToPage, UpdateSourceTrigger=PropertyChanged}"
 													ValueStart="{Binding FromPage, UpdateSourceTrigger=PropertyChanged}"/>
@@ -801,19 +798,17 @@
 						<bf:PaginationEx x:Name="Pagination"
 							IsEnabled="{Binding IsLoadingPagination, Converter={StaticResource Boolean2BooleanReConverter}}"
 							IsJumpEnabled="False"
-							MaxPageCount="{Binding MaxPage}"
+							MaxPageCount="{Binding PaginationMaxPage}"
 							PageIndex="{Binding CurrentPage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
 							<dxmvvm:Interaction.Behaviors>
 								<dxmvvm:EventToCommand Command="{Binding PageUpdatedCommand}" EventName="PageUpdated" PassEventArgsToCommand="True"/>
 							</dxmvvm:Interaction.Behaviors>
 						</bf:PaginationEx>
 
-						<!-- {Binding ElementName=Pagination, Path=MaxPageCount} -->
-						<!-- don't bind the MaxPageCount, in case of calculating error -->
 						<hc:NumericUpDown
 							MinWidth="60"
 							Minimum="1"
-							Maximum="750"
+							Maximum="{x:Static local:PostsViewModel.SiteMaxPageDouble}"
 							Value="{Binding PaginationInputPage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
 						<Button Command="{Binding JumpCommand}" Content="Jump"/>

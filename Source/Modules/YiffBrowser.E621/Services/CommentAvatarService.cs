@@ -12,7 +12,7 @@ namespace YiffBrowser.E621.Services;
 internal static class CommentAvatarService {
 	private static readonly ConcurrentDictionary<int, E621User> users = [];
 	private static readonly ConcurrentDictionary<int, E621Post> posts = [];
-	private static readonly ConcurrentDictionary<int, Task<E621User?>> userLoads = [];
+	private static readonly ConcurrentDictionary<int, Task> userLoads = [];
 
 	private static readonly Lock queueLock = new();
 	private static readonly List<E621CommentViewModel> pending = [];
@@ -55,9 +55,7 @@ internal static class CommentAvatarService {
 		}
 
 		int[] creatorIds = [.. alive.Select(vm => vm.Comment.CreatorId).Where(id => id > 0).Distinct()];
-		foreach (int creatorId in creatorIds) {
-			_ = await GetUserAsync(api, creatorId).ConfigureAwait(false);
-		}
+		await EnsureUsersAsync(api, creatorIds).ConfigureAwait(false);
 
 		int[] avatarIds = [.. creatorIds
 			.Select(id => users.TryGetValue(id, out E621User? user) ? user.AvatarId : null)
@@ -93,24 +91,38 @@ internal static class CommentAvatarService {
 		}
 	}
 
-	private static Task<E621User?> GetUserAsync(E621API api, int id) {
-		if (users.ContainsKey(id)) {
-			return Task.FromResult<E621User?>(users[id]);
-		}
-
-		return userLoads.GetOrAdd(id, key => LoadUserAsync(api, key));
-	}
-
-	private static async Task<E621User?> LoadUserAsync(E621API api, int id) {
-		try {
-			E621User? user = await api.GetUserAsync(id).ConfigureAwait(false);
-			if (user != null) {
-				users[id] = user;
+	/// <summary>One users.json request for every unknown id; ids already being fetched by another batch are awaited instead.</summary>
+	private static async Task EnsureUsersAsync(E621API api, int[] ids) {
+		TaskCompletionSource batch = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		List<int> toFetch = [];
+		List<Task> waits = [];
+		foreach (int id in ids) {
+			if (users.ContainsKey(id)) {
+				continue;
 			}
-			return user;
-		} catch {
-			userLoads.TryRemove(id, out _);
-			return null;
+
+			Task load = userLoads.GetOrAdd(id, batch.Task);
+			if (load == batch.Task) {
+				toFetch.Add(id);
+			} else {
+				waits.Add(load);
+			}
 		}
+
+		if (toFetch.Count > 0) {
+			try {
+				foreach (E621User user in await api.GetUsersAsync(toFetch).ConfigureAwait(false)) {
+					users[user.Id] = user;
+				}
+			} catch (Exception) {
+			} finally {
+				foreach (int id in toFetch) {
+					userLoads.TryRemove(id, out _);
+				}
+				batch.SetResult();
+			}
+		}
+
+		await Task.WhenAll(waits).ConfigureAwait(false);
 	}
 }

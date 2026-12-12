@@ -11,6 +11,18 @@ public class ModuleTagListsState {
 	public List<HighlightGroupState> HighlightGroups { get; set; } = [];
 
 	public List<TagBookmarkNodeState> BookmarkRoots { get; set; } = [];
+
+	/// <summary>
+	/// The account blacklist was edited locally and the server does not have it yet. While set,
+	/// local wins on the next login; otherwise the server copy replaces the local one.
+	/// </summary>
+	public bool AccountPendingUpload { get; set; }
+
+	/// <summary>Same as <see cref="AccountPendingUpload"/> for followed tags.</summary>
+	public bool FollowPendingUpload { get; set; }
+
+	/// <summary>Account the synced groups belong to. Pending edits never leak into another account.</summary>
+	public string? SyncedUser { get; set; }
 }
 
 [JsonObject]

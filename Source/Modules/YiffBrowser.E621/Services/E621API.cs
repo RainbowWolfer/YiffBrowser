@@ -76,10 +76,9 @@ public class E621API(ModuleType moduleType) {
 		}
 		string url = $"https://{GetHost()}/posts.json?page={parameters.Page}&limit={parameters.PageLimit}&mode=extended";
 
-		IEnumerable<string> tags = parameters.Tags.Where(x => x.IsNotBlank());
-		if (tags.IsNotEmpty()) {
-			url += "&tags=";
-			url += string.Join("+", tags);
+		string tags = JoinTags(parameters.Tags);
+		if (tags.Length > 0) {
+			url += $"&tags={Uri.EscapeDataString(tags)}";
 		}
 
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
@@ -95,10 +94,6 @@ public class E621API(ModuleType moduleType) {
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		if (result.Result == HttpResultType.Canceled) {
 			throw new OperationCanceledException();
-		}
-
-		if (result.IsSuccess) {
-			return E621PostJson.ReadOne(result.Content);
 		}
 
 		if (result.StatusCode == System.Net.HttpStatusCode.NotFound) {
@@ -230,7 +225,7 @@ public class E621API(ModuleType moduleType) {
 	#region Tags
 
 	public async ValueTask<E621AutoComplete[]> GetE621AutoCompleteAsync(string tag, CancellationToken? token = null) {
-		HttpResult<string> result = await ReadURLAsync($"https://{GetHost()}/tags/autocomplete.json?search[name_matches]={tag}", token: token);
+		HttpResult<string> result = await ReadURLAsync($"https://{GetHost()}/tags/autocomplete.json?search[name_matches]={Uri.EscapeDataString(tag)}", token: token);
 		if (result.Result == HttpResultType.Canceled) {
 			throw new OperationCanceledException();
 		}
@@ -253,7 +248,7 @@ public class E621API(ModuleType moduleType) {
 			return e621Tag;
 		}
 
-		string url = $"https://{GetHost()}/tags.json?search[name_matches]={tag}";
+		string url = $"https://{GetHost()}/tags.json?search[name_matches]={Uri.EscapeDataString(tag)}";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		if (result.Result == HttpResultType.Success && result.Content != "{\"tags\":[]}") {
 			E621Tag? t = JsonDeserialize<E621Tag[]>(result.Content)?.FirstOrDefault();
@@ -283,7 +278,7 @@ public class E621API(ModuleType moduleType) {
 			return e621Wiki;
 		}
 
-		string url = $"https://{GetHost()}/wiki_pages.json?search[title]={tag}";
+		string url = $"https://{GetHost()}/wiki_pages.json?search[title]={Uri.EscapeDataString(tag)}";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		if (result.Result == HttpResultType.Success) {
 			if (result.Content == "[]") {
@@ -355,7 +350,7 @@ public class E621API(ModuleType moduleType) {
 	#region Pool
 
 	public async ValueTask<E621Pool?> GetPoolAsync(string id, CancellationToken? token = null) {
-		HttpResult<string> result = await ReadURLAsync($"https://{GetHost()}/pools/{id}.json", token: token);
+		HttpResult<string> result = await ReadURLAsync($"https://{GetHost()}/pools/{Uri.EscapeDataString(id)}.json", token: token);
 		result.EnsureSuccess();
 		return JsonDeserialize<E621Pool>(result.Content);
 	}
@@ -410,6 +405,21 @@ public class E621API(ModuleType moduleType) {
 		return JsonDeserialize<E621User[]>(result.Content)?.FirstOrDefault();
 	}
 
+	public async ValueTask<E621User[]> GetUsersAsync(IReadOnlyCollection<int> ids, CancellationToken? token = null) {
+		if (ids.Count == 0) {
+			return [];
+		}
+
+		List<E621User> users = [];
+		foreach (int[] chunk in ids.Distinct().Chunk(100)) {
+			string url = $"https://{GetHost()}/users.json?search[id]={string.Join(",", chunk)}&limit={chunk.Length}";
+			HttpResult<string> result = await ReadURLAsync(url, token: token);
+			result.EnsureSuccess();
+			users.AddRange(JsonDeserialize<E621User[]>(result.Content) ?? []);
+		}
+		return [.. users];
+	}
+
 	public async ValueTask<HttpResult<string>> PostAddFavoriteAsync(int postID, CancellationToken? token = null) {
 		string url = $"https://{GetHost()}/favorites.json";
 		return await PostRequestAsync(url, [
@@ -445,9 +455,9 @@ public class E621API(ModuleType moduleType) {
 
 
 	public async ValueTask<E621Paginator?> GetPaginatorAsync(string[] tags, int pageLimit, int page = 1, CancellationToken? token = null) {
-		string tag = string.Join("+", tags).Trim().ToLower();
+		string tag = JoinTags(tags).ToLowerInvariant();
 
-		string url = $"https://{GetHost()}/posts?tags={tag}&page={page}&limit={pageLimit}";
+		string url = $"https://{GetHost()}/posts?tags={Uri.EscapeDataString(tag)}&page={page}&limit={pageLimit}";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		result.EnsureSuccess();
 
@@ -489,6 +499,10 @@ public class E621API(ModuleType moduleType) {
 
 	#endregion
 
+
+	/// <summary>Space-separated query; callers escape it once, so tags with + &amp; # % survive.</summary>
+	internal static string JoinTags(IEnumerable<string>? tags) =>
+		tags == null ? string.Empty : string.Join(" ", tags.Select(t => t.Trim()).Where(t => t.Length > 0));
 
 	private T? JsonDeserialize<T>(string? json) {
 		if (json is null) {

@@ -116,6 +116,10 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	private int mediaTimelineTick;
 
 	private VideoCacheItem? videoCacheItem;
+	private IDisposable? videoPin;
+
+	/// <summary>Every video this page opened; their RAM copies are dropped when the page closes.</summary>
+	private readonly HashSet<VideoCacheItem> openedVideos = [];
 	private bool? publishedPlaying;
 
 	public Player? Player { get; private set; }
@@ -309,6 +313,12 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		videoCacheItem?.Updated -= Item_Updated;
 		PublishPlaying(false);
 		DisposePlayer();
+		ReleaseVideoPin();
+		videoCacheItem = null;
+		foreach (VideoCacheItem item in openedVideos) {
+			item.ReleaseIfUnused();
+		}
+		openedVideos.Clear();
 		HideSurface();
 		WindowsMediaSession.Close(this);
 	}
@@ -450,6 +460,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		videoCacheItem?.Updated -= Item_Updated;
 
 		ClearVideo();
+		ReleaseVideoPin();
 
 		if (post is null || !post.GetFileType().IsVideo()) {
 			return;
@@ -471,6 +482,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				LoadingStatus.ErrorClose("Invalid media URL");
 				return;
 			}
+			openedVideos.Add(videoCacheItem);
 
 			videoCacheItem.Initialize(MediaDownloadPriority.Critical);
 
@@ -534,7 +546,17 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			return;
 		}
 
+		if (item.MemoryStream != null) {
+			ReleaseVideoPin();
+			videoPin = item.Pin();
+		}
+
 		SetVideo(item.MemoryStream);
+	}
+
+	private void ReleaseVideoPin() {
+		videoPin?.Dispose();
+		videoPin = null;
 	}
 
 	private void SetVideo(MemoryStream? memoryStream) {

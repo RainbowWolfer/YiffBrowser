@@ -360,49 +360,49 @@ internal class TagsSearchService : BindableBase {
 	public PostSearch GetPostSearchResult(string text, out string? resultPostID) {
 		resultPostID = null;
 
-		string[] split = text.Split([' '], StringSplitOptions.RemoveEmptyEntries);
-		foreach (string item in split) {
-			if (item.Length >= 2 && item.OnlyContainDigits()) {
-				resultPostID = item;
-				return PostSearch.PostID;
-			}
+		// Only a lone token is a post reference; "wolf 2020" is a tag search with a year tag.
+		string[] split = text.Split((char[])[' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+		if (split.Length != 1) {
+			return PostSearch.None;
+		}
 
-			if (TryReadPostIdFromUrl(item, out string? urlId)) {
-				resultPostID = urlId;
-				return PostSearch.URL;
-			}
+		string item = split[0];
+		if (item.Length >= 2 && item.OnlyContainDigits()) {
+			resultPostID = item;
+			return PostSearch.PostID;
+		}
+
+		if (TryReadPostIdFromUrl(item, out string? urlId)) {
+			resultPostID = urlId;
+			return PostSearch.URL;
 		}
 
 		return PostSearch.None;
 	}
 
-	private bool TryReadPostIdFromUrl(string item, out string? postId) {
+	private static readonly string[] KnownHosts = ["e621.net", "e926.net", "e6ai.net"];
+
+	private static bool TryReadPostIdFromUrl(string item, out string? postId) {
 		postId = null;
-		string[] hosts = Api == null
-			? ["e621.net", "e926.net", "e6ai.net"]
-			: [Api.GetHost(), "e621.net", "e926.net", "e6ai.net"];
+		string candidate = item.Contains("://", StringComparison.Ordinal) ? item : $"https://{item}";
+		if (!Uri.TryCreate(candidate, UriKind.Absolute, out Uri? uri)) {
+			return false;
+		}
 
-		foreach (string host in hosts.Distinct(StringComparer.OrdinalIgnoreCase)) {
-			if (!item.StartsWith($"https://{host}/posts/", StringComparison.OrdinalIgnoreCase)
-				&& !item.StartsWith($"{host}/posts/", StringComparison.OrdinalIgnoreCase)) {
-				continue;
-			}
+		string host = uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host;
+		if (!KnownHosts.Contains(host, StringComparer.OrdinalIgnoreCase)) {
+			return false;
+		}
 
-			int startIndex = item.LastIndexOf('/');
-			int endIndex = item.LastIndexOf('?');
-			if (endIndex < 0) {
-				endIndex = item.Length;
-			}
+		string[] segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+		if (segments.Length != 2 || !segments[0].Equals("posts", StringComparison.OrdinalIgnoreCase)) {
+			return false;
+		}
 
-			if (startIndex < 0 || startIndex + 1 >= endIndex) {
-				return false;
-			}
-
-			string id = item[(startIndex + 1)..endIndex];
-			if (id.Length >= 2 && id.OnlyContainDigits()) {
-				postId = id;
-				return true;
-			}
+		string id = segments[1];
+		if (id.Length >= 1 && id.OnlyContainDigits()) {
+			postId = id;
+			return true;
 		}
 
 		return false;

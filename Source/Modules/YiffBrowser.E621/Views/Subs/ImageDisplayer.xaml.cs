@@ -1,6 +1,9 @@
 ﻿using DevExpress.Mvvm;
 using RW.Common.Helpers;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Net;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -18,7 +21,7 @@ using YiffBrowser.E621.Views;
 
 namespace YiffBrowser.E621.Views.Subs;
 
-public partial class ImageDisplayer : UserControl, IPostDisplayer {
+public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyPropertyChanged {
 
 	public E621Post? Post {
 		get => (E621Post)GetValue(PostProperty);
@@ -33,6 +36,27 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 	);
 
 	private static void OnPostChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((ImageDisplayer)d).Update();
+
+	/// <summary>Site the post belongs to; notes are only fetched once it is known.</summary>
+	public ModuleType? ModuleType {
+		get => (ModuleType?)GetValue(ModuleTypeProperty);
+		set => SetValue(ModuleTypeProperty, value);
+	}
+
+	public static readonly DependencyProperty ModuleTypeProperty = DependencyProperty.Register(
+		nameof(ModuleType),
+		typeof(ModuleType?),
+		typeof(ImageDisplayer),
+		new PropertyMetadata(null, OnModuleTypeChanged)
+	);
+
+	private static void OnModuleTypeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		ImageDisplayer displayer = (ImageDisplayer)d;
+		if (displayer.Post is { } post && post.GetFileType().IsImage()) {
+			displayer.ClearNotes();
+			_ = displayer.LoadNotesAsync(post);
+		}
+	}
 
 	public bool IsFileReady {
 		get => (bool)GetValue(IsFileReadyProperty);
@@ -78,7 +102,6 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 				RestoreAfterLoad();
 			}
 		};
-		ImageViewer.LayoutUpdated += (_, _) => RelayoutNotes();
 	}
 
 	private void RestoreAfterLoad() {
@@ -129,7 +152,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 			ImageViewer.Clear();
 		}
 
-		// HasContent only means the BitmapImage object exists; it may still be downloading.
+		// HasDecodedImage only means the BitmapImage object exists; it may still be downloading.
 		if (file?.HasCompleted == true) {
 			LoadingStatus.Done();
 			IsFileReady = true;
@@ -152,7 +175,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 		return item.IsNull ? null : item;
 	}
 
-	private static bool HasContent(BitmapCacheItem? item) => item != null && (item.Image != null || item.GifImage != null);
+	private static bool HasDecodedImage(BitmapCacheItem? item) => item != null && (item.Image != null || item.GifImage != null);
 
 	private void Unbind() {
 		preview?.Updated -= Preview_Updated;
@@ -167,15 +190,15 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 	}
 
 	private bool ShowBestAvailable() {
-		if (HasContent(file)) {
+		if (HasDecodedImage(file)) {
 			SetImageContent(file!);
 			return true;
 		}
-		if (LoadSample && HasContent(sample)) {
+		if (LoadSample && HasDecodedImage(sample)) {
 			SetImageContent(sample!);
 			return true;
 		}
-		if (HasContent(preview)) {
+		if (HasDecodedImage(preview)) {
 			SetImageContent(preview!);
 			return true;
 		}
@@ -200,7 +223,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 			return;
 		}
 
-		if (!HasContent(sample) && !HasContent(file)) {
+		if (!HasDecodedImage(sample) && !HasDecodedImage(file)) {
 			SetImageContent(sender);
 		}
 
@@ -216,7 +239,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 			return;
 		}
 
-		if (!HasContent(file)) {
+		if (!HasDecodedImage(file)) {
 			SetImageContent(sender);
 		}
 
@@ -236,7 +259,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 		}
 		if (args.HasCompleted) {
 			LoadingStatus.Done();
-			if (HasContent(sender)) {
+			if (HasDecodedImage(sender)) {
 				SetImageContent(sender);
 				IsFileReady = true;
 			}
@@ -309,10 +332,30 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 		noteOriginalHeight = 0;
 		lastNoteImageRect = Rect.Empty;
 		Notes.Clear();
+		SetNotesLayoutHook(false);
+		RaiseNotesUi();
 	}
 
+	private bool notesLayoutHooked;
+
+	/// <summary>LayoutUpdated fires for every layout pass in the window, so only listen while notes exist.</summary>
+	private void SetNotesLayoutHook(bool on) {
+		if (on == notesLayoutHooked) {
+			return;
+		}
+
+		notesLayoutHooked = on;
+		if (on) {
+			ImageViewer.LayoutUpdated += ImageViewer_LayoutUpdated;
+		} else {
+			ImageViewer.LayoutUpdated -= ImageViewer_LayoutUpdated;
+		}
+	}
+
+	private void ImageViewer_LayoutUpdated(object? sender, EventArgs e) => RelayoutNotes();
+
 	private async Task LoadNotesAsync(E621Post post) {
-		if (!post.HasNotes) {
+		if (!post.HasNotes || ModuleType is not ModuleType moduleType) {
 			return;
 		}
 
@@ -324,28 +367,33 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 		noteOriginalHeight = post.File?.Height ?? 0;
 
 		try {
-			E621Note[] notes = await E621API.GetAPI(GetModuleType()).GetNotesAsync(post.ID, cts.Token);
+			E621Note[] notes = await E621API.GetAPI(moduleType).GetNotesAsync(post.ID, cts.Token);
 			if (cts.IsCancellationRequested || !ReferenceEquals(Post, post)) {
 				return;
 			}
 
-			noteSource = notes.Where(n => n.IsActive && n.Width > 0 && n.Height > 0).ToArray();
+			noteSource = [.. notes.Where(n => n.IsActive && n.Width > 0 && n.Height > 0)];
+			SetNotesLayoutHook(noteSource.Length > 0);
+			RaiseNotesUi();
 			RelayoutNotes();
 		} catch (OperationCanceledException) {
 		} catch (Exception) {
 			if (!cts.IsCancellationRequested) {
 				noteSource = [];
 				Notes.Clear();
+				SetNotesLayoutHook(false);
+				RaiseNotesUi();
 			}
 		}
 	}
 
 	private void RelayoutNotes() {
-		if (noteSource.Length == 0 || noteOriginalWidth < 1 || noteOriginalHeight < 1) {
+		if (!ShowNotes || noteSource.Length == 0 || noteOriginalWidth < 1 || noteOriginalHeight < 1) {
 			if (Notes.Count > 0) {
 				Notes.Clear();
 			}
 
+			lastNoteImageRect = Rect.Empty;
 			return;
 		}
 
@@ -373,7 +421,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 			double top = image.Y + (note.Y * sy);
 			double width = Math.Max(8, note.Width * sx);
 			double height = Math.Max(8, note.Height * sy);
-			string body = note.Body ?? string.Empty;
+			string body = NoteText.ToPlainText(note.Body);
 
 			if (i < Notes.Count) {
 				Notes[i].Update(left, top, width, height, body);
@@ -383,17 +431,50 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 		}
 	}
 
-	private ModuleType GetModuleType() {
-		DependencyObject? current = this;
-		while (current != null) {
-			if (current is FrameworkElement { DataContext: PostDetailViewModel { ParentViewModel: { } parent } }) {
-				return parent.ModuleType;
+	public bool HasNotes => noteSource.Length > 0;
+
+	public int NoteCount => noteSource.Length;
+
+	public bool ShowNotes {
+		get => AppSettingsService.Instance.Model.ShowImageNotes;
+		set {
+			if (AppSettingsService.Instance.Model.ShowImageNotes == value) {
+				return;
 			}
 
-			current = VisualTreeHelper.GetParent(current);
+			AppSettingsService.Instance.Model.ShowImageNotes = value;
+			AppSettingsService.Instance.SaveSettings();
+			lastNoteImageRect = Rect.Empty;
+			RelayoutNotes();
+			RaiseNotesUi();
+		}
+	}
+
+	private void RaiseNotesUi() {
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasNotes)));
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NoteCount)));
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowNotes)));
+	}
+
+	public event PropertyChangedEventHandler? PropertyChanged;
+}
+
+/// <summary>e621 note bodies are a small HTML subset; tooltips need plain text.</summary>
+internal static partial class NoteText {
+	[GeneratedRegex(@"<\s*br\s*/?\s*>|</\s*p\s*>", RegexOptions.IgnoreCase)]
+	private static partial Regex LineBreak();
+
+	[GeneratedRegex(@"<[^>]*>")]
+	private static partial Regex Tag();
+
+	public static string ToPlainText(string? body) {
+		if (string.IsNullOrWhiteSpace(body)) {
+			return string.Empty;
 		}
 
-		return ModuleType.E621;
+		string text = LineBreak().Replace(body, "\n");
+		text = Tag().Replace(text, string.Empty);
+		return WebUtility.HtmlDecode(text).Trim();
 	}
 }
 

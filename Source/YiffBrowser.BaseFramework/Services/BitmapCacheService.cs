@@ -37,7 +37,6 @@ public static class BitmapCacheService {
 		// and each would only notify its own subscribers.
 		BitmapCacheItem item = Pool.GetOrAdd(url, static key => new BitmapCacheItem(key));
 		item.AttachKey(cacheKey);
-		MediaMemoryCache.TouchBitmap(url);
 		return item;
 	}
 
@@ -52,24 +51,14 @@ public static class BitmapCacheService {
 		}
 	}
 
-	internal static bool CanEvict(string url) =>
-		Pool.TryGetValue(url, out BitmapCacheItem? item) && item.CanEvict;
-
-	internal static void ReleaseDecoded(string url) {
-		if (Pool.TryGetValue(url, out BitmapCacheItem? item)) {
-			item.ReleaseDecoded();
-		}
-	}
-
-	internal static int ReleaseAllDecoded() {
+	/// <summary>Drops decoded pixels of every item no view is listening to.</summary>
+	internal static int ReleaseUnused() {
 		int count = 0;
 		foreach (BitmapCacheItem item in Pool.Values) {
-			if (item.IsNull) {
-				continue;
+			if (item.IsUnused) {
+				item.ReleaseDecoded();
+				count++;
 			}
-
-			item.Clear();
-			count++;
 		}
 
 		return count;
@@ -277,10 +266,6 @@ public class BitmapCacheItem(string? url) {
 		HasCompleted = true;
 		lastProgress = 100;
 
-		if (UrlString != null) {
-			MediaMemoryCache.NotifyBitmapDecoded(UrlString, EstimatedBytes);
-		}
-
 		RaiseUpdated(new CacheLoadingModel(true, false, true, 100));
 	}
 
@@ -310,38 +295,13 @@ public class BitmapCacheItem(string? url) {
 		}
 	}
 
-	internal bool HasListeners => Updated != null;
-
-	internal bool CanEvict => !IsNull && HasCompleted && !IsLoading && !HasListeners && EstimatedBytes > 0;
-
-	internal long EstimatedBytes {
-		get {
-			if (GifImage != null) {
-				return GifImage.ByteLength;
-			}
-
-			if (Image != null) {
-				return (long)Image.PixelWidth * Image.PixelHeight * 4;
-			}
-
-			return 0;
-		}
-	}
+	internal bool IsUnused => !IsNull && HasCompleted && !IsLoading && Updated == null;
 
 	/// <summary>
 	/// Drops decoded pixels while keeping the pool entry so later <see cref="Initialize"/> can
 	/// reload from disk. Views that already copied <see cref="Image"/> keep showing it.
 	/// </summary>
-	internal bool ReleaseDecoded() {
-		if (IsNull || (!HasCompleted && Image == null && GifImage == null)) {
-			MediaMemoryCache.RemoveBitmap(UrlString);
-			return false;
-		}
-
-		DropDecodedPayload();
-		MediaMemoryCache.RemoveBitmap(UrlString);
-		return true;
-	}
+	internal void ReleaseDecoded() => DropDecodedPayload();
 
 	public void Clear() {
 		generation++;
@@ -354,7 +314,6 @@ public class BitmapCacheItem(string? url) {
 		HasError = false;
 		IsLoading = false;
 		Error = null;
-		MediaMemoryCache.RemoveBitmap(UrlString);
 	}
 
 	private void DropDecodedPayload() {
