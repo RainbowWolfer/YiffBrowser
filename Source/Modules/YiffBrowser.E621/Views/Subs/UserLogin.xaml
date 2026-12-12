@@ -28,10 +28,7 @@
 
 		<bf:HorizontalIconText Margin="4,2" IconName="Password" Text="API Key"/>
 
-		<hc:PasswordBox
-			IsSafeEnabled="False"
-			ShowEyeButton="True"
-			UnsafePassword="{Binding ApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+		<hc:PasswordBox IsSafeEnabled="False" ShowEyeButton="True" UnsafePassword="{Binding ApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
 		<TextBlock Margin="4,2,4,0">
 			<bf:HyperlinkEx NavigateString="{Binding ApiKeyHelpUrl}">Get API Key</bf:HyperlinkEx>

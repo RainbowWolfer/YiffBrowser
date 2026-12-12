@@ -365,7 +365,7 @@
 												<DataTrigger Binding="{Binding IsBlurActive, ElementName=SlideBlacklistCover}" Value="True">
 													<Setter Property="Effect">
 														<Setter.Value>
-															<BlurEffect Radius="32" KernelType="Gaussian"/>
+															<BlurEffect KernelType="Gaussian" Radius="32"/>
 														</Setter.Value>
 													</Setter>
 												</DataTrigger>
@@ -430,7 +430,7 @@
 											<DataTrigger Binding="{Binding IsBlurActive, ElementName=DetailBlacklistCover}" Value="True">
 												<Setter Property="Effect">
 													<Setter.Value>
-														<BlurEffect Radius="80" KernelType="Gaussian"/>
+														<BlurEffect KernelType="Gaussian" Radius="80"/>
 													</Setter.Value>
 												</Setter>
 											</DataTrigger>

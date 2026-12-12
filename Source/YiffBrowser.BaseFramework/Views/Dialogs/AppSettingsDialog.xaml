@@ -219,11 +219,8 @@
 									Text="Leave empty to use %LocalAppData%\YiffBrowser\MediaCache."
 									TextWrapping="Wrap"/>
 
-								<wpf:TitleContent Margin="0,8,0,0" Title="Cache Size Limit (GB, 1-512)">
-									<hc:NumericUpDown
-										Maximum="512"
-										Minimum="1"
-										Value="{Binding MediaCacheMaxGigabytes, UpdateSourceTrigger=PropertyChanged}"/>
+								<wpf:TitleContent Title="Cache Size Limit (GB, 1-512)" Margin="0,8,0,0">
+									<hc:NumericUpDown Minimum="1" Maximum="512" Value="{Binding MediaCacheMaxGigabytes, UpdateSourceTrigger=PropertyChanged}"/>
 								</wpf:TitleContent>
 								<TextBlock
 									Margin="4,2,0,0"
@@ -233,15 +230,12 @@
 							</StackPanel>
 
 							<StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+								<Button Style="{StaticResource ButtonDefault}" Command="{Binding OpenMediaCacheFolderCommand}" Content="Open Folder"/>
 								<Button
-									Command="{Binding OpenMediaCacheFolderCommand}"
-									Content="Open Folder"
-									Style="{StaticResource ButtonDefault}"/>
-								<Button
+									Style="{StaticResource ButtonDefault}"
 									Margin="8,0,0,0"
 									Command="{Binding ClearMediaCacheCommand}"
-									Content="Clear Cache"
-									Style="{StaticResource ButtonDefault}"/>
+									Content="Clear Cache"/>
 							</StackPanel>
 
 						</wpf:SpacingStackPanel>
@@ -489,10 +483,7 @@
 
 					<ScrollViewer Margin="4" Padding="12,6" hc:ScrollViewerAttach.AutoHide="False">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-							<TextBlock
-								Opacity="0.75"
-								Text="Sites that can be opened from the left rail. Additional providers are planned."
-								TextWrapping="Wrap"/>
+							<TextBlock Opacity="0.75" Text="Sites that can be opened from the left rail. Additional providers are planned." TextWrapping="Wrap"/>
 							<ItemsControl ItemsSource="{Binding ServiceProviders}">
 								<ItemsControl.ItemTemplate>
 									<DataTemplate DataType="models:ServiceProviderInfo">
@@ -509,7 +500,7 @@
 													Margin="0,0,10,0"
 													CornerRadius="4"
 													DockPanel.Dock="Left">
-													<Image Stretch="UniformToFill" Source="{Binding Icon, Converter={StaticResource NullImageSourceConverter}}"/>
+													<Image Source="{Binding Icon, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
 												</wpf:ClippingBorder>
 												<Button
 													Padding="10,2"

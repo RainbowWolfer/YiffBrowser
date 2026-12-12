@@ -480,19 +480,12 @@
 									Height="240"
 									Background="{DynamicResource SecondaryRegionBrush}"
 									CornerRadius="4">
-									<Image
-										Stretch="Uniform"
-										Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"
-										Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+									<Image Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="Uniform" Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 								</wpf:ClippingBorder>
 							</ToolTip>
 						</Border.ToolTip>
-						<wpf:ClippingBorder
-							CornerRadius="4"
-							Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-							<Image
-								Stretch="UniformToFill"
-								Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"/>
+						<wpf:ClippingBorder CornerRadius="4" Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
+							<Image Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
 						</wpf:ClippingBorder>
 					</Border>
 
@@ -650,19 +643,12 @@
 									Height="240"
 									Background="{DynamicResource SecondaryRegionBrush}"
 									CornerRadius="4">
-									<Image
-										Stretch="Uniform"
-										Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"
-										Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+									<Image Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="Uniform" Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 								</wpf:ClippingBorder>
 							</ToolTip>
 						</Border.ToolTip>
-						<wpf:ClippingBorder
-							CornerRadius="3"
-							Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-							<Image
-								Stretch="UniformToFill"
-								Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"/>
+						<wpf:ClippingBorder CornerRadius="3" Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
+							<Image Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
 						</wpf:ClippingBorder>
 					</Border>
 
@@ -689,9 +675,9 @@
 						Grid.Column="2"
 						Margin="12,0,8,0"
 						HorizontalAlignment="Right"
-						TextAlignment="Right"
 						wpf:ToolTipExtension.FastToolTip="True"
 						Text="{Binding CompletionSummary}"
+						TextAlignment="Right"
 						ToolTip="{Binding CompletionReason}"
 						Visibility="{Binding CompletionSummary, Converter={StaticResource String2VisibilityConverter}}"/>
 
@@ -701,10 +687,10 @@
 						Grid.Column="2"
 						Margin="12,0,8,0"
 						HorizontalAlignment="Right"
-						TextAlignment="Right"
 						wpf:ToolTipExtension.FastToolTip="True"
 						Foreground="{DynamicResource DangerBrush}"
 						Text="{Binding Status.ErrorMessage}"
+						TextAlignment="Right"
 						TextTrimming="CharacterEllipsis"
 						TextWrapping="NoWrap"
 						ToolTip="{Binding Status.ToolTip}"
@@ -868,8 +854,8 @@
 								Margin="0,0,0,8"
 								FontSize="32"
 								Foreground="{DynamicResource PrimaryTextBrush}"
-								Opacity="0.35"
-								Icon="ArrowDownload"/>
+								Icon="ArrowDownload"
+								Opacity="0.35"/>
 							<TextBlock
 								HorizontalAlignment="Center"
 								Foreground="{DynamicResource PrimaryTextBrush}"
@@ -907,8 +893,8 @@
 								Margin="0,0,0,8"
 								FontSize="32"
 								Foreground="{DynamicResource PrimaryTextBrush}"
-								Opacity="0.35"
-								Icon="Checkmark"/>
+								Icon="Checkmark"
+								Opacity="0.35"/>
 							<TextBlock
 								HorizontalAlignment="Center"
 								Foreground="{DynamicResource PrimaryTextBrush}"
@@ -946,8 +932,8 @@
 								Margin="0,0,0,8"
 								FontSize="32"
 								Foreground="{DynamicResource PrimaryTextBrush}"
-								Opacity="0.35"
-								Icon="ErrorCircle"/>
+								Icon="ErrorCircle"
+								Opacity="0.35"/>
 							<TextBlock
 								HorizontalAlignment="Center"
 								Foreground="{DynamicResource PrimaryTextBrush}"

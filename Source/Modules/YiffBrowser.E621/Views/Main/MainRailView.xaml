@@ -93,7 +93,7 @@
 									</Style>
 								</bf:IconText.Style>
 							</bf:IconText>
-							<bf:IconText RenderTransformOrigin="0.5,0.5" Icon="Checkmark">
+							<bf:IconText Icon="Checkmark" RenderTransformOrigin="0.5,0.5">
 								<bf:IconText.RenderTransform>
 									<ScaleTransform ScaleX="1" ScaleY="1"/>
 								</bf:IconText.RenderTransform>
@@ -232,14 +232,10 @@
 			<Border Style="{DynamicResource ButtonPopupBorder}">
 				<Grid>
 					<Border Visibility="{Binding IsLoggedIn, Converter={StaticResource Boolean2VisibilityReConverter}}">
-						<subs:UserLogin
-							dxmvvm:ViewModelExtensions.ParentViewModel="{Binding Source={StaticResource ViewModel}, Path=Data}"
-							ex:ViewInitializeExtension.ViewParameter="{Binding Source={StaticResource ViewModel}, Path=Data.ViewParameter}"/>
+						<subs:UserLogin dxmvvm:ViewModelExtensions.ParentViewModel="{Binding Source={StaticResource ViewModel}, Path=Data}" ex:ViewInitializeExtension.ViewParameter="{Binding Source={StaticResource ViewModel}, Path=Data.ViewParameter}"/>
 					</Border>
 					<Border Visibility="{Binding IsLoggedIn, Converter={StaticResource Boolean2VisibilityConverter}}">
-						<subs:UserView
-							dxmvvm:ViewModelExtensions.ParentViewModel="{Binding Source={StaticResource ViewModel}, Path=Data}"
-							ex:ViewInitializeExtension.ViewParameter="{Binding Source={StaticResource ViewModel}, Path=Data.ViewParameter}"/>
+						<subs:UserView dxmvvm:ViewModelExtensions.ParentViewModel="{Binding Source={StaticResource ViewModel}, Path=Data}" ex:ViewInitializeExtension.ViewParameter="{Binding Source={StaticResource ViewModel}, Path=Data.ViewParameter}"/>
 					</Border>
 				</Grid>
 			</Border>

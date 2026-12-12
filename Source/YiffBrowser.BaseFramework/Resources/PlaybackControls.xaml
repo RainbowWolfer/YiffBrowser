@@ -151,26 +151,13 @@
 								Visibility="{Binding VideoControlsParameters.ShowTimeDisplay, Converter={StaticResource Boolean2VisibilityConverter}}">
 								<Border.ContextMenu>
 									<ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-										<MenuItem
-											Header="Elapsed / Total"
-											IsCheckable="True"
-											IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Time_Total, Mode=TwoWay}"/>
-										<MenuItem
-											Header="Elapsed / Remaining"
-											IsCheckable="True"
-											IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Time_Ramaining, Mode=TwoWay}"/>
-										<MenuItem
-											Header="Frame / Total"
-											IsCheckable="True"
-											IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Frame_Total, Mode=TwoWay}"/>
-										<MenuItem
-											Header="Frame / Remaining"
-											IsCheckable="True"
-											IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Frame_Ramaining, Mode=TwoWay}"/>
+										<MenuItem Header="Elapsed / Total" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Time_Total, Mode=TwoWay}"/>
+										<MenuItem Header="Elapsed / Remaining" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Time_Ramaining, Mode=TwoWay}"/>
+										<MenuItem Header="Frame / Total" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Frame_Total, Mode=TwoWay}"/>
+										<MenuItem Header="Frame / Remaining" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Frame_Ramaining, Mode=TwoWay}"/>
 									</ContextMenu>
 								</Border.ContextMenu>
-								<TextBlock
-									x:Name="PlayTimeText"
+								<TextBlock x:Name="PlayTimeText"
 									Margin="10,0,10,0"
 									VerticalAlignment="Center"
 									FontSize="14"

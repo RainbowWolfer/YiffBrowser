@@ -249,10 +249,10 @@
 			<Grid>
 				<ListBox x:Name="MainListBox"
 					Padding="2"
+					bf:ListBoxExtension.AutoScrollToSelected="True"
 					Focusable="False"
 					IsTabStop="False"
 					KeyboardNavigation.DirectionalNavigation="None"
-					bf:ListBoxExtension.AutoScrollToSelected="True"
 					ScrollViewer.HorizontalScrollBarVisibility="Disabled"
 					SelectedItem="{Binding TagsSearchService.SelectedItem, Mode=TwoWay}"
 					ItemsSource="{Binding TagsSearchService.AutoCompletes}"

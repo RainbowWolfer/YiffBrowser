@@ -116,10 +116,7 @@
 					<Setter Property="ContextMenu">
 						<Setter.Value>
 							<ContextMenu>
-								<MenuItem
-									bf:IconExtension.Icon="TabAdd"
-									Command="{StaticResource NewTabCommand}"
-									Header="New Tab"/>
+								<MenuItem bf:IconExtension.Icon="TabAdd" Command="{StaticResource NewTabCommand}" Header="New Tab"/>
 								<MenuItem
 									bf:IconExtension.Icon="Copy"
 									Command="{StaticResource CloneTabCommand}"

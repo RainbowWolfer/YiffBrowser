@@ -201,7 +201,7 @@
 																			<DataTrigger Binding="{Binding IsBlacklistBlur}" Value="True">
 																				<Setter Property="Effect">
 																					<Setter.Value>
-																						<BlurEffect Radius="36" KernelType="Gaussian"/>
+																						<BlurEffect KernelType="Gaussian" Radius="36"/>
 																					</Setter.Value>
 																				</Setter>
 																			</DataTrigger>
@@ -246,8 +246,8 @@
 															</ItemsControl.ItemTemplate>
 														</ItemsControl>
 														<Border
-															MinWidth="18"
 															Height="18"
+															MinWidth="18"
 															Margin="4,24,4,0"
 															Padding="3,0"
 															HorizontalAlignment="Right"

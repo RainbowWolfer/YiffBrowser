@@ -100,7 +100,7 @@
 											ToolTip="Last Viewed Post"
 											Visibility="{Binding LastViewedPost, Converter={StaticResource Object2VisibilityConverter}}">
 											<wpf:ClippingBorder CornerRadius="4" Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-												<Image Stretch="UniformToFill" Source="{Binding LastViewedPost.Preview.URL, Converter={StaticResource NullImageSourceConverter}}"/>
+												<Image Source="{Binding LastViewedPost.Preview.URL, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
 											</wpf:ClippingBorder>
 
 											<Button.ContextMenu>
@@ -172,19 +172,10 @@
 
 											<wpf:MenuButton.ContextMenu>
 												<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
-													<MenuItem
-														bf:IconExtension.Icon="CheckboxChecked"
-														Command="{Binding DownloadSelectedCommand}"
-														Header="Download Selected"/>
-													<MenuItem
-														bf:IconExtension.Icon="Image"
-														Command="{Binding DownloadCurrentPageCommand}"
-														Header="Download Current Page"/>
+													<MenuItem bf:IconExtension.Icon="CheckboxChecked" Command="{Binding DownloadSelectedCommand}" Header="Download Selected"/>
+													<MenuItem bf:IconExtension.Icon="Image" Command="{Binding DownloadCurrentPageCommand}" Header="Download Current Page"/>
 													<Separator/>
-													<MenuItem
-														bf:IconExtension.Icon="Settings"
-														Command="{Binding CustomDownloadCommand}"
-														Header="Custom Download"/>
+													<MenuItem bf:IconExtension.Icon="Settings" Command="{Binding CustomDownloadCommand}" Header="Custom Download"/>
 												</ContextMenu>
 											</wpf:MenuButton.ContextMenu>
 
@@ -206,9 +197,7 @@
 														Visibility="{Binding MultiSelectingText, Converter={StaticResource String2VisibilityConverter}}"/>
 												</DockPanel>
 											</ToggleButton>
-											<wpf:MenuButton
-												Style="{StaticResource Button.Split.Right}"
-												ToolTip="More Selection Options">
+											<wpf:MenuButton Style="{StaticResource Button.Split.Right}" ToolTip="More Selection Options">
 												<bf:IconText FontSize="12" Icon="ChevronDown"/>
 												<wpf:MenuButton.ContextMenu>
 													<ContextMenu>

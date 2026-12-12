@@ -63,10 +63,7 @@
 			<Setter.Value>
 				<ControlTemplate TargetType="c:IconText">
 					<Viewbox>
-						<Path
-							Fill="{TemplateBinding Foreground}"
-							Data="{Binding Geometry, RelativeSource={RelativeSource TemplatedParent}}"
-							Stretch="Uniform"/>
+						<Path Data="{Binding Geometry, RelativeSource={RelativeSource TemplatedParent}}" Fill="{TemplateBinding Foreground}" Stretch="Uniform"/>
 					</Viewbox>
 				</ControlTemplate>
 			</Setter.Value>
@@ -322,7 +319,11 @@
 			<Setter.Value>
 				<ControlTemplate TargetType="ResizeGrip">
 					<Border x:Name="Root" Background="{TemplateBinding Background}" Opacity="0.45">
-						<Canvas Width="13" Height="13" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+						<Canvas
+							Width="13"
+							Height="13"
+							HorizontalAlignment="Right"
+							VerticalAlignment="Bottom">
 							<Canvas.Resources>
 								<Style TargetType="Rectangle">
 									<Setter Property="Width" Value="3"/>
@@ -389,9 +390,9 @@
 						<ResizeGrip
 							HorizontalAlignment="Right"
 							VerticalAlignment="Bottom"
-							IsTabStop="False"
 							Panel.ZIndex="1"
-							shell:WindowChrome.ResizeGripDirection="BottomRight">
+							shell:WindowChrome.ResizeGripDirection="BottomRight"
+							IsTabStop="False">
 							<ResizeGrip.Style>
 								<Style TargetType="ResizeGrip" BasedOn="{StaticResource ResizeGrip.Custom}">
 									<Setter Property="Visibility" Value="Collapsed"/>

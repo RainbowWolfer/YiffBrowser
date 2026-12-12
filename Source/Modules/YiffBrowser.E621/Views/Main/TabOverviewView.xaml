@@ -65,14 +65,11 @@
 			<Border
 				MaxWidth="280"
 				Padding="8,3"
-				Background="{DynamicResource SecondaryRegionBrush}"
-				BorderBrush="{DynamicResource BorderBrush}"
 				BorderThickness="1"
+				BorderBrush="{DynamicResource BorderBrush}"
+				Background="{DynamicResource SecondaryRegionBrush}"
 				CornerRadius="4">
-				<TextBlock
-					Foreground="{DynamicResource PrimaryTextBrush}"
-					Text="{Binding Title}"
-					TextTrimming="CharacterEllipsis"/>
+				<TextBlock Foreground="{DynamicResource PrimaryTextBrush}" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
 			</Border>
 		</DataTemplate>
 	</UserControl.Resources>
@@ -101,9 +98,7 @@
 								ToolTip="Toggle selection mode">
 								<bf:IconText Icon="SelectAllOn"/>
 							</ToggleButton>
-							<wpf:MenuButton
-								Style="{StaticResource Button.Split.Right}"
-								ToolTip="Tab actions">
+							<wpf:MenuButton Style="{StaticResource Button.Split.Right}" ToolTip="Tab actions">
 								<bf:IconText FontSize="12" Icon="ChevronDown"/>
 								<wpf:MenuButton.ContextMenu>
 									<ContextMenu>
@@ -125,12 +120,12 @@
 					</wpf:SpacingStackPanel>
 
 					<TextBlock
+						Grid.Column="1"
 						HorizontalAlignment="Center"
 						VerticalAlignment="Center"
 						FontWeight="Bold"
 						Foreground="{DynamicResource PrimaryTextBrush}"
-						Text="{Binding TabsOverviewTitle}"
-						Grid.Column="1"/>
+						Text="{Binding TabsOverviewTitle}"/>
 
 					<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel2}" Grid.Column="2">
 						<ToggleButton IsChecked="{Binding ShowBookmarksPanel, Mode=TwoWay}" ToolTip="Toggle bookmarks panel">
@@ -347,8 +342,8 @@
 																<Border Margin="0.5" Background="{DynamicResource SecondaryRegionBrush}">
 																	<Image
 																		d:Source="{StaticResource Temp1_JPG}"
-																		Stretch="UniformToFill"
 																		Source="{Binding Converter={StaticResource NullImageSourceConverter}}"
+																		Stretch="UniformToFill"
 																		Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 																</Border>
 															</DataTemplate>

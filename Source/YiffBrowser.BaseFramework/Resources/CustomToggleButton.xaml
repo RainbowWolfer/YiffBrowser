@@ -5,17 +5,12 @@
 
 	<ControlTemplate x:Key="ToggleButton.FillChecked.Template" TargetType="ToggleButton">
 		<hc:SimplePanel>
-			<Border
-				Background="{TemplateBinding Background}"
-				CornerRadius="{Binding Path=(hc:BorderElement.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"/>
+			<Border Background="{TemplateBinding Background}" CornerRadius="{Binding Path=(hc:BorderElement.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"/>
 			<Border x:Name="BorderChecked"
 				Background="{DynamicResource PrimaryBrush}"
 				CornerRadius="{Binding Path=(hc:BorderElement.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
 				Visibility="Collapsed"/>
-			<Border
-				BorderThickness="{TemplateBinding BorderThickness}"
-				BorderBrush="{TemplateBinding BorderBrush}"
-				CornerRadius="{Binding Path=(hc:BorderElement.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}">
+			<Border BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="{Binding Path=(hc:BorderElement.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}">
 				<ContentPresenter x:Name="ContentPresenterMain"
 					Margin="{TemplateBinding Padding}"
 					HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
