@@ -40,8 +40,10 @@ public partial class TagsListView : UserControl {
 	public ObservableCollection<TagListItem> Items { get; } = [];
 	public CollectionViewSource CollectionViewSource { get; } = new();
 	public ICommand SearchTagCommand { get; }
+	public WikiPopupViewModel WikiPopup { get; } = new();
 
 	private SubscriptionToken? subscriptionToken;
+	private CancellationTokenSource? wikiCts;
 
 	public TagsListView() {
 		SearchTagCommand = new DelegateCommand<TagListItem>(OnSearchTag);
@@ -64,6 +66,7 @@ public partial class TagsListView : UserControl {
 	private void TagsListView_Loaded(object sender, RoutedEventArgs e) => subscriptionToken ??= IoC.EventAggregator.GetEvent<ThemeChangedEvent>().Subscribe(OnThemeChanged);
 
 	private void TagsListView_Unloaded(object sender, RoutedEventArgs e) {
+		wikiCts?.Cancel();
 		if (subscriptionToken != null) {
 			IoC.EventAggregator.GetEvent<ThemeChangedEvent>().Unsubscribe(subscriptionToken);
 		}
@@ -216,6 +219,50 @@ public partial class TagsListView : UserControl {
 		}
 	}
 
+	private void FollowTag_Click(object sender, RoutedEventArgs e) {
+		if (GetContextTag(sender) is TagListItem item) {
+			TagListsService.Get(GetModuleType()).AddFollowTag(item.Text);
+		}
+	}
+
+	private async void ShowWiki_Click(object sender, RoutedEventArgs e) {
+		if (GetContextTag(sender) is not TagListItem item) {
+			return;
+		}
+
+		wikiCts?.Cancel();
+		CancellationTokenSource cts = new();
+		wikiCts = cts;
+
+		WikiPopup.Title = item.Text.Replace('_', ' ');
+		WikiPopup.Meta = string.Empty;
+		WikiPopup.Body = string.Empty;
+		WikiPopup.IsLoading = true;
+		WikiPopup.IsOpen = true;
+
+		try {
+			E621API api = E621API.GetAPI(GetModuleType());
+			E621Tag? tag = await api.GetE621TagAsync(item.Text, cts.Token);
+			E621Wiki? wiki = await api.GetE621WikiAsync(item.Text, cts.Token);
+			if (cts.IsCancellationRequested) {
+				return;
+			}
+
+			WikiPopup.Meta = tag != null ? $"{tag.PostCount:N0} posts" : string.Empty;
+			string? body = wiki?.Body.NotBlankCheck();
+			WikiPopup.Body = body ?? "No wiki page for this tag.";
+		} catch (OperationCanceledException) {
+		} catch (Exception ex) {
+			if (!cts.IsCancellationRequested) {
+				WikiPopup.Body = ex.Message;
+			}
+		} finally {
+			if (!cts.IsCancellationRequested) {
+				WikiPopup.IsLoading = false;
+			}
+		}
+	}
+
 	private void OpenTagInBrowser_Click(object sender, RoutedEventArgs e) {
 		if (GetContextTag(sender) is not TagListItem item) {
 			return;
@@ -321,4 +368,31 @@ public class TagListItem(E621TagCategory category, string text) : BindableBase {
 	public string Text { get; } = text;
 
 	public void Raise() => RaisePropertyChanged(() => Category);
+}
+
+public class WikiPopupViewModel : BindableBase {
+	public bool IsOpen {
+		get => GetProperty(() => IsOpen);
+		set => SetProperty(() => IsOpen, value);
+	}
+
+	public bool IsLoading {
+		get => GetProperty(() => IsLoading);
+		set => SetProperty(() => IsLoading, value);
+	}
+
+	public string Title {
+		get => GetProperty(() => Title);
+		set => SetProperty(() => Title, value);
+	}
+
+	public string Meta {
+		get => GetProperty(() => Meta);
+		set => SetProperty(() => Meta, value);
+	}
+
+	public string Body {
+		get => GetProperty(() => Body);
+		set => SetProperty(() => Body, value);
+	}
 }

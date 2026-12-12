@@ -53,8 +53,10 @@ internal class TagTreeNode : BindableBase {
 	public bool CanToggleEnabled => Kind is TagTreeKind.BlockGroup or TagTreeKind.HighlightGroup;
 	public bool IsSection => Kind is TagTreeKind.BlockSection or TagTreeKind.HighlightSection or TagTreeKind.BookmarkSection;
 	public bool IsAccount => BlockGroup?.IsAccount == true;
+	public bool IsFollow => HighlightGroup?.IsFollow == true || Parent?.HighlightGroup?.IsFollow == true;
 	public bool CanDelete => (Kind is TagTreeKind.BlockGroup && !IsAccount)
-		|| Kind is TagTreeKind.HighlightGroup or TagTreeKind.HighlightRule or TagTreeKind.BookmarkFolder or TagTreeKind.BookmarkItem;
+		|| (Kind is TagTreeKind.HighlightGroup && !IsFollow)
+		|| Kind is TagTreeKind.HighlightRule or TagTreeKind.BookmarkFolder or TagTreeKind.BookmarkItem;
 	public bool IsBookmark => Kind == TagTreeKind.BookmarkItem;
 	public bool IsFolder => Kind is TagTreeKind.BookmarkFolder or TagTreeKind.BookmarkSection;
 
@@ -76,7 +78,7 @@ internal class TagTreeNode : BindableBase {
 				case TagTreeKind.BlockGroup when BlockGroup != null:
 					BlockGroup.Name = value;
 					break;
-				case TagTreeKind.HighlightGroup when HighlightGroup != null:
+				case TagTreeKind.HighlightGroup when HighlightGroup is { IsFollow: false }:
 					HighlightGroup.Name = value;
 					break;
 				case TagTreeKind.HighlightRule when HighlightRule != null:
@@ -90,7 +92,7 @@ internal class TagTreeNode : BindableBase {
 			}
 
 			RaiseNode();
-			Service.NotifyChanged(uploadAccount: IsAccount);
+			Service.NotifyChanged(uploadAccount: IsAccount, uploadFollow: IsFollow);
 		}
 	}
 
@@ -166,7 +168,7 @@ internal class TagTreeNode : BindableBase {
 			}
 
 			RaiseNode();
-			Service.NotifyChanged();
+			Service.NotifyChanged(uploadFollow: IsFollow);
 		}
 	}
 
@@ -218,7 +220,7 @@ internal class TagTreeNode : BindableBase {
 
 			BlockGroup.Rules = [.. TagMatcher.SplitLines(value)];
 			RaisePropertyChanged(() => RulesText);
-			Service.NotifyChanged(uploadAccount: IsAccount);
+			Service.NotifyChanged(uploadAccount: IsAccount, uploadFollow: IsFollow);
 		}
 	}
 

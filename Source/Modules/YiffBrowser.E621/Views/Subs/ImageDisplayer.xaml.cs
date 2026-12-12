@@ -1,8 +1,10 @@
 ﻿using DevExpress.Mvvm;
 using RW.Common.Helpers;
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Models;
@@ -11,6 +13,8 @@ using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
+using YiffBrowser.E621.Services;
+using YiffBrowser.E621.Views;
 
 namespace YiffBrowser.E621.Views.Subs;
 
@@ -58,6 +62,14 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 
 	public static readonly DependencyProperty LoadingStatusProperty = LoadingStatusPropertyKey.DependencyProperty;
 
+	public ObservableCollection<ImageNoteOverlay> Notes { get; } = [];
+
+	private CancellationTokenSource? notesCts;
+	private E621Note[] noteSource = [];
+	private int noteOriginalWidth;
+	private int noteOriginalHeight;
+	private Rect lastNoteImageRect = Rect.Empty;
+
 	public ImageDisplayer() {
 		InitializeComponent();
 		Loaded += (_, _) => RestoreAfterLoad();
@@ -66,6 +78,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 				RestoreAfterLoad();
 			}
 		};
+		ImageViewer.LayoutUpdated += (_, _) => RelayoutNotes();
 	}
 
 	private void RestoreAfterLoad() {
@@ -91,6 +104,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 
 	public void Update(E621Post? post) {
 		Unbind();
+		ClearNotes();
 
 		if (post is null || !post.GetFileType().IsImage()) {
 			preview = sample = file = null;
@@ -98,6 +112,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 			return;
 		}
 
+		_ = LoadNotesAsync(post);
 		LoadingStatus.Initialize();
 
 		IsFileReady = false;
@@ -285,5 +300,138 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 			ImageViewer.Initialize();
 			e.Handled = true;
 		}
+	}
+
+	private void ClearNotes() {
+		notesCts?.Cancel();
+		noteSource = [];
+		noteOriginalWidth = 0;
+		noteOriginalHeight = 0;
+		lastNoteImageRect = Rect.Empty;
+		Notes.Clear();
+	}
+
+	private async Task LoadNotesAsync(E621Post post) {
+		if (!post.HasNotes) {
+			return;
+		}
+
+		notesCts?.Cancel();
+		CancellationTokenSource cts = new();
+		notesCts = cts;
+
+		noteOriginalWidth = post.File?.Width ?? 0;
+		noteOriginalHeight = post.File?.Height ?? 0;
+
+		try {
+			E621Note[] notes = await E621API.GetAPI(GetModuleType()).GetNotesAsync(post.ID, cts.Token);
+			if (cts.IsCancellationRequested || !ReferenceEquals(Post, post)) {
+				return;
+			}
+
+			noteSource = notes.Where(n => n.IsActive && n.Width > 0 && n.Height > 0).ToArray();
+			RelayoutNotes();
+		} catch (OperationCanceledException) {
+		} catch (Exception) {
+			if (!cts.IsCancellationRequested) {
+				noteSource = [];
+				Notes.Clear();
+			}
+		}
+	}
+
+	private void RelayoutNotes() {
+		if (noteSource.Length == 0 || noteOriginalWidth < 1 || noteOriginalHeight < 1) {
+			if (Notes.Count > 0) {
+				Notes.Clear();
+			}
+
+			return;
+		}
+
+		Rect image = ImageViewer.GetDisplayedImageRect();
+		if (image.IsEmpty || image.Width < 1 || image.Height < 1) {
+			return;
+		}
+
+		if (image == lastNoteImageRect && Notes.Count == noteSource.Length) {
+			return;
+		}
+
+		lastNoteImageRect = image;
+
+		double sx = image.Width / noteOriginalWidth;
+		double sy = image.Height / noteOriginalHeight;
+
+		while (Notes.Count > noteSource.Length) {
+			Notes.RemoveAt(Notes.Count - 1);
+		}
+
+		for (int i = 0; i < noteSource.Length; i++) {
+			E621Note note = noteSource[i];
+			double left = image.X + (note.X * sx);
+			double top = image.Y + (note.Y * sy);
+			double width = Math.Max(8, note.Width * sx);
+			double height = Math.Max(8, note.Height * sy);
+			string body = note.Body ?? string.Empty;
+
+			if (i < Notes.Count) {
+				Notes[i].Update(left, top, width, height, body);
+			} else {
+				Notes.Add(new ImageNoteOverlay(left, top, width, height, body));
+			}
+		}
+	}
+
+	private ModuleType GetModuleType() {
+		DependencyObject? current = this;
+		while (current != null) {
+			if (current is FrameworkElement { DataContext: PostDetailViewModel { ParentViewModel: { } parent } }) {
+				return parent.ModuleType;
+			}
+
+			current = VisualTreeHelper.GetParent(current);
+		}
+
+		return ModuleType.E621;
+	}
+}
+
+public sealed class ImageNoteOverlay : BindableBase {
+	public ImageNoteOverlay(double left, double top, double width, double height, string body) {
+		Update(left, top, width, height, body);
+	}
+
+	public double Left {
+		get => GetProperty(() => Left);
+		private set => SetProperty(() => Left, value);
+	}
+
+	public double Top {
+		get => GetProperty(() => Top);
+		private set => SetProperty(() => Top, value);
+	}
+
+	public double Width {
+		get => GetProperty(() => Width);
+		private set => SetProperty(() => Width, value);
+	}
+
+	public double Height {
+		get => GetProperty(() => Height);
+		private set => SetProperty(() => Height, value);
+	}
+
+	public string Body {
+		get => GetProperty(() => Body);
+		private set => SetProperty(() => Body, value);
+	}
+
+	public void Update(double left, double top, double width, double height, string body) {
+		Left = left;
+		Top = top;
+		Width = width;
+		Height = height;
+		Body = body;
 	}
 }

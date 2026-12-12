@@ -24,6 +24,8 @@ internal class PostTabItem : BindableBase, IDisposable {
 
 	public int? PoolId { get; }
 
+	public int? SetId { get; }
+
 	public int? RelationsRootPostId { get; }
 
 	public int InitialPage { get; }
@@ -53,6 +55,16 @@ internal class PostTabItem : BindableBase, IDisposable {
 			SetProperty(() => Pool, value);
 			if (Kind == PostTabKind.Pool && PoolId is int id) {
 				Title = PostTabTitleHelper.ForPool(id, value?.Name);
+			}
+		}
+	}
+
+	public E621PostSet? PostSet {
+		get => GetProperty(() => PostSet);
+		set {
+			SetProperty(() => PostSet, value);
+			if (Kind == PostTabKind.Set && SetId is int id) {
+				Title = PostTabTitleHelper.ForSet(id, value?.DisplayName);
 			}
 		}
 	}
@@ -95,7 +107,7 @@ internal class PostTabItem : BindableBase, IDisposable {
 	}
 
 	public PostTabItem(E621MainViewModel parentViewModel, string[] tags, int initialPage = 1)
-		: this(parentViewModel, PostTabKind.Search, tags, poolId: null, relationsRootPostId: null, initialPage) {
+		: this(parentViewModel, PostTabKind.Search, tags, poolId: null, relationsRootPostId: null, setId: null, initialPage) {
 	}
 
 	private PostTabItem(
@@ -104,6 +116,7 @@ internal class PostTabItem : BindableBase, IDisposable {
 		string[] tags,
 		int? poolId,
 		int? relationsRootPostId,
+		int? setId,
 		int initialPage
 	) {
 		ParentViewModel = parentViewModel ?? throw new ArgumentNullException(nameof(parentViewModel));
@@ -114,12 +127,14 @@ internal class PostTabItem : BindableBase, IDisposable {
 		Kind = kind;
 		Tags = tags ?? [];
 		PoolId = poolId;
+		SetId = setId;
 		RelationsRootPostId = relationsRootPostId;
 		InitialPage = Math.Max(1, initialPage);
 		CurrentPage = InitialPage;
 
 		Title = kind switch {
 			PostTabKind.Pool when poolId is int pid => PostTabTitleHelper.ForPool(pid),
+			PostTabKind.Set when setId is int sid => PostTabTitleHelper.ForSet(sid),
 			PostTabKind.Relations when relationsRootPostId is int rid => PostTabTitleHelper.ForRelations(rid),
 			_ => PostTabTitleHelper.FromTags(Tags),
 		};
@@ -137,9 +152,14 @@ internal class PostTabItem : BindableBase, IDisposable {
 		View = (FrameworkElement)content;
 	}
 
-	public static PostTabItem CreatePool(E621MainViewModel parent, int poolId, int initialPage = 1) => new(parent, PostTabKind.Pool, [$"pool:{poolId}"], poolId, null, initialPage);
+	public static PostTabItem CreatePool(E621MainViewModel parent, int poolId, int initialPage = 1) =>
+		new(parent, PostTabKind.Pool, [$"pool:{poolId}"], poolId, null, null, initialPage);
 
-	public static PostTabItem CreateRelations(E621MainViewModel parent, int rootPostId) => new(parent, PostTabKind.Relations, [$"id:{rootPostId}"], null, rootPostId, 1);
+	public static PostTabItem CreateSet(E621MainViewModel parent, int setId, int initialPage = 1) =>
+		new(parent, PostTabKind.Set, [$"set:{setId}"], null, null, setId, initialPage);
+
+	public static PostTabItem CreateRelations(E621MainViewModel parent, int rootPostId) =>
+		new(parent, PostTabKind.Relations, [$"id:{rootPostId}"], null, rootPostId, null, 1);
 
 	private IPostTabContent CreatePostsContent() {
 		PostsView view = new(this);

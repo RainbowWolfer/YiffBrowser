@@ -25,4 +25,12 @@ internal static class PostTabTitleHelper {
 	}
 
 	public static string ForRelations(int rootPostId) => $"Relations · #{rootPostId}";
+
+	public static string ForSet(int setId, string? setName = null) {
+		if (!string.IsNullOrWhiteSpace(setName)) {
+			return $"Set: {setName.Replace('_', ' ')}";
+		}
+
+		return $"Set #{setId}";
+	}
 }

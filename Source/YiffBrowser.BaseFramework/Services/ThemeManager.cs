@@ -22,6 +22,10 @@ public interface IThemeManager : ISingletonDependency {
 internal class ThemeManager(IEventAggregator eventAggregator, IAppSettingsService appSettingsService) : IThemeManager, IAppInitialize {
 	public event TypedEventHandler<IThemeManager, ThemeChangedEventArgs>? ThemeChanged;
 
+	private AppThemeMode lastAppliedMode;
+	private bool lastAppliedDark;
+	private bool applied;
+
 	string IAppInitialize.Description => "";
 	int IPriority.Priority => IntPriority.Higher;
 
@@ -68,6 +72,19 @@ internal class ThemeManager(IEventAggregator eventAggregator, IAppSettingsServic
 			AppThemeMode.Dark => true,
 			_ => IsWindowsDarkTheme(),
 		};
+
+		if (applied && lastAppliedMode == mode && lastAppliedDark == isDark) {
+			if (persist) {
+				appSettingsService.Model.ThemeMode = mode;
+				appSettingsService.SaveSettings();
+			}
+
+			return;
+		}
+
+		lastAppliedMode = mode;
+		lastAppliedDark = isDark;
+		applied = true;
 
 		HandyControl.Themes.ThemeManager.Current.ApplicationTheme = isDark
 			? ApplicationTheme.Dark

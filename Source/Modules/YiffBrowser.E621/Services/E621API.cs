@@ -104,7 +104,7 @@ public class E621API(ModuleType moduleType) {
 		}
 
 		result.EnsureSuccess();
-		return null;
+		return E621PostJson.ReadOne(result.Content);
 	}
 
 	/// <summary>
@@ -300,11 +300,19 @@ public class E621API(ModuleType moduleType) {
 		return result.Result == HttpResultType.Success;
 	}
 
+	public async ValueTask<bool> UploadFavoriteTags(string username, string[] tags) {
+		HttpResult<string> result = await PutRequestAsync(
+			$"https://{GetHost()}/users/{username}.json",
+			new KeyValuePair<string, string>("user[favorite_tags]", string.Join(" ", tags))
+		);
+		return result.Result == HttpResultType.Success;
+	}
+
 	#endregion
 
 	#region Comments
-	public async ValueTask<E621Comment[]> GetCommentsAsync(int postID, CancellationToken? token = null) {
-		string url = $"https://{GetHost()}/comments.json?group_by=comment&search[post_id]={postID}";
+	public async ValueTask<E621Comment[]> GetCommentsAsync(int postID, int page = 1, int limit = 75, CancellationToken? token = null) {
+		string url = $"https://{GetHost()}/comments.json?group_by=comment&search[post_id]={postID}&page={Math.Max(1, page)}&limit={Math.Clamp(limit, 1, 320)}";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		result.EnsureSuccess();
 		if (result.Content == "{\"comments\":[]}") {
@@ -312,6 +320,30 @@ public class E621API(ModuleType moduleType) {
 		}
 
 		return JsonDeserialize<E621Comment[]>(result.Content) ?? [];
+	}
+
+	public async ValueTask<E621Comment?> PostCommentAsync(int postID, string body, CancellationToken? token = null) {
+		HttpResult<string> result = await PostRequestAsync($"https://{GetHost()}/comments.json", [
+			new KeyValuePair<string, string>("comment[post_id]", postID.ToString()),
+			new KeyValuePair<string, string>("comment[body]", body),
+		], token: token);
+		result.EnsureSuccess();
+		return JsonDeserialize<E621Comment>(result.Content);
+	}
+
+	#endregion
+
+	#region Notes
+
+	public async ValueTask<E621Note[]> GetNotesAsync(int postID, CancellationToken? token = null) {
+		string url = $"https://{GetHost()}/notes.json?search[post_id]={postID}&limit=320";
+		HttpResult<string> result = await ReadURLAsync(url, token: token);
+		result.EnsureSuccess();
+		if (result.Content == "{\"notes\":[]}" || result.Content == "[]") {
+			return [];
+		}
+
+		return JsonDeserialize<E621Note[]>(result.Content) ?? [];
 	}
 
 	#endregion
@@ -349,6 +381,12 @@ public class E621API(ModuleType moduleType) {
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		result.EnsureSuccess();
 		return JsonDeserialize<E621PostSet[]>(result.Content) ?? [];
+	}
+
+	public async ValueTask<E621PostSet?> GetPostSetAsync(int id, CancellationToken? token = null) {
+		HttpResult<string> result = await ReadURLAsync($"https://{GetHost()}/post_sets/{id}.json", token: token);
+		result.EnsureSuccess();
+		return JsonDeserialize<E621PostSet>(result.Content);
 	}
 
 	#endregion

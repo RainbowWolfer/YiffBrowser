@@ -314,11 +314,12 @@ internal partial class E621MainViewModel(
 		return item;
 	}
 
-	private PostTabItem CreateTabFromRecord(ClosedTabRecord record) => CreateTabFromKind(record.Kind, record.Tags, record.Page, record.PoolId, record.RelationsRootPostId);
+	private PostTabItem CreateTabFromRecord(ClosedTabRecord record) =>
+		CreateTabFromKind(record.Kind, record.Tags, record.Page, record.PoolId, record.RelationsRootPostId, record.SetId);
 
 	private PostTabItem CreateTabFromSession(TabSessionState tab) {
 		PostTabKind kind = Enum.IsDefined(typeof(PostTabKind), tab.Kind) ? (PostTabKind)tab.Kind : PostTabKind.Search;
-		return CreateTabFromKind(kind, tab.Tags, Math.Max(1, tab.CurrentPage), tab.PoolId, tab.RelationsRootPostId);
+		return CreateTabFromKind(kind, tab.Tags, Math.Max(1, tab.CurrentPage), tab.PoolId, tab.RelationsRootPostId, tab.SetId);
 	}
 
 	private PostTabItem CreateTabFromKind(
@@ -326,15 +327,18 @@ internal partial class E621MainViewModel(
 		string[]? tags,
 		int page,
 		int? poolId,
-		int? relationsRootPostId
+		int? relationsRootPostId,
+		int? setId
 	) => kind switch {
 		PostTabKind.Pool when poolId is int pid => PostTabItem.CreatePool(this, pid, page),
+		PostTabKind.Set when setId is int sid => PostTabItem.CreateSet(this, sid, page),
 		PostTabKind.Relations when relationsRootPostId is int rid => PostTabItem.CreateRelations(this, rid),
 		_ => CreateTabItem(tags is { Length: > 0 } ? tags : ["wallpaper", "rating:safe"], page),
 	};
 
 	private PostTabItem CloneTabItem(PostTabItem item) => item.Kind switch {
 		PostTabKind.Pool when item.PoolId is int pid => PostTabItem.CreatePool(this, pid, item.GetContentPage()),
+		PostTabKind.Set when item.SetId is int sid => PostTabItem.CreateSet(this, sid, item.GetContentPage()),
 		PostTabKind.Relations when item.RelationsRootPostId is int rid => PostTabItem.CreateRelations(this, rid),
 		_ => CreateTabItem(item.Tags, item.GetContentPage()),
 	};
@@ -351,6 +355,22 @@ internal partial class E621MainViewModel(
 		}
 
 		PostTabItem item = PostTabItem.CreatePool(this, poolId);
+		Tabs.Add(item);
+		TabSelectedIndex = Tabs.Count - 1;
+	}
+
+	public void OpenSetTab(int setId) {
+		if (ViewParameter == null || setId <= 0) {
+			return;
+		}
+
+		int existing = Tabs.ToList().FindIndex(t => t.Kind == PostTabKind.Set && t.SetId == setId);
+		if (existing >= 0) {
+			TabSelectedIndex = existing;
+			return;
+		}
+
+		PostTabItem item = PostTabItem.CreateSet(this, setId);
 		Tabs.Add(item);
 		TabSelectedIndex = Tabs.Count - 1;
 	}
@@ -385,6 +405,7 @@ internal partial class E621MainViewModel(
 				CurrentPage = t.GetContentPage(),
 				Kind = (int)t.Kind,
 				PoolId = t.PoolId,
+				SetId = t.SetId,
 				RelationsRootPostId = t.RelationsRootPostId,
 			}).ToList(),
 		};

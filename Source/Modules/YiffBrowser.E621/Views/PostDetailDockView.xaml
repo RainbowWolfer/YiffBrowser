@@ -81,84 +81,118 @@
 				<TabItem.Header>
 					<StackPanel Orientation="Horizontal">
 						<TextBlock Text="Comments"/>
-						<TextBlock Margin="4,0,0,0" Text="{Binding Post.CommentCount}" Visibility="{Binding Post.CommentCount, Converter={StaticResource IListToVisibilityConverter}}"/>
+						<TextBlock Margin="4,0,0,0" Text="{Binding DisplayCommentCount}" Visibility="{Binding DisplayCommentCount, Converter={StaticResource IListToVisibilityConverter}}"/>
 					</StackPanel>
 				</TabItem.Header>
 
 				<Border>
 					<Grid>
-						<Border>
-							<Border.Style>
-								<Style TargetType="Border">
-									<Setter Property="Visibility" Value="Collapsed"/>
-									<Style.Triggers>
-										<MultiDataTrigger>
-											<MultiDataTrigger.Conditions>
-												<Condition Binding="{Binding LoadingStatus.ShowLoading}" Value="False"/>
-												<Condition Binding="{Binding Post.CommentCount}" Value="0"/>
-											</MultiDataTrigger.Conditions>
-											<Setter Property="Visibility" Value="Visible"/>
-										</MultiDataTrigger>
-									</Style.Triggers>
-								</Style>
-							</Border.Style>
-							<TextBlock Margin="8,4" FontSize="18" Text="No Comments"/>
-						</Border>
+						<Grid.RowDefinitions>
+							<RowDefinition Height="*"/>
+							<RowDefinition Height="Auto"/>
+						</Grid.RowDefinitions>
 
-						<Border Margin="10" VerticalAlignment="Top" Visibility="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
-							<ProgressBar Height="8" IsIndeterminate="{Binding LoadingStatus.ShowLoading}"/>
-						</Border>
+						<Grid>
+							<Border Visibility="{Binding IsCommentsEmpty, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<TextBlock Margin="8,4" FontSize="18" Text="No Comments"/>
+							</Border>
 
-						<Border Visibility="{Binding Post.CommentCount, Converter={StaticResource IListToVisibilityConverter}}">
-							<ListBox
-								Margin="4"
-								Padding="0"
-								BorderThickness="0"
-								hc:ScrollViewerAttach.AutoHide="False"
-								Background="Transparent"
-								ScrollViewer.CanContentScroll="True"
-								ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-								VirtualizingPanel.IsVirtualizing="True"
-								VirtualizingPanel.ScrollUnit="Pixel"
-								VirtualizingPanel.VirtualizationMode="Recycling"
-								ItemsSource="{Binding Comments}"
-								d:ItemsSource="{d:SampleData ItemCount=15}">
-								<ListBox.ItemContainerStyle>
-									<Style TargetType="ListBoxItem" BasedOn="{StaticResource ListBoxItemBaseStyle.Small}">
-										<Setter Property="Padding" Value="0"/>
-										<Setter Property="Margin" Value="0,0,0,4"/>
-										<Setter Property="Focusable" Value="False"/>
-										<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-										<Setter Property="Background" Value="Transparent"/>
-										<Setter Property="BorderThickness" Value="0"/>
-									</Style>
-								</ListBox.ItemContainerStyle>
-								<ListBox.ItemTemplate>
-									<DataTemplate>
-										<c:CommentControl Comment="{Binding}"/>
-									</DataTemplate>
-								</ListBox.ItemTemplate>
-							</ListBox>
-						</Border>
+							<Border Margin="10" VerticalAlignment="Top" Visibility="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<ProgressBar Height="8" IsIndeterminate="{Binding LoadingStatus.ShowLoading}"/>
+							</Border>
 
-						<Border Padding="8,4" Visibility="{Binding LoadingStatus.ErrorMessage, Converter={StaticResource String2VisibilityConverter}}">
-							<StackPanel>
-								<bf:HorizontalIconText
+							<Border Visibility="{Binding HasComments, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<ListBox
 									Margin="4"
-									FontSize="24"
-									Foreground="{DynamicResource DangerBrush}"
-									IconForeground="{DynamicResource DangerBrush}"
-									IconName="Warning"
-									IconSize="28"
-									Text="Error Loading"/>
-								<TextBlock
-									Margin="4,0"
-									FontSize="14"
-									Text="{Binding LoadingStatus.ErrorMessage}"
-									TextWrapping="Wrap"/>
-							</StackPanel>
-						</Border>
+									Padding="0"
+									BorderThickness="0"
+									hc:ScrollViewerAttach.AutoHide="False"
+									Background="Transparent"
+									ScrollViewer.CanContentScroll="True"
+									ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+									VirtualizingPanel.IsVirtualizing="True"
+									VirtualizingPanel.ScrollUnit="Pixel"
+									VirtualizingPanel.VirtualizationMode="Recycling"
+									ItemsSource="{Binding Comments}"
+									d:ItemsSource="{d:SampleData ItemCount=15}">
+									<ListBox.ItemContainerStyle>
+										<Style TargetType="ListBoxItem" BasedOn="{StaticResource ListBoxItemBaseStyle.Small}">
+											<Setter Property="Padding" Value="0"/>
+											<Setter Property="Margin" Value="0,0,0,4"/>
+											<Setter Property="Focusable" Value="False"/>
+											<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+											<Setter Property="Background" Value="Transparent"/>
+											<Setter Property="BorderThickness" Value="0"/>
+										</Style>
+									</ListBox.ItemContainerStyle>
+									<ListBox.ItemTemplate>
+										<DataTemplate>
+											<c:CommentControl Comment="{Binding}"/>
+										</DataTemplate>
+									</ListBox.ItemTemplate>
+								</ListBox>
+							</Border>
 
+							<Border Padding="8,4" Visibility="{Binding LoadingStatus.ErrorMessage, Converter={StaticResource String2VisibilityConverter}}">
+								<StackPanel>
+									<bf:HorizontalIconText
+										Margin="4"
+										FontSize="24"
+										Foreground="{DynamicResource DangerBrush}"
+										IconForeground="{DynamicResource DangerBrush}"
+										IconName="Warning"
+										IconSize="28"
+										Text="Error Loading"/>
+									<TextBlock
+										Margin="4,0"
+										FontSize="14"
+										Text="{Binding LoadingStatus.ErrorMessage}"
+										TextWrapping="Wrap"/>
+								</StackPanel>
+							</Border>
+						</Grid>
+
+						<DockPanel Grid.Row="1" Margin="8,4" LastChildFill="True">
+							<Button
+								Margin="0,0,0,6"
+								Padding="10,4"
+								HorizontalAlignment="Left"
+								Click="LoadMoreComments_Click"
+								Content="Load more"
+								DockPanel.Dock="Top"
+								Visibility="{Binding HasMoreComments, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+							<TextBlock
+								Margin="0,0,0,6"
+								Opacity="0.7"
+								DockPanel.Dock="Top"
+								Text="Sign in to comment"
+								Visibility="{Binding IsLoggedIn, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+							<TextBlock
+								Margin="0,0,0,4"
+								Foreground="{DynamicResource DangerBrush}"
+								Text="{Binding CommentPostError}"
+								TextWrapping="Wrap"
+								Visibility="{Binding CommentPostError, Converter={StaticResource String2VisibilityConverter}}"
+								DockPanel.Dock="Top"/>
+							<Button
+								MinWidth="72"
+								Margin="8,0,0,0"
+								Padding="12,6"
+								VerticalAlignment="Stretch"
+								Click="PostComment_Click"
+								Content="Post"
+								DockPanel.Dock="Right"
+								IsEnabled="{Binding CanPostComment}"/>
+							<TextBox
+								MinHeight="48"
+								MaxHeight="96"
+								Padding="8,6"
+								VerticalContentAlignment="Top"
+								AcceptsReturn="True"
+								IsEnabled="{Binding IsLoggedIn}"
+								Text="{Binding DraftComment, UpdateSourceTrigger=PropertyChanged}"
+								TextWrapping="Wrap"/>
+						</DockPanel>
 					</Grid>
 				</Border>
 

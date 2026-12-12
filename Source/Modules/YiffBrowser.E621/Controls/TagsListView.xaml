@@ -148,9 +148,11 @@
 					</MenuItem>
 					<Separator/>
 					<MenuItem bf:IconExtension.Icon="Globe" Click="OpenTagInBrowser_Click" Header="Open in Browser"/>
+					<MenuItem bf:IconExtension.Icon="Info" Click="ShowWiki_Click" Header="Wiki"/>
 					<Separator/>
 					<MenuItem bf:IconExtension.Icon="Block" Click="BlockTag_Click" Header="Add to Block"/>
 					<MenuItem bf:IconExtension.Icon="Highlight" Click="HighlightTag_Click" Header="Add Highlight Rule"/>
+					<MenuItem bf:IconExtension.Icon="Heart" Click="FollowTag_Click" Header="Follow Tag"/>
 					<MenuItem bf:IconExtension.Icon="Bookmark" Click="BookmarkTag_Click" Header="Bookmark Tag"/>
 				</ContextMenu>
 			</ListBox.Resources>
@@ -218,6 +220,42 @@
 			</ListBox.ItemContainerStyle>
 
 		</ListBox>
+
+		<Popup
+			AllowsTransparency="True"
+			IsOpen="{Binding WikiPopup.IsOpen, ElementName=Root}"
+			Placement="MousePoint"
+			StaysOpen="False">
+			<Border
+				MaxWidth="360"
+				Padding="12"
+				Background="{DynamicResource RegionBrush}"
+				BorderBrush="{DynamicResource BorderBrush}"
+				BorderThickness="1">
+				<StackPanel>
+					<TextBlock
+						FontSize="16"
+						FontWeight="Bold"
+						Text="{Binding WikiPopup.Title, ElementName=Root}"
+						TextWrapping="Wrap"/>
+					<TextBlock
+						Margin="0,2,0,8"
+						Opacity="0.7"
+						Text="{Binding WikiPopup.Meta, ElementName=Root}"
+						TextWrapping="Wrap"/>
+					<ProgressBar
+						Height="4"
+						Margin="0,0,0,8"
+						IsIndeterminate="True"
+						Visibility="{Binding WikiPopup.IsLoading, ElementName=Root, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+					<ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
+						<TextBlock
+							Text="{Binding WikiPopup.Body, ElementName=Root}"
+							TextWrapping="Wrap"/>
+					</ScrollViewer>
+				</StackPanel>
+			</Border>
+		</Popup>
 
 	</Grid>
 

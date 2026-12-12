@@ -13,6 +13,7 @@ internal sealed class ClosedTabRecord {
 	public int Page { get; init; } = 1;
 	public PostTabKind Kind { get; init; } = PostTabKind.Search;
 	public int? PoolId { get; init; }
+	public int? SetId { get; init; }
 	public int? RelationsRootPostId { get; init; }
 
 	public ClosedTabRecord() { }
@@ -22,6 +23,7 @@ internal sealed class ClosedTabRecord {
 		Page = Math.Max(1, tab.GetContentPage());
 		Kind = tab.Kind;
 		PoolId = tab.PoolId;
+		SetId = tab.SetId;
 		RelationsRootPostId = tab.RelationsRootPostId;
 	}
 
@@ -34,6 +36,7 @@ internal sealed class ClosedTabRecord {
 		get {
 			string tagsText = Kind switch {
 				PostTabKind.Pool when PoolId is int poolId => PostTabTitleHelper.ForPool(poolId),
+				PostTabKind.Set when SetId is int setId => PostTabTitleHelper.ForSet(setId),
 				PostTabKind.Relations when RelationsRootPostId is int rootId => PostTabTitleHelper.ForRelations(rootId),
 				_ => Tags.Length > 0 ? string.Join(" ", Tags) : "(empty)",
 			};
@@ -43,6 +46,7 @@ internal sealed class ClosedTabRecord {
 
 	public string TagsDisplay => Kind switch {
 		PostTabKind.Pool when PoolId is int poolId => PostTabTitleHelper.ForPool(poolId),
+		PostTabKind.Set when SetId is int setId => PostTabTitleHelper.ForSet(setId),
 		PostTabKind.Relations when RelationsRootPostId is int rootId => PostTabTitleHelper.ForRelations(rootId),
 		_ => Tags.Length > 0 ? string.Join(" ", Tags) : "(empty)",
 	};
@@ -53,6 +57,7 @@ internal sealed class ClosedTabRecord {
 		Page = Page,
 		Kind = (int)Kind,
 		PoolId = PoolId,
+		SetId = SetId,
 		RelationsRootPostId = RelationsRootPostId,
 	};
 
@@ -62,6 +67,7 @@ internal sealed class ClosedTabRecord {
 		Page = Math.Max(1, state.Page),
 		Kind = Enum.IsDefined(typeof(PostTabKind), state.Kind) ? (PostTabKind)state.Kind : PostTabKind.Search,
 		PoolId = state.PoolId,
+		SetId = state.SetId,
 		RelationsRootPostId = state.RelationsRootPostId,
 	};
 }

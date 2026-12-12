@@ -1,4 +1,5 @@
-﻿using RW.Common.Helpers;
+﻿using RW.Base.WPF.Extensions;
+using RW.Common.Helpers;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -7,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.E621;
@@ -134,6 +136,36 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	public ObservableCollection<RelationNeighborItem> ChildItems { get; } = [];
 	public ObservableCollection<PoolChipItem> PoolItems { get; } = [];
 
+	public bool HasComments => Comments.Count > 0;
+	public bool IsCommentsEmpty => !LoadingStatus.ShowLoading && Comments.Count == 0 && string.IsNullOrEmpty(LoadingStatus.ErrorMessage);
+	public int DisplayCommentCount => Math.Max(Post?.CommentCount ?? 0, Comments.Count);
+	public bool IsLoggedIn => ModuleType is ModuleType moduleType && E621UserService.GetUserService(moduleType).LoggedInUser != null;
+	public bool HasMoreComments { get; private set; }
+	public bool CanPostComment => IsLoggedIn && DraftComment.IsNotBlank() && !isPostingComment;
+
+	private string draftComment = string.Empty;
+	public string DraftComment {
+		get => draftComment;
+		set {
+			if (draftComment == value) {
+				return;
+			}
+
+			draftComment = value;
+			Raise(nameof(DraftComment));
+			Raise(nameof(CanPostComment));
+		}
+	}
+
+	private string? commentPostError;
+	public string? CommentPostError {
+		get => commentPostError;
+		set {
+			commentPostError = value;
+			Raise(nameof(CommentPostError));
+		}
+	}
+
 	public bool HasRelations => ParentItems.Count > 0 || ChildItems.Count > 0;
 	public bool HasPools => PoolItems.Count > 0;
 
@@ -142,6 +174,10 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 	private CancellationTokenSource? comment_cts;
 	private CancellationTokenSource? relations_cts;
+	private int commentsPage;
+	private bool isPostingComment;
+	private const int CommentPageSize = 75;
+	private readonly IAppLog appLog = IoC.GetService<IAppLog>();
 
 	private void DockTabs_SelectionChanged(object sender, SelectionChangedEventArgs e) {
 		if (selectCommentsPending && CommentsTab is { IsSelected: false }) {
@@ -164,7 +200,21 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			item.Dispose();
 		}
 		Comments.Clear();
+		commentsPage = 0;
+		HasMoreComments = false;
+		CommentPostError = null;
+		DraftComment = string.Empty;
 		LoadingStatus.Done();
+		RaiseCommentUi();
+	}
+
+	private void RaiseCommentUi() {
+		Raise(nameof(HasComments));
+		Raise(nameof(IsCommentsEmpty));
+		Raise(nameof(DisplayCommentCount));
+		Raise(nameof(IsLoggedIn));
+		Raise(nameof(HasMoreComments));
+		Raise(nameof(CanPostComment));
 	}
 
 	private async void LoadComments() {
@@ -173,25 +223,45 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		}
 
 		if (commentsLoadedForPostId == Post.ID) {
+			RaiseCommentUi();
+			return;
+		}
+
+		await LoadCommentsPageAsync(replace: true);
+	}
+
+	private async void LoadMoreComments_Click(object sender, RoutedEventArgs e) {
+		if (HasMoreComments) {
+			await LoadCommentsPageAsync(replace: false);
+		}
+	}
+
+	private async Task LoadCommentsPageAsync(bool replace) {
+		if (ModuleType is null || Post is null) {
 			return;
 		}
 
 		comment_cts?.Cancel();
-
 		CancellationTokenSource newCts = new();
 		comment_cts = newCts;
 		CancellationToken token = newCts.Token;
 
 		try {
 			LoadingStatus.Initialize();
+			RaiseCommentUi();
 
-			token.ThrowIfCancellationRequested();
-			foreach (E621CommentViewModel item in Comments) {
-				item.Dispose();
+			if (replace) {
+				foreach (E621CommentViewModel item in Comments) {
+					item.Dispose();
+				}
+				Comments.Clear();
+				commentsPage = 1;
+			} else {
+				commentsPage++;
 			}
-			Comments.Clear();
 
-			E621Comment[] comments = await E621API.GetAPI(ModuleType.Value).GetCommentsAsync(Post.ID, token);
+			E621Comment[] comments = await E621API.GetAPI(ModuleType.Value)
+				.GetCommentsAsync(Post.ID, commentsPage, CommentPageSize, token);
 
 			token.ThrowIfCancellationRequested();
 
@@ -199,18 +269,52 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				Comments.Add(new E621CommentViewModel(item, ModuleType.Value));
 			}
 
+			HasMoreComments = comments.Length >= CommentPageSize;
+			if (Post.CommentCount < Comments.Count) {
+				Post.CommentCount = Comments.Count;
+			}
+
 			if (!token.IsCancellationRequested) {
 				commentsLoadedForPostId = Post.ID;
 				LoadingStatus.Done();
+				RaiseCommentUi();
 			}
-
 		} catch (OperationCanceledException) {
-
 		} catch (Exception ex) {
 			if (!token.IsCancellationRequested) {
 				LoadingStatus.ErrorClose(ex.Message);
-				Debug.WriteLine(ex);
+				appLog.Error(ex, "Failed to load comments");
+				RaiseCommentUi();
 			}
+		}
+	}
+
+	private async void PostComment_Click(object sender, RoutedEventArgs e) {
+		if (!CanPostComment || ModuleType is null || Post is null) {
+			return;
+		}
+
+		isPostingComment = true;
+		CommentPostError = null;
+		Raise(nameof(CanPostComment));
+		try {
+			E621Comment? created = await E621API.GetAPI(ModuleType.Value)
+				.PostCommentAsync(Post.ID, DraftComment.Trim());
+			if (created == null) {
+				CommentPostError = "Failed to post comment.";
+				return;
+			}
+
+			Comments.Insert(0, new E621CommentViewModel(created, ModuleType.Value));
+			Post.CommentCount = Math.Max(Post.CommentCount + 1, Comments.Count);
+			DraftComment = string.Empty;
+			RaiseCommentUi();
+		} catch (Exception ex) {
+			CommentPostError = ex.Message;
+			appLog.Error(ex, "Failed to post comment");
+		} finally {
+			isPostingComment = false;
+			Raise(nameof(CanPostComment));
 		}
 	}
 

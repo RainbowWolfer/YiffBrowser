@@ -144,8 +144,8 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 	public IDelegateCommand OpenSetCommand => openSetCommand ??= new(OpenSet, CanOpenSet);
 	private void OpenSet(E621PostSet set) {
 		if (CanOpenSet(set)) {
-			MainViewModel.SearchSubmit([set.SetTag]);
+			MainViewModel.OpenSetTab(set.ID);
 		}
 	}
-	private bool CanOpenSet(E621PostSet set) => set != null && set.SetTag.IsNotBlank();
+	private bool CanOpenSet(E621PostSet set) => set is { ID: > 0 };
 }

@@ -27,6 +27,7 @@ public class HighlightGroupState {
 	public string Id { get; set; } = Guid.NewGuid().ToString("N");
 	public string Name { get; set; } = "Default";
 	public bool IsEnabled { get; set; } = true;
+	public bool IsFollow { get; set; }
 	public List<HighlightRuleState> Rules { get; set; } = [];
 }
 

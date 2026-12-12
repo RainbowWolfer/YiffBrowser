@@ -30,6 +30,30 @@
 						BorderThickness="0"
 						MouseDoubleClick="ImageViewer_MouseDoubleClick"
 						MouseUp="ImageViewer_MouseUp"/>
+					<ItemsControl ItemsSource="{Binding Notes}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<Canvas/>
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+						<ItemsControl.ItemContainerStyle>
+							<Style TargetType="ContentPresenter">
+								<Setter Property="Canvas.Left" Value="{Binding Left}"/>
+								<Setter Property="Canvas.Top" Value="{Binding Top}"/>
+							</Style>
+						</ItemsControl.ItemContainerStyle>
+						<ItemsControl.ItemTemplate>
+							<DataTemplate>
+								<Border
+									Width="{Binding Width}"
+									Height="{Binding Height}"
+									Background="#40FFC107"
+									BorderBrush="{DynamicResource WarningBrush}"
+									BorderThickness="1"
+									ToolTip="{Binding Body}"/>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
 					<d:Image Source="{StaticResource Temp1_JPG}" Stretch="UniformToFill"/>
 				</Grid>
 			</Border>

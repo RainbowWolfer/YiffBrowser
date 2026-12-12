@@ -63,24 +63,22 @@
 								BorderBrush="{DynamicResource BorderBrush}"
 								Background="{DynamicResource RegionBrush}"
 								DockPanel.Dock="Top"
-								Visibility="{Binding PoolHeaderVisible, Converter={StaticResource Boolean2VisibilityConverter}}">
+								Visibility="{Binding CollectionHeaderVisible, Converter={StaticResource Boolean2VisibilityConverter}}">
 								<StackPanel>
 									<TextBlock
 										FontSize="16"
 										FontWeight="Bold"
-										Text="{Binding TabItem.Pool.Name}"
+										Text="{Binding CollectionTitle}"
 										TextWrapping="Wrap"/>
-									<TextBlock Margin="0,2,0,0" Opacity="0.75">
-										<Run Text="{Binding TabItem.Pool.Category, Mode=OneWay}"/>
-										<Run Text=" · "/>
-										<Run Text="{Binding TabItem.Pool.PostCount, Mode=OneWay}"/>
-										<Run Text=" posts"/>
-									</TextBlock>
+									<TextBlock
+										Margin="0,2,0,0"
+										Opacity="0.75"
+										Text="{Binding CollectionMeta}"/>
 									<TextBlock
 										MaxHeight="72"
 										Margin="0,4,0,0"
 										Opacity="0.9"
-										Text="{Binding TabItem.Pool.Description}"
+										Text="{Binding CollectionDescription}"
 										TextTrimming="CharacterEllipsis"
 										TextWrapping="Wrap"/>
 								</StackPanel>

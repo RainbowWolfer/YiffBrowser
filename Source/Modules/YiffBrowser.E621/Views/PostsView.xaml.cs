@@ -235,8 +235,7 @@ internal class PostsViewModel(
 
 		CurrentPage = postTabItem.InitialPage;
 
-		RaisePropertyChanged(() => IsPoolTab);
-		RaisePropertyChanged(() => PoolHeaderVisible);
+		RaiseCollectionHeader();
 
 		SubscribeTagLists();
 
@@ -247,7 +246,42 @@ internal class PostsViewModel(
 
 	public bool IsPoolTab => TabItem?.Kind == PostTabKind.Pool;
 
-	public bool PoolHeaderVisible => IsPoolTab && TabItem?.Pool != null;
+	public bool IsSetTab => TabItem?.Kind == PostTabKind.Set;
+
+	public bool CollectionHeaderVisible =>
+		(IsPoolTab && TabItem?.Pool != null) || (IsSetTab && TabItem?.PostSet != null);
+
+	public string CollectionTitle => IsSetTab
+		? TabItem?.PostSet?.DisplayName ?? $"Set #{TabItem?.SetId}"
+		: TabItem?.Pool?.DisplayName ?? $"Pool #{TabItem?.PoolId}";
+
+	public string CollectionMeta {
+		get {
+			if (IsSetTab && TabItem?.PostSet is { } set) {
+				string creator = set.CreatorName.IsNotBlank() ? set.CreatorName! : "set";
+				return $"{creator} · {set.PostCount} posts";
+			}
+
+			if (TabItem?.Pool is { } pool) {
+				return $"{pool.Category} · {pool.PostCount} posts";
+			}
+
+			return string.Empty;
+		}
+	}
+
+	public string CollectionDescription => IsSetTab
+		? TabItem?.PostSet?.Description ?? string.Empty
+		: TabItem?.Pool?.Description ?? string.Empty;
+
+	private void RaiseCollectionHeader() {
+		RaisePropertyChanged(() => IsPoolTab);
+		RaisePropertyChanged(() => IsSetTab);
+		RaisePropertyChanged(() => CollectionHeaderVisible);
+		RaisePropertyChanged(() => CollectionTitle);
+		RaisePropertyChanged(() => CollectionMeta);
+		RaisePropertyChanged(() => CollectionDescription);
+	}
 
 	public void Dispose() {
 		eventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
@@ -659,6 +693,8 @@ internal class PostsViewModel(
 
 			if (TabItem.Kind == PostTabKind.Pool && TabItem.PoolId is int poolId) {
 				posts = await LoadPoolPageAsync(poolId, pageLimit, token);
+			} else if (TabItem.Kind == PostTabKind.Set && TabItem.SetId is int setId) {
+				posts = await LoadSetPageAsync(setId, pageLimit, token);
 			} else {
 				_ = Task.Run(async () => {
 					IsLoadingPagination = true;
@@ -704,7 +740,7 @@ internal class PostsViewModel(
 				list.Items.Refresh();
 			}
 			DownloadIndexVersion++;
-			RaisePropertyChanged(() => PoolHeaderVisible);
+			RaiseCollectionHeader();
 			RaiseSelectionCommandsCanExecuteChanged();
 
 			TabItem.LoadingStatus.Done();
@@ -731,7 +767,25 @@ internal class PostsViewModel(
 			TabItem.Pool = pool;
 		}
 
-		int[] ids = pool.PostIDs?.ToArray() ?? [];
+		return await LoadOrderedIdsPageAsync(pool.PostIDs?.ToArray() ?? [], pageLimit, token);
+	}
+
+	private async Task<E621Post[]> LoadSetPageAsync(int setId, int pageLimit, CancellationToken token) {
+		E621PostSet? set = TabItem.PostSet;
+		if (set == null || set.ID != setId) {
+			set = await TabItem.Api.GetPostSetAsync(setId, token);
+			if (set == null) {
+				MaxPage = 1;
+				return [];
+			}
+
+			TabItem.PostSet = set;
+		}
+
+		return await LoadOrderedIdsPageAsync(set.PostIds?.ToArray() ?? [], pageLimit, token);
+	}
+
+	private async Task<E621Post[]> LoadOrderedIdsPageAsync(int[] ids, int pageLimit, CancellationToken token) {
 		int maxPage = Math.Max(1, (int)Math.Ceiling(ids.Length / (double)pageLimit));
 		MaxPage = maxPage;
 		if (CurrentPage > maxPage) {
@@ -928,6 +982,9 @@ internal class PostsViewModel(
 				AppSettingsDownloadFolder = appSettingsService.Model.DownloadFolderPath,
 				CurrentPage = CurrentPage,
 				MaxPage = MaxPage,
+				PoolId = TabItem.PoolId,
+				SetId = TabItem.SetId,
+				OrderedPostIds = TabItem.Pool?.PostIDs?.ToArray() ?? TabItem.PostSet?.PostIds?.ToArray(),
 			};
 		}
 	}
@@ -1072,6 +1129,12 @@ internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadCon
 
 	public required int CurrentPage { get; init; }
 
+	public int? PoolId { get; init; }
+
+	public int? SetId { get; init; }
+
+	public int[]? OrderedPostIds { get; init; }
+
 	public int FromPage {
 		get => GetProperty(() => FromPage);
 		set => SetProperty(() => FromPage, value);
@@ -1101,17 +1164,20 @@ internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadCon
 		_ = RefreshMaxPage();
 	}
 
+	private bool UsesOrderedIds => PoolId is > 0 || SetId is > 0;
+
 	public IDelegateCommand RefreshMaxPageCommand => refreshMaxPageCommand ??= new(RefreshMaxPage);
 	private async Task RefreshMaxPage() {
 		try {
 			CancellationToken token = cts.Token;
 			LoadingStatus.Initialize();
 
-			E621Paginator? r = await api.GetPaginatorAsync(Tags, pageLimit, CurrentPage, token);
-			if (r != null && !token.IsCancellationRequested) {
-				MaxPage = r.MaxPage;
+			if (UsesOrderedIds) {
+				int[] ids = await ResolveOrderedIdsAsync(token);
+				MaxPage = Math.Max(1, (int)Math.Ceiling(ids.Length / (double)pageLimit));
 			} else {
-				MaxPage = 0;
+				E621Paginator? r = await api.GetPaginatorAsync(Tags, pageLimit, CurrentPage, token);
+				MaxPage = r != null && !token.IsCancellationRequested ? r.MaxPage : 0;
 			}
 
 			LoadingStatus.Done();
@@ -1121,6 +1187,24 @@ internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadCon
 			Debug.WriteLine(ex);
 			LoadingStatus.ErrorClose(ex.Message);
 		}
+	}
+
+	private async Task<int[]> ResolveOrderedIdsAsync(CancellationToken token) {
+		if (OrderedPostIds is { Length: > 0 }) {
+			return OrderedPostIds;
+		}
+
+		if (PoolId is int poolId and > 0) {
+			E621Pool? pool = await api.GetPoolAsync(poolId.ToString(), token);
+			return pool?.PostIDs?.ToArray() ?? [];
+		}
+
+		if (SetId is int setId and > 0) {
+			E621PostSet? set = await api.GetPostSetAsync(setId, token);
+			return set?.PostIds?.ToArray() ?? [];
+		}
+
+		return [];
 	}
 
 
@@ -1140,7 +1224,6 @@ internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadCon
 	}
 
 	public override async Task<IEnumerable<E621Post>> GetPostsAsync(CancellationToken token) {
-
 		List<E621Post> posts = [];
 
 		int from = Math.Max(1, FromPage);
@@ -1151,6 +1234,22 @@ internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadCon
 
 		int index = 0;
 		int count = to - from + 1;
+
+		if (UsesOrderedIds) {
+			int[] ids = await ResolveOrderedIdsAsync(token);
+			for (int i = from; i <= to; i++) {
+				LoadingStatus_GetPosts.DownloadInfo = $"Loading Posts: Page {i} ({++index}/{count})";
+				int[] pageIds = ids.Skip((i - 1) * pageLimit).Take(pageLimit).ToArray();
+				if (pageIds.Length == 0) {
+					continue;
+				}
+
+				posts.AddRange(await api.GetPostsByIdsAsync(pageIds, token));
+			}
+
+			return posts;
+		}
+
 		for (int i = from; i <= to; i++) {
 			LoadingStatus_GetPosts.DownloadInfo = $"Loading Posts: Page {i} ({++index}/{count})";
 			E621Post[] r = await api.GetPostsByTagsAsync(new E621PostParameters() {

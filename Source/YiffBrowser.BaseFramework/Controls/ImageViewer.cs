@@ -179,6 +179,14 @@ public class ImageViewer : Control, IDisposable {
 
 	public bool HasImage => ImageOriginalWidth >= 1 && ImageOriginalHeight >= 1;
 
+	public Rect GetDisplayedImageRect() {
+		if (!HasImage) {
+			return Rect.Empty;
+		}
+
+		return new Rect(ImageMargin.Left, ImageMargin.Top, ImageWidth, ImageHeight);
+	}
+
 	public void SetBitmapImage(BitmapImage bitmapImage) => ReplaceSource(
 			bitmapImage.PixelWidth,
 			bitmapImage.PixelHeight,

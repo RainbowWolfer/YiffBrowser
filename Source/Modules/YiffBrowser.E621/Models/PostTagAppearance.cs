@@ -33,6 +33,7 @@ public sealed class HighlightGlyphOption(string glyph, string name) {
 
 public static class TagListDefaults {
 	public const string AccountGroupId = "account";
+	public const string FollowGroupId = "follow";
 	public const string DefaultColor = "#FF9800";
 	public const string DefaultGlyph = "\uE753";
 
