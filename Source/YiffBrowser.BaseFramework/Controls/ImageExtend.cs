@@ -22,18 +22,9 @@ public class ImageExtend : Image {
 
 	public ImageExtend() {
 		Loaded += (_, _) => RestoreSource();
-		IsVisibleChanged += (_, e) => {
-			if (e.NewValue is not true) {
-				AnimationBehavior.GetAnimator(this)?.Pause();
-				return;
-			}
-
-			// Hover / never are owned by ImageExtension; only resume here when that mode allows it.
-			GifAutoPlayType type = ImageExtension.GetGifAutoPlayType(this);
-			if (type == GifAutoPlayType.Always || (type == GifAutoPlayType.WhenMouseOver && IsMouseOver)) {
-				AnimationBehavior.GetAnimator(this)?.Play();
-			}
-		};
+		IsVisibleChanged += (_, _) => ImageExtension.SyncPlayback(this);
+		// The animator is created asynchronously after SourceStream is set; sync once it exists.
+		AnimationBehavior.AddLoadedHandler(this, (_, _) => ImageExtension.SyncPlayback(this));
 	}
 
 	private void RestoreSource() {
@@ -102,14 +93,10 @@ public class ImageExtend : Image {
 			return;
 		}
 
-		GifAutoPlayType type = ImageExtension.GetGifAutoPlayType(this);
-		AnimationBehavior.SetAutoStart(this, type == GifAutoPlayType.Always);
+		// Unset (null) = full preview etc.: always auto-start. List modes are resolved by ShouldPlay.
+		GifAutoPlayType? type = ImageExtension.GetGifAutoPlayType(this);
+		AnimationBehavior.SetAutoStart(this, type is null || ImageExtension.ShouldPlay(this));
 		AnimationBehavior.SetSourceStream(this, stream);
-		if (type == GifAutoPlayType.Always) {
-			return;
-		}
-
-		AnimationBehavior.GetAnimator(this)?.Pause();
 	}
 
 	private void LoadBitmap(BitmapImage bitmapImage) {

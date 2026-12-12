@@ -11,16 +11,44 @@ public static class ImageExtension {
 
 	private static readonly Dictionary<ScrollViewer, List<WeakReference<Image>>> TrackedImages = [];
 
-	public static GifAutoPlayType GetGifAutoPlayType(DependencyObject obj) => (GifAutoPlayType)obj.GetValue(GifAutoPlayTypeProperty);
+	/// <summary>
+	/// <see langword="null"/> (default) means the image is not governed by the list auto-play preference
+	/// (e.g. the full post preview) and plays whenever visible.
+	/// The default must not be a real enum value: WPF skips the changed callback when a binding
+	/// sets a value equal to the default, which would leave hover / viewport handlers unattached.
+	/// </summary>
+	public static GifAutoPlayType? GetGifAutoPlayType(DependencyObject obj) => (GifAutoPlayType?)obj.GetValue(GifAutoPlayTypeProperty);
 
-	public static void SetGifAutoPlayType(DependencyObject obj, GifAutoPlayType value) => obj.SetValue(GifAutoPlayTypeProperty, value);
+	public static void SetGifAutoPlayType(DependencyObject obj, GifAutoPlayType? value) => obj.SetValue(GifAutoPlayTypeProperty, value);
 
 	public static readonly DependencyProperty GifAutoPlayTypeProperty = DependencyProperty.RegisterAttached(
 		"GifAutoPlayType",
-		typeof(GifAutoPlayType),
+		typeof(GifAutoPlayType?),
 		typeof(ImageExtension),
-		new PropertyMetadata(GifAutoPlayType.WhenMouseOver, OnGifAutoPlayTypeChanged)
+		new PropertyMetadata(null, OnGifAutoPlayTypeChanged)
 	);
+
+	/// <summary>Whether the GIF on <paramref name="image"/> should currently be animating.</summary>
+	public static bool ShouldPlay(Image image) => GetGifAutoPlayType(image) switch {
+		null => image.IsVisible,
+		GifAutoPlayType.Never => false,
+		GifAutoPlayType.WhenMouseOver => image.IsVisible && image.IsMouseOver,
+		GifAutoPlayType.Always => IsInViewport(image),
+		_ => false,
+	};
+
+	/// <summary>Plays or pauses the current animator to match <see cref="ShouldPlay"/>.</summary>
+	public static void SyncPlayback(Image image) {
+		Animator? animator = AnimationBehavior.GetAnimator(image);
+		if (animator is null) {
+			return;
+		}
+		if (ShouldPlay(image)) {
+			animator.Play();
+		} else {
+			animator.Pause();
+		}
+	}
 
 	private static readonly DependencyProperty ViewportScrollViewerProperty = DependencyProperty.RegisterAttached(
 		"ViewportScrollViewer",
@@ -38,6 +66,8 @@ public static class ImageExtension {
 		DetachViewportTracking(image);
 
 		if (e.NewValue is not GifAutoPlayType type) {
+			AnimationBehavior.SetAutoStart(image, true);
+			SyncPlayback(image);
 			return;
 		}
 
@@ -52,6 +82,7 @@ public static class ImageExtension {
 				image.MouseEnter += Image_MouseEnter;
 				image.MouseLeave += Image_MouseLeave;
 				image.IsVisibleChanged += Image_HoverVisibilityChanged;
+				SyncPlayback(image);
 				break;
 			case GifAutoPlayType.Always:
 				AttachViewportTracking(image);
@@ -87,7 +118,7 @@ public static class ImageExtension {
 	}
 
 	private static void Image_MouseEnter(object sender, MouseEventArgs e) {
-		if (sender is Image image) {
+		if (sender is Image image && image.IsVisible) {
 			AnimationBehavior.GetAnimator(image)?.Play();
 		}
 	}
