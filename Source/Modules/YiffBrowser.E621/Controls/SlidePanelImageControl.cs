@@ -147,9 +147,7 @@ internal class SlidePanelImageControl : Control {
 	}
 
 	private void Unbind() {
-		if (cacheItem != null) {
-			cacheItem.Updated -= Item_Updated;
-			cacheItem = null;
-		}
+		cacheItem?.Updated -= Item_Updated;
+		cacheItem = null;
 	}
 }

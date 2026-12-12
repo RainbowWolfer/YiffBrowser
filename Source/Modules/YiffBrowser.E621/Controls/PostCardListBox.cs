@@ -31,14 +31,10 @@ public class PostCardListBox : VariableSizedWrapGridView {
 
 	public override void OnApplyTemplate() {
 		base.OnApplyTemplate();
-		if (scrollViewer != null) {
-			scrollViewer.ScrollChanged -= ScrollViewer_ScrollChanged;
-		}
+		scrollViewer?.ScrollChanged -= ScrollViewer_ScrollChanged;
 
 		scrollViewer = GetTemplateChild("PART_ScrollViewer") as ScrollViewer;
-		if (scrollViewer != null) {
-			scrollViewer.ScrollChanged += ScrollViewer_ScrollChanged;
-		}
+		scrollViewer?.ScrollChanged += ScrollViewer_ScrollChanged;
 	}
 
 	protected override void OnItemsChanged(NotifyCollectionChangedEventArgs e) {

@@ -7,7 +7,7 @@ public static class PickPathHelper {
 
 	public static bool PickFolder([NotNullWhen(true)] out string? path) {
 		FolderBrowserDialog dialog = new() {
-			
+
 		};
 
 		if (dialog.ShowDialog() is DialogResult.OK) {

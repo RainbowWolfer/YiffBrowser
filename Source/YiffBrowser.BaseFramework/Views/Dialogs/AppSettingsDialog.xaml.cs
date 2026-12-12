@@ -9,7 +9,6 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Models;
@@ -103,9 +102,7 @@ public class AppSettingsDialogViewModel(
 		get => GetProperty(() => FileNameTemplate);
 		set {
 			if (SetProperty(() => FileNameTemplate, value)) {
-				if (Model is not null) {
-					Model.FileNameTemplate = value;
-				}
+				Model?.FileNameTemplate = value;
 				RefreshFileNameTemplateState();
 			}
 		}
@@ -138,9 +135,7 @@ public class AppSettingsDialogViewModel(
 		get => GetProperty(() => ProxyMode);
 		set {
 			if (SetProperty(() => ProxyMode, value)) {
-				if (Model is not null) {
-					Model.ProxyMode = value;
-				}
+				Model?.ProxyMode = value;
 				RaisePropertyChanged(nameof(IsCustomProxyEnabled));
 			}
 		}

@@ -24,7 +24,7 @@ public class PaginationEx : Pagination {
 			button_right.Padding = new Thickness(0);
 		}
 
-		if(GetTemplateChild("PART_Jump") is NumericUpDown numericUpDown) {
+		if (GetTemplateChild("PART_Jump") is NumericUpDown numericUpDown) {
 			numericUpDown.MinWidth = 60;
 		}
 

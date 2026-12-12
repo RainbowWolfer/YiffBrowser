@@ -11,7 +11,7 @@ public class VariableSizedWrapGridView : ListBoxEx {
 		if (item is IVariableSizedGridItem model) {
 			UpdateSpans(element, model);
 
-			model.PropertyChanged -= OnItemPropertyChanged;  
+			model.PropertyChanged -= OnItemPropertyChanged;
 			model.PropertyChanged += OnItemPropertyChanged;
 
 			element.SetValue(TagProperty, model);

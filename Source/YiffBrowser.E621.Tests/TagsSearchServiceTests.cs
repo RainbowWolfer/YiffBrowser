@@ -16,8 +16,9 @@ public class TagsSearchServiceTests {
 
 	[Fact]
 	public void PrefillTags_empty_clears_text_and_caret() {
-		TagsSearchService service = new();
-		service.SearchText = "old tags";
+		TagsSearchService service = new() {
+			SearchText = "old tags"
+		};
 		service.PrefillTags([]);
 
 		Assert.Equal(string.Empty, service.SearchText);
@@ -26,8 +27,9 @@ public class TagsSearchServiceTests {
 
 	[Fact]
 	public void ReplaceCurrentWord_replaces_last_partial_tag() {
-		TagsSearchService service = new();
-		service.SearchText = "ruaidri cumshot type:we";
+		TagsSearchService service = new() {
+			SearchText = "ruaidri cumshot type:we"
+		};
 		service.SearchTextSelectionStart = service.SearchText.Length;
 
 		service.ReplaceCurrentWord("type:webm");
@@ -38,9 +40,10 @@ public class TagsSearchServiceTests {
 
 	[Fact]
 	public void ReplaceCurrentWord_replaces_word_at_caret_not_last_word() {
-		TagsSearchService service = new();
-		service.SearchText = "ruaidri cumshot type:webm";
-		service.SearchTextSelectionStart = "ruaidri".Length;
+		TagsSearchService service = new() {
+			SearchText = "ruaidri cumshot type:webm",
+			SearchTextSelectionStart = "ruaidri".Length
+		};
 
 		service.ReplaceCurrentWord("male");
 

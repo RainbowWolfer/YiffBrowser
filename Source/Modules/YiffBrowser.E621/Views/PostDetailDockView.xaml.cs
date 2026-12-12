@@ -1,5 +1,4 @@
-﻿using YiffBrowser.BaseFramework.ViewModels;
-using RW.Common.Helpers;
+﻿using RW.Common.Helpers;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -7,12 +6,12 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework.ViewModels;
+using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
-using YiffBrowser.E621.Enums;
 
 namespace YiffBrowser.E621.Views;
 

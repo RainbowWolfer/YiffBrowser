@@ -145,27 +145,15 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 		item != null && (item.Image != null || item.GifImage != null);
 
 	private void Unbind() {
-		if (preview != null) {
-			preview.Updated -= Preview_Updated;
-		}
-		if (sample != null) {
-			sample.Updated -= Sample_Updated;
-		}
-		if (file != null) {
-			file.Updated -= File_Updated;
-		}
+		preview?.Updated -= Preview_Updated;
+		sample?.Updated -= Sample_Updated;
+		file?.Updated -= File_Updated;
 	}
 
 	private void Bind() {
-		if (preview != null) {
-			preview.Updated += Preview_Updated;
-		}
-		if (sample != null) {
-			sample.Updated += Sample_Updated;
-		}
-		if (file != null) {
-			file.Updated += File_Updated;
-		}
+		preview?.Updated += Preview_Updated;
+		sample?.Updated += Sample_Updated;
+		file?.Updated += File_Updated;
 	}
 
 	private bool ShowBestAvailable() {

@@ -28,9 +28,9 @@ public static class E621FileTypeExtension {
 			return E621FileType.WEBM;
 		} else if (set.Contains("type:swf") || set.Contains("type:anim")) {
 			return E621FileType.SWF;
-		}else if (set.Contains("type:mp4")) {
+		} else if (set.Contains("type:mp4")) {
 			return E621FileType.MP4;
-		}else if (set.Contains("type:webp")) {
+		} else if (set.Contains("type:webp")) {
 			return E621FileType.WEBP;
 		} else {
 			return null;
@@ -88,16 +88,16 @@ public static class E621FileTypeExtension {
 		};
 	}
 
-	public static bool IsGif(this E621FileType fileType) => fileType is 
+	public static bool IsGif(this E621FileType fileType) => fileType is
 		E621FileType.GIF;
 
-	public static bool IsImage(this E621FileType fileType) => fileType is 
+	public static bool IsImage(this E621FileType fileType) => fileType is
 		E621FileType.PNG
 		or E621FileType.JPG
 		or E621FileType.GIF
 		or E621FileType.WEBP;
 
-	public static bool IsVideo(this E621FileType fileType) => fileType is 
+	public static bool IsVideo(this E621FileType fileType) => fileType is
 		E621FileType.WEBM
 		or E621FileType.MP4;
 

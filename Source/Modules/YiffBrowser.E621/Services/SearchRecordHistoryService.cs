@@ -1,8 +1,8 @@
-﻿using YiffBrowser.BaseFramework.Services;
-using LiteDB;
+﻿using LiteDB;
 using RW.Base.WPF.DependencyInjections;
-using YiffBrowser.E621.Models.Database;
+using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
+using YiffBrowser.E621.Models.Database;
 
 namespace YiffBrowser.E621.Services;
 

@@ -4,7 +4,6 @@ using NLog.Targets;
 using RW.Base.WPF.DependencyInjections;
 using System.IO;
 using System.Text;
-using YiffBrowser.BaseFramework;
 
 namespace YiffBrowser.BaseFramework.Logging;
 

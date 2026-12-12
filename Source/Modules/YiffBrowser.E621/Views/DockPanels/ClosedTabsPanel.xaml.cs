@@ -1,13 +1,13 @@
-using YiffBrowser.BaseFramework.Attributes;
 using DevExpress.Mvvm;
 using HandyControl.Tools.Extension;
 using RW.Common.WPF.Helpers;
+using RW.Icons;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using YiffBrowser.BaseFramework.Attributes;
 using YiffBrowser.E621.Interfaces;
-using RW.Icons;
 using YiffBrowser.E621.ViewModels;
 
 namespace YiffBrowser.E621.Views.DockPanels;

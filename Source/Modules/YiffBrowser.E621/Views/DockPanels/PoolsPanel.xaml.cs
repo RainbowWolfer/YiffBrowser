@@ -1,5 +1,6 @@
 using DevExpress.Mvvm;
 using RW.Common.Helpers;
+using RW.Icons;
 using System.Collections.ObjectModel;
 using System.Windows.Controls;
 using YiffBrowser.BaseFramework.Attributes;
@@ -7,7 +8,6 @@ using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
-using RW.Icons;
 using YiffBrowser.E621.ViewModels;
 
 namespace YiffBrowser.E621.Views.DockPanels;

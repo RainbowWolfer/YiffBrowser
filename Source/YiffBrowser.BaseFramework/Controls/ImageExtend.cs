@@ -1,9 +1,9 @@
-﻿using YiffBrowser.BaseFramework.Models;
-using System.IO;
+﻿using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using XamlAnimatedGif;
+using YiffBrowser.BaseFramework.Models;
 
 namespace YiffBrowser.BaseFramework.Controls;
 

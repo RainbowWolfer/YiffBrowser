@@ -1,13 +1,13 @@
-﻿using YiffBrowser.BaseFramework.Services;
-using DevExpress.Mvvm;
+﻿using DevExpress.Mvvm;
 using RW.Base.WPF.Extensions;
 using RW.Common;
 using RW.Common.Helpers;
 using System.Diagnostics;
 using System.Net;
 using YiffBrowser.BaseFramework.Logging;
-using YiffBrowser.E621.Models.E621;
+using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
+using YiffBrowser.E621.Models.E621;
 
 namespace YiffBrowser.E621.Services;
 

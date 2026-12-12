@@ -1,6 +1,5 @@
 using GongSolutions.Wpf.DragDrop;
 using System.Collections;
-using System.Linq;
 using System.Windows.Controls;
 using System.Windows.Input;
 using YiffBrowser.E621.ViewModels;

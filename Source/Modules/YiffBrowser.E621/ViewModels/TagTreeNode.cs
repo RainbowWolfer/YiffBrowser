@@ -53,7 +53,7 @@ internal class TagTreeNode : BindableBase {
 	public bool CanToggleEnabled => Kind is TagTreeKind.BlockGroup or TagTreeKind.HighlightGroup;
 	public bool IsSection => Kind is TagTreeKind.BlockSection or TagTreeKind.HighlightSection or TagTreeKind.BookmarkSection;
 	public bool IsAccount => BlockGroup?.IsAccount == true;
-	public bool CanDelete => Kind is TagTreeKind.BlockGroup && !IsAccount
+	public bool CanDelete => (Kind is TagTreeKind.BlockGroup && !IsAccount)
 		|| Kind is TagTreeKind.HighlightGroup or TagTreeKind.HighlightRule or TagTreeKind.BookmarkFolder or TagTreeKind.BookmarkItem;
 	public bool IsBookmark => Kind == TagTreeKind.BookmarkItem;
 	public bool IsFolder => Kind is TagTreeKind.BookmarkFolder or TagTreeKind.BookmarkSection;

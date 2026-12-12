@@ -1,7 +1,7 @@
+using RW.Common.Helpers;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
-using RW.Common.Helpers;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Models.E621;
 

@@ -1,8 +1,8 @@
-﻿using YiffBrowser.BaseFramework.Interfaces;
-using YiffBrowser.BaseFramework.Services;
-using RW.Base.WPF.Extensions;
+﻿using RW.Base.WPF.Extensions;
 using System.Windows;
 using System.Windows.Controls;
+using YiffBrowser.BaseFramework.Interfaces;
+using YiffBrowser.BaseFramework.Services;
 
 namespace YiffBrowser.Controls;
 

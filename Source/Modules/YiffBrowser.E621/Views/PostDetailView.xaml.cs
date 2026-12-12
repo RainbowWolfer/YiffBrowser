@@ -1,6 +1,5 @@
 ﻿using DevExpress.Mvvm;
 using RW.Base.WPF.ViewModelServices;
-using RW.Common.Helpers;
 using RW.Common.WPF.Helpers;
 using System.Windows;
 using System.Windows.Controls;
@@ -117,10 +116,8 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 	}
 
 	private void DetachUserService() {
-		if (userService != null) {
-			userService.LoginChanged -= OnLoginChanged;
-			userService = null;
-		}
+		userService?.LoginChanged -= OnLoginChanged;
+		userService = null;
 	}
 
 	private void OnLoginChanged(E621User? user, E621Post? avatar) => RaiseInteractionCommands();

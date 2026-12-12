@@ -1,8 +1,8 @@
-﻿using YiffBrowser.BaseFramework.Enums;
+﻿using RW.Common;
+using System.Windows.Media.Imaging;
+using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
-using RW.Common;
-using System.Windows.Media.Imaging;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
 

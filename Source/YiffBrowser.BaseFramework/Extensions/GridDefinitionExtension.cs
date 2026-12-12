@@ -1,6 +1,6 @@
-﻿using YiffBrowser.BaseFramework.ViewModels;
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
+using YiffBrowser.BaseFramework.ViewModels;
 
 namespace YiffBrowser.BaseFramework.Extensions;
 

@@ -1,6 +1,7 @@
 ﻿using DevExpress.Mvvm;
 using GongSolutions.Wpf.DragDrop;
 using RW.Common.Helpers;
+using RW.Icons;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -9,7 +10,6 @@ using YiffBrowser.BaseFramework.Attributes;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.Services;
-using RW.Icons;
 using YiffBrowser.E621.ViewModels;
 
 namespace YiffBrowser.E621.Views.DockPanels;
@@ -93,9 +93,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 			return;
 		}
 
-		if (service != null) {
-			service.Changed -= OnServiceChanged;
-		}
+		service?.Changed -= OnServiceChanged;
 
 		service = TagListsService.Get(ViewParameter.ModuleType);
 		service.Changed += OnServiceChanged;
@@ -103,9 +101,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	}
 
 	public override void Dispose() {
-		if (service != null) {
-			service.Changed -= OnServiceChanged;
-		}
+		service?.Changed -= OnServiceChanged;
 
 		base.Dispose();
 	}

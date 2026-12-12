@@ -1,12 +1,12 @@
-﻿using YiffBrowser.BaseFramework.Controls;
-using YiffBrowser.BaseFramework.ViewModels;
-using DevExpress.Mvvm.Native;
+﻿using DevExpress.Mvvm.Native;
 using DevExpress.Mvvm.UI;
 using RW.Common.WPF.Extensions;
 using RW.Common.WPF.Helpers;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Data;
+using YiffBrowser.BaseFramework.Controls;
+using YiffBrowser.BaseFramework.ViewModels;
 
 namespace YiffBrowser.BaseFramework.ViewModelServices;
 

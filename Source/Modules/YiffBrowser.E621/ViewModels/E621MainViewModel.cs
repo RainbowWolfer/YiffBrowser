@@ -1,6 +1,5 @@
 using DevExpress.Mvvm;
 using GongSolutions.Wpf.DragDrop;
-using RW.Base.WPF.Extensions;
 using RW.Base.WPF.Interfaces;
 using RW.Base.WPF.ViewModelServices;
 using RW.Common.Helpers;
@@ -21,7 +20,6 @@ using YiffBrowser.E621.Models.Database;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.Services;
-using YiffBrowser.E621.Views.DockPanels;
 using YiffBrowser.E621.Views.Subs;
 
 namespace YiffBrowser.E621.ViewModels;

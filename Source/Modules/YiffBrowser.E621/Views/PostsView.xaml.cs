@@ -125,9 +125,7 @@ internal class PostsViewModel(
 			int previous = GetProperty(() => CurrentPage);
 			SetProperty(() => CurrentPage, clamped);
 			RaisePropertyChanged(() => CanGoLeft);
-			if (TabItem != null) {
-				TabItem.CurrentPage = clamped;
-			}
+			TabItem?.CurrentPage = clamped;
 
 			if (previous != clamped && TabItem != null) {
 				TabItem.ParentViewModel.ScheduleSessionSave();
@@ -274,10 +272,8 @@ internal class PostsViewModel(
 	}
 
 	private void UnsubscribeTagLists() {
-		if (tagLists != null) {
-			tagLists.Changed -= OnTagListsChanged;
-			tagLists = null;
-		}
+		tagLists?.Changed -= OnTagListsChanged;
+		tagLists = null;
 	}
 
 	private bool tagListSyncQueued;
@@ -369,8 +365,9 @@ internal class PostsViewModel(
 			}
 
 			try {
-				card = new PostCardControl(this, ViewConfigService, post);
-				card.IsDownloaded = IsPostDownloaded(post);
+				card = new PostCardControl(this, ViewConfigService, post) {
+					IsDownloaded = IsPostDownloaded(post)
+				};
 				card.ApplyTagLists(appearance, mode);
 				Items.Insert(i, card);
 				existing[post.ID] = card;
@@ -381,9 +378,7 @@ internal class PostsViewModel(
 	}
 
 	private void OnAppSettingsChanged(AppSettingsChangedEventArgs args) {
-		if (DownloadConfig is not null) {
-			DownloadConfig.AppSettingsDownloadFolder = args.Model.DownloadFolderPath;
-		}
+		DownloadConfig?.AppSettingsDownloadFolder = args.Model.DownloadFolderPath;
 
 		DownloadIndexService.EnsureRoot(args.Model.DownloadFolderPath);
 
@@ -1205,7 +1200,7 @@ internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadCon
 
 }
 
-file sealed class E621PostDownloadable(E621Post post, string site, string? subDirectory = null) : IDownloadable, INameTemplateItem {
+sealed file class E621PostDownloadable(E621Post post, string site, string? subDirectory = null) : IDownloadable, INameTemplateItem {
 	public string DownloadUrl => post.File!.URL!;
 	public string TargetFileName => NameTemplateHandler.GenerateFilename(
 		this,

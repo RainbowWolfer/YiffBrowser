@@ -1,5 +1,6 @@
 using Xunit;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 
@@ -19,7 +20,7 @@ public class TagListsEvaluatorTests {
 			],
 		};
 
-		var appearance = TagListsEvaluator.Evaluate(state, Tags("gore"), E621Rating.Explicit);
+		PostTagAppearance appearance = TagListsEvaluator.Evaluate(state, Tags("gore"), E621Rating.Explicit);
 		Assert.False(appearance.IsBlacklisted);
 	}
 
@@ -34,7 +35,7 @@ public class TagListsEvaluatorTests {
 			],
 		};
 
-		var appearance = TagListsEvaluator.Evaluate(state, Tags("gore", "canine"), E621Rating.Explicit);
+		PostTagAppearance appearance = TagListsEvaluator.Evaluate(state, Tags("gore", "canine"), E621Rating.Explicit);
 		Assert.True(appearance.IsBlacklisted);
 		Assert.Equal("gore", appearance.Hint);
 	}
@@ -68,13 +69,13 @@ public class TagListsEvaluatorTests {
 			],
 		};
 
-		var hit = TagListsEvaluator.Evaluate(state, Tags("feet", "cum"), E621Rating.Safe);
+		PostTagAppearance hit = TagListsEvaluator.Evaluate(state, Tags("feet", "cum"), E621Rating.Safe);
 		Assert.False(hit.IsBlacklisted);
 		Assert.Single(hit.Highlights);
 		Assert.Equal("feet+cum", hit.Highlights[0].Name);
 		Assert.Equal("#FF9800", hit.Highlights[0].Color);
 
-		var miss = TagListsEvaluator.Evaluate(state, Tags("feet"), E621Rating.Safe);
+		PostTagAppearance miss = TagListsEvaluator.Evaluate(state, Tags("feet"), E621Rating.Safe);
 		Assert.Empty(miss.Highlights);
 	}
 
@@ -92,7 +93,7 @@ public class TagListsEvaluatorTests {
 			],
 		};
 
-		var appearance = TagListsEvaluator.Evaluate(state, Tags("wolf", "male"), E621Rating.Safe);
+		PostTagAppearance appearance = TagListsEvaluator.Evaluate(state, Tags("wolf", "male"), E621Rating.Safe);
 		Assert.Equal(2, appearance.Highlights.Count);
 	}
 

@@ -1,6 +1,5 @@
 using GongSolutions.Wpf.DragDrop;
 using System.Collections;
-using System.Linq;
 using System.Windows;
 
 namespace YiffBrowser.E621.ViewModels;
@@ -32,7 +31,7 @@ internal sealed class TabBookmarkDropHandler(E621MainViewModel owner) : IDropTar
 			return;
 		}
 
-		dropInfo.AcceptChildItem = dropInfo.TargetItem is BookmarkNode { IsFolder: true } || dropInfo.TargetItem is null;
+		dropInfo.AcceptChildItem = dropInfo.TargetItem is BookmarkNode { IsFolder: true } or null;
 		dropInfo.Effects = DragDropEffects.Move;
 		ApplyDropAdorner(dropInfo);
 	}
@@ -57,7 +56,7 @@ internal sealed class TabBookmarkDropHandler(E621MainViewModel owner) : IDropTar
 	private static void ApplyTabDropTarget(IDropInfo dropInfo) {
 		if (dropInfo.TargetItem is BookmarkNode { IsBookmark: true }) {
 			dropInfo.AcceptChildItem = false;
-		} else if (dropInfo.TargetItem is BookmarkNode { IsFolder: true } || dropInfo.TargetItem is null) {
+		} else if (dropInfo.TargetItem is BookmarkNode { IsFolder: true } or null) {
 			dropInfo.AcceptChildItem = true;
 		}
 	}

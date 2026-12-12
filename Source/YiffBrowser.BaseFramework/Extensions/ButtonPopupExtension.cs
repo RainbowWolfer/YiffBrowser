@@ -1,8 +1,7 @@
+using RW.Common.WPF.Controls;
 using System.Windows;
 using System.Windows.Controls.Primitives;
-using System.Windows.Input;
 using System.Windows.Media;
-using RW.Common.WPF.Controls;
 
 namespace YiffBrowser.BaseFramework.Extensions;
 
@@ -43,9 +42,7 @@ public static class ButtonPopupExtension {
 
 		// Popup content often sits in a separate visual tree; closing the host Popup is enough.
 		Popup? popup = FindAncestor<Popup>(start);
-		if (popup != null) {
-			popup.IsOpen = false;
-		}
+		popup?.IsOpen = false;
 	}
 
 	private static T? FindAncestor<T>(DependencyObject start) where T : DependencyObject {

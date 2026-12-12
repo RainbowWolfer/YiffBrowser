@@ -1,13 +1,13 @@
 ﻿using DevExpress.Mvvm;
-using YiffBrowser.BaseFramework.ViewModels;
 using RW.Common.Helpers;
 using System.Windows.Media.Imaging;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.BaseFramework.ViewModels;
+using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
-using YiffBrowser.E621.Enums;
 
 namespace YiffBrowser.E621.ViewModels;
 
@@ -131,10 +131,8 @@ public class E621CommentViewModel : BindableBase, IDisposable {
 	}
 
 	private void UnbindAvatar() {
-		if (bitmapCacheItem != null) {
-			bitmapCacheItem.Updated -= AvatarUpdated;
-			bitmapCacheItem = null;
-		}
+		bitmapCacheItem?.Updated -= AvatarUpdated;
+		bitmapCacheItem = null;
 	}
 
 	private AsyncCommand? voteUpCommand;

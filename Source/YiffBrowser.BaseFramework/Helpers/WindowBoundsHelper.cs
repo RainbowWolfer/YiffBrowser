@@ -42,8 +42,8 @@ public static class WindowBoundsHelper {
 			clampedTop = virtualBounds.Top + margin;
 		}
 
-		width = Math.Min(width, virtualBounds.Width - margin * 2);
-		height = Math.Min(height, virtualBounds.Height - margin * 2);
+		width = Math.Min(width, virtualBounds.Width - (margin * 2));
+		height = Math.Min(height, virtualBounds.Height - (margin * 2));
 		width = Math.Max(MinWidth, width);
 		height = Math.Max(MinHeight, height);
 

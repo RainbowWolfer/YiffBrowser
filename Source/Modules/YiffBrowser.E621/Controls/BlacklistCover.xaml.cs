@@ -7,6 +7,7 @@ using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
+using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 
@@ -186,10 +187,8 @@ public partial class BlacklistCover : UserControl {
 
 		eventsHooked = false;
 		IoC.EventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
-		if (subscribedService != null) {
-			subscribedService.Changed -= OnTagListsChanged;
-			subscribedService = null;
-		}
+		subscribedService?.Changed -= OnTagListsChanged;
+		subscribedService = null;
 	}
 
 	private void SubscribeService() {
@@ -198,9 +197,7 @@ public partial class BlacklistCover : UserControl {
 			return;
 		}
 
-		if (subscribedService != null) {
-			subscribedService.Changed -= OnTagListsChanged;
-		}
+		subscribedService?.Changed -= OnTagListsChanged;
 
 		subscribedService = service;
 		subscribedService.Changed += OnTagListsChanged;
@@ -227,7 +224,7 @@ public partial class BlacklistCover : UserControl {
 		}
 
 		TagListsService service = TagListsService.Get(ModuleType);
-		var appearance = service.Evaluate(Post);
+		PostTagAppearance appearance = service.Evaluate(Post);
 		BlacklistDisplayMode mode = AppSettingsService.Instance.Model.BlacklistDisplayMode;
 		bool revealed = RevealOnClick && service.IsRevealed(Post.ID);
 		bool covered = appearance.IsBlacklisted && !revealed;

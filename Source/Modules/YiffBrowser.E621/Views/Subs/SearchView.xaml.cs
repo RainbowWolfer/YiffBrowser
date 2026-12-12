@@ -2,7 +2,6 @@
 using RW.Base.WPF.Events;
 using RW.Base.WPF.ViewModelServices;
 using RW.Common.Helpers;
-using RW.Common.WPF.Controls;
 using RW.Common.WPF.Models;
 using System.Collections.ObjectModel;
 using System.Windows;
@@ -61,9 +60,7 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 	protected override void OnParentViewModelChanged(object parentViewModel) {
 		base.OnParentViewModelChanged(parentViewModel);
 		this.parentViewModel = (E621MainViewModel?)parentViewModel;
-		if (this.parentViewModel != null) {
-			this.parentViewModel.SearchPopupViewModel = this;
-		}
+		this.parentViewModel?.SearchPopupViewModel = this;
 	}
 
 	private DelegateCommand? loadedCommand;

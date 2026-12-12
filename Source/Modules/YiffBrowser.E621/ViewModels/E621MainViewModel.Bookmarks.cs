@@ -1,12 +1,10 @@
 using DevExpress.Mvvm;
 using GongSolutions.Wpf.DragDrop;
-using RW.Icons;
 using RW.Common.Helpers;
+using RW.Icons;
 using System.Collections.ObjectModel;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Services;
-using YiffBrowser.E621.Models.Database;
-using YiffBrowser.E621.ViewModels;
 
 namespace YiffBrowser.E621.ViewModels;
 
@@ -95,9 +93,7 @@ internal partial class E621MainViewModel {
 	private DelegateCommand<BookmarkNode>? cancelRenameBookmarkCommand;
 	public IDelegateCommand CancelRenameBookmarkCommand => cancelRenameBookmarkCommand ??= new(CancelRenameBookmark);
 	private void CancelRenameBookmark(BookmarkNode node) {
-		if (node != null) {
-			node.IsRenamePopupOpen = false;
-		}
+		node?.IsRenamePopupOpen = false;
 	}
 
 	private DelegateCommand<BookmarkNode>? beginEditBookmarkCommand;
@@ -137,9 +133,7 @@ internal partial class E621MainViewModel {
 	private DelegateCommand<BookmarkNode>? cancelEditBookmarkCommand;
 	public IDelegateCommand CancelEditBookmarkCommand => cancelEditBookmarkCommand ??= new(CancelEditBookmark);
 	private void CancelEditBookmark(BookmarkNode node) {
-		if (node != null) {
-			node.IsEditPopupOpen = false;
-		}
+		node?.IsEditPopupOpen = false;
 	}
 
 	private void CloseAllBookmarkPopups() {

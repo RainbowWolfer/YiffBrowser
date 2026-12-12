@@ -1,5 +1,4 @@
-﻿using System.Windows;
-using YiffBrowser.BaseFramework.Views.Dialogs;
+﻿using YiffBrowser.BaseFramework.Views.Dialogs;
 
 namespace YiffBrowser.BaseFramework.ViewModelServices;
 

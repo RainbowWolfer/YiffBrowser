@@ -1,5 +1,5 @@
-﻿using YiffBrowser.BaseFramework.Services;
-using RW.Base.WPF.Events;
+﻿using RW.Base.WPF.Events;
+using YiffBrowser.BaseFramework.Services;
 
 namespace YiffBrowser.BaseFramework.Events;
 

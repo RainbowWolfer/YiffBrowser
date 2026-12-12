@@ -1,6 +1,6 @@
-﻿using YiffBrowser.BaseFramework.Helpers;
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Documents;
+using YiffBrowser.BaseFramework.Helpers;
 
 namespace YiffBrowser.BaseFramework.Controls;
 

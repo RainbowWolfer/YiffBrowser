@@ -146,7 +146,7 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 		double worldX = (mouse.X - WorldTranslate.X) / oldScale;
 		double worldY = (mouse.Y - WorldTranslate.Y) / oldScale;
 
-		SetTransform(newScale, mouse.X - worldX * newScale, mouse.Y - worldY * newScale);
+		SetTransform(newScale, mouse.X - (worldX * newScale), mouse.Y - (worldY * newScale));
 		RedrawGrid();
 		e.Handled = true;
 	}
@@ -251,8 +251,8 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 		double scale = Math.Min((viewW - padding) / graphW, (viewH - padding) / graphH);
 		scale = Math.Clamp(scale, MinScale, MaxScale);
 
-		double tx = (viewW - graphW * scale) / 2;
-		double ty = (viewH - graphH * scale) / 2;
+		double tx = (viewW - (graphW * scale)) / 2;
+		double ty = (viewH - (graphH * scale)) / 2;
 		SetTransform(scale, tx, ty);
 		RedrawGrid();
 		pendingFit = false;
@@ -294,8 +294,8 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 
 		double worldLeft = -WorldTranslate.X / scale;
 		double worldTop = -WorldTranslate.Y / scale;
-		double worldRight = worldLeft + Viewport.ActualWidth / scale;
-		double worldBottom = worldTop + Viewport.ActualHeight / scale;
+		double worldRight = worldLeft + (Viewport.ActualWidth / scale);
+		double worldBottom = worldTop + (Viewport.ActualHeight / scale);
 
 		double pad = GridSpacing * 2;
 		int startX = (int)Math.Floor((worldLeft - pad) / GridSpacing);
@@ -321,8 +321,8 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 					Fill = brush,
 					IsHitTestVisible = false,
 				};
-				Canvas.SetLeft(dot, ix * GridSpacing - radius);
-				Canvas.SetTop(dot, iy * GridSpacing - radius);
+				Canvas.SetLeft(dot, (ix * GridSpacing) - radius);
+				Canvas.SetTop(dot, (iy * GridSpacing) - radius);
 				GridCanvas.Children.Add(dot);
 			}
 		}
@@ -457,9 +457,7 @@ internal class RelationsGraphViewModel : ViewModelBase, IDisposable {
 	}
 
 	public void OpenNode(RelationGraphNodeVm node) {
-		if (PostsHost != null) {
-			PostsHost.CurrentPost = node.Post;
-		}
+		PostsHost?.CurrentPost = node.Post;
 	}
 
 	private DelegateCommand? refreshCommand;
@@ -483,9 +481,7 @@ internal class RelationsGraphViewModel : ViewModelBase, IDisposable {
 
 		ClearGraph();
 		TabItem.Posts.Clear();
-		if (PostsHost != null) {
-			PostsHost.CurrentPost = null;
-		}
+		PostsHost?.CurrentPost = null;
 
 		try {
 			RelationTreeBuildResult result = await TabItem.Api.BuildRelationTreeAsync(seedId, token);
@@ -550,14 +546,14 @@ internal class RelationsGraphViewModel : ViewModelBase, IDisposable {
 				return widths[node] = NodeWidth;
 			}
 
-			double width = node.Children.Sum(Measure) + HGap * (node.Children.Count - 1);
+			double width = node.Children.Sum(Measure) + (HGap * (node.Children.Count - 1));
 			return widths[node] = Math.Max(width, NodeWidth);
 		}
 
 		Measure(root);
 
 		void Place(RelationTreeNode node, double left, double top) {
-			double x = left + (widths[node] - NodeWidth) / 2;
+			double x = left + ((widths[node] - NodeWidth) / 2);
 			Nodes.Add(new RelationGraphNodeVm(node, seedId, TabItem.ViewParameter.ModuleType) {
 				X = x,
 				Y = top,
@@ -567,10 +563,10 @@ internal class RelationsGraphViewModel : ViewModelBase, IDisposable {
 			double childTop = top + NodeHeight + VGap;
 
 			foreach (RelationTreeNode child in node.Children) {
-				double childX = childLeft + (widths[child] - NodeWidth) / 2;
+				double childX = childLeft + ((widths[child] - NodeWidth) / 2);
 				Edges.Add(RelationGraphEdgeVm.Create(
-					new Point(x + NodeWidth / 2, top + NodeHeight),
-					new Point(childX + NodeWidth / 2, childTop)
+					new Point(x + (NodeWidth / 2), top + NodeHeight),
+					new Point(childX + (NodeWidth / 2), childTop)
 				));
 
 				Place(child, childLeft, childTop);
@@ -671,10 +667,8 @@ internal sealed class RelationGraphNodeVm : INotifyPropertyChanged, IDisposable 
 		disposed = true;
 		TagListsService.Get(ModuleType).Changed -= OnTagListsChanged;
 		IoC.EventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
-		if (previewItem != null) {
-			previewItem.Updated -= PreviewUpdated;
-			previewItem = null;
-		}
+		previewItem?.Updated -= PreviewUpdated;
+		previewItem = null;
 	}
 
 	public double X { get; set; }

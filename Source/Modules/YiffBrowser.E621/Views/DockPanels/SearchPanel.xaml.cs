@@ -4,6 +4,7 @@ using RW.Base.WPF.ViewModelServices;
 using RW.Common.Helpers;
 using RW.Common.WPF.Helpers;
 using RW.Common.WPF.Models;
+using RW.Icons;
 using System.Diagnostics.CodeAnalysis;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,14 +13,12 @@ using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Attributes;
 using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Events;
-using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Controls;
 using YiffBrowser.E621.Interfaces;
+using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
-using RW.Icons;
 using YiffBrowser.E621.Views.Subs;
-using YiffBrowser.E621.Models.E621;
 
 namespace YiffBrowser.E621.Views.DockPanels;
 

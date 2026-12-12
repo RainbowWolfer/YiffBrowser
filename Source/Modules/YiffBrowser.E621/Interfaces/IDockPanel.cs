@@ -1,8 +1,8 @@
-﻿using YiffBrowser.BaseFramework.Attributes;
-using DevExpress.Mvvm;
+﻿using DevExpress.Mvvm;
 using DevExpress.Mvvm.UI;
 using System.Reflection;
 using System.Windows;
+using YiffBrowser.BaseFramework.Attributes;
 using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.ViewModels;
 

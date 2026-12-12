@@ -37,7 +37,7 @@ public static class ListBoxItemClickExtension {
 
 
 
-	public static object GetClickCommandParameter(DependencyObject obj) => (object)obj.GetValue(ClickCommandParameterProperty);
+	public static object GetClickCommandParameter(DependencyObject obj) => obj.GetValue(ClickCommandParameterProperty);
 
 	public static void SetClickCommandParameter(DependencyObject obj, object value) => obj.SetValue(ClickCommandParameterProperty, value);
 

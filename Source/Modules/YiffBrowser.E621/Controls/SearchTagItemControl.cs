@@ -1,8 +1,8 @@
-﻿using YiffBrowser.BaseFramework.Helpers;
-using RW.Common.Helpers;
+﻿using RW.Common.Helpers;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.E621.Models.E621;
 
 namespace YiffBrowser.E621.Controls;

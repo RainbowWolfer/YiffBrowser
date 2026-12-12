@@ -1,6 +1,4 @@
-﻿using YiffBrowser.BaseFramework.Enums;
-using DevExpress.Mvvm;
-using System.Windows;
+﻿using DevExpress.Mvvm;
 using YiffBrowser.E621.Parameters;
 
 namespace YiffBrowser.E621.ViewModels;

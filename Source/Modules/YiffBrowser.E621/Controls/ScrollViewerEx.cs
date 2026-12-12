@@ -1,9 +1,9 @@
-﻿using YiffBrowser.BaseFramework.Extensions;
-using System.Reflection;
+﻿using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using YiffBrowser.BaseFramework.Extensions;
 
 namespace YiffBrowser.E621.Controls;
 

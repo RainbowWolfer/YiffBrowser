@@ -4,7 +4,6 @@ using RW.Base.WPF.Extensions;
 using RW.Base.WPF.Interfaces;
 using RW.Common.Helpers;
 using System.IO;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using YiffBrowser.E621.Interfaces;
 

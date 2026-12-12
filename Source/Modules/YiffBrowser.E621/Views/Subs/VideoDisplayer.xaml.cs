@@ -13,8 +13,6 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Helpers;
-using YiffBrowser.E621.Services;
-using YiffBrowser.E621.Views;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModels;
@@ -22,6 +20,7 @@ using YiffBrowser.E621.Controls;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
+using YiffBrowser.E621.Services;
 
 namespace YiffBrowser.E621.Views.Subs;
 

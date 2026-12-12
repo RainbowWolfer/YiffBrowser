@@ -109,9 +109,9 @@ public class DownloadItem : BindableBase {
 	public DelegateCommand CancelCommand => field ??= new DelegateCommand(Cancel, CanCancel);
 	public DelegateCommand OpenFolderCommand => field ??= new DelegateCommand(OpenFolder, CanOpenFolder);
 	public DelegateCommand RemoveFromListCommand => field ??= new DelegateCommand(RemoveFromList, () => IsFinished);
-	public DelegateCommand CopyUrlCommand => field ??= new DelegateCommand(CopyUrl, () => FileUrl.IsNotBlank());
-	public DelegateCommand CopyFilePathCommand => field ??= new DelegateCommand(CopyFilePath, () => DestinationPath.IsNotBlank());
-	public DelegateCommand CopyFileNameCommand => field ??= new DelegateCommand(CopyFileName, () => FileName.IsNotBlank());
+	public DelegateCommand CopyUrlCommand => field ??= new DelegateCommand(CopyUrl, FileUrl.IsNotBlank);
+	public DelegateCommand CopyFilePathCommand => field ??= new DelegateCommand(CopyFilePath, DestinationPath.IsNotBlank);
+	public DelegateCommand CopyFileNameCommand => field ??= new DelegateCommand(CopyFileName, FileName.IsNotBlank);
 
 	public event EventHandler? RemoveRequested;
 

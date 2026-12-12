@@ -1,5 +1,4 @@
-﻿using YiffBrowser.BaseFramework.Services;
-using DevExpress.Mvvm;
+﻿using DevExpress.Mvvm;
 using RW.Common.Helpers;
 using System.Windows.Controls;
 using YiffBrowser.E621.Services;

@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
-using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
-using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.ViewModels;
 

@@ -1,6 +1,4 @@
-﻿using YiffBrowser.BaseFramework.Helpers;
-using YiffBrowser.BaseFramework.Models;
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -9,6 +7,8 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Models;
 
 namespace YiffBrowser.BaseFramework.Controls;
 
@@ -421,8 +421,8 @@ public class ImageViewer : Control, IDisposable {
 		double scaleX = view.DisplayedWidth / pixelWidth;
 		double scaleY = view.DisplayedHeight / pixelHeight;
 		ImageScale = ClampScale((scaleX + scaleY) / 2);
-		double left = ActualWidth / 2 - view.NormalizedX * ImageWidth;
-		double top = ActualHeight / 2 - view.NormalizedY * ImageHeight;
+		double left = (ActualWidth / 2) - (view.NormalizedX * ImageWidth);
+		double top = (ActualHeight / 2) - (view.NormalizedY * ImageHeight);
 		ImageMargin = ClampMargin(new Thickness(left, top, 0, 0));
 		SyncActualFromCurrent();
 	}
@@ -446,8 +446,8 @@ public class ImageViewer : Control, IDisposable {
 
 		ImageScale = newScale;
 		ImageMargin = ClampMargin(new Thickness(
-			canvasPoint.X - u * ImageWidth,
-			canvasPoint.Y - v * ImageHeight,
+			canvasPoint.X - (u * ImageWidth),
+			canvasPoint.Y - (v * ImageHeight),
 			0, 0));
 		SyncActualFromCurrent();
 	}

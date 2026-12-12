@@ -1,20 +1,20 @@
-﻿using YiffBrowser.BaseFramework.Attributes;
-using YiffBrowser.BaseFramework.ViewModels;
-using DevExpress.Mvvm;
+﻿using DevExpress.Mvvm;
 using RW.Base.WPF.ViewModelServices;
 using RW.Common.Helpers;
 using RW.Common.WPF.Controls;
 using RW.Common.WPF.Helpers;
+using RW.Icons;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Diagnostics;
 using System.Windows.Controls;
+using YiffBrowser.BaseFramework.Attributes;
+using YiffBrowser.BaseFramework.ViewModels;
+using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.Models.Database;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
-using RW.Icons;
-using YiffBrowser.E621.Enums;
 
 namespace YiffBrowser.E621.Views.DockPanels;
 

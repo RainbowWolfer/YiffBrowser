@@ -1,9 +1,9 @@
-﻿using YiffBrowser.BaseFramework.Helpers;
-using YiffBrowser.BaseFramework.Services;
-using Newtonsoft.Json;
+﻿using Newtonsoft.Json;
 using RW.Base.WPF.Extensions;
 using System.Collections.Concurrent;
 using System.Windows.Media;
+using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Services;
 
 namespace YiffBrowser.E621.Models.E621;
 

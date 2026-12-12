@@ -5,8 +5,6 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
-using YiffBrowser.E621.Models.Database;
-using YiffBrowser.E621.ViewModels;
 using YiffBrowser.E621.Views.DockPanels;
 
 namespace YiffBrowser.E621.ViewModels;

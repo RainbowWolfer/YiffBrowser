@@ -1,7 +1,7 @@
-﻿using YiffBrowser.BaseFramework.ViewModels;
-using DevExpress.Mvvm;
+﻿using DevExpress.Mvvm;
 using System.Windows;
 using System.Windows.Controls;
+using YiffBrowser.BaseFramework.ViewModels;
 
 namespace YiffBrowser.BaseFramework.Controls;
 

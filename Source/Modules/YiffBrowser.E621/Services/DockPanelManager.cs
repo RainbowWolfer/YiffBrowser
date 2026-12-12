@@ -1,13 +1,12 @@
-﻿using YiffBrowser.BaseFramework.Attributes;
-using DevExpress.Mvvm;
+﻿using DevExpress.Mvvm;
 using HandyControl.Themes;
 using RW.Base.WPF.Interfaces;
 using RW.Common.Helpers;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Windows;
+using YiffBrowser.BaseFramework.Attributes;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.ViewModels;

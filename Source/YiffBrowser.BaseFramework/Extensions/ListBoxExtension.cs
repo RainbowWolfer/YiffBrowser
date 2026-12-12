@@ -157,7 +157,7 @@ public static class ListBoxExtension {
 	}
 
 	// 记录按下时的 item
-	private static readonly Dictionary<ListBox, ListBoxItem?> PressedItemMap = new();
+	private static readonly Dictionary<ListBox, ListBoxItem?> PressedItemMap = [];
 
 	private static void OnMouseDown(object sender, MouseButtonEventArgs e) {
 		if (sender is not ListBox listBox) {
@@ -217,7 +217,7 @@ public static class ListBoxExtension {
 	private static ListBoxItem? FindItemUnderMouse(ListBox listBox, MouseEventArgs e) {
 		DependencyObject? hit = VisualTreeHelper.HitTest(listBox, e.GetPosition(listBox))?.VisualHit;
 
-		while (hit != null && hit is not ListBoxItem) {
+		while (hit is not null and not ListBoxItem) {
 			hit = VisualTreeHelper.GetParent(hit);
 		}
 
