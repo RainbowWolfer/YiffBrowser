@@ -33,6 +33,7 @@ public static class VideoCacheService {
 
 		VideoCacheItem item = Pool.GetOrAdd(url, key => new VideoCacheItem(key, fileSize));
 		item.AttachKey(cacheKey);
+		MediaMemoryCache.TouchVideo(url);
 		return item;
 	}
 
@@ -47,6 +48,15 @@ public static class VideoCacheService {
 
 		foreach (VideoCacheItem item in Pool.Values) {
 			item.BackfillDisk();
+		}
+	}
+
+	internal static bool CanEvict(string url) =>
+		Pool.TryGetValue(url, out VideoCacheItem? item) && item.CanEvict;
+
+	internal static void ReleaseDecoded(string url) {
+		if (Pool.TryGetValue(url, out VideoCacheItem? item) && item.CanEvict) {
+			item.Clear();
 		}
 	}
 
@@ -182,6 +192,10 @@ public class VideoCacheItem(string? url, long fileSize) {
 		IsLoading = false;
 		HasError = false;
 		HasCompleted = true;
+		if (UrlString != null && MemoryStream != null) {
+			MediaMemoryCache.NotifyVideoDecoded(UrlString, MemoryStream.Length);
+		}
+
 		Raise(new CacheLoadingModel(true, false, true, 100));
 	}
 
@@ -248,6 +262,9 @@ public class VideoCacheItem(string? url, long fileSize) {
 
 	internal bool IsInUse => Volatile.Read(ref pinCount) > 0 || Updated != null || IsLoading;
 
+	/// <summary>Only RAM copies count; disk-cached videos are played from their file.</summary>
+	internal bool CanEvict => !IsNull && HasCompleted && !IsInUse && MemoryStream != null;
+
 	/// <summary>
 	/// Called when a view that used this video goes away for good. Drops the RAM copy, or stops an
 	/// unfinished download, unless another player still uses it. Disk-cached videos hold no RAM.
@@ -275,6 +292,7 @@ public class VideoCacheItem(string? url, long fileSize) {
 		HasCompleted = false;
 		HasError = false;
 		IsLoading = false;
+		MediaMemoryCache.RemoveVideo(UrlString);
 	}
 
 	public static VideoCacheItem Null => new(null, 0);

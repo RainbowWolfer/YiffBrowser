@@ -26,6 +26,7 @@ public class GifImage(Uri uri) : IDisposable {
 
 	public int Width { get; private set; }
 	public int Height { get; private set; }
+	public int ByteLength => bytes?.Length ?? 0;
 
 	public bool IsInitialized { get; private set; } = false;
 

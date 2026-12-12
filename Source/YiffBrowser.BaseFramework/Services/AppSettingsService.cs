@@ -59,6 +59,9 @@ public class AppSettingsModel {
 	/// <summary>0 means the built-in default (32 GiB).</summary>
 	public long MediaCacheMaxBytes { get; set; } = MediaDiskCache.DefaultMaxBytes;
 
+	/// <summary>RAM for decoded images and in-memory videos that nothing shows any more. 0 means unlimited.</summary>
+	public int MediaMemoryLimitMegabytes { get; set; } = MediaMemoryCache.DefaultLimitMegabytes;
+
 	public GifAutoPlayType GifAutoPlayType { get; set; } = GifAutoPlayType.WhenMouseOver;
 
 	public BlacklistDisplayMode BlacklistDisplayMode { get; set; } = BlacklistDisplayMode.Overlay;

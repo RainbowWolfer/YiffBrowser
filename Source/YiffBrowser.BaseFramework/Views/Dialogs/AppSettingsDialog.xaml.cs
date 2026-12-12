@@ -202,6 +202,7 @@ public class AppSettingsDialogViewModel(
 			Model.FileNameTemplate = FileNameTemplate;
 			Model.EnableMediaCache = EnableMediaCache;
 			Model.MediaCacheMaxBytes = MediaDiskCache.GigabytesToBytes(MediaCacheMaxGigabytes);
+			Model.MediaMemoryLimitMegabytes = Math.Clamp(Model.MediaMemoryLimitMegabytes, 0, MediaMemoryCache.MaxLimitMegabytes);
 
 			string oldRoot = MediaDiskCache.ResolveRoot(appSettingsService.Model);
 			string newRoot = MediaDiskCache.ResolveRoot(Model);
@@ -239,6 +240,7 @@ public class AppSettingsDialogViewModel(
 				BitmapCacheService.BackfillDisk();
 				VideoCacheService.BackfillDisk();
 			}
+			MediaMemoryCache.Trim();
 
 			NetCode.CreateNewClient();
 			MediaDownloadService.ResetClient();

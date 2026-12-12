@@ -205,6 +205,21 @@
 
 							<Separator Margin="0,8"/>
 
+							<wpf:TitleContent Title="Memory Cache Limit (MB, 0 = unlimited)">
+								<hc:NumericUpDown
+									Minimum="0"
+									Maximum="{x:Static services:MediaMemoryCache.MaxLimitMegabytes}"
+									Increment="100"
+									Value="{Binding Model.MediaMemoryLimitMegabytes, UpdateSourceTrigger=PropertyChanged}"/>
+							</wpf:TitleContent>
+							<TextBlock
+								Margin="4,0,0,0"
+								Opacity="0.7"
+								Text="Images and videos you have left are kept in memory so going back is instant. Past this size the oldest of them are dropped and loaded again when needed. What is currently shown is never dropped. Default is 500 MB."
+								TextWrapping="Wrap"/>
+
+							<Separator Margin="0,8"/>
+
 							<CheckBox Content="Enable local media cache" IsChecked="{Binding EnableMediaCache}"/>
 							<TextBlock
 								Margin="4,0,0,0"
