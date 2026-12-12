@@ -165,9 +165,10 @@
 						Height="32"
 						ToolTip="User">
 						<Grid>
-							<bf:IconText d:Icon="Person" Icon="Person" Visibility="{Binding UserService.IsUserLoading, Converter={StaticResource Boolean2VisibilityReConverter}}">
+							<bf:IconText d:Icon="Person" Visibility="{Binding UserService.IsUserLoading, Converter={StaticResource Boolean2VisibilityReConverter}}">
 								<bf:IconText.Style>
 									<Style TargetType="bf:IconText" BasedOn="{StaticResource IconText}">
+										<Setter Property="Icon" Value="Person"/>
 										<Style.Triggers>
 											<DataTrigger Binding="{Binding IsLoggedIn}" Value="True">
 												<Setter Property="Icon" Value="PersonFilled"/>

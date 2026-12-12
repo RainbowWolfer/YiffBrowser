@@ -116,7 +116,7 @@ internal class PostsViewModel(
 		set => SetProperty(() => IsLoadingPagination, value);
 	}
 
-	/// <summary>Known page count, or 0 while unknown (not scraped yet or scraping failed).</summary>
+	/// <summary>Known page count, or 0 while unknown (not fetched yet or the count request failed).</summary>
 	public int MaxPage {
 		get => GetProperty(() => MaxPage);
 		set {
@@ -126,7 +126,7 @@ internal class PostsViewModel(
 	}
 
 	/// <summary>e621 refuses numbered pages past this.</summary>
-	public const int SiteMaxPage = 750;
+	public const int SiteMaxPage = E621API.MaxNumberedPages;
 	public static double SiteMaxPageDouble = SiteMaxPage;
 
 	private bool lastPageWasFull;
@@ -698,7 +698,7 @@ internal class PostsViewModel(
 
 	public ICommand RefreshCommand => new DelegateCommand(() => Refresh(reloadPageCount: true));
 
-	/// <summary>Tags the current <see cref="MaxPage"/> was scraped for; null when not attempted.</summary>
+	/// <summary>Tags the current <see cref="MaxPage"/> was fetched for; null when not attempted.</summary>
 	private string? pageCountTagsKey;
 
 	private CancellationTokenSource? pageCountCts;
@@ -713,7 +713,7 @@ internal class PostsViewModel(
 
 		IsLoadingPagination = true;
 		try {
-			E621Paginator? r = await TabItem.Api.GetPaginatorAsync(tags, pageLimit, CurrentPage, cts.Token);
+			E621Paginator? r = await TabItem.Api.GetPaginatorAsync(tags, pageLimit, cts.Token);
 			if (!cts.IsCancellationRequested) {
 				MaxPage = r?.MaxPage ?? 0;
 			}
@@ -762,8 +762,8 @@ internal class PostsViewModel(
 				lastPageWasFull = posts.Length >= pageLimit;
 				RaisePropertyChanged(() => PaginationMaxPage);
 
-				// The count is scraped from the HTML listing, an expensive extra request that
-				// rarely changes between pages, so it runs once per search after the posts.
+				// Page count is a separate /posts/count.json call that rarely changes between
+				// pages, so it runs once per search after the posts.
 				string tagsKey = string.Join(" ", TabItem.Tags);
 				if (reloadPageCount || pageCountTagsKey != tagsKey) {
 					pageCountTagsKey = tagsKey;
@@ -1235,7 +1235,7 @@ internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadCon
 				int[] ids = await ResolveOrderedIdsAsync(token);
 				MaxPage = Math.Max(1, (int)Math.Ceiling(ids.Length / (double)pageLimit));
 			} else {
-				E621Paginator? r = await api.GetPaginatorAsync(Tags, pageLimit, CurrentPage, token);
+				E621Paginator? r = await api.GetPaginatorAsync(Tags, pageLimit, token);
 				MaxPage = r != null && !token.IsCancellationRequested ? r.MaxPage : 0;
 			}
 

@@ -31,6 +31,10 @@
 		<PackageReference Include="WpfVisualTreeMcp.Inspector" Version="$(WpfVisualTreeMcp_Inspector_Version)" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<PackageReference Include="MAX.MCP.WpfProbe" Version="$(MAX_MCP_WpfProbe_Version)" />
+	</ItemGroup>
+
 	<!--<ItemGroup>
 		<PackageReference Include="Costura.Fody" Version="6.0.0">
 			<PrivateAssets>all</PrivateAssets>

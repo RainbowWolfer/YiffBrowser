@@ -1,5 +1,4 @@
-﻿using HtmlAgilityPack;
-using Newtonsoft.Json;
+﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 using RW.Base.WPF.Extensions;
 using RW.Common.Helpers;
@@ -14,6 +13,9 @@ namespace YiffBrowser.E621.Services;
 public class E621API(ModuleType moduleType) {
 
 	public static int DefaultPageLimit { get; } = 75;
+
+	/// <summary>e621 numbered pagination only goes this far.</summary>
+	public const int MaxNumberedPages = 750;
 
 	private static IAppLog Log => field ??= AppLogService.Instance.For(nameof(E621API));
 
@@ -453,48 +455,34 @@ public class E621API(ModuleType moduleType) {
 
 	#region Paginator
 
-
-	public async ValueTask<E621Paginator?> GetPaginatorAsync(string[] tags, int pageLimit, int page = 1, CancellationToken? token = null) {
-		string tag = JoinTags(tags).ToLowerInvariant();
-
-		string url = $"https://{GetHost()}/posts?tags={Uri.EscapeDataString(tag)}&page={page}&limit={pageLimit}";
+	/// <summary>
+	/// API keys are only accepted on <c>.json</c> routes, so page counts come from
+	/// <c>/posts/count.json</c> rather than the HTML listing.
+	/// </summary>
+	public async ValueTask<E621Paginator?> GetPaginatorAsync(string[] tags, int pageLimit, CancellationToken? token = null) {
+		string tag = JoinTags(tags);
+		string url = $"https://{GetHost()}/posts/count.json?tags={Uri.EscapeDataString(tag)}";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		result.EnsureSuccess();
 
-		if (result.Content.IsBlank()) {
-			return new E621Paginator();
+		E621PostCountResponse? body = JsonDeserialize<E621PostCountResponse>(result.Content);
+		return new E621Paginator {
+			MaxPage = ToMaxPage(body?.Count ?? 0, pageLimit),
+		};
+	}
+
+	internal static int ToMaxPage(int count, int pageLimit) {
+		if (count <= 0 || pageLimit <= 0) {
+			return 0;
 		}
 
-		try {
-			string html = result.Content;
+		int pages = (int)Math.Ceiling(count / (double)pageLimit);
+		return Math.Min(pages, MaxNumberedPages);
+	}
 
-			HtmlDocument doc = new();
-			doc.LoadHtml(html);
-
-			HtmlNode? GetNodeByClasses(HtmlDocument doc, string[] targetClasses) => doc.DocumentNode.Descendants().FirstOrDefault(n => {
-				string[] classes = n.GetAttributeValue("class", "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-				return targetClasses.All(tc => classes.Contains(tc));
-			});
-
-			HtmlNode? node = GetNodeByClasses(doc, ["page", "last"])
-				?? GetNodeByClasses(doc, ["page", "current"]);
-
-			int maxPage;
-			if (node != null && NumberHelper.ConvertInt(node.InnerText, out int _maxPage)) {
-				maxPage = _maxPage;
-			} else {
-				maxPage = 0;
-			}
-
-			return new E621Paginator() {
-				MaxPage = maxPage,
-			};
-		} catch (Exception ex) {
-			Log.Warn(ex, "Failed to scrape paginator");
-			return new E621Paginator() {
-				MaxPage = 0,
-			};
-		}
+	private sealed class E621PostCountResponse {
+		[JsonProperty("count")]
+		public int Count { get; set; }
 	}
 
 	#endregion

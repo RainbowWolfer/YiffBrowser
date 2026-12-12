@@ -27,6 +27,9 @@ using YiffBrowser.Services;
 #if WPF_INSPECTOR
 using WpfVisualTreeMcp.Inspector;
 #endif
+#if DEBUG
+using MAX.MCP.WpfProbe;
+#endif
 
 namespace YiffBrowser;
 
@@ -38,6 +41,9 @@ public partial class App : ApplicationBase {
 	private static readonly Stopwatch startupStopWatch = Stopwatch.StartNew();
 
 	private ModuleNavigationActions? moduleNavigationActions;
+#if DEBUG
+	private ProbeHost? wpfBuddyProbe;
+#endif
 
 	static App() {
 		DebugConfig.Print = o => Debug.WriteLine(o);
@@ -136,6 +142,9 @@ public partial class App : ApplicationBase {
 #if WPF_INSPECTOR
 		StopWpfVisualTreeInspector();
 #endif
+#if DEBUG
+		StopWpfBuddyProbe();
+#endif
 		AppLog.For<App>().Info("Shutting down");
 		FlushSessionState();
 		base.BeforeTotalShutdown();
@@ -165,6 +174,9 @@ public partial class App : ApplicationBase {
 #if WPF_INSPECTOR
 		StartWpfVisualTreeInspector();
 #endif
+#if DEBUG
+		StartWpfBuddyProbe();
+#endif
 
 		Resources.MergedDictionaries.RemoveAt(2);
 		Resources.MergedDictionaries.RemoveAt(2);
@@ -185,6 +197,27 @@ public partial class App : ApplicationBase {
 			InspectorService.Instance?.Dispose();
 		} catch (Exception ex) {
 			AppLog.For<App>().Warn(ex, "Failed to stop WPF visual tree inspector");
+			Debug.WriteLine(ex);
+		}
+	}
+#endif
+
+#if DEBUG
+	private void StartWpfBuddyProbe() {
+		try {
+			wpfBuddyProbe = ProbeHost.Start();
+		} catch (Exception ex) {
+			AppLog.For<App>().Warn(ex, "Failed to start WpfBuddy MCP probe");
+			Debug.WriteLine(ex);
+		}
+	}
+
+	private void StopWpfBuddyProbe() {
+		try {
+			wpfBuddyProbe?.Dispose();
+			wpfBuddyProbe = null;
+		} catch (Exception ex) {
+			AppLog.For<App>().Warn(ex, "Failed to stop WpfBuddy MCP probe");
 			Debug.WriteLine(ex);
 		}
 	}
