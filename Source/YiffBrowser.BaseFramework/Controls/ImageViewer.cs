@@ -9,7 +9,6 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
-using System.Windows.Threading;
 
 namespace YiffBrowser.BaseFramework.Controls;
 
@@ -62,9 +61,14 @@ public class ImageViewer : Control, IDisposable {
         CommandBindings.Add(new CommandBinding(MouseMoveCommand, ImageMain_OnMouseDown));
         OnMoveGestureChanged(MoveGesture);
 
-        Loaded += (s, e) => {
+        Loaded += (_, _) => {
             _isLoaded = true;
             Initialize();
+        };
+        IsVisibleChanged += (_, e) => {
+            if (e.NewValue is true) {
+                Initialize();
+            }
         };
     }
 
@@ -248,44 +252,43 @@ public class ImageViewer : Control, IDisposable {
     }
 
     public void Initialize() {
-        if (/*ImageSource == null || */!_isLoaded) {
+        if (!_isLoaded) {
             return;
         }
 
-        Dispatcher.Invoke(() => {
+        double height = ImageOriginalHeight;
+        double width = ImageOriginalWidth;
+        if (width < 1 || height < 1) {
+            return;
+        }
 
-            double height = ImageOriginalHeight;
-            double width = ImageOriginalWidth;
+        // Tab content is detached with ActualWidth/Height 0. Fitting against that
+        // would set ImageScale to 0 and the picture stays blank after switching back.
+        if (ActualWidth < 1 || ActualHeight < 1) {
+            return;
+        }
 
-            ImageWidth = width;
-            ImageHeight = height;
-            _scaleInternalWidth = ImageOriginalWidth * ScaleInternal;
-            _scaleInternalHeight = ImageOriginalHeight * ScaleInternal;
+        ImageWidth = width;
+        ImageHeight = height;
+        _scaleInternalWidth = width * ScaleInternal;
+        _scaleInternalHeight = height * ScaleInternal;
 
-            if (Math.Abs(height - 0) < 0.001 || Math.Abs(width - 0) < 0.001) {
-                //MessageBox.Show("Invalid Image Size");
-                return;
+        _imgWidHeiScale = width / height;
+        double scaleWindow = ActualWidth / ActualHeight;
+        ImageScale = 1;
+
+        if (_imgWidHeiScale > scaleWindow) {
+            if (width > ActualWidth) {
+                ImageScale = ActualWidth / width;
             }
+        } else if (height > ActualHeight) {
+            ImageScale = ActualHeight / height;
+        }
 
-            _imgWidHeiScale = width / height;
-            double scaleWindow = ActualWidth / ActualHeight;
-            ImageScale = 1;
+        ImageMargin = new Thickness((ActualWidth - ImageWidth) / 2, (ActualHeight - ImageHeight) / 2, 0, 0);
 
-            if (_imgWidHeiScale > scaleWindow) {
-                if (width > ActualWidth) {
-                    ImageScale = ActualWidth / width;
-                }
-            } else if (height > ActualHeight) {
-                ImageScale = ActualHeight / height;
-            }
-
-            ImageMargin = new Thickness((ActualWidth - ImageWidth) / 2, (ActualHeight - ImageHeight) / 2, 0, 0);
-
-            _imgActualScale = ImageScale;
-            _imgActualMargin = ImageMargin;
-
-        }, DispatcherPriority.Loaded);
-
+        _imgActualScale = ImageScale;
+        _imgActualMargin = ImageMargin;
     }
 
     public void Actual() {
@@ -317,7 +320,10 @@ public class ImageViewer : Control, IDisposable {
 
     protected override void OnMouseMove(MouseEventArgs e) => MoveImg();
 
-    protected override void OnMouseWheel(MouseWheelEventArgs e) => ScaleImg(e.Delta > 0);
+    protected override void OnMouseWheel(MouseWheelEventArgs e) {
+        ScaleImg(e.Delta > 0);
+        e.Handled = true;
+    }
 
     protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo) {
         base.OnRenderSizeChanged(sizeInfo);
@@ -326,7 +332,12 @@ public class ImageViewer : Control, IDisposable {
     }
 
     private void OnRenderSizeChanged() {
+        if (ActualWidth < 1 || ActualHeight < 1) {
+            return;
+        }
+
         if (ImageWidth < 0.001 || ImageHeight < 0.001) {
+            Initialize();
             return;
         }
 

@@ -36,6 +36,16 @@ internal class UserLoginViewModel(IE621ProfileService e621ProfileService) : E621
 		private set => SetProperty(() => UserService, value);
 	}
 
+	public string ApiKeyHelpUrl {
+		get => GetProperty(() => ApiKeyHelpUrl);
+		private set => SetProperty(() => ApiKeyHelpUrl, value);
+	}
+
+	public string SignUpUrl {
+		get => GetProperty(() => SignUpUrl);
+		private set => SetProperty(() => SignUpUrl, value);
+	}
+
 	protected override void OnInitialize() {
 		UserService = E621UserService.GetUserService(ViewParameter.ModuleType);
 
@@ -43,6 +53,10 @@ internal class UserLoginViewModel(IE621ProfileService e621ProfileService) : E621
 
 		Username = username ?? string.Empty;
 		ApiKey = apiKey ?? string.Empty;
+
+		string host = E621API.GetHost(ViewParameter.ModuleType);
+		ApiKeyHelpUrl = $"https://{host}/users/home";
+		SignUpUrl = $"https://{host}/users/new";
 	}
 
 	private AsyncCommand? loginCommand;

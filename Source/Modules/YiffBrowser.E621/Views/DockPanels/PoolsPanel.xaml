@@ -1,0 +1,153 @@
+<UserControl
+	x:Class="YiffBrowser.E621.Views.DockPanels.PoolsPanel"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:b="RW.Base.WPF"
+	xmlns:bf="YiffBrowser.BaseFramework"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:wpf="RW.Common.WPF"
+	d:DataContext="{d:DesignInstance Type=local:PoolsPanelViewModel}"
+	d:DesignHeight="300"
+	d:DesignWidth="900"
+	DataContext="{b:DISource Type=local:PoolsPanelViewModel}"
+	mc:Ignorable="d">
+
+	<UserControl.Resources>
+		<wpf:CommandProxy x:Key="OpenPoolCommand" Command="{Binding OpenPoolCommand}"/>
+		<wpf:CommandProxy x:Key="OpenSetCommand" Command="{Binding OpenSetCommand}"/>
+	</UserControl.Resources>
+
+	<Grid Margin="4">
+		<Grid.RowDefinitions>
+			<RowDefinition Height="auto"/>
+			<RowDefinition Height="*"/>
+		</Grid.RowDefinitions>
+
+		<Border Grid.Row="0">
+			<DockPanel>
+				<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}" Margin="4">
+					<Button Command="{Binding RefreshCommand}" ToolTip="Refresh">
+						<wpf:FontIcon Text="&#xE72C;"/>
+					</Button>
+					<hc:SearchBar
+						Style="{StaticResource SearchBarPlus}"
+						Width="250"
+						hc:InfoElement.Placeholder="Search name"
+						hc:InfoElement.ShowClearButton="True"
+						Command="{Binding SearchCommand}"
+						Text="{Binding SearchCondition, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"/>
+				</wpf:SpacingStackPanel>
+
+				<hc:Pagination
+					d:MaxPageCount="100"
+					Margin="4"
+					HorizontalAlignment="Right"
+					IsEnabled="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2BooleanReConverter}}"
+					MaxPageCount="{Binding MaxPageCount}"
+					MaxPageInterval="4"
+					PageIndex="{Binding PageIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+			</DockPanel>
+		</Border>
+
+		<Border Grid.Row="1">
+			<Grid>
+				<TabControl SelectedIndex="{Binding SelectedCatalog, Mode=TwoWay}">
+					<TabItem Header="Pools">
+						<DataGrid
+							Style="{StaticResource DataGrid.Custom}"
+							Margin="4"
+							wpf:DataGridExtension.CanUnselectAllWidthEscape="True"
+							wpf:DataGridExtension.CanUnselectAllWithBlankArea="True"
+							AutoGenerateColumns="False"
+							IsReadOnly="True"
+							SelectionMode="Single"
+							SelectionUnit="FullRow"
+							ItemsSource="{Binding Pools}"
+							d:ItemsSource="{d:SampleData ItemCount=8}">
+							<DataGrid.RowStyle>
+								<Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridRow.Custom}">
+									<Setter Property="wpf:ControlExtension.MouseDoubleClickCommand" Value="{StaticResource OpenPoolCommand}"/>
+									<Setter Property="wpf:ControlExtension.MouseDoubleClickCommandParameter" Value="{Binding}"/>
+								</Style>
+							</DataGrid.RowStyle>
+							<DataGrid.Columns>
+								<DataGridTextColumn Width="*" Binding="{Binding DisplayName}" Header="Name"/>
+								<DataGridTextColumn Width="80" Binding="{Binding PostCount}" Header="Posts"/>
+								<DataGridTextColumn Width="140" Binding="{Binding CreatorName}" Header="Creator"/>
+								<DataGridTextColumn Width="160" Binding="{Binding UpdatedAt, StringFormat=G}" Header="Updated"/>
+								<DataGridTemplateColumn Width="90" Header="Action">
+									<DataGridTemplateColumn.CellTemplate>
+										<DataTemplate>
+											<Button
+												Padding="2,0"
+												BorderThickness="0"
+												bf:ButtonExtension.SetPreviewClick="True"
+												Background="Transparent"
+												Command="{StaticResource OpenPoolCommand}"
+												CommandParameter="{Binding}">
+												<bf:HorizontalIconText Glyph="&#xE8A7;" IconSize="14" Text="Open"/>
+											</Button>
+										</DataTemplate>
+									</DataGridTemplateColumn.CellTemplate>
+								</DataGridTemplateColumn>
+							</DataGrid.Columns>
+						</DataGrid>
+					</TabItem>
+					<TabItem Header="Sets">
+						<DataGrid
+							Style="{StaticResource DataGrid.Custom}"
+							Margin="4"
+							wpf:DataGridExtension.CanUnselectAllWidthEscape="True"
+							wpf:DataGridExtension.CanUnselectAllWithBlankArea="True"
+							AutoGenerateColumns="False"
+							IsReadOnly="True"
+							SelectionMode="Single"
+							SelectionUnit="FullRow"
+							ItemsSource="{Binding Sets}"
+							d:ItemsSource="{d:SampleData ItemCount=8}">
+							<DataGrid.RowStyle>
+								<Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridRow.Custom}">
+									<Setter Property="wpf:ControlExtension.MouseDoubleClickCommand" Value="{StaticResource OpenSetCommand}"/>
+									<Setter Property="wpf:ControlExtension.MouseDoubleClickCommandParameter" Value="{Binding}"/>
+								</Style>
+							</DataGrid.RowStyle>
+							<DataGrid.Columns>
+								<DataGridTextColumn Width="*" Binding="{Binding DisplayName}" Header="Name"/>
+								<DataGridTextColumn Width="160" Binding="{Binding ShortName}" Header="Shortname"/>
+								<DataGridTextColumn Width="80" Binding="{Binding PostCount}" Header="Posts"/>
+								<DataGridTextColumn Width="140" Binding="{Binding CreatorName}" Header="Creator"/>
+								<DataGridTemplateColumn Width="90" Header="Action">
+									<DataGridTemplateColumn.CellTemplate>
+										<DataTemplate>
+											<Button
+												Padding="2,0"
+												BorderThickness="0"
+												bf:ButtonExtension.SetPreviewClick="True"
+												Background="Transparent"
+												Command="{StaticResource OpenSetCommand}"
+												CommandParameter="{Binding}">
+												<bf:HorizontalIconText Glyph="&#xE8A7;" IconSize="14" Text="Open"/>
+											</Button>
+										</DataTemplate>
+									</DataGridTemplateColumn.CellTemplate>
+								</DataGridTemplateColumn>
+							</DataGrid.Columns>
+						</DataGrid>
+					</TabItem>
+				</TabControl>
+
+				<Border
+					Margin="12,40,12,12"
+					HorizontalAlignment="Center"
+					VerticalAlignment="Top"
+					Visibility="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
+					<ProgressBar Width="180" Height="8" IsIndeterminate="True"/>
+				</Border>
+			</Grid>
+		</Border>
+	</Grid>
+
+</UserControl>

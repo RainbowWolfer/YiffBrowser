@@ -1614,7 +1614,7 @@
 							hc:ScrollViewer.IsInertiaEnabled="True"
 							hc:ScrollViewerAttach.AutoHide="True"
 							hc:ScrollViewerAttach.Orientation="Horizontal"
-							CanContentScroll="False"
+							CanContentScroll="True"
 							Focusable="False"
 							HorizontalScrollBarVisibility="Auto"
 							PanningMode="HorizontalOnly"
@@ -1643,27 +1643,23 @@
 
 						<Border Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
 							<Image x:Name="image"
-								d:Source="{x:Null}"
 								HorizontalAlignment="Center"
 								VerticalAlignment="Center"
+								Source="{TemplateBinding ImageSource}"
 								Stretch="UniformToFill"
-								Visibility="Visible">
-								<Image.Source>
-									<BitmapImage UriSource="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Url}"/>
-								</Image.Source>
-							</Image>
+								Visibility="{Binding HasImageError, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 						</Border>
 
 						<hc:CircleProgressBar x:Name="loading"
 							Width="30"
 							Height="30"
 							IsIndeterminate="True"
-							Visibility="{Binding Source={x:Reference image}, Path=Source.IsDownloading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+							Visibility="{Binding IsImageLoading, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 						<Border x:Name="FailedIcon"
 							Width="30"
 							Height="30"
-							Visibility="Collapsed">
+							Visibility="{Binding HasImageError, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Boolean2VisibilityConverter}}">
 							<wpf:FontIcon FontSize="24" Foreground="{DynamicResource DangerBrush}" Text="&#xE7BA;"/>
 						</Border>
 
@@ -1684,53 +1680,6 @@
 								Foreground="White"
 								Text="&#xE73E;"/>
 						</Border>
-
-						<Grid.Triggers>
-							<!-- 加载失败 -->
-							<EventTrigger RoutedEvent="Image.ImageFailed" SourceName="image">
-								<BeginStoryboard>
-									<Storyboard>
-										<!-- 显示失败图标 -->
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="FailedIcon" Storyboard.TargetProperty="Visibility">
-											<DiscreteObjectKeyFrame KeyTime="0" Value="{x:Static Visibility.Visible}"/>
-										</ObjectAnimationUsingKeyFrames>
-										<!-- 隐藏原图 -->
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="image" Storyboard.TargetProperty="Visibility">
-											<DiscreteObjectKeyFrame KeyTime="0" Value="{x:Static Visibility.Collapsed}"/>
-										</ObjectAnimationUsingKeyFrames>
-										<!-- 隐藏加载圈 -->
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="loading" Storyboard.TargetProperty="Visibility">
-											<DiscreteObjectKeyFrame KeyTime="0" Value="{x:Static Visibility.Collapsed}"/>
-										</ObjectAnimationUsingKeyFrames>
-										<!-- 设置 Tooltip -->
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="image" Storyboard.TargetProperty="ToolTip">
-											<DiscreteObjectKeyFrame KeyTime="0" Value="Loading Error"/>
-										</ObjectAnimationUsingKeyFrames>
-									</Storyboard>
-								</BeginStoryboard>
-							</EventTrigger>
-
-							<!-- 加载成功 -->
-							<EventTrigger RoutedEvent="Image.Loaded" SourceName="image">
-								<BeginStoryboard>
-									<Storyboard>
-										<!-- 隐藏失败图标 -->
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="FailedIcon" Storyboard.TargetProperty="Visibility">
-											<DiscreteObjectKeyFrame KeyTime="0" Value="{x:Static Visibility.Collapsed}"/>
-										</ObjectAnimationUsingKeyFrames>
-										<!-- 显示原图 -->
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="image" Storyboard.TargetProperty="Visibility">
-											<DiscreteObjectKeyFrame KeyTime="0" Value="{x:Static Visibility.Visible}"/>
-										</ObjectAnimationUsingKeyFrames>
-										<!-- 清空 Tooltip -->
-										<ObjectAnimationUsingKeyFrames Storyboard.TargetName="root" Storyboard.TargetProperty="ToolTip">
-											<DiscreteObjectKeyFrame KeyTime="0" Value="{x:Null}"/>
-										</ObjectAnimationUsingKeyFrames>
-									</Storyboard>
-								</BeginStoryboard>
-							</EventTrigger>
-
-						</Grid.Triggers>
 
 					</Grid>
 				</ControlTemplate>

@@ -22,6 +22,16 @@ public class ImageExtend : Image {
 		return AppConfig.SafeMode ? Visibility.Hidden : baseValue;
 	}
 
+	public ImageExtend() {
+		Loaded += (_, _) => {
+			if (GifImage != null) {
+				LoadGif(GifImage);
+			} else if (BitmapImage != null) {
+				LoadBitmap(BitmapImage);
+			}
+		};
+	}
+
 	public BitmapImage BitmapImage {
 		get => (BitmapImage)GetValue(BitmapImageProperty);
 		set => SetValue(BitmapImageProperty, value);

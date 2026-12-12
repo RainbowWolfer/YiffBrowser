@@ -478,7 +478,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				return;
 			}
 
-			videoCacheItem.Initialize();
+			videoCacheItem.Initialize(MediaDownloadPriority.Critical);
 
 			if (videoCacheItem.HasCompleted) {
 				OpenCached(videoCacheItem);

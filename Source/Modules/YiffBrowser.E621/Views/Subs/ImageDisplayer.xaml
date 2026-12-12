@@ -28,7 +28,6 @@
 				<Grid>
 					<bf:ImageViewer x:Name="ImageViewer"
 						BorderThickness="0"
-						IsEnabled="{Binding IsFileReady}"
 						MouseDoubleClick="ImageViewer_MouseDoubleClick"
 						MouseUp="ImageViewer_MouseUp"/>
 					<d:Image Source="{StaticResource Temp1_JPG}" Stretch="UniformToFill"/>

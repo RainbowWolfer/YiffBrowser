@@ -475,13 +475,49 @@
 						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" Glyph="&#xEBC3;" Text="Service Providers"/>
 					</TabItem.Header>
 
-					<ScrollViewer Margin="4" Padding="16" hc:ScrollViewerAttach.AutoHide="False">
-						<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel}">
-							<TextBlock Text="TODO"/>
-							<TextBlock Text="E621"/>
-							<TextBlock Text="E926"/>
-							<TextBlock Text="E6AI"/>
-							<TextBlock Text="..."/>
+					<ScrollViewer Margin="4" Padding="12,6" hc:ScrollViewerAttach.AutoHide="False">
+						<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+							<TextBlock
+								Opacity="0.75"
+								Text="Sites that can be opened from the left rail. Additional providers are planned."
+								TextWrapping="Wrap"/>
+							<ItemsControl ItemsSource="{Binding ServiceProviders}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="models:ServiceProviderInfo">
+										<Border
+											Margin="0,0,0,8"
+											Padding="8"
+											BorderThickness="1"
+											BorderBrush="{DynamicResource BorderBrush}"
+											CornerRadius="4">
+											<DockPanel LastChildFill="True">
+												<Border
+													Width="32"
+													Height="32"
+													Margin="0,0,10,0"
+													CornerRadius="4"
+													DockPanel.Dock="Left">
+													<Border.Background>
+														<ImageBrush Stretch="UniformToFill" ImageSource="{Binding Icon}"/>
+													</Border.Background>
+												</Border>
+												<Button
+													Padding="10,2"
+													VerticalAlignment="Center"
+													Command="{Binding DataContext.OpenServiceProviderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+													CommandParameter="{Binding}"
+													Content="Open"
+													DockPanel.Dock="Right"/>
+												<StackPanel VerticalAlignment="Center">
+													<TextBlock FontWeight="SemiBold" Text="{Binding Name}"/>
+													<TextBlock Opacity="0.75" Text="{Binding Host}"/>
+													<TextBlock Opacity="0.75" Text="{Binding Status}"/>
+												</StackPanel>
+											</DockPanel>
+										</Border>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
 						</wpf:SpacingStackPanel>
 					</ScrollViewer>
 

@@ -6,6 +6,7 @@ using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.Database;
 using YiffBrowser.E621.ViewModels;
+using YiffBrowser.E621.Views.DockPanels;
 
 namespace YiffBrowser.E621.ViewModels;
 
@@ -234,11 +235,24 @@ internal partial class E621MainViewModel {
 	private DelegateCommand<PostTabItem>? appendSearchCommand;
 	public IDelegateCommand AppendSearchCommand => appendSearchCommand ??= new(AppendSearch, CanAppendSearch);
 	private void AppendSearch(PostTabItem item) {
-		if (CanAppendSearch(item)) {
+		if (!CanAppendSearch(item)) {
+			return;
+		}
 
+		ShowSearchPanel();
+		if (DockPanelManager.ShowSingle<SearchPanelItem>().Content.DataContext is SearchPanelViewModel searchPanel) {
+			searchPanel.Prefill(item.Tags);
 		}
 	}
 	private bool CanAppendSearch(PostTabItem item) => item is { Kind: PostTabKind.Search };
+
+	private DelegateCommand? newTabCommand;
+	public IDelegateCommand NewTabCommand => newTabCommand ??= new(NewTab);
+	private void NewTab() {
+		PostTabItem item = CreateTabItem([]);
+		Tabs.Add(item);
+		TabSelectedIndex = Tabs.Count - 1;
+	}
 
 	private DelegateCommand<PostTabItem>? addTabToBookmarksCommand;
 	public IDelegateCommand AddTabToBookmarksCommand => addTabToBookmarksCommand ??= new(AddTabToBookmarks, CanAddTabToBookmarks);

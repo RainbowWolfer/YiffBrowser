@@ -158,11 +158,33 @@ internal class SearchPanelViewModel(IEventAggregator eventAggregator) : DockPane
 
 
 
+	public void Prefill(string[]? tags) {
+		TagsSearchService.SearchText = tags is { Length: > 0 }
+			? string.Join(" ", tags.Where(tag => tag.IsNotBlank()))
+			: string.Empty;
+		FocusSearchBox();
+	}
+
 	private DelegateCommand? openSearchHistoryPanelCommand;
 	public IDelegateCommand OpenSearchHistoryPanelCommand => openSearchHistoryPanelCommand ??= new(OpenSearchHistoryPanel);
 	private void OpenSearchHistoryPanel() {
 		MainViewModel?.ShowSearchHistoryPanel();
 	}
+
+	private DelegateCommand? openHotCommand;
+	public IDelegateCommand OpenHotCommand => openHotCommand ??= new(() => MainViewModel?.SearchSubmit(["order:rank"]));
+
+	private DelegateCommand? openPopularCommand;
+	public IDelegateCommand OpenPopularCommand => openPopularCommand ??= new(() => MainViewModel?.SearchSubmit(["order:favcount"]));
+
+	private DelegateCommand? openRandomCommand;
+	public IDelegateCommand OpenRandomCommand => openRandomCommand ??= new(() => MainViewModel?.SearchSubmit(["order:random"]));
+
+	private DelegateCommand? openPoolsPanelCommand;
+	public IDelegateCommand OpenPoolsPanelCommand => openPoolsPanelCommand ??= new(() => MainViewModel?.ShowPoolsPanel(0));
+
+	private DelegateCommand? openSetsPanelCommand;
+	public IDelegateCommand OpenSetsPanelCommand => openSetsPanelCommand ??= new(() => MainViewModel?.ShowPoolsPanel(1));
 
 
 

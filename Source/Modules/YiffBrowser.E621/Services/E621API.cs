@@ -329,6 +329,38 @@ public class E621API(ModuleType moduleType) {
 		}
 	}
 
+	public async ValueTask<E621Pool[]> GetPoolsAsync(string? query, int page, int limit = 25, CancellationToken? token = null) {
+		string url = $"https://{GetHost()}/pools.json?page={Math.Max(1, page)}&limit={limit}&search[order]=updated_at";
+		if (query.IsNotBlank()) {
+			url += $"&search[name_matches]={Uri.EscapeDataString(query.Trim())}";
+		}
+
+		HttpResult<string> result = await ReadURLAsync(url, token: token);
+		if (result.Result == HttpResultType.Success) {
+			return JsonDeserialize<E621Pool[]>(result.Content) ?? [];
+		}
+
+		return [];
+	}
+
+	#endregion
+
+	#region Sets
+
+	public async ValueTask<E621PostSet[]> GetPostSetsAsync(string? query, int page, int limit = 25, CancellationToken? token = null) {
+		string url = $"https://{GetHost()}/post_sets.json?page={Math.Max(1, page)}&limit={limit}";
+		if (query.IsNotBlank()) {
+			url += $"&search[name]={Uri.EscapeDataString(query.Trim())}";
+		}
+
+		HttpResult<string> result = await ReadURLAsync(url, token: token);
+		if (result.Result == HttpResultType.Success) {
+			return JsonDeserialize<E621PostSet[]>(result.Content) ?? [];
+		}
+
+		return [];
+	}
+
 	#endregion
 
 	#region Users

@@ -9,10 +9,10 @@ internal interface IPostTabContent : IDisposable {
 internal static class PostTabTitleHelper {
 	public static string FromTags(string[]? tags) {
 		if (tags is null || tags.Length == 0) {
-			return string.Empty;
+			return "New Tab";
 		}
 		if (tags.Length == 1 && string.IsNullOrWhiteSpace(tags[0])) {
-			return string.Empty;
+			return "New Tab";
 		}
 		return string.Join(" ", tags);
 	}

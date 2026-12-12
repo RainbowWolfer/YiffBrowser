@@ -56,6 +56,9 @@ public class AppProfileModel {
 	/// <summary>Per-module recently closed tab batches.</summary>
 	public List<ModuleClosedTabsState> ModuleClosedTabs { get; set; } = [];
 
+	/// <summary>Per-module dock panel open/selected/collapsed state.</summary>
+	public List<ModuleDockLayoutState> ModuleDockLayouts { get; set; } = [];
+
 	/// <summary>Layout and visibility of the video playback controls.</summary>
 	public VideoControlsState VideoControls { get; set; } = new();
 }
@@ -136,6 +139,14 @@ public class ClosedTabBatchState {
 	public Guid Id { get; set; }
 	public DateTime ClosedAt { get; set; }
 	public List<ClosedTabRecordState> Tabs { get; set; } = [];
+}
+
+[JsonObject]
+public class ModuleDockLayoutState {
+	public string Module { get; set; } = string.Empty;
+	public List<string> OpenPanelIds { get; set; } = [];
+	public string? SelectedPanelId { get; set; }
+	public bool IsCollapsed { get; set; }
 }
 
 [JsonObject]

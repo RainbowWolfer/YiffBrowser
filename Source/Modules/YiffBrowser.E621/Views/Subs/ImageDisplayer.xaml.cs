@@ -62,10 +62,27 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 
 	public ImageDisplayer() {
 		InitializeComponent();
+		Loaded += (_, _) => RestoreAfterLoad();
 	}
 
 	protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo) {
 		base.OnRenderSizeChanged(sizeInfo);
+		if (ActualWidth < 1 || ActualHeight < 1) {
+			return;
+		}
+		ImageViewer.Initialize();
+	}
+
+	private void RestoreAfterLoad() {
+		if (Post is null) {
+			return;
+		}
+
+		if (ImageViewer.BitmapImage == null && ImageViewer.GifImage == null) {
+			Update();
+			return;
+		}
+
 		ImageViewer.Initialize();
 	}
 
@@ -115,7 +132,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 		}
 
 		if (preview != null && !preview.HasCompleted) {
-			preview.Initialize();
+			preview.Initialize(MediaDownloadPriority.Critical);
 			return;
 		}
 
@@ -175,11 +192,11 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 
 	private void ContinueAfterPreview() {
 		if (sample != null && !sample.HasCompleted) {
-			sample.Initialize();
+			sample.Initialize(MediaDownloadPriority.Critical);
 			return;
 		}
 
-		file?.Initialize();
+		file?.Initialize(MediaDownloadPriority.Critical);
 	}
 
 	private void Preview_Updated(BitmapCacheItem sender, CacheLoadingModel args) {
@@ -211,7 +228,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 			SetImageContent(sender);
 		}
 
-		file?.Initialize();
+		file?.Initialize(MediaDownloadPriority.Critical);
 
 		if (file?.HasCompleted == true) {
 			SetImageContent(file);

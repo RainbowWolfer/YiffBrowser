@@ -1,5 +1,4 @@
-﻿using HandyControl.Controls;
-using RW.Common.Helpers;
+﻿using RW.Common.Helpers;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media.Imaging;
@@ -26,8 +25,7 @@ internal class SlidePanelImageControl : Control {
 	);
 
 	private static void OnUrlChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		SlidePanelImageControl control = (SlidePanelImageControl)d;
-		//control.LoadImage();
+		((SlidePanelImageControl)d).Reload();
 	}
 
 	public bool IsDownloaded {
@@ -42,71 +40,116 @@ internal class SlidePanelImageControl : Control {
 		new PropertyMetadata(false)
 	);
 
+	public BitmapImage? ImageSource {
+		get => (BitmapImage?)GetValue(ImageSourceProperty);
+		private set => SetValue(ImageSourcePropertyKey, value);
+	}
 
-	//private Image? _image;
-	//private CircleProgressBar? _progress;
-	//private FrameworkElement? _failed;
+	private static readonly DependencyPropertyKey ImageSourcePropertyKey = DependencyProperty.RegisterReadOnly(
+		nameof(ImageSource),
+		typeof(BitmapImage),
+		typeof(SlidePanelImageControl),
+		new PropertyMetadata(null)
+	);
+
+	public static readonly DependencyProperty ImageSourceProperty = ImageSourcePropertyKey.DependencyProperty;
+
+	public bool IsImageLoading {
+		get => (bool)GetValue(IsImageLoadingProperty);
+		private set => SetValue(IsImageLoadingPropertyKey, value);
+	}
+
+	private static readonly DependencyPropertyKey IsImageLoadingPropertyKey = DependencyProperty.RegisterReadOnly(
+		nameof(IsImageLoading),
+		typeof(bool),
+		typeof(SlidePanelImageControl),
+		new PropertyMetadata(false)
+	);
+
+	public static readonly DependencyProperty IsImageLoadingProperty = IsImageLoadingPropertyKey.DependencyProperty;
+
+	public bool HasImageError {
+		get => (bool)GetValue(HasImageErrorProperty);
+		private set => SetValue(HasImageErrorPropertyKey, value);
+	}
+
+	private static readonly DependencyPropertyKey HasImageErrorPropertyKey = DependencyProperty.RegisterReadOnly(
+		nameof(HasImageError),
+		typeof(bool),
+		typeof(SlidePanelImageControl),
+		new PropertyMetadata(false)
+	);
+
+	public static readonly DependencyProperty HasImageErrorProperty = HasImageErrorPropertyKey.DependencyProperty;
+
+	private BitmapCacheItem? cacheItem;
+
+	public SlidePanelImageControl() {
+		Loaded += (_, _) => Reload();
+		Unloaded += (_, _) => Unbind();
+	}
 
 	public override void OnApplyTemplate() {
 		base.OnApplyTemplate();
-
-		//_image = GetTemplateChild("PART_Image") as Image;
-		//_progress = GetTemplateChild("PART_Progress") as CircleProgressBar;
-		//_failed = GetTemplateChild("PART_Failed") as FrameworkElement;
-
-		//LoadImage();
+		Reload();
 	}
 
-	//private void LoadImage() {
-	//	if (_image == null || _progress == null || _failed == null) {
-	//		return;
-	//	}
+	private void Reload() {
+		Unbind();
+		ImageSource = null;
+		HasImageError = false;
 
-	//	if (Url.IsBlank()) {
-	//		_progress.Visibility = Visibility.Collapsed;
-	//		_failed.Visibility = Visibility.Visible;
-	//		ToolTip = "URL is blank";
-	//		return;
-	//	}
+		if (!IsLoaded || Url.IsBlank()) {
+			IsImageLoading = false;
+			return;
+		}
 
-	//	_failed.Visibility = Visibility.Collapsed;
-	//	_image.Visibility = Visibility.Collapsed;
+		cacheItem = BitmapCacheService.Get(Url);
+		if (cacheItem.IsNull) {
+			IsImageLoading = false;
+			HasImageError = true;
+			return;
+		}
 
-	//	_progress.Visibility = Visibility.Visible;
-	//	_progress.Value = 0;
-	//	_progress.IsIndeterminate = true;
+		cacheItem.Updated += Item_Updated;
+		if (cacheItem.HasCompleted) {
+			Apply(cacheItem);
+			return;
+		}
 
-	//	BitmapCacheItem item = BitmapCacheService.Get(Url);
+		IsImageLoading = true;
+		cacheItem.Initialize(MediaDownloadPriority.Background);
+	}
 
-	//	if (item.HasCompleted) {
-	//		_image.Source = item.Image;
-	//	} else {
-	//		// todo : event leak here. think of something.
-	//		item.Updated += Item_Updated;
-	//	}
+	private void Item_Updated(BitmapCacheItem sender, CacheLoadingModel args) {
+		if (!args.HasCompleted && !args.HasError) {
+			return;
+		}
 
-	//}
+		if (!CheckAccess()) {
+			Dispatcher.Invoke(() => Item_Updated(sender, args));
+			return;
+		}
 
-	//private void Item_Updated(BitmapCacheItem sender, BitmapLoadingModel args) {
-	//	if (_image == null || _progress == null || _failed == null) {
-	//		return;
-	//	}
+		if (args.HasError) {
+			IsImageLoading = false;
+			HasImageError = true;
+			return;
+		}
 
-	//	if (args.HasCompleted) {
-	//		_progress.Visibility = Visibility.Collapsed;
-	//		_image.Visibility = Visibility.Visible;
-	//		if (sender.Image != null) {
-	//			_image.Source = sender.Image;
-	//		}
-	//	} else if (args.HasError) {
-	//		string error = $"Loading Error : {args.Exception?.Message}";
-	//		_progress.Visibility = Visibility.Collapsed;
-	//		_failed.Visibility = Visibility.Visible;
-	//		ToolTip = error;
-	//	} else {
-	//		double progress = args.Progress / 100d;
-	//		_progress.IsIndeterminate = false;
-	//		_progress.Value = progress;
-	//	}
-	//}
+		Apply(sender);
+	}
+
+	private void Apply(BitmapCacheItem item) {
+		ImageSource = item.Image;
+		IsImageLoading = false;
+		HasImageError = item.Image == null;
+	}
+
+	private void Unbind() {
+		if (cacheItem != null) {
+			cacheItem.Updated -= Item_Updated;
+			cacheItem = null;
+		}
+	}
 }

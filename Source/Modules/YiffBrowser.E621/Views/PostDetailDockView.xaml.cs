@@ -35,7 +35,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 	private static void OnModuleTypeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
 		if (d is PostDetailDockView view) {
-			view.LoadComments();
+			view.LoadCommentsIfVisible();
 		}
 	}
 
@@ -58,8 +58,10 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			view.Raise(nameof(SourceURLs));
 			view.Raise(nameof(HasRelations));
 			view.Raise(nameof(HasPools));
+			view.commentsLoadedForPostId = 0;
+			view.ClearComments();
 			view.UpdateRelations();
-			view.LoadComments();
+			view.LoadCommentsIfVisible();
 		}
 	}
 
@@ -92,8 +94,33 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	private CancellationTokenSource? comment_cts;
 	private CancellationTokenSource? relations_cts;
 
+	private void DockTabs_SelectionChanged(object sender, SelectionChangedEventArgs e) {
+		LoadCommentsIfVisible();
+	}
+
+	private int commentsLoadedForPostId;
+
+	private void LoadCommentsIfVisible() {
+		if (CommentsTab is { IsSelected: true }) {
+			LoadComments();
+		}
+	}
+
+	private void ClearComments() {
+		comment_cts?.Cancel();
+		foreach (E621CommentViewModel item in Comments) {
+			item.Dispose();
+		}
+		Comments.Clear();
+		LoadingStatus.Done();
+	}
+
 	private async void LoadComments() {
 		if (ModuleType is null || Post is null) {
+			return;
+		}
+
+		if (commentsLoadedForPostId == Post.ID && Comments.Count > 0) {
 			return;
 		}
 
@@ -120,11 +147,8 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				Comments.Add(new E621CommentViewModel(item, ModuleType.Value));
 			}
 
-			foreach (E621CommentViewModel item in Comments) {
-				item.StartLoading();
-			}
-
 			if (!token.IsCancellationRequested) {
+				commentsLoadedForPostId = Post.ID;
 				LoadingStatus.Done();
 			}
 
@@ -135,8 +159,6 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				LoadingStatus.Error(ex.Message);
 				Debug.WriteLine(ex);
 			}
-		} finally {
-
 		}
 	}
 

@@ -22,7 +22,7 @@
 	</Control.Resources>
 
 	<Grid DataContext="{Binding RelativeSource={RelativeSource AncestorType=local:PostDetailDockView}}">
-		<TabControl Padding="0" BorderThickness="0,1,0,0">
+		<TabControl Padding="0" BorderThickness="0,1,0,0" SelectionChanged="DockTabs_SelectionChanged">
 			<TabItem Header="Description">
 				<Grid>
 
@@ -68,8 +68,7 @@
 								</ListBox.ItemContainerStyle>
 								<ListBox.ItemTemplate>
 									<DataTemplate>
-										<!--<c:SourceHyperLinkButton URL="{Binding}" Height="30"/>-->
-										<Border/>
+										<c:SourceHyperLinkButton Height="30" URL="{Binding}"/>
 									</DataTemplate>
 								</ListBox.ItemTemplate>
 							</ListBox>
@@ -78,7 +77,7 @@
 				</Grid>
 			</TabItem>
 
-			<TabItem>
+			<TabItem x:Name="CommentsTab">
 				<TabItem.Header>
 					<StackPanel Orientation="Horizontal">
 						<TextBlock Text="Comments"/>
@@ -97,17 +96,35 @@
 						</Border>
 
 						<Border Visibility="{Binding Post.CommentCount, Converter={StaticResource IListToVisibilityConverter}}">
-							<hc:ScrollViewer Margin="4" hc:ScrollViewerAttach.AutoHide="False" IsInertiaEnabled="True">
-								<ItemsControl ItemsSource="{Binding Comments}" d:ItemsSource="{d:SampleData ItemCount=15}">
-									<ItemsControl.ItemTemplate>
-										<DataTemplate>
-											<Border Margin="4">
-												<c:CommentControl Comment="{Binding}"/>
-											</Border>
-										</DataTemplate>
-									</ItemsControl.ItemTemplate>
-								</ItemsControl>
-							</hc:ScrollViewer>
+							<ListBox
+								Margin="4"
+								Padding="0"
+								BorderThickness="0"
+								hc:ScrollViewerAttach.AutoHide="False"
+								Background="Transparent"
+								ScrollViewer.CanContentScroll="True"
+								ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+								VirtualizingPanel.IsVirtualizing="True"
+								VirtualizingPanel.ScrollUnit="Pixel"
+								VirtualizingPanel.VirtualizationMode="Recycling"
+								ItemsSource="{Binding Comments}"
+								d:ItemsSource="{d:SampleData ItemCount=15}">
+								<ListBox.ItemContainerStyle>
+									<Style TargetType="ListBoxItem" BasedOn="{StaticResource ListBoxItemBaseStyle.Small}">
+										<Setter Property="Padding" Value="0"/>
+										<Setter Property="Margin" Value="0,0,0,4"/>
+										<Setter Property="Focusable" Value="False"/>
+										<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+										<Setter Property="Background" Value="Transparent"/>
+										<Setter Property="BorderThickness" Value="0"/>
+									</Style>
+								</ListBox.ItemContainerStyle>
+								<ListBox.ItemTemplate>
+									<DataTemplate>
+										<c:CommentControl Comment="{Binding}"/>
+									</DataTemplate>
+								</ListBox.ItemTemplate>
+							</ListBox>
 						</Border>
 
 						<Border Padding="8,4" Visibility="{Binding LoadingStatus.ErrorMessage, Converter={StaticResource String2VisibilityConverter}}">

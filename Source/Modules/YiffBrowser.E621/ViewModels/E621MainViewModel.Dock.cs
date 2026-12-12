@@ -1,10 +1,15 @@
 using DevExpress.Mvvm;
+using RW.Common.Helpers;
+using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.Views.DockPanels;
 
 namespace YiffBrowser.E621.ViewModels;
 
 internal partial class E621MainViewModel {
+	private bool isRestoringDockLayout;
+	private bool dockLayoutListening;
+
 	private DelegateCommand? openTagsManagementPanelCommand;
 	public IDelegateCommand OpenTagsManagementPanelCommand => openTagsManagementPanelCommand ??= new(OpenTagsManagementPanel);
 	private void OpenTagsManagementPanel() {
@@ -48,6 +53,15 @@ internal partial class E621MainViewModel {
 		IsDockPanelCollapsed = false;
 	}
 
+	public void ShowPoolsPanel(int catalogIndex = 0) {
+		PoolsPanelItem panel = DockPanelManager.ShowSingle<PoolsPanelItem>();
+		SelectedDockPanelItem = panel;
+		IsDockPanelCollapsed = false;
+		if (panel.Content.DataContext is PoolsPanelViewModel vm) {
+			vm.ShowCatalog(catalogIndex);
+		}
+	}
+
 
 	private DelegateCommand? collapseDockPanelCommand;
 	public IDelegateCommand CollapseDockPanelCommand => collapseDockPanelCommand ??= new(CollapseDockPanel);
@@ -76,5 +90,62 @@ internal partial class E621MainViewModel {
 	public IDelegateCommand DockPanelTabItemHeaderDoubleClickCommand => dockPanelTabItemHeaderDoubleClickCommand ??= new(DockPanelTabItemHeaderDoubleClick);
 	private void DockPanelTabItemHeaderDoubleClick() {
 		IsDockPanelCollapsed = !IsDockPanelCollapsed;
+	}
+
+	private void EnsureDockLayoutListening() {
+		if (dockLayoutListening) {
+			return;
+		}
+
+		dockLayoutListening = true;
+		DockPanelManager.DockPanels.CollectionChanged += (_, _) => ScheduleDockLayoutSave();
+	}
+
+	private void RestoreDockLayout() {
+		if (ViewParameter == null) {
+			return;
+		}
+
+		isRestoringDockLayout = true;
+		try {
+			string module = ViewParameter.ModuleType.ToString();
+			ModuleDockLayoutState? saved = appProfileService.Model.ModuleDockLayouts
+				.FirstOrDefault(m => string.Equals(m.Module, module, StringComparison.OrdinalIgnoreCase));
+			if (saved?.OpenPanelIds is not { Count: > 0 }) {
+				return;
+			}
+
+			foreach (string id in saved.OpenPanelIds.Where(id => id.IsNotBlank())) {
+				DockPanelManager.ShowSingle(id);
+			}
+
+			IDockPanel? selected = DockPanelManager.DockPanels.FirstOrDefault(panel =>
+				string.Equals(panel.GetDockPanelID(), saved.SelectedPanelId, StringComparison.Ordinal));
+			SelectedDockPanelItem = selected ?? DockPanelManager.DockPanels.LastOrDefault()!;
+			IsDockPanelCollapsed = saved.IsCollapsed;
+		} finally {
+			isRestoringDockLayout = false;
+		}
+	}
+
+	private void ScheduleDockLayoutSave() {
+		if (isRestoringDockLayout || ViewParameter == null) {
+			return;
+		}
+
+		string module = ViewParameter.ModuleType.ToString();
+		ModuleDockLayoutState state = new() {
+			Module = module,
+			OpenPanelIds = [.. DockPanelManager.DockPanels.Select(panel => panel.GetDockPanelID()).Where(id => id.IsNotBlank()).Select(id => id!)],
+			SelectedPanelId = SelectedDockPanelItem?.GetDockPanelID(),
+			IsCollapsed = IsDockPanelCollapsed,
+		};
+
+		List<ModuleDockLayoutState> all = appProfileService.Model.ModuleDockLayouts
+			.Where(m => !string.Equals(m.Module, module, StringComparison.OrdinalIgnoreCase))
+			.ToList();
+		all.Add(state);
+		appProfileService.Model.ModuleDockLayouts = all;
+		appProfileService.ScheduleSave();
 	}
 }

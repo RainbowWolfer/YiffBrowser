@@ -174,6 +174,9 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 	private readonly PostsViewModel parentViewModel;
 	private readonly IViewConfigService viewConfigService;
 
+	private bool inViewport;
+	private bool listActive = true;
+
 	public PostCardControl(PostsViewModel parentViewModel, IViewConfigService viewConfigService, E621Post post) {
 		this.parentViewModel = parentViewModel;
 		this.viewConfigService = viewConfigService;
@@ -187,17 +190,61 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		ImageLoader.ImageGifChanged += ImageLoader_ImageGifChanged;
 
 		viewConfigService.PostItemSizeChanged += ViewConfigService_PostItemSizeChanged;
+		parentViewModel.CurrentPostChanged += ParentViewModel_CurrentPostChanged;
+
+		IsVisibleChanged += (_, e) => {
+			if (e.NewValue is false) {
+				inViewport = false;
+				UpdateLoad();
+			}
+		};
+		Unloaded += (_, _) => {
+			inViewport = false;
+			UpdateLoad();
+		};
 
 		CalculateSpans();
+		SyncListActive();
 	}
 
 	public void Dispose() {
 		viewConfigService.PostItemSizeChanged -= ViewConfigService_PostItemSizeChanged;
+		parentViewModel.CurrentPostChanged -= ParentViewModel_CurrentPostChanged;
 
 		ImageLoader.Progress -= ImageLoader_Progress;
 		ImageLoader.ImageChanged -= ImageLoader_ImageChanged;
 		ImageLoader.ImageGifChanged -= ImageLoader_ImageGifChanged;
 		ImageLoader.Dispose();
+	}
+
+	private void ParentViewModel_CurrentPostChanged(PostsViewModel sender, E621Post? args) {
+		SyncListActive();
+		UpdateLoad();
+	}
+
+	private void SyncListActive() {
+		listActive = !parentViewModel.CurrentHasPost || parentViewModel.CurrentPost?.ID == Post.ID;
+	}
+
+	public void SetInViewport(bool visible) {
+		if (inViewport == visible) {
+			return;
+		}
+
+		inViewport = visible;
+		UpdateLoad();
+	}
+
+	private void UpdateLoad() {
+		bool keepForDetail = parentViewModel.CurrentPost?.ID == Post.ID;
+		if (!listActive || (!inViewport && !keepForDetail)) {
+			if (!keepForDetail) {
+				ImageLoader.Pause();
+			}
+			return;
+		}
+
+		ImageLoader.Initialize(MediaDownloadPriority.Visible);
 	}
 
 	private void ViewConfigService_PostItemSizeChanged(IViewConfigService sender, EventArgs args) {
@@ -233,9 +280,6 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		RootBorder = (Border)GetTemplateChild(nameof(RootBorder));
 		ScaleOn = (Storyboard)FindResource(nameof(ScaleOn));
 		ScaleOff = (Storyboard)FindResource(nameof(ScaleOff));
-
-		ImageLoader.Initialize();
-
 	}
 
 	private void ImageLoader_Progress(BitmapCacheItem sender, CacheLoadingModel args) {

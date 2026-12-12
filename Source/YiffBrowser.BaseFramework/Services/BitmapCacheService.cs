@@ -70,6 +70,7 @@ public class BitmapCacheItem(string? url) {
 	private int generation = 0;
 
 	private MediaCacheKey? cacheKey;
+	private CancellationTokenSource? loadCts;
 
 	public void AttachKey(MediaCacheKey? key) {
 		if (key != null && cacheKey == null) {
@@ -90,7 +91,7 @@ public class BitmapCacheItem(string? url) {
 		MediaCacheKey key = cacheKey;
 		_ = Task.Run(async () => {
 			try {
-				byte[] data = await MediaDownloadService.DownloadAsync(uri).ConfigureAwait(false);
+				byte[] data = await MediaDownloadService.DownloadAsync(uri, MediaDownloadPriority.Background).ConfigureAwait(false);
 				MediaDiskCache.TryStore(key, data);
 			} catch (Exception ex) {
 				Debug.WriteLine(ex);
@@ -103,7 +104,7 @@ public class BitmapCacheItem(string? url) {
 	/// download. Every call reports the current state back, otherwise late callers keep waiting
 	/// for an event that already happened.
 	/// </summary>
-	public void Initialize() {
+	public void Initialize(MediaDownloadPriority priority = MediaDownloadPriority.Background) {
 		if (Uri is null) {
 			return;
 		}
@@ -114,6 +115,7 @@ public class BitmapCacheItem(string? url) {
 		}
 
 		if (IsLoading) {
+			MediaDownloadService.RaisePriority(Uri, priority);
 			RaiseUpdated(new CacheLoadingModel(true, false, false, lastProgress));
 			return;
 		}
@@ -125,12 +127,30 @@ public class BitmapCacheItem(string? url) {
 
 		IsLoading = true;
 		lastProgress = 0;
+		loadCts = new CancellationTokenSource();
 		RaiseUpdated(new CacheLoadingModel(false, false, false, 0));
 
-		_ = LoadAsync(Uri, generation);
+		_ = LoadAsync(Uri, generation, priority, loadCts.Token);
 	}
 
-	private async Task LoadAsync(Uri uri, int startedGeneration) {
+	/// <summary>
+	/// Abandons an in-flight download so a higher-priority request can take the slot.
+	/// Completed cache entries are left alone.
+	/// </summary>
+	public void CancelIfLoading() {
+		if (!IsLoading || HasCompleted) {
+			return;
+		}
+
+		generation++;
+		IsLoading = false;
+		try {
+			loadCts?.Cancel();
+		} catch (ObjectDisposedException) {
+		}
+	}
+
+	private async Task LoadAsync(Uri uri, int startedGeneration, MediaDownloadPriority priority, CancellationToken token) {
 		bool retriedDisk = false;
 
 		while (true) {
@@ -141,7 +161,7 @@ public class BitmapCacheItem(string? url) {
 					data = cached;
 					fromDisk = true;
 				} else {
-					data = await MediaDownloadService.DownloadAsync(uri, OnProgress).ConfigureAwait(false);
+					data = await MediaDownloadService.DownloadAsync(uri, priority, OnProgress, token).ConfigureAwait(false);
 					if (cacheKey != null) {
 						MediaDiskCache.TryStore(cacheKey, data);
 					}
@@ -160,6 +180,11 @@ public class BitmapCacheItem(string? url) {
 				}
 
 				Complete();
+				return;
+			} catch (OperationCanceledException) {
+				if (startedGeneration == generation) {
+					IsLoading = false;
+				}
 				return;
 			} catch (Exception ex) {
 				Debug.WriteLine(ex);
@@ -244,6 +269,10 @@ public class BitmapCacheItem(string? url) {
 	// Clear 可能会有很多的问题，二次载入相关的问题。
 	public void Clear() {
 		generation++;
+		try {
+			loadCts?.Cancel();
+		} catch (ObjectDisposedException) {
+		}
 		Image = null;
 		GifImage = null;
 		HasCompleted = false;

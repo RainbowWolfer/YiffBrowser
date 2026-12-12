@@ -229,17 +229,17 @@
 			<Setter.Value>
 				<ControlTemplate TargetType="c:ImageViewer">
 					<Border BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}">
-						<Grid x:Name="PART_PanelMain" ClipToBounds="True">
+						<Grid x:Name="PART_PanelMain" Background="Transparent" ClipToBounds="True">
 							<Border
-								Width="{TemplateBinding ImageWidth}"
-								Height="{TemplateBinding ImageHeight}"
-								Margin="{TemplateBinding ImageMargin}"
+								Width="{Binding ImageWidth, RelativeSource={RelativeSource TemplatedParent}}"
+								Height="{Binding ImageHeight, RelativeSource={RelativeSource TemplatedParent}}"
+								Margin="{Binding ImageMargin, RelativeSource={RelativeSource TemplatedParent}}"
 								HorizontalAlignment="Left"
 								VerticalAlignment="Top">
 								<c:ImageExtend x:Name="PART_ImageMain"
-									BitmapImage="{TemplateBinding BitmapImage}"
+									BitmapImage="{Binding BitmapImage, RelativeSource={RelativeSource TemplatedParent}}"
 									Focusable="False"
-									GifImage="{TemplateBinding GifImage}"
+									GifImage="{Binding GifImage, RelativeSource={RelativeSource TemplatedParent}}"
 									RenderOptions.BitmapScalingMode="NearestNeighbor"
 									RenderTransformOrigin="0.5,0.5"/>
 							</Border>

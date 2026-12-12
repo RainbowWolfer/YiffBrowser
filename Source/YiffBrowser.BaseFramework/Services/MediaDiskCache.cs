@@ -111,7 +111,14 @@ public static class MediaDiskCache {
 	/// Streams a download straight to the cache file. Used for video so the bytes are not also
 	/// held in a <see cref="MemoryStream"/>.
 	/// </summary>
-	public static async Task<string?> DownloadToFileAsync(MediaCacheKey key, Uri uri, long expectedLength, Action<int>? progress, CancellationToken token = default) {
+	public static async Task<string?> DownloadToFileAsync(
+		MediaCacheKey key,
+		Uri uri,
+		long expectedLength,
+		Action<int>? progress,
+		CancellationToken token = default,
+		MediaDownloadPriority priority = MediaDownloadPriority.Background
+	) {
 		if (!IsEnabled || !TryGetPath(key, out string path)) {
 			return null;
 		}
@@ -123,7 +130,7 @@ public static class MediaDiskCache {
 		Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 		string partial = NewPartialPath(path);
 		try {
-			await MediaDownloadService.DownloadToFileAsync(uri, partial, progress, token).ConfigureAwait(false);
+			await MediaDownloadService.DownloadToFileAsync(uri, partial, priority, progress, token).ConfigureAwait(false);
 			FileInfo written = new(partial);
 			if (expectedLength > 0 && written.Length != expectedLength) {
 				throw new IOException($"Cached download is {written.Length} bytes, expected {expectedLength}.");

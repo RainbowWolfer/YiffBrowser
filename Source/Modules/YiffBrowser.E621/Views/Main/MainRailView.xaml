@@ -232,25 +232,17 @@
 			Placement="Right"
 			SourceButton="{Binding ElementName=UserButton}"
 			StaysOpen="False">
-			<wpf:ButtonPopup.Style>
-				<Style TargetType="wpf:ButtonPopup">
-					<Style.Triggers>
-						<DataTrigger Binding="{Binding IsLoggedIn}" Value="True">
-							<Setter Property="VerticalOffset" Value="-115"/>
-						</DataTrigger>
-						<DataTrigger Binding="{Binding IsLoggedIn}" Value="False">
-							<Setter Property="VerticalOffset" Value="-90"/>
-						</DataTrigger>
-					</Style.Triggers>
-				</Style>
-			</wpf:ButtonPopup.Style>
 			<Border Style="{DynamicResource ButtonPopupBorder}">
 				<Grid>
 					<Border Visibility="{Binding IsLoggedIn, Converter={StaticResource Boolean2VisibilityReConverter}}">
-						<subs:UserLogin ex:ViewInitializeExtension.ViewParameter="{Binding Source={StaticResource ViewModel}, Path=Data.ViewParameter}"/>
+						<subs:UserLogin
+							dxmvvm:ViewModelExtensions.ParentViewModel="{Binding Source={StaticResource ViewModel}, Path=Data}"
+							ex:ViewInitializeExtension.ViewParameter="{Binding Source={StaticResource ViewModel}, Path=Data.ViewParameter}"/>
 					</Border>
 					<Border Visibility="{Binding IsLoggedIn, Converter={StaticResource Boolean2VisibilityConverter}}">
-						<subs:UserView ex:ViewInitializeExtension.ViewParameter="{Binding Source={StaticResource ViewModel}, Path=Data.ViewParameter}"/>
+						<subs:UserView
+							dxmvvm:ViewModelExtensions.ParentViewModel="{Binding Source={StaticResource ViewModel}, Path=Data}"
+							ex:ViewInitializeExtension.ViewParameter="{Binding Source={StaticResource ViewModel}, Path=Data.ViewParameter}"/>
 					</Border>
 				</Grid>
 			</Border>

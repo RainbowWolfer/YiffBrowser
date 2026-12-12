@@ -37,4 +37,7 @@ public class E621Pool {
     [JsonProperty("post_count")]
     public int PostCount { get; set; }
 
+	[JsonIgnore]
+	public string DisplayName => string.IsNullOrWhiteSpace(Name) ? $"#{ID}" : Name.Replace('_', ' ');
+
 }

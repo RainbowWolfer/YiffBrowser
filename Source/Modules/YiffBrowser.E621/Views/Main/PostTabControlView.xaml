@@ -27,6 +27,7 @@
 		<wpf:CommandProxy x:Key="CloneTabCommand" Command="{Binding CloneTabCommand}"/>
 		<wpf:CommandProxy x:Key="RefresgTabCommand" Command="{Binding RefreshTabCommand}"/>
 		<wpf:CommandProxy x:Key="AppenSearchCommand" Command="{Binding AppendSearchCommand}"/>
+		<wpf:CommandProxy x:Key="NewTabCommand" Command="{Binding NewTabCommand}"/>
 		<wpf:CommandProxy x:Key="CloseAllTabsCommand" Command="{Binding CloseAllTabsCommand}"/>
 		<wpf:CommandProxy x:Key="CloseAllBeforeTabsCommand" Command="{Binding CloseAllBeforeTabsCommand}"/>
 		<wpf:CommandProxy x:Key="CloseAllAfterTabsCommand" Command="{Binding CloseAllAfterTabsCommand}"/>
@@ -88,7 +89,8 @@
 
 			<c:TabControlEx.HeaderContextMenu>
 				<ContextMenu>
-					<MenuItem bf:IconExtension.Glyph="" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
+					<MenuItem bf:IconExtension.Glyph="&#xECC8;" Command="{StaticResource NewTabCommand}" Header="New Tab"/>
+					<MenuItem bf:IconExtension.Glyph="&#xE74D;" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
 
 					<MenuItem Header="Recent Closed Tabs" ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}" ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
 
@@ -113,7 +115,10 @@
 					<Setter Property="ContextMenu">
 						<Setter.Value>
 							<ContextMenu>
-								<!--<MenuItem bf:IconExtension.Glyph="&#xECC8;" Header="New Tab"/>-->
+								<MenuItem
+									bf:IconExtension.Glyph="&#xECC8;"
+									Command="{StaticResource NewTabCommand}"
+									Header="New Tab"/>
 								<MenuItem
 									bf:IconExtension.Glyph="&#xE70A;"
 									Command="{StaticResource CloneTabCommand}"

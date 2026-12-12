@@ -23,7 +23,22 @@
 	mc:Ignorable="d">
 
 	<Control.Resources>
-
+		<DataTemplate x:Key="PostDisplayImageTemplate">
+			<subs:ImageDisplayer Post="{Binding Post}"/>
+		</DataTemplate>
+		<DataTemplate x:Key="PostDisplayVideoTemplate">
+			<subs:VideoDisplayer Post="{Binding Post}" VideoControlsParameters="{Binding VideoControlsService.Parameters}"/>
+		</DataTemplate>
+		<DataTemplate x:Key="PostDisplayNotSupportedTemplate">
+			<Border>
+				<TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="Not Supported"/>
+			</Border>
+		</DataTemplate>
+		<DataTemplate x:Key="PostDisplayUnknownTemplate">
+			<Border>
+				<TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="Unknown"/>
+			</Border>
+		</DataTemplate>
 	</Control.Resources>
 
 	<dxmvvm:Interaction.Behaviors>
@@ -184,14 +199,15 @@
 					RightButtonScrollCursor="ScrollWE"
 					RightButtonSelect="False"
 					SelectedItem="{Binding ParentViewModel.CurrentPost}"
-					VirtualizingStackPanel.IsVirtualizing="False"
-					VirtualizingStackPanel.VirtualizationMode="Standard"
+					ScrollViewer.CanContentScroll="True"
+					VirtualizingStackPanel.IsVirtualizing="True"
+					VirtualizingStackPanel.VirtualizationMode="Recycling"
 					ItemsSource="{Binding ParentViewModel.TabItem.Posts}"
 					d:ItemsSource="{d:SampleData ItemCount=15}">
 
 					<bf:ListBoxEx.ItemsPanel>
 						<ItemsPanelTemplate>
-							<StackPanel Orientation="Horizontal"/>
+							<VirtualizingStackPanel Orientation="Horizontal"/>
 						</ItemsPanelTemplate>
 					</bf:ListBoxEx.ItemsPanel>
 
@@ -248,47 +264,20 @@
 
 					<Border Grid.Column="1">
 
-						<ContentControl Focusable="False" IsTabStop="False">
+						<ContentControl Content="{Binding}" Focusable="False" IsTabStop="False">
 							<ContentControl.Style>
 								<Style TargetType="ContentControl" BasedOn="{StaticResource BaseStyle}">
+									<Setter Property="ContentTemplate" Value="{StaticResource PostDisplayUnknownTemplate}"/>
 									<Style.Triggers>
-
 										<DataTrigger Binding="{Binding DisplayType}" Value="{x:Static local:PostDisplayType.Image}">
-											<Setter Property="Content">
-												<Setter.Value>
-													<subs:ImageDisplayer Post="{Binding Post}"/>
-												</Setter.Value>
-											</Setter>
+											<Setter Property="ContentTemplate" Value="{StaticResource PostDisplayImageTemplate}"/>
 										</DataTrigger>
-
 										<DataTrigger Binding="{Binding DisplayType}" Value="{x:Static local:PostDisplayType.Video}">
-											<Setter Property="Content">
-												<Setter.Value>
-													<subs:VideoDisplayer Post="{Binding Post}" VideoControlsParameters="{Binding VideoControlsService.Parameters}"/>
-												</Setter.Value>
-											</Setter>
+											<Setter Property="ContentTemplate" Value="{StaticResource PostDisplayVideoTemplate}"/>
 										</DataTrigger>
-
 										<DataTrigger Binding="{Binding DisplayType}" Value="{x:Static local:PostDisplayType.NotSupported}">
-											<Setter Property="Content">
-												<Setter.Value>
-													<Border>
-														<TextBlock Text="Not Supported"/>
-													</Border>
-												</Setter.Value>
-											</Setter>
+											<Setter Property="ContentTemplate" Value="{StaticResource PostDisplayNotSupportedTemplate}"/>
 										</DataTrigger>
-
-										<DataTrigger Binding="{Binding DisplayType}" Value="{x:Static local:PostDisplayType.Unknown}">
-											<Setter Property="Content">
-												<Setter.Value>
-													<Border>
-														<TextBlock Text="Unknown"/>
-													</Border>
-												</Setter.Value>
-											</Setter>
-										</DataTrigger>
-
 									</Style.Triggers>
 								</Style>
 							</ContentControl.Style>

@@ -20,6 +20,8 @@ public class PostImageLoader : IDisposable {
 
 	public bool GettingFile { get; private set; }
 
+	private MediaDownloadPriority lastPriority = MediaDownloadPriority.Visible;
+
 	private static bool LoadSample =>
 		AppSettingsService.Instance.Model.PreviewQuality == PreviewQuality.Sample;
 
@@ -57,7 +59,7 @@ public class PostImageLoader : IDisposable {
 		if (args.HasCompleted) {
 			RaiseImageChanged(sender);
 			if (LoadSample) {
-				Sample.Initialize();
+				Sample.Initialize(lastPriority);
 			}
 		}
 	}
@@ -69,7 +71,8 @@ public class PostImageLoader : IDisposable {
 		}
 	}
 
-	public void Initialize() {
+	public void Initialize(MediaDownloadPriority priority = MediaDownloadPriority.Visible) {
+		lastPriority = priority;
 		if (LoadSample && Sample.HasCompleted) {
 			Progress?.Invoke(Sample, new CacheLoadingModel(true, false, true, 100));
 			RaiseImageChanged(Sample);
@@ -80,12 +83,17 @@ public class PostImageLoader : IDisposable {
 			Progress?.Invoke(Preview, new CacheLoadingModel(true, false, true, 100));
 			RaiseImageChanged(Preview);
 			if (LoadSample) {
-				Sample.Initialize();
+				Sample.Initialize(priority);
 			}
 			return;
 		}
 
-		Preview.Initialize();
+		Preview.Initialize(priority);
+	}
+
+	public void Pause() {
+		Preview.CancelIfLoading();
+		Sample.CancelIfLoading();
 	}
 
 	private void RaiseImageChanged(BitmapCacheItem item) {

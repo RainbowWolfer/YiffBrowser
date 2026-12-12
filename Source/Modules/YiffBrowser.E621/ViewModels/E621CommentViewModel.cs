@@ -1,7 +1,6 @@
-﻿using YiffBrowser.BaseFramework.ViewModels;
-using DevExpress.Mvvm;
+﻿using DevExpress.Mvvm;
+using YiffBrowser.BaseFramework.ViewModels;
 using RW.Common.Helpers;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
@@ -13,9 +12,10 @@ using YiffBrowser.E621.Enums;
 namespace YiffBrowser.E621.ViewModels;
 
 public class E621CommentViewModel(E621Comment comment, ModuleType moduleType) : BindableBase, IDisposable {
-	private readonly E621API api = new(moduleType);
-
+	public ModuleType ModuleType { get; } = moduleType;
 	public E621Comment Comment { get; } = comment;
+
+	public bool IsDisposed { get; private set; }
 
 	public E621Post? Avatar {
 		get => GetProperty(() => Avatar);
@@ -27,16 +27,6 @@ public class E621CommentViewModel(E621Comment comment, ModuleType moduleType) : 
 		set => SetProperty(() => User, value);
 	}
 
-	//public GifImage? GifImage {
-	//	get => GetProperty(() => GifImage);
-	//	set => SetProperty(() => GifImage, value);
-	//}
-
-	//public BitmapImage? BitmapImage {
-	//	get => GetProperty(() => BitmapImage);
-	//	set => SetProperty(() => BitmapImage, value);
-	//}
-
 	public BitmapImage? BitmapImage {
 		get => GetProperty(() => BitmapImage);
 		set => SetProperty(() => BitmapImage, value);
@@ -44,37 +34,43 @@ public class E621CommentViewModel(E621Comment comment, ModuleType moduleType) : 
 
 	public LoadingStatus LoadingStatus { get; } = new();
 	private BitmapCacheItem? bitmapCacheItem;
+	private bool loadRequested;
 
-	private readonly CancellationTokenSource cts = new();
+	public void RequestLoad() {
+		if (IsDisposed || loadRequested) {
+			return;
+		}
 
-	public async void StartLoading() {
-		try {
-			LoadingStatus.Initialize();
-			User = await api.GetUserAsync(Comment.CreatorId, cts.Token);
-			Avatar = await api.GetPostAsync(User?.AvatarId, cts.Token);
-			cts.Token.ThrowIfCancellationRequested();
+		loadRequested = true;
+		LoadingStatus.Initialize();
+		CommentAvatarService.Enqueue(this);
+	}
 
-			string? avatarUrl = Avatar?.Sample?.URL;
-			if (avatarUrl.IsBlank()) {
-				LoadingStatus.Done();
-				return;
-			}
+	internal void ApplyAvatarData(E621User? user, E621Post? avatar) {
+		if (IsDisposed) {
+			return;
+		}
 
-			UnbindAvatar();
-			bitmapCacheItem = BitmapCacheService.Get(avatarUrl, E621MediaCacheKeys.For(Avatar, E621MediaCacheKeys.Sample, avatarUrl));
-			if (bitmapCacheItem.IsNull) {
-				LoadingStatus.Done();
-				return;
-			}
+		User = user;
+		Avatar = avatar;
 
-			bitmapCacheItem.Updated += AvatarUpdated;
-			bitmapCacheItem.Initialize();
-			if (bitmapCacheItem.HasCompleted) {
-				ApplyAvatar(bitmapCacheItem);
-			}
-		} catch (OperationCanceledException) {
-		} catch (Exception ex) {
-			LoadingStatus.Error(ex.Message);
+		string? avatarUrl = Avatar?.Preview?.URL.NotBlankCheck() ?? Avatar?.Sample?.URL;
+		if (avatarUrl.IsBlank()) {
+			LoadingStatus.Done();
+			return;
+		}
+
+		UnbindAvatar();
+		bitmapCacheItem = BitmapCacheService.Get(avatarUrl, E621MediaCacheKeys.For(Avatar, E621MediaCacheKeys.Preview, avatarUrl));
+		if (bitmapCacheItem.IsNull) {
+			LoadingStatus.Done();
+			return;
+		}
+
+		bitmapCacheItem.Updated += AvatarUpdated;
+		bitmapCacheItem.Initialize(MediaDownloadPriority.Deferred);
+		if (bitmapCacheItem.HasCompleted) {
+			ApplyAvatar(bitmapCacheItem);
 		}
 	}
 
@@ -84,7 +80,7 @@ public class E621CommentViewModel(E621Comment comment, ModuleType moduleType) : 
 		}
 
 		sender.Updated -= AvatarUpdated;
-		if (cts.IsCancellationRequested) {
+		if (IsDisposed) {
 			return;
 		}
 
@@ -109,8 +105,7 @@ public class E621CommentViewModel(E621Comment comment, ModuleType moduleType) : 
 	}
 
 	public void Dispose() {
-		cts.Cancel();
+		IsDisposed = true;
 		UnbindAvatar();
 	}
-
 }

@@ -11,10 +11,13 @@ using System.Windows;
 using System.Windows.Controls;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
+using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Resources;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Utilities;
 using YiffBrowser.BaseFramework.ViewModels;
+using YiffBrowser.Resources.Icons;
 using ProxyModeType = YiffBrowser.BaseFramework.Enums.ProxyMode;
 
 namespace YiffBrowser.BaseFramework.Views.Dialogs;
@@ -68,6 +71,24 @@ public class AppSettingsDialogViewModel(
 	public AppFolderConfig AppFolderConfig { get; } = appFolderConfig;
 
 	public ISaveFileDialogService SaveFileDialogService => GetService<ISaveFileDialogService>();
+
+	public IReadOnlyList<ServiceProviderInfo> ServiceProviders { get; } = [
+		new("e621", "e621.net", "https://e621.net", IconResources.E621_PNG, true),
+		new("e926", "e926.net", "https://e926.net", IconResources.E621_PNG, true),
+		new("e6AI", "e6ai.net", "https://e6ai.net", IconResources.E6AI2_PNG, true),
+		new("FurAffinity", "furaffinity.net", "https://www.furaffinity.net", IconResources.Furaffinity_PNG, false),
+		new("Inkbunny", "inkbunny.net", "https://inkbunny.net", IconResources.InkBunny_PNG, false),
+		new("Weasyl", "weasyl.com", "https://www.weasyl.com", IconResources.weasyl_PNG, false),
+	];
+
+	private DelegateCommand<ServiceProviderInfo>? openServiceProviderCommand;
+	public IDelegateCommand OpenServiceProviderCommand => openServiceProviderCommand ??= new(OpenServiceProvider, CanOpenServiceProvider);
+	private void OpenServiceProvider(ServiceProviderInfo provider) {
+		if (CanOpenServiceProvider(provider)) {
+			provider.Website.OpenInBrowser();
+		}
+	}
+	private bool CanOpenServiceProvider(ServiceProviderInfo provider) => provider?.Website.IsNotBlank() == true;
 
 	public IReadOnlyList<string> AvailableFileNameMacros => NameTemplateHandler.AvailableMacros;
 

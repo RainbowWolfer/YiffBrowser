@@ -1,6 +1,5 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
-using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.ViewModels;
 
 namespace YiffBrowser.E621.Controls;
@@ -20,18 +19,23 @@ internal class CommentControl : Control {
 	);
 
 	private static void OnCommentChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		
+		if (d is CommentControl control && control.IsLoaded) {
+			control.RequestCommentLoad();
+		}
 	}
 
 	public CommentControl() {
-
+		Loaded += (_, _) => RequestCommentLoad();
+		IsVisibleChanged += (_, e) => {
+			if (e.NewValue is true) {
+				RequestCommentLoad();
+			}
+		};
 	}
 
-	public override void OnApplyTemplate() {
-		base.OnApplyTemplate();
-
+	private void RequestCommentLoad() {
+		if (IsVisible) {
+			Comment?.RequestLoad();
+		}
 	}
-
-
-
 }

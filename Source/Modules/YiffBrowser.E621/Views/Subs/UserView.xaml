@@ -12,16 +12,33 @@
 	d:Background="LightGray"
 	d:DataContext="{d:DesignInstance Type=local:UserViewModel}"
 	DataContext="{b:DISource Type=local:UserViewModel}"
-	Width="240"
+	Width="260"
 	Height="auto"
 	mc:Ignorable="d">
 
-	<Control.Resources>
-
-	</Control.Resources>
-
 	<Grid>
 		<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}" Margin="2">
+
+			<Border
+				Width="72"
+				Height="72"
+				HorizontalAlignment="Left"
+				ClipToBounds="True"
+				CornerRadius="8">
+				<Grid>
+					<Border Background="{DynamicResource SecondaryRegionBrush}">
+						<wpf:FontIcon
+							HorizontalAlignment="Center"
+							VerticalAlignment="Center"
+							FontSize="28"
+							Text="&#xE77B;"/>
+					</Border>
+					<Image
+						Stretch="UniformToFill"
+						Source="{Binding AvatarUrl}"
+						Visibility="{Binding AvatarUrl, Converter={StaticResource String2VisibilityConverter}}"/>
+				</Grid>
+			</Border>
 
 			<StackPanel>
 				<bf:HorizontalIconText Margin="4,2" Glyph="&#xE723;" Text="User ID"/>
@@ -37,6 +54,12 @@
 				<bf:HorizontalIconText Margin="4,2" Glyph="&#xE715;" Text="Email"/>
 				<TextBox IsReadOnly="True" Text="{Binding User.Email, Mode=OneWay}"/>
 			</StackPanel>
+
+			<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel3}">
+				<Button HorizontalAlignment="Stretch" Command="{Binding OpenFavoritesCommand}" Content="My Favorites"/>
+				<Button HorizontalAlignment="Stretch" Command="{Binding OpenUploadsCommand}" Content="My Uploads"/>
+				<Button HorizontalAlignment="Stretch" Command="{Binding OpenVotedCommand}" Content="Voted"/>
+			</wpf:SpacingStackPanel>
 
 			<Grid>
 				<Button

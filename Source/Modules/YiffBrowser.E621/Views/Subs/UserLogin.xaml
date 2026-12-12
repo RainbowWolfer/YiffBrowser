@@ -6,25 +6,20 @@
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
+	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.Subs"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-	xmlns:service="clr-namespace:YiffBrowser.E621.Services"
 	xmlns:wpf="RW.Common.WPF"
 	d:Background="White"
 	d:DataContext="{d:DesignInstance Type=local:UserLoginViewModel}"
 	DataContext="{b:DISource Type=local:UserLoginViewModel}"
-	Width="240"
+	Width="260"
 	Height="auto"
 	mc:Ignorable="d">
-
-	<Control.Resources>
-
-	</Control.Resources>
 
 	<dxmvvm:Interaction.Behaviors>
 		<b:DispatcherServiceEx/>
 	</dxmvvm:Interaction.Behaviors>
-
 
 	<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel}" Margin="2">
 		<bf:HorizontalIconText Margin="4,2" Glyph="&#xE8D4;" Text="Username"/>
@@ -33,7 +28,16 @@
 
 		<bf:HorizontalIconText Margin="4,2" Glyph="&#xF439;" Text="API Key"/>
 
-		<TextBox Text="{Binding ApiKey, UpdateSourceTrigger=PropertyChanged}"/>
+		<hc:PasswordBox
+			IsSafeEnabled="False"
+			ShowEyeButton="True"
+			UnsafePassword="{Binding ApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+
+		<TextBlock Margin="4,2,4,0">
+			<bf:HyperlinkEx NavigateString="{Binding ApiKeyHelpUrl}">Get API Key</bf:HyperlinkEx>
+			<Run Text=" · "/>
+			<bf:HyperlinkEx NavigateString="{Binding SignUpUrl}">Sign Up</bf:HyperlinkEx>
+		</TextBlock>
 
 		<Grid Margin="0,4,0,0">
 

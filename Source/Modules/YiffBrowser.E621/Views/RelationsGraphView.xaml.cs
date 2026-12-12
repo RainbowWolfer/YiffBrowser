@@ -599,7 +599,7 @@ internal sealed class RelationGraphNodeVm : INotifyPropertyChanged {
 		}
 
 		item.Updated += PreviewUpdated;
-		item.Initialize();
+		item.Initialize(MediaDownloadPriority.Background);
 		if (item.HasCompleted && item.Image != null) {
 			item.Updated -= PreviewUpdated;
 			PreviewImage = item.Image;

@@ -36,6 +36,9 @@ public class E621UserService(ModuleType moduleType) : BindableBase {
 		set => SetProperty(() => IsUserLoading, value);
 	}
 
+	public E621User? LoggedInUser => CurrentUser.User;
+	public E621Post? AvatarPost => CurrentUser.AvatarPost;
+
 
 	private UserModel CurrentUser {
 		get => GetProperty(() => CurrentUser);

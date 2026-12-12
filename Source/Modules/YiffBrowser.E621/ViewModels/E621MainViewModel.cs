@@ -169,6 +169,7 @@ internal partial class E621MainViewModel(
 		set {
 			SetProperty(() => SelectedDockPanelItem, value);
 			value?.Focus();
+			ScheduleDockLayoutSave();
 		}
 	}
 
@@ -179,6 +180,7 @@ internal partial class E621MainViewModel(
 		set {
 			if (SetProperty(() => IsDockPanelCollapsed, value)) {
 				expandDockPanelCommand?.RaiseCanExecuteChanged();
+				ScheduleDockLayoutSave();
 			}
 		}
 	}
@@ -192,6 +194,8 @@ internal partial class E621MainViewModel(
 		UserService.LoginChanged += UserService_LoginChanged;
 
 		DockPanelManager.Initialize(application, this);
+		RestoreDockLayout();
+		EnsureDockLayoutListening();
 
 		BookmarkDropHandler = new TabBookmarkDropHandler(this);
 		ShowBookmarksPanel = true;

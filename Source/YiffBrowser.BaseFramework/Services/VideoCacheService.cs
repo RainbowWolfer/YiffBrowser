@@ -72,7 +72,7 @@ public class VideoCacheItem(string? url, long fileSize) {
 		}
 	}
 
-	public void Initialize() {
+	public void Initialize(MediaDownloadPriority priority = MediaDownloadPriority.Background) {
 		if (Uri is null) {
 			return;
 		}
@@ -83,6 +83,9 @@ public class VideoCacheItem(string? url, long fileSize) {
 		}
 
 		if (IsLoading) {
+			if (Uri != null) {
+				MediaDownloadService.RaisePriority(Uri, priority);
+			}
 			Raise(new CacheLoadingModel(true, false, false, 0));
 			return;
 		}
@@ -99,13 +102,13 @@ public class VideoCacheItem(string? url, long fileSize) {
 
 		IsLoading = true;
 		Raise(new CacheLoadingModel(false, false, false, 0));
-		_ = LoadAsync(Uri, generation);
+		_ = LoadAsync(Uri, generation, priority);
 	}
 
-	private async Task LoadAsync(Uri uri, int startedGeneration) {
+	private async Task LoadAsync(Uri uri, int startedGeneration, MediaDownloadPriority priority) {
 		try {
 			if (cacheKey != null && MediaDiskCache.IsEnabled) {
-				string? path = await MediaDiskCache.DownloadToFileAsync(cacheKey, uri, FileSize, OnProgress).ConfigureAwait(false);
+				string? path = await MediaDiskCache.DownloadToFileAsync(cacheKey, uri, FileSize, OnProgress, priority: priority).ConfigureAwait(false);
 				if (startedGeneration != generation) {
 					return;
 				}
@@ -117,7 +120,7 @@ public class VideoCacheItem(string? url, long fileSize) {
 				}
 			}
 
-			byte[] data = await MediaDownloadService.DownloadAsync(uri, OnProgress).ConfigureAwait(false);
+			byte[] data = await MediaDownloadService.DownloadAsync(uri, priority, OnProgress).ConfigureAwait(false);
 			if (startedGeneration != generation) {
 				return;
 			}
