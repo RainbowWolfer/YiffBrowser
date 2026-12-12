@@ -3,9 +3,10 @@ using RW.Common.Helpers;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using YiffBrowser.BaseFramework.Extensions;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Interfaces;
 using YiffBrowser.BaseFramework.Models;
@@ -34,10 +35,42 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 	);
 
 	private static void OnIsSelectedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		if (e.NewValue is true) {
-
+		if (d is PostCardControl self) {
+			self.UpdateVisualState();
 		}
 	}
+
+	public bool IsSelectionMode {
+		get => (bool)GetValue(IsSelectionModeProperty);
+		set => SetValue(IsSelectionModeProperty, value);
+	}
+
+	public static readonly DependencyProperty IsSelectionModeProperty = DependencyProperty.Register(
+		nameof(IsSelectionMode),
+		typeof(bool),
+		typeof(PostCardControl),
+		new PropertyMetadata(false, OnIsSelectionModeChanged)
+	);
+
+	private static void OnIsSelectionModeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is PostCardControl self) {
+			self.UpdateVisualState();
+		}
+	}
+
+	public bool IsHot {
+		get => (bool)GetValue(IsHotProperty);
+		private set => SetValue(IsHotPropertyKey, value);
+	}
+
+	public static readonly DependencyPropertyKey IsHotPropertyKey = DependencyProperty.RegisterReadOnly(
+		nameof(IsHot),
+		typeof(bool),
+		typeof(PostCardControl),
+		new PropertyMetadata(false)
+	);
+
+	public static readonly DependencyProperty IsHotProperty = IsHotPropertyKey.DependencyProperty;
 
 	public E621Post Post {
 		get => (E621Post)GetValue(PostProperty.DependencyProperty);
@@ -176,6 +209,8 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 
 	private bool inViewport;
 	private bool listActive = true;
+	private ListBoxItem? parentItem;
+	private DependencyPropertyDescriptor? parentPressedDescriptor;
 
 	public PostCardControl(PostsViewModel parentViewModel, IViewConfigService viewConfigService, E621Post post) {
 		this.parentViewModel = parentViewModel;
@@ -191,6 +226,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 
 		viewConfigService.PostItemSizeChanged += ViewConfigService_PostItemSizeChanged;
 		parentViewModel.CurrentPostChanged += ParentViewModel_CurrentPostChanged;
+		parentViewModel.PropertyChanged += ParentViewModel_PropertyChanged;
 
 		IsVisibleChanged += (_, e) => {
 			if (e.NewValue is false) {
@@ -198,18 +234,23 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 				UpdateLoad();
 			}
 		};
+		Loaded += (_, _) => HookParentPressed();
 		Unloaded += (_, _) => {
+			UnhookParentPressed();
 			inViewport = false;
 			UpdateLoad();
 		};
 
 		CalculateSpans();
 		SyncListActive();
+		IsSelectionMode = parentViewModel.IsMultiSelecting;
 	}
 
 	public void Dispose() {
 		viewConfigService.PostItemSizeChanged -= ViewConfigService_PostItemSizeChanged;
 		parentViewModel.CurrentPostChanged -= ParentViewModel_CurrentPostChanged;
+		parentViewModel.PropertyChanged -= ParentViewModel_PropertyChanged;
+		UnhookParentPressed();
 
 		ImageLoader.Progress -= ImageLoader_Progress;
 		ImageLoader.ImageChanged -= ImageLoader_ImageChanged;
@@ -270,16 +311,42 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		RowSpan = h2;
 	}
 
-	private Border? RootBorder;
-	private Storyboard? ScaleOn;
-	private Storyboard? ScaleOff;
+	private SolidColorBrush? rootBorderBrush;
+	private SolidColorBrush? bottomBorderBrush;
+	private SolidColorBrush? selectionBadgeBrush;
+	private UIElement? selectionHoverOverlay;
+	private UIElement? selectionBadge;
+	private UIElement? selectionCheck;
+	private ScaleTransform? imageScale;
+	private RotateTransform? imageRotate;
+	private TranslateTransform? imageTranslate;
+	private bool templateApplied;
+	private bool isPressed;
+	private IEasingFunction? chromeEasing;
+
+	private static readonly TimeSpan ChromeDuration = TimeSpan.FromMilliseconds(200);
+	private static readonly Color BadgeIdleColor = Color.FromArgb(0x99, 0, 0, 0);
 
 	public override void OnApplyTemplate() {
 		base.OnApplyTemplate();
 
-		RootBorder = (Border)GetTemplateChild(nameof(RootBorder));
-		ScaleOn = (Storyboard)FindResource(nameof(ScaleOn));
-		ScaleOff = (Storyboard)FindResource(nameof(ScaleOff));
+		rootBorderBrush = GetTemplateChild("RootBorderBrush") as SolidColorBrush;
+		bottomBorderBrush = GetTemplateChild("BottomBorderBrush") as SolidColorBrush;
+		selectionBadgeBrush = GetTemplateChild("SelectionBadgeBrush") as SolidColorBrush;
+		selectionHoverOverlay = GetTemplateChild("SelectionHoverOverlay") as UIElement;
+		selectionBadge = GetTemplateChild("SelectionBadge") as UIElement;
+		selectionCheck = GetTemplateChild("SelectionCheck") as UIElement;
+		imageScale = GetTemplateChild("ImageScale") as ScaleTransform;
+		imageRotate = GetTemplateChild("ImageRotate") as RotateTransform;
+		imageTranslate = GetTemplateChild("ImageTranslate") as TranslateTransform;
+		if (imageScale == null && GetTemplateChild("ImageMotion") is Border imageMotion && imageMotion.RenderTransform is TransformGroup group && group.Children.Count >= 3) {
+			imageScale = group.Children[0] as ScaleTransform;
+			imageRotate = group.Children[1] as RotateTransform;
+			imageTranslate = group.Children[2] as TranslateTransform;
+		}
+		chromeEasing = TryFindResource("DefaultEasingFunction") as IEasingFunction;
+		templateApplied = true;
+		UpdateVisualState(false);
 	}
 
 	private void ImageLoader_Progress(BitmapCacheItem sender, CacheLoadingModel args) {
@@ -309,20 +376,183 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		GifImage = args;
 	}
 
-	protected override void OnMouseEnter(MouseEventArgs e) {
-		base.OnMouseEnter(e);
-		if (parentViewModel.IsMultiSelecting) {
+	private void HookParentPressed() {
+		UnhookParentPressed();
+		parentItem = FindParent<ListBoxItem>(this);
+		if (parentItem == null) {
+			UpdateIsHot();
 			return;
 		}
-		ScaleOn?.Begin(RootBorder);
+
+		parentPressedDescriptor = DependencyPropertyDescriptor.FromProperty(
+			ListBoxItemClickExtension.IsPressedProperty,
+			typeof(ListBoxItem));
+		parentPressedDescriptor.AddValueChanged(parentItem, OnParentPressedChanged);
+		UpdateIsHot();
 	}
 
-	protected override void OnMouseLeave(MouseEventArgs e) {
-		base.OnMouseLeave(e);
-		if (parentViewModel.IsMultiSelecting) {
+	private void UnhookParentPressed() {
+		if (parentItem != null && parentPressedDescriptor != null) {
+			parentPressedDescriptor.RemoveValueChanged(parentItem, OnParentPressedChanged);
+		}
+
+		parentPressedDescriptor = null;
+		parentItem = null;
+		UpdateIsHot();
+	}
+
+	private void OnParentPressedChanged(object? sender, EventArgs e) => UpdateIsHot();
+
+	protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e) {
+		base.OnPropertyChanged(e);
+		if (e.Property == IsMouseOverProperty) {
+			UpdateIsHot();
+		}
+	}
+
+	private void UpdateIsHot() {
+		bool pressed = parentItem != null && ListBoxItemClickExtension.GetIsPressed(parentItem);
+		bool hot = IsMouseOver || pressed;
+		if (IsHot == hot && isPressed == pressed) {
 			return;
 		}
-		ScaleOff?.Begin(RootBorder);
+
+		isPressed = pressed;
+		IsHot = hot;
+		UpdateVisualState();
+	}
+
+	private void UpdateVisualState(bool useTransitions = true) {
+		if (!templateApplied) {
+			return;
+		}
+
+		Color border = FindColor("BorderColor", Color.FromRgb(0x3F, 0x3F, 0x46));
+		Color accent = FindAccentColor();
+		bool selected = IsSelectionMode && IsSelected;
+		bool pressed = isPressed;
+		bool hover = IsHot && !pressed;
+		bool selectionChrome = IsSelectionMode && (selected || hover || pressed);
+		TimeSpan duration = useTransitions ? ChromeDuration : TimeSpan.Zero;
+
+		double overlay = 0;
+		if (pressed) {
+			overlay = IsSelectionMode ? 0.34 : 0.16;
+		} else if (IsSelectionMode && hover) {
+			overlay = 0.22;
+		}
+
+		double scale = 1;
+		double angle = 0;
+		double lift = 0;
+		if (pressed) {
+			scale = 0.96;
+			lift = 2;
+		} else if (selected && hover) {
+			scale = 1.06;
+			angle = -1.35;
+			lift = -3;
+		} else if (selected) {
+			scale = 1.035;
+			angle = -0.75;
+			lift = -1.5;
+		} else if (hover) {
+			scale = 1.055;
+			angle = 1.15;
+			lift = -2.5;
+		}
+
+		AnimateColor(rootBorderBrush, selectionChrome ? accent : border, duration);
+		AnimateColor(bottomBorderBrush, selectionChrome ? accent : border, duration);
+		AnimateColor(selectionBadgeBrush, selected ? accent : BadgeIdleColor, duration);
+		AnimateOpacity(selectionHoverOverlay, overlay, duration);
+		AnimateOpacity(selectionBadge, selected || (IsSelectionMode && (hover || pressed)) ? 1 : 0, duration);
+		AnimateOpacity(selectionCheck, selected ? 1 : 0, duration);
+		AnimateDouble(imageScale, ScaleTransform.ScaleXProperty, scale, duration);
+		AnimateDouble(imageScale, ScaleTransform.ScaleYProperty, scale, duration);
+		AnimateDouble(imageRotate, RotateTransform.AngleProperty, angle, duration);
+		AnimateDouble(imageTranslate, TranslateTransform.YProperty, lift, duration);
+	}
+
+	private Color FindColor(string key, Color fallback) =>
+		TryFindResource(key) is Color color ? color : fallback;
+
+	private Color FindAccentColor() {
+		if (TryFindResource("PrimaryBrush") is SolidColorBrush brush) {
+			return brush.Color;
+		}
+
+		return FindColor("PrimaryColor", Color.FromRgb(0xB4, 0x6B, 0xF0));
+	}
+
+	private void AnimateColor(SolidColorBrush? brush, Color to, TimeSpan duration) {
+		if (brush == null) {
+			return;
+		}
+
+		if (brush.IsFrozen) {
+			return;
+		}
+
+		if (duration <= TimeSpan.Zero) {
+			brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
+			brush.Color = to;
+			return;
+		}
+
+		brush.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(to, duration) {
+			EasingFunction = chromeEasing,
+		});
+	}
+
+	private void AnimateOpacity(UIElement? element, double to, TimeSpan duration) {
+		if (element == null) {
+			return;
+		}
+
+		if (duration <= TimeSpan.Zero) {
+			element.BeginAnimation(UIElement.OpacityProperty, null);
+			element.Opacity = to;
+			return;
+		}
+
+		element.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(to, duration) {
+			EasingFunction = chromeEasing,
+		});
+	}
+
+	private void AnimateDouble(Animatable? target, DependencyProperty property, double to, TimeSpan duration) {
+		if (target == null) {
+			return;
+		}
+
+		if (duration <= TimeSpan.Zero) {
+			target.BeginAnimation(property, null);
+			target.SetValue(property, to);
+			return;
+		}
+
+		target.BeginAnimation(property, new DoubleAnimation(to, duration) {
+			EasingFunction = chromeEasing,
+		});
+	}
+
+	private static T? FindParent<T>(DependencyObject start) where T : DependencyObject {
+		for (DependencyObject? current = VisualTreeHelper.GetParent(start); current != null; current = VisualTreeHelper.GetParent(current)) {
+			if (current is T match) {
+				return match;
+			}
+		}
+
+		return null;
+	}
+
+	private void ParentViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e) {
+		if (e.PropertyName != nameof(PostsViewModel.IsMultiSelecting)) {
+			return;
+		}
+
+		IsSelectionMode = parentViewModel.IsMultiSelecting;
 	}
 
 }

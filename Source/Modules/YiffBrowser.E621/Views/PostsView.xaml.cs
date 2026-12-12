@@ -7,6 +7,7 @@ using RW.Base.WPF.ViewModelServices;
 using RW.Common;
 using RW.Common.Helpers;
 using RW.Common.WPF.Controls;
+using RW.Common.WPF.Helpers;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Diagnostics;
@@ -15,6 +16,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using YiffBrowser.BaseFramework.Events;
+using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Interfaces;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Utilities;
@@ -329,7 +331,9 @@ internal class PostsViewModel(
 		toggleSelectionCommand?.RaiseCanExecuteChanged();
 		clearSelectionCommand?.RaiseCanExecuteChanged();
 		downloadPostCommand?.RaiseCanExecuteChanged();
+		downloadSelectedCommand?.RaiseCanExecuteChanged();
 		selectPostCommand?.RaiseCanExecuteChanged();
+		deselectPostCommand?.RaiseCanExecuteChanged();
 		SelectionChanged?.Invoke(this, EventArgs.Empty);
 	}
 
@@ -465,7 +469,47 @@ internal class PostsViewModel(
 		UpdateMultiSelectingText();
 		RaiseSelectionCommandsCanExecuteChanged();
 	}
-	private bool CanSelectPost(PostCardControl? card) => card != null;
+	private bool CanSelectPost(PostCardControl? card) => card != null && !card.IsSelected;
+
+	private DelegateCommand<PostCardControl?>? deselectPostCommand;
+	public IDelegateCommand DeselectPostCommand => deselectPostCommand ??= new(DeselectPost, CanDeselectPost);
+	private void DeselectPost(PostCardControl? card) {
+		if (!CanDeselectPost(card)) {
+			return;
+		}
+
+		card!.IsSelected = false;
+		UpdateMultiSelectingText();
+		RaiseSelectionCommandsCanExecuteChanged();
+	}
+	private bool CanDeselectPost(PostCardControl? card) => card != null && card.IsSelected;
+
+	private DelegateCommand<E621Post?>? openPostInBrowserCommand;
+	public IDelegateCommand OpenPostInBrowserCommand => openPostInBrowserCommand ??= new(OpenPostInBrowser, CanOpenPostInBrowser);
+	private void OpenPostInBrowser(E621Post? post) {
+		if (CanOpenPostInBrowser(post)) {
+			post!.GetPostLink(ModuleType).OpenInBrowser();
+		}
+	}
+	private bool CanOpenPostInBrowser(E621Post? post) => post != null;
+
+	private DelegateCommand<E621Post?>? copyPostIdCommand;
+	public IDelegateCommand CopyPostIdCommand => copyPostIdCommand ??= new(CopyPostId, CanCopyPostId);
+	private void CopyPostId(E621Post? post) {
+		if (CanCopyPostId(post)) {
+			post!.ID.ToString().CopyToClipboard();
+		}
+	}
+	private bool CanCopyPostId(E621Post? post) => post != null;
+
+	private DelegateCommand<E621Post?>? copyPostLinkCommand;
+	public IDelegateCommand CopyPostLinkCommand => copyPostLinkCommand ??= new(CopyPostLink, CanCopyPostLink);
+	private void CopyPostLink(E621Post? post) {
+		if (CanCopyPostLink(post)) {
+			post!.GetPostLink(ModuleType).CopyToClipboard();
+		}
+	}
+	private bool CanCopyPostLink(E621Post? post) => post != null;
 
 	public bool IsPostSelected(E621Post? post) => FindCard(post)?.IsSelected == true;
 

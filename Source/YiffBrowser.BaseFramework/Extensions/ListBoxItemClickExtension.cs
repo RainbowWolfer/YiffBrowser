@@ -81,15 +81,10 @@ public static class ListBoxItemClickExtension {
 			e.Handled = true;
 			listBoxItem.Focus();
 			if (e.ButtonState == MouseButtonState.Pressed) {
+				SetIsPressed(listBoxItem, true);
 				listBoxItem.CaptureMouse();
-				if (listBoxItem.IsMouseCaptured) {
-					if (e.ButtonState == MouseButtonState.Pressed) {
-						if (!GetIsPressed(listBoxItem)) {
-							SetIsPressed(listBoxItem, true);
-						}
-					} else {
-						listBoxItem.ReleaseMouseCapture();
-					}
+				if (!listBoxItem.IsMouseCaptured) {
+					SetIsPressed(listBoxItem, false);
 				}
 			}
 		}

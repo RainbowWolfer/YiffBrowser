@@ -13,7 +13,6 @@
 	xmlns:models_e621="clr-namespace:YiffBrowser.E621.Models.E621"
 	xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
 	xmlns:sw="clr-namespace:System.Windows;assembly=PresentationFramework"
-	xmlns:system="clr-namespace:System;assembly=netstandard"
 	xmlns:wpf="RW.Common.WPF"
 	mc:Ignorable="d">
 
@@ -235,57 +234,22 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="c:PostCardControl">
-					<ControlTemplate.Resources>
-						<system:Double x:Key="ScaleRatio">1.05</system:Double>
-
-						<Storyboard x:Key="ScaleOn">
-							<DoubleAnimation
-								Storyboard.TargetName="Scale"
-								Storyboard.TargetProperty="ScaleX"
-								From="1"
-								To="{StaticResource ScaleRatio}"
-								EasingFunction="{StaticResource DefaultEasingFunction}"
-								Duration="0:0:1"/>
-							<DoubleAnimation
-								Storyboard.TargetName="Scale"
-								Storyboard.TargetProperty="ScaleY"
-								From="1"
-								To="{StaticResource ScaleRatio}"
-								EasingFunction="{StaticResource DefaultEasingFunction}"
-								Duration="0:0:1"/>
-						</Storyboard>
-
-						<Storyboard x:Key="ScaleOff">
-							<DoubleAnimation
-								Storyboard.TargetName="Scale"
-								Storyboard.TargetProperty="ScaleX"
-								From="{StaticResource ScaleRatio}"
-								To="1"
-								EasingFunction="{StaticResource DefaultEasingFunction}"
-								Duration="0:0:1"/>
-							<DoubleAnimation
-								Storyboard.TargetName="Scale"
-								Storyboard.TargetProperty="ScaleY"
-								From="{StaticResource ScaleRatio}"
-								To="1"
-								EasingFunction="{StaticResource DefaultEasingFunction}"
-								Duration="0:0:1"/>
-						</Storyboard>
-
-					</ControlTemplate.Resources>
-
 					<wpf:ClippingBorder Name="RootBorder"
 						BorderThickness="2"
-						BorderBrush="{DynamicResource BorderBrush}"
 						CornerRadius="8">
+						<wpf:ClippingBorder.BorderBrush>
+							<SolidColorBrush x:Name="RootBorderBrush" Color="{DynamicResource BorderColor}"/>
+						</wpf:ClippingBorder.BorderBrush>
 
 						<DockPanel>
 
 							<Border Name="BottomBorder"
 								Padding="4,2"
-								Background="{DynamicResource BorderBrush}"
 								CornerRadius="0"
 								DockPanel.Dock="Bottom">
+								<Border.Background>
+									<SolidColorBrush x:Name="BottomBorderBrush" Color="{DynamicResource BorderColor}"/>
+								</Border.Background>
 								<Grid DataContext="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Post}" Margin="10,0">
 
 									<Grid.Resources>
@@ -325,11 +289,17 @@
 
 								<Border ClipToBounds="True">
 
-									<Border Background="Transparent" CornerRadius="4,4,0,0" RenderTransformOrigin="0.5,0.5">
+									<Border x:Name="ImageMotion"
+										Background="Transparent"
+										CornerRadius="4,4,0,0"
+										RenderTransformOrigin="0.5,0.5">
 										<Border.RenderTransform>
-											<ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1"/>
+											<TransformGroup>
+												<ScaleTransform x:Name="ImageScale" ScaleX="1" ScaleY="1"/>
+												<RotateTransform x:Name="ImageRotate" Angle="0"/>
+												<TranslateTransform x:Name="ImageTranslate" X="0" Y="0"/>
+											</TransformGroup>
 										</Border.RenderTransform>
-										<!-- todo: -->
 										<bf:ImageExtend
 											bf:ImageExtension.GifAutoPlayType="{TemplateBinding GifAutoPlayType}"
 											BitmapImage="{TemplateBinding BitmapImage}"
@@ -338,6 +308,12 @@
 											Visibility="Visible"/>
 									</Border>
 								</Border>
+
+								<Border x:Name="SelectionHoverOverlay"
+									Panel.ZIndex="1"
+									Background="Black"
+									IsHitTestVisible="False"
+									Opacity="0"/>
 
 								<Border
 									Width="22"
@@ -366,27 +342,32 @@
 										Value="{TemplateBinding LoadingProgress}"/>
 
 									<c:TypeHintControl Margin="4" Post="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Post}"/>
-
-									<!--<Grid DataContext="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Post, Converter={StaticResource E621TypeHintConverter}, ConverterParameter=1}" Margin="4" Visibility="{Binding Converter={StaticResource String2VisibilityConverter}}">
-										<Border Padding="6,2" HorizontalAlignment="Right" CornerRadius="4">
-											<Border.Background>
-												<SolidColorBrush Opacity="0.7" Color="Gray"/>
-											</Border.Background>
-											<Border.Effect>
-												<DropShadowEffect
-													BlurRadius="6"
-													Opacity="0.5"
-													ShadowDepth="4"
-													Color="Black"/>
-											</Border.Effect>
-
-											<TextBlock FontSize="16" Foreground="{DynamicResource PrimaryBrush}" Text="{Binding}"/>
-
-										</Border>
-									</Grid>-->
-
-
 								</StackPanel>
+
+								<Border x:Name="SelectionBadge"
+									Width="22"
+									Height="22"
+									Margin="6"
+									Padding="0"
+									HorizontalAlignment="Left"
+									VerticalAlignment="Top"
+									Panel.ZIndex="3"
+									BorderThickness="2"
+									BorderBrush="White"
+									CornerRadius="11"
+									IsHitTestVisible="False"
+									Opacity="0">
+									<Border.Background>
+										<SolidColorBrush x:Name="SelectionBadgeBrush" Color="#99000000"/>
+									</Border.Background>
+									<wpf:FontIcon x:Name="SelectionCheck"
+										HorizontalAlignment="Center"
+										VerticalAlignment="Center"
+										FontSize="12"
+										Foreground="White"
+										Opacity="0"
+										Text="&#xE73E;"/>
+								</Border>
 
 							</Grid>
 
@@ -408,38 +389,6 @@
 							<Setter TargetName="LoadingProgressBar" Property="Visibility" Value="Visible"/>
 							<Setter TargetName="LoadingProgressBar" Property="IsIndeterminate" Value="True"/>
 						</Trigger>
-						<!--<MultiDataTrigger>
-							<MultiDataTrigger.Conditions>
-								<Condition Binding="{Binding RelativeSource={RelativeSource Mode=TemplatedParent},Path=IsSelected}" Value="True"/>
-								<Condition Binding="{Binding RelativeSource={RelativeSource Mode=FindAncestor,AncestorType=c:PostCardListBox},Path=AllowSelection}" Value="True"/>
-							</MultiDataTrigger.Conditions>
-							<Setter TargetName="RootBorder" Property="BorderBrush" Value="Orange"/>
-							<Setter TargetName="BottomBorder" Property="Background" Value="Orange"/>
-						</MultiDataTrigger>-->
-
-						<DataTrigger Binding="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=c:PostCardListBox}, Path=AllowSelection}" Value="False">
-							<Setter TargetName="RootBorder" Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-							<Setter TargetName="BottomBorder" Property="Background" Value="{DynamicResource BorderBrush}"/>
-						</DataTrigger>
-
-						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="RootBorder" Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-							<Setter TargetName="BottomBorder" Property="Background" Value="{DynamicResource BorderBrush}"/>
-						</Trigger>
-
-						<Trigger Property="IsSelected" Value="True">
-							<Setter TargetName="RootBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-							<Setter TargetName="BottomBorder" Property="Background" Value="{DynamicResource PrimaryBrush}"/>
-						</Trigger>
-
-						<MultiTrigger>
-							<MultiTrigger.Conditions>
-								<Condition Property="IsSelected" Value="True"/>
-								<Condition Property="IsMouseOver" Value="True"/>
-							</MultiTrigger.Conditions>
-							<!--<Setter TargetName="RootBorder" Property="BorderBrush" Value="{DynamicResource LightPrimaryBrush}"/>
-							<Setter TargetName="BottomBorder" Property="Background" Value="{DynamicResource LightPrimaryBrush}"/>-->
-						</MultiTrigger>
 
 					</ControlTemplate.Triggers>
 
