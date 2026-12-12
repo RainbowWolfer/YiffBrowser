@@ -81,7 +81,7 @@
 							Height="14"
 							Margin="0,0,4,0"
 							ArcThickness="2"
-							IsIndeterminate="True"
+							IsIndeterminate="{Binding LoadingStatus.ShowLoading}"
 							Visibility="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 						<TextBlock VerticalAlignment="Center" Text="{Binding Title}"/>
 					</DockPanel>
@@ -207,7 +207,7 @@
 									VerticalAlignment="Bottom"
 									ArcThickness="2"
 									Foreground="{DynamicResource PrimaryTextBrush}"
-									IsIndeterminate="True"
+									IsIndeterminate="{Binding LoadingStatus.ShowLoading}"
 									Visibility="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 							</Border>
 

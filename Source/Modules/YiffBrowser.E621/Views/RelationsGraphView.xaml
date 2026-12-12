@@ -36,10 +36,10 @@
 				DockPanel.Dock="Top">
 				<Grid>
 					<StackPanel VerticalAlignment="Center">
-						<TextBlock FontWeight="SemiBold" Text="{Binding HeaderTitle}"/>
+						<TextBlock FontWeight="Bold" Text="{Binding HeaderTitle}"/>
 						<TextBlock
 							Margin="0,2,0,0"
-							FontSize="11"
+							FontSize="12"
 							Opacity="0.75"
 							Text="{Binding StatusText}"/>
 					</StackPanel>
@@ -48,7 +48,7 @@
 							Margin="0,0,8,0"
 							VerticalAlignment="Center"
 							FontFamily="Cascadia Mono"
-							FontSize="11"
+							FontSize="12"
 							Opacity="0.65"
 							Text="{Binding ElementName=WorldScale, Path=ScaleX, StringFormat={}{0:P0}}"/>
 						<Button
@@ -189,7 +189,7 @@
 													HorizontalAlignment="Center"
 													DockPanel.Dock="Bottom"
 													FontFamily="Cascadia Mono"
-													FontWeight="SemiBold"
+													FontWeight="Bold"
 													Text="{Binding Title}"/>
 												<wpf:ClippingBorder Background="{DynamicResource SecondaryRegionBrush}" CornerRadius="4">
 													<Grid>
@@ -238,7 +238,7 @@
 																		<bf:IconText
 																			HorizontalAlignment="Center"
 																			VerticalAlignment="Center"
-																			FontSize="9"
+																			FontSize="10"
 																			Foreground="White"
 																			Icon="{Binding Glyph, Converter={StaticResource GlyphToIconConverter}}"/>
 																	</Border>
@@ -259,7 +259,7 @@
 															<TextBlock
 																HorizontalAlignment="Center"
 																VerticalAlignment="Center"
-																FontSize="9"
+																FontSize="10"
 																Foreground="White"
 																Text="{Binding ExtraHighlightCount, StringFormat=+{0}}"/>
 														</Border>
@@ -286,7 +286,7 @@
 					Margin="10"
 					HorizontalAlignment="Left"
 					VerticalAlignment="Bottom"
-					FontSize="11"
+					FontSize="12"
 					IsHitTestVisible="False"
 					Opacity="0.45"
 					Text="Scroll: zoom · Middle-drag: pan · Home: fit"/>

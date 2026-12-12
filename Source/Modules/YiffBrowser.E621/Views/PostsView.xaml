@@ -67,7 +67,7 @@
 								<StackPanel>
 									<TextBlock
 										FontSize="16"
-										FontWeight="SemiBold"
+										FontWeight="Bold"
 										Text="{Binding TabItem.Pool.Name}"
 										TextWrapping="Wrap"/>
 									<TextBlock Margin="0,2,0,0" Opacity="0.75">
@@ -119,7 +119,7 @@
 											Width="30"
 											Height="30"
 											ToolTip="View Config">
-											<bf:IconText Icon="DataBarVertical"/>
+											<bf:IconText Icon="Grid"/>
 										</Button>
 
 										<Button
@@ -190,51 +190,36 @@
 
 										</wpf:MenuButton>
 
-										<ToggleButton
-											Style="{DynamicResource ToggleButton.Custom.Soild}"
-											Height="30"
-											MinWidth="30"
-											Padding="8,0"
-											IsChecked="{Binding IsMultiSelecting, Mode=TwoWay}"
-											ToolTip="Toggle Selection">
-
-											<DockPanel>
-												<bf:IconText Icon="CheckboxChecked"/>
-												<TextBlock
-													d:Text="1/75"
-													Margin="6,0,0,0"
-													Text="{Binding MultiSelectingText}"
-													Visibility="{Binding MultiSelectingText, Converter={StaticResource String2VisibilityConverter}}"/>
-											</DockPanel>
-
-											<!--<bf:HorizontalIconText
-												d:Text="1/75"
-												IconName="CheckboxChecked"
-												IconForeground="{Binding RelativeSource={RelativeSource Mode=Self}, Path=Foreground}"
-												Spacing="6"
-												Text="{Binding MultiSelectingText}"/>-->
-
-										</ToggleButton>
-
-
-										<wpf:MenuButton
-											Style="{StaticResource Button.Custom.Icon}"
-											Width="30"
-											Height="30"
-											ToolTip="More Selection Options"
-											Visibility="{Binding IsMultiSelecting, Converter={StaticResource Boolean2VisibilityConverter}}">
-											<bf:IconText Icon="ChevronDown"/>
-
-											<wpf:MenuButton.ContextMenu>
-												<ContextMenu>
-													<MenuItem bf:IconExtension.Icon="SelectAllOn" Command="{Binding SelectAllCommand}" Header="Select All"/>
-													<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{Binding ToggleSelectionCommand}" Header="Toggle Selection"/>
-													<Separator/>
-													<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{Binding ClearSelectionCommand}" Header="Clear Selection"/>
-												</ContextMenu>
-											</wpf:MenuButton.ContextMenu>
-
-										</wpf:MenuButton>
+										<StackPanel Orientation="Horizontal">
+											<ToggleButton
+												Style="{StaticResource ToggleButton.Split.Left}"
+												Padding="6,0"
+												IsChecked="{Binding IsMultiSelecting, Mode=TwoWay}"
+												ToolTip="Toggle Selection">
+												<DockPanel>
+													<bf:IconText DockPanel.Dock="Left" Icon="SelectAllOn"/>
+													<TextBlock
+														d:Text="0/75"
+														Margin="6,0,0,0"
+														VerticalAlignment="Center"
+														Text="{Binding MultiSelectingText}"
+														Visibility="{Binding MultiSelectingText, Converter={StaticResource String2VisibilityConverter}}"/>
+												</DockPanel>
+											</ToggleButton>
+											<wpf:MenuButton
+												Style="{StaticResource Button.Split.Right}"
+												ToolTip="More Selection Options">
+												<bf:IconText FontSize="12" Icon="ChevronDown"/>
+												<wpf:MenuButton.ContextMenu>
+													<ContextMenu>
+														<MenuItem bf:IconExtension.Icon="SelectAllOn" Command="{Binding SelectAllCommand}" Header="Select All"/>
+														<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{Binding ToggleSelectionCommand}" Header="Toggle Selection"/>
+														<Separator/>
+														<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{Binding ClearSelectionCommand}" Header="Clear Selection"/>
+													</ContextMenu>
+												</wpf:MenuButton.ContextMenu>
+											</wpf:MenuButton>
+										</StackPanel>
 
 
 									</wpf:SpacingStackPanel>
@@ -263,7 +248,7 @@
 							</Border>
 
 							<Border DockPanel.Dock="Top" Visibility="{Binding TabItem.LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
-								<ProgressBar Style="{StaticResource ProgressBarFlat}" Height="10" IsIndeterminate="True"/>
+								<ProgressBar Style="{StaticResource ProgressBarFlat}" Height="10" IsIndeterminate="{Binding TabItem.LoadingStatus.ShowLoading}"/>
 							</Border>
 
 							<c1:PostCardListBox x:Name="PostsListBox"
@@ -788,7 +773,7 @@
 									Height="40"
 									Margin="4"
 									wpf:ProgressBarExtension.Progress="{Binding DownloadConfig.LoadingStatus_GetPosts.Progress}"
-									IsIndeterminate="True"/>
+									IsIndeterminate="{Binding DownloadConfig.LoadingStatus_GetPosts.ShowLoading}"/>
 								<TextBlock
 									d:Text="Loading Posts"
 									Margin="4"

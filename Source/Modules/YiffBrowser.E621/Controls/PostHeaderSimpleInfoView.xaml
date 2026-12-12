@@ -25,7 +25,7 @@
 			<Setter Property="Margin" Value="10,0,0,1"/>
 			<Setter Property="VerticalAlignment" Value="Center"/>
 			<Setter Property="Grid.Column" Value="1"/>
-			<Setter Property="FontWeight" Value="SemiBold"/>
+			<Setter Property="FontWeight" Value="Bold"/>
 		</Style>
 
 

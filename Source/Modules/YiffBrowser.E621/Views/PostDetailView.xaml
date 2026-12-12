@@ -221,7 +221,7 @@
 									Height="30"
 									Padding="8,0"
 									ToolTip="Score details">
-									<TextBlock VerticalAlignment="Center" FontWeight="SemiBold" TextAlignment="Center">
+									<TextBlock VerticalAlignment="Center" FontWeight="Bold" TextAlignment="Center">
 										<TextBlock.Style>
 											<Style TargetType="TextBlock">
 												<Setter Property="Text" Value="{Binding Post.Score.Total, TargetNullValue=0, FallbackValue=0}"/>

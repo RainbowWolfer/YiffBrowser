@@ -50,7 +50,7 @@ internal class TypeHintControl : Control, INotifyPropertyChanged {
 		nameof(SoundWarningType),
 		typeof(SoundWarningType),
 		typeof(TypeHintControl),
-		new PropertyMetadata(SoundWarningType.NoSound)
+		new PropertyMetadata(SoundWarningType.None)
 	);
 
 	public static readonly DependencyProperty SoundWarningTypeProperty = SoundWarningTypePropertyKey.DependencyProperty;

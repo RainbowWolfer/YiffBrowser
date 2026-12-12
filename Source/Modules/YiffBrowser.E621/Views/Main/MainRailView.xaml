@@ -183,7 +183,7 @@
 										BorderThickness="0"
 										Background="White"
 										IsIndeterminate="True"/>-->
-								<hc:CircleProgressBar Width="20" Height="20" IsIndeterminate="True"/>
+								<hc:CircleProgressBar Width="20" Height="20" IsIndeterminate="{Binding UserService.IsUserLoading}"/>
 							</Border>
 						</Grid>
 					</Button>

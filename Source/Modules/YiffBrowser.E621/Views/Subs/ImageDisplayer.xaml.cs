@@ -70,14 +70,6 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 		};
 	}
 
-	protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo) {
-		base.OnRenderSizeChanged(sizeInfo);
-		if (ActualWidth < 1 || ActualHeight < 1) {
-			return;
-		}
-		ImageViewer.Initialize();
-	}
-
 	private void RestoreAfterLoad() {
 		if (Post is null) {
 			return;
@@ -85,20 +77,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 
 		if (ImageViewer.BitmapImage == null && ImageViewer.GifImage == null) {
 			Update();
-			return;
 		}
-
-		if (ImageViewer.GifImage != null) {
-			ImageViewer.SetGifImage(ImageViewer.GifImage);
-		} else if (ImageViewer.BitmapImage != null) {
-			ImageViewer.SetBitmapImage(ImageViewer.BitmapImage);
-		}
-
-		Dispatcher.BeginInvoke(() => {
-			if (ActualWidth >= 1 && ActualHeight >= 1) {
-				ImageViewer.Initialize();
-			}
-		}, DispatcherPriority.Loaded);
 	}
 
 	private void Update() {
@@ -314,11 +293,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 	private bool CanCopyImage() => ImageViewer.BitmapImage != null;
 
 	private void ImageViewer_MouseDoubleClick(object sender, MouseButtonEventArgs e) {
-		if (Math.Abs(ImageViewer.ImageScale - 1) < 0.01) {
-			ImageViewer.Initialize();
-		} else {
-			ImageViewer.Actual();
-		}
+		ImageViewer.ToggleFitOrActual();
 		e.Handled = true;
 	}
 

@@ -519,7 +519,7 @@
 													Content="Open"
 													DockPanel.Dock="Right"/>
 												<StackPanel VerticalAlignment="Center">
-													<TextBlock FontWeight="SemiBold" Text="{Binding Name}"/>
+													<TextBlock FontWeight="Bold" Text="{Binding Name}"/>
 													<TextBlock Opacity="0.75" Text="{Binding Host}"/>
 													<TextBlock Opacity="0.75" Text="{Binding Status}"/>
 												</StackPanel>

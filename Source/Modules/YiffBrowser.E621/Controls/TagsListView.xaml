@@ -15,9 +15,96 @@
 	UseLayoutRounding="True"
 	mc:Ignorable="d">
 
-	<Control.Resources>
-
-	</Control.Resources>
+	<UserControl.Resources>
+		<Style x:Key="TagsGroupExpander" TargetType="Expander">
+			<Setter Property="Padding" Value="0"/>
+			<Setter Property="MinHeight" Value="0"/>
+			<Setter Property="MinWidth" Value="0"/>
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="BorderThickness" Value="0"/>
+			<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+			<Setter Property="HorizontalAlignment" Value="Stretch"/>
+			<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+			<Setter Property="hc:BorderElement.CornerRadius" Value="0"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="Expander">
+						<DockPanel LastChildFill="True">
+							<ToggleButton x:Name="HeaderButton"
+								Padding="8,4"
+								HorizontalAlignment="Stretch"
+								HorizontalContentAlignment="Stretch"
+								VerticalContentAlignment="Center"
+								BorderThickness="0"
+								DockPanel.Dock="Top"
+								Focusable="False"
+								IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+								<ToggleButton.Template>
+									<ControlTemplate TargetType="ToggleButton">
+										<Border x:Name="Bd"
+											Padding="{TemplateBinding Padding}"
+											Background="{DynamicResource SecondaryRegionBrush}"
+											SnapsToDevicePixels="True">
+											<Grid>
+												<Grid.ColumnDefinitions>
+													<ColumnDefinition Width="*"/>
+													<ColumnDefinition Width="Auto"/>
+												</Grid.ColumnDefinitions>
+												<ContentPresenter
+													HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+													VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+													RecognizesAccessKey="True"
+													SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+												<bf:IconText x:Name="HeaderArrow"
+													Grid.Column="1"
+													Width="16"
+													Height="16"
+													Margin="4,0,0,0"
+													VerticalAlignment="Center"
+													FontSize="10"
+													Icon="ChevronDown"
+													IsHitTestVisible="False"
+													Opacity="0.7"/>
+											</Grid>
+										</Border>
+										<ControlTemplate.Triggers>
+											<Trigger Property="IsMouseOver" Value="True">
+												<Setter TargetName="Bd" Property="Background" Value="{DynamicResource ListBoxItem.IsMouseOver.Background}"/>
+											</Trigger>
+											<Trigger Property="IsPressed" Value="True">
+												<Setter TargetName="Bd" Property="Background" Value="{DynamicResource ListBoxItem.IsPressed.Background}"/>
+											</Trigger>
+											<Trigger Property="IsChecked" Value="True">
+												<Setter TargetName="HeaderArrow" Property="LayoutTransform">
+													<Setter.Value>
+														<RotateTransform Angle="180"/>
+													</Setter.Value>
+												</Setter>
+											</Trigger>
+										</ControlTemplate.Triggers>
+									</ControlTemplate>
+								</ToggleButton.Template>
+								<ContentPresenter
+									HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+									VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+									ContentSource="Header"
+									RecognizesAccessKey="True"/>
+							</ToggleButton>
+							<ContentPresenter x:Name="ExpandSite" Visibility="Collapsed"/>
+						</DockPanel>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsExpanded" Value="True">
+								<Setter TargetName="ExpandSite" Property="Visibility" Value="Visible"/>
+							</Trigger>
+							<Trigger Property="IsEnabled" Value="False">
+								<Setter Property="Opacity" Value="0.4"/>
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+	</UserControl.Resources>
 
 	<Grid>
 		<Grid.RowDefinitions>
@@ -46,6 +133,28 @@
 			ScrollViewer.HorizontalScrollBarVisibility="Disabled"
 			d:ItemsSource="{d:SampleData ItemCount=15}">
 
+			<ListBox.Resources>
+				<ContextMenu x:Key="TagItemContextMenu">
+					<MenuItem bf:IconExtension.Icon="Copy" Click="CopyTag_Click" Header="Copy Tag"/>
+					<MenuItem bf:IconExtension.Icon="Copy" Click="CopyAllTags_Click" Header="Copy All Tags"/>
+					<Separator/>
+					<MenuItem bf:IconExtension.Icon="AddCircle" Header="Search With Tag">
+						<MenuItem Click="SearchWithTagIncludeCurrent_Click" Header="Include Current Tags"/>
+						<MenuItem Click="SearchWithTagNew_Click" Header="New Search"/>
+					</MenuItem>
+					<MenuItem bf:IconExtension.Icon="SubtractCircle" Header="Search Without Tag">
+						<MenuItem Click="SearchWithoutTagIncludeCurrent_Click" Header="Include Current Tags"/>
+						<MenuItem Click="SearchWithoutTagNew_Click" Header="New Search"/>
+					</MenuItem>
+					<Separator/>
+					<MenuItem bf:IconExtension.Icon="Globe" Click="OpenTagInBrowser_Click" Header="Open in Browser"/>
+					<Separator/>
+					<MenuItem bf:IconExtension.Icon="Block" Click="BlockTag_Click" Header="Add to Block"/>
+					<MenuItem bf:IconExtension.Icon="Highlight" Click="HighlightTag_Click" Header="Add Highlight Rule"/>
+					<MenuItem bf:IconExtension.Icon="Bookmark" Click="BookmarkTag_Click" Header="Bookmark Tag"/>
+				</ContextMenu>
+			</ListBox.Resources>
+
 			<ListBox.GroupStyle>
 				<GroupStyle>
 
@@ -60,23 +169,17 @@
 							<Setter Property="Template">
 								<Setter.Value>
 									<ControlTemplate>
-										<Expander
-											Padding="0"
-											BorderThickness="0"
-											hc:BorderElement.CornerRadius="0"
-											IsExpanded="True">
-
+										<Expander Style="{StaticResource TagsGroupExpander}" IsExpanded="True">
 											<Expander.ContextMenu>
 												<ContextMenu>
 													<MenuItem bf:IconExtension.Icon="Copy" Click="CopyCategoryTags_Click" Header="Copy Category Tags"/>
 													<MenuItem bf:IconExtension.Icon="Search" Click="SearchCategoryTags_Click" Header="Search Category Tags"/>
 												</ContextMenu>
 											</Expander.ContextMenu>
-
 											<Expander.Header>
 												<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel}">
-													<TextBlock FontWeight="SemiBold" Text="{Binding Name}"/>
-													<TextBlock FontWeight="SemiBold" Text="{Binding Items.Count, StringFormat='{}({0})'}"/>
+													<TextBlock FontWeight="Bold" Text="{Binding Name}"/>
+													<TextBlock FontWeight="Bold" Text="{Binding Items.Count, StringFormat='{}({0})'}"/>
 												</wpf:SpacingStackPanel>
 											</Expander.Header>
 											<ItemsPresenter/>
@@ -92,70 +195,25 @@
 
 			<ListBox.ItemTemplate>
 				<DataTemplate DataType="local:TagListItem">
-					<Border Background="Transparent">
-						<Border.ContextMenu>
-							<ContextMenu>
-								<MenuItem bf:IconExtension.Icon="Copy" Click="CopyTag_Click" Header="Copy Tag"/>
-								<MenuItem bf:IconExtension.Icon="Copy" Click="CopyAllTags_Click" Header="Copy All Tags"/>
-								<Separator/>
-								<MenuItem bf:IconExtension.Icon="AddCircle" Header="Search With Tag">
-									<MenuItem Click="SearchWithTagIncludeCurrent_Click" Header="Include Current Tags"/>
-									<MenuItem Click="SearchWithTagNew_Click" Header="New Search"/>
-								</MenuItem>
-								<MenuItem bf:IconExtension.Icon="SubtractCircle" Header="Search Without Tag">
-									<MenuItem Click="SearchWithoutTagIncludeCurrent_Click" Header="Include Current Tags"/>
-									<MenuItem Click="SearchWithoutTagNew_Click" Header="New Search"/>
-								</MenuItem>
-								<Separator/>
-								<MenuItem bf:IconExtension.Icon="Globe" Click="OpenTagInBrowser_Click" Header="Open in Browser"/>
-								<Separator/>
-								<MenuItem bf:IconExtension.Icon="Block" Click="BlockTag_Click" Header="Add to Block"/>
-								<MenuItem bf:IconExtension.Icon="Highlight" Click="HighlightTag_Click" Header="Add Highlight Rule"/>
-								<MenuItem bf:IconExtension.Icon="Bookmark" Click="BookmarkTag_Click" Header="Bookmark Tag"/>
-							</ContextMenu>
-						</Border.ContextMenu>
-						<Grid>
-							<Grid.ColumnDefinitions>
-								<ColumnDefinition Width="auto"/>
-								<ColumnDefinition Width="*"/>
-								<ColumnDefinition Width="auto"/>
-								<ColumnDefinition Width="auto"/>
-							</Grid.ColumnDefinitions>
-
-							<Border Grid.Column="1" Height="16">
-								<TextBlock
-									VerticalAlignment="Center"
-									Foreground="{Binding Category, Converter={StaticResource E621TagCategoryBrushConverter}}"
-									Text="{Binding Text}"
-									TextTrimming="CharacterEllipsis"/>
-							</Border>
-
-							<!--<Button
-								Grid.Column="2"
-								BorderThickness="0"
-								Background="Transparent"
-								Click="SearchWithoutTag_Click"
-								ToolTip="Search without this tag">
-								<bf:IconText FontSize="14" Icon="SubtractCircle"/>
-							</Button>
-
-							<Button
-								Grid.Column="3"
-								BorderThickness="0"
-								Background="Transparent"
-								Click="SearchWithTag_Click"
-								ToolTip="Search with this tag">
-								<bf:IconText FontSize="14" Icon="AddCircle"/>
-							</Button>-->
-
-						</Grid>
-					</Border>
+					<TextBlock
+						VerticalAlignment="Center"
+						Foreground="{Binding Category, Converter={StaticResource E621TagCategoryBrushConverter}}"
+						Text="{Binding Text}"
+						TextTrimming="CharacterEllipsis"/>
 				</DataTemplate>
 			</ListBox.ItemTemplate>
 
 			<ListBox.ItemContainerStyle>
 				<Style TargetType="ListBoxItem" BasedOn="{StaticResource ListBoxItem.Custom}">
+					<Setter Property="HorizontalAlignment" Value="Stretch"/>
 					<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+					<Setter Property="VerticalContentAlignment" Value="Center"/>
+					<Setter Property="Padding" Value="8,3"/>
+					<Setter Property="Margin" Value="0"/>
+					<Setter Property="ContextMenu" Value="{StaticResource TagItemContextMenu}"/>
+					<Setter Property="ToolTip" Value="Click: search this tag&#x0a;Ctrl+Click: add to current search"/>
+					<Setter Property="bf:ListBoxItemClickExtension.ClickCommand" Value="{Binding SearchTagCommand, RelativeSource={RelativeSource AncestorType=local:TagsListView}}"/>
+					<Setter Property="bf:ListBoxItemClickExtension.ClickCommandParameter" Value="{Binding}"/>
 				</Style>
 			</ListBox.ItemContainerStyle>
 

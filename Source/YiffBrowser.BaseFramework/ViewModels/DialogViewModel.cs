@@ -116,7 +116,7 @@ public record class DialogWindowParameter(
 	public static DialogWindowParameter Default { get; } = new();
 
 	public static DialogWindowParameter Resizable { get; } = Default with {
-		ResizeMode = ResizeMode.CanResize,
+		ResizeMode = ResizeMode.CanResizeWithGrip,
 		SizeToContent = SizeToContent.Manual,
 		CaptionButtons = DialogCaptionButtons.HideMinimize,
 	};

@@ -4,8 +4,10 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
 	<Color x:Key="ListBoxItem.IsMouseOver.Background.Color">#424242</Color>
+	<Color x:Key="ListBoxItem.IsPressed.Background.Color">#353535</Color>
 
 	<SolidColorBrush x:Key="ListBoxItem.IsMouseOver.Background" Color="{DynamicResource ListBoxItem.IsMouseOver.Background.Color}"/>
+	<SolidColorBrush x:Key="ListBoxItem.IsPressed.Background" Color="{DynamicResource ListBoxItem.IsPressed.Background.Color}"/>
 
 	<Color x:Key="SlidePanelImageControl.Background.Color">#424242</Color>
 

@@ -42,7 +42,7 @@
 	</Style>
 	<Style x:Key="ScoreDetailRowLabel" TargetType="bf:HorizontalIconText" BasedOn="{StaticResource HorizontalIconTextBaseStyle}">
 		<Setter Property="IconSize" Value="14"/>
-		<Setter Property="FontSize" Value="13"/>
+		<Setter Property="FontSize" Value="12"/>
 		<Setter Property="Spacing" Value="8"/>
 		<Setter Property="VerticalAlignment" Value="Center"/>
 	</Style>
@@ -50,8 +50,8 @@
 		<Setter Property="Margin" Value="12,0,0,0"/>
 		<Setter Property="HorizontalAlignment" Value="Right"/>
 		<Setter Property="VerticalAlignment" Value="Center"/>
-		<Setter Property="FontWeight" Value="SemiBold"/>
-		<Setter Property="FontSize" Value="13"/>
+		<Setter Property="FontWeight" Value="Bold"/>
+		<Setter Property="FontSize" Value="12"/>
 	</Style>
 
 
@@ -102,7 +102,7 @@
 									Padding="6,0"
 									HorizontalAlignment="Right"
 									CornerRadius="4"
-									Visibility="Visible">
+									Visibility="Collapsed">
 									<Border.Background>
 										<SolidColorBrush Opacity="0.8" Color="{DynamicResource SecondaryRegionColor}"/>
 									</Border.Background>
@@ -126,7 +126,7 @@
 									Padding="6,0"
 									HorizontalAlignment="Right"
 									CornerRadius="4"
-									Visibility="Visible">
+									Visibility="Collapsed">
 									<Border.Background>
 										<SolidColorBrush Opacity="0.8" Color="{DynamicResource WarningColor}"/>
 									</Border.Background>
@@ -150,7 +150,7 @@
 									Padding="6,0"
 									HorizontalAlignment="Right"
 									CornerRadius="4"
-									Visibility="Visible">
+									Visibility="Collapsed">
 									<Border.Background>
 										<SolidColorBrush Opacity="0.8" Color="{DynamicResource WarningColor}"/>
 									</Border.Background>
@@ -276,7 +276,7 @@
 
 									<DockPanel.Resources>
 										<Style x:Key="PostCardStatIcon" TargetType="bf:HorizontalIconText" BasedOn="{StaticResource HorizontalIconTextBaseStyle}">
-											<Setter Property="IconSize" Value="13"/>
+											<Setter Property="IconSize" Value="12"/>
 											<Setter Property="FontSize" Value="12"/>
 											<Setter Property="Spacing" Value="5"/>
 											<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
@@ -323,11 +323,11 @@
 										DockPanel.Dock="Right"
 										ToolTip="{Binding Rating}">
 										<bf:HorizontalIconText
-											FontSize="11"
-											FontWeight="SemiBold"
+											FontSize="12"
+											FontWeight="Bold"
 											Foreground="{Binding Rating, Converter={StaticResource E621RatingToBrushConverter}}"
-											IconName="{Binding Rating, Converter={StaticResource E621RatingToIconConverter}}"
 											IconForeground="{Binding Rating, Converter={StaticResource E621RatingToBrushConverter}}"
+											IconName="{Binding Rating, Converter={StaticResource E621RatingToIconConverter}}"
 											IconSize="12"
 											Spacing="4"
 											Text="{Binding Rating, Converter={StaticResource RatingHeaderConverter}}"/>
@@ -453,7 +453,7 @@
 												<bf:IconText
 													HorizontalAlignment="Center"
 													VerticalAlignment="Center"
-													FontSize="11"
+													FontSize="12"
 													Foreground="White"
 													Icon="{Binding Glyph, Converter={StaticResource GlyphToIconConverter}}"/>
 											</Border>
@@ -510,7 +510,8 @@
 									<ProgressBar Name="LoadingProgressBar"
 										BorderThickness="0"
 										bf:BorderExtension.CornerRadius="4,4,0,0"
-										IsIndeterminate="True"
+										IsIndeterminate="False"
+										Visibility="Collapsed"
 										Value="{TemplateBinding LoadingProgress}"/>
 
 									<c:TypeHintControl Margin="4" Post="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Post}"/>
@@ -537,8 +538,8 @@
 										VerticalAlignment="Center"
 										FontSize="12"
 										Foreground="White"
-										Opacity="0"
-										Icon="Checkmark"/>
+										Icon="Checkmark"
+										Opacity="0"/>
 								</Border>
 
 							</Grid>
@@ -549,9 +550,11 @@
 					<ControlTemplate.Triggers>
 						<Trigger Property="LoadingStatus" Value="HasCompleted">
 							<Setter TargetName="LoadingProgressBar" Property="Visibility" Value="Collapsed"/>
+							<Setter TargetName="LoadingProgressBar" Property="IsIndeterminate" Value="False"/>
 						</Trigger>
 						<Trigger Property="LoadingStatus" Value="HasError">
 							<Setter TargetName="LoadingProgressBar" Property="Visibility" Value="Collapsed"/>
+							<Setter TargetName="LoadingProgressBar" Property="IsIndeterminate" Value="False"/>
 						</Trigger>
 						<Trigger Property="LoadingStatus" Value="Loading">
 							<Setter TargetName="LoadingProgressBar" Property="Visibility" Value="Visible"/>
@@ -635,24 +638,21 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type ListBoxItem}">
-					<wpf:ClippingBorder x:Name="Bd"
+					<Border x:Name="Bd"
 						Padding="{TemplateBinding Padding}"
 						BorderThickness="{TemplateBinding BorderThickness}"
 						BorderBrush="{TemplateBinding BorderBrush}"
 						Background="{TemplateBinding Background}"
-						CornerRadius="0"
 						SnapsToDevicePixels="True">
 						<ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
-					</wpf:ClippingBorder>
+					</Border>
 					<ControlTemplate.Triggers>
-						<MultiTrigger>
-							<MultiTrigger.Conditions>
-								<Condition Property="IsMouseOver" Value="True"/>
-							</MultiTrigger.Conditions>
+						<Trigger Property="IsMouseOver" Value="True">
 							<Setter TargetName="Bd" Property="Background" Value="{DynamicResource ListBoxItem.IsMouseOver.Background}"/>
-							<!--<Setter TargetName="Bd" Property="Background" Value="{StaticResource Item.MouseOver.Background}"/>
-							<Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Item.MouseOver.Border}"/>-->
-						</MultiTrigger>
+						</Trigger>
+						<Trigger Property="bf:ListBoxItemClickExtension.IsPressed" Value="True">
+							<Setter TargetName="Bd" Property="Background" Value="{DynamicResource ListBoxItem.IsPressed.Background}"/>
+						</Trigger>
 						<MultiTrigger>
 							<MultiTrigger.Conditions>
 								<Condition Property="Selector.IsSelectionActive" Value="False"/>
@@ -1029,7 +1029,7 @@
 													Padding="0"
 													BorderThickness="0"
 													Background="Transparent">
-													<bf:IconText x:Name="TabItemsDropDownButtonIcon" FontSize="12" Icon="CaretDown"/>
+													<bf:IconText x:Name="TabItemsDropDownButtonIcon" FontSize="12" Icon="ChevronDown"/>
 												</Button>
 
 												<Button x:Name="TabsManageButton1"
@@ -1121,16 +1121,21 @@
 
 																				<Border Name="ActionBorder"
 																					Grid.Column="1"
-																					Margin="0,0,-6,0"
-																					Visibility="Collapsed">
+																					Margin="4,0,0,0"
+																					VerticalAlignment="Center"
+																					Visibility="Hidden">
 																					<Button
 																						Style="{DynamicResource CustomButtonStyle.Danger}"
-																						Width="24"
-																						Height="20"
+																						Width="14"
+																						Height="14"
 																						Padding="0"
 																						BorderThickness="0"
-																						Cursor="Hand">
-																						<bf:IconText Icon="Dismiss"/>
+																						Command="{Binding DataContext.CloseTabCommand, RelativeSource={RelativeSource AncestorType=c:TabControlEx}}"
+																						CommandParameter="{Binding}"
+																						Cursor="Hand"
+																						Focusable="False"
+																						IsTabStop="False">
+																						<bf:IconText FontSize="10" Icon="Dismiss"/>
 																					</Button>
 																				</Border>
 
@@ -1203,7 +1208,7 @@
 							<Setter TargetName="rightActionPanel" Property="Visibility" Value="Visible"/>
 							<Setter TargetName="rightActionPanel" Property="VerticalAlignment" Value="Bottom"/>
 							<Setter TargetName="TabsManageButton1" Property="hc:BorderElement.CornerRadius" Value="4,0,0,0"/>
-							<Setter TargetName="TabItemsDropDownButtonIcon" Property="Icon" Value="CaretDown"/>
+							<Setter TargetName="TabItemsDropDownButtonIcon" Property="Icon" Value="ChevronDown"/>
 							<Setter TargetName="TabItemsDropDownButtonPopup" Property="Placement" Value="Bottom"/>
 
 							<Setter TargetName="highlightSeparator" Property="Height" Value="1"/>
@@ -1247,7 +1252,7 @@
 							<Setter TargetName="rightActionPanel" Property="Visibility" Value="Visible"/>
 							<Setter TargetName="rightActionPanel" Property="VerticalAlignment" Value="Top"/>
 							<Setter TargetName="TabsManageButton1" Property="hc:BorderElement.CornerRadius" Value="0,0,0,4"/>
-							<Setter TargetName="TabItemsDropDownButtonIcon" Property="Icon" Value="CaretUp"/>
+							<Setter TargetName="TabItemsDropDownButtonIcon" Property="Icon" Value="ChevronUp"/>
 							<Setter TargetName="TabItemsDropDownButtonPopup" Property="Placement" Value="Top"/>
 
 							<Setter TargetName="highlightSeparator" Property="Height" Value="1"/>
@@ -1549,9 +1554,7 @@
 									<TextBlock FontSize="14" Text="{Binding Comment.User.LevelString}"/>
 									<Grid Margin="0,4,0,0">
 										<wpf:ClippingBorder Height="100" CornerRadius="4" Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-											<Image
-												Stretch="UniformToFill"
-												Source="{Binding Comment.BitmapImage, Converter={StaticResource NullImageSourceConverter}}"/>
+											<Image Source="{Binding Comment.BitmapImage, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
 										</wpf:ClippingBorder>
 
 										<ProgressBar
@@ -1611,7 +1614,7 @@
 													<TextBlock
 														VerticalAlignment="Center"
 														FontSize="12"
-														FontWeight="SemiBold"
+														FontWeight="Bold"
 														TextAlignment="Center">
 														<TextBlock.Style>
 															<Style TargetType="TextBlock">
@@ -1870,7 +1873,7 @@
 						<hc:CircleProgressBar x:Name="loading"
 							Width="30"
 							Height="30"
-							IsIndeterminate="True"
+							IsIndeterminate="{Binding IsImageLoading, RelativeSource={RelativeSource TemplatedParent}}"
 							Visibility="{Binding IsImageLoading, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 						<Border x:Name="FailedIcon"

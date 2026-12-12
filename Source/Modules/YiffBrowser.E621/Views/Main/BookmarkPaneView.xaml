@@ -217,7 +217,7 @@
 									FontSize="16"
 									Icon="{Binding BookmarkDropChoiceIcon}"/>
 								<StackPanel>
-									<TextBlock FontWeight="SemiBold" Text="{Binding BookmarkDropChoiceTitle}"/>
+									<TextBlock FontWeight="Bold" Text="{Binding BookmarkDropChoiceTitle}"/>
 									<TextBlock Opacity="0.75" Text="{Binding BookmarkDropChoiceDetail}" TextTrimming="CharacterEllipsis"/>
 								</StackPanel>
 							</DockPanel>

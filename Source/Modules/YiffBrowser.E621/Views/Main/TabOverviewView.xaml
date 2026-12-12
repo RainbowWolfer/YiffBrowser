@@ -95,27 +95,18 @@
 						<Button Command="{Binding BackToTabsCommand}" Content="Back"/>
 						<StackPanel Orientation="Horizontal">
 							<ToggleButton
-								Style="{StaticResource ToggleButton.Custom.Soild}"
-								Width="28"
-								Height="28"
-								hc:BorderElement.CornerRadius="4,0,0,4"
+								Style="{StaticResource ToggleButton.Split.Left}"
+								Width="30"
 								IsChecked="{Binding IsTabsManageSelecting, Mode=TwoWay}"
 								ToolTip="Toggle selection mode">
 								<bf:IconText Icon="SelectAllOn"/>
 							</ToggleButton>
-							<ToggleButton
-								x:Name="OverviewActionsButton"
-								Style="{StaticResource ToggleButton.Custom.Soild}"
-								Width="18"
-								Height="28"
-								Margin="-1,0,0,0"
-								Padding="0"
-								hc:BorderElement.CornerRadius="0,4,4,0"
-								Click="OverviewActionsButton_Click"
+							<wpf:MenuButton
+								Style="{StaticResource Button.Split.Right}"
 								ToolTip="Tab actions">
-								<bf:IconText FontSize="10" Icon="ChevronDown"/>
-								<ToggleButton.ContextMenu>
-									<ContextMenu Placement="Bottom">
+								<bf:IconText FontSize="12" Icon="ChevronDown"/>
+								<wpf:MenuButton.ContextMenu>
+									<ContextMenu>
 										<MenuItem bf:IconExtension.Icon="SelectAllOn" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
 										<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
 										<Separator/>
@@ -128,15 +119,15 @@
 											ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}"
 											ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
 									</ContextMenu>
-								</ToggleButton.ContextMenu>
-							</ToggleButton>
+								</wpf:MenuButton.ContextMenu>
+							</wpf:MenuButton>
 						</StackPanel>
 					</wpf:SpacingStackPanel>
 
 					<TextBlock
 						HorizontalAlignment="Center"
 						VerticalAlignment="Center"
-						FontWeight="SemiBold"
+						FontWeight="Bold"
 						Foreground="{DynamicResource PrimaryTextBrush}"
 						Text="{Binding TabsOverviewTitle}"
 						Grid.Column="1"/>
@@ -332,7 +323,7 @@
 																Margin="4,0"
 																VerticalAlignment="Center"
 																DockPanel.Dock="Right"
-																FontSize="11"
+																FontSize="12"
 																Opacity="0.8"
 																Text="{Binding CurrentPage, StringFormat=P{0}}"/>
 														</Border>

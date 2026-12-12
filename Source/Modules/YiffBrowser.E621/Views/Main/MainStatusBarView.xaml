@@ -95,7 +95,7 @@
 						</Border.Style>
 						<TextBlock
 							VerticalAlignment="Center"
-							FontSize="11"
+							FontSize="12"
 							Foreground="White"
 							Text="{Binding DownloadAddedToastText}"/>
 					</Border>

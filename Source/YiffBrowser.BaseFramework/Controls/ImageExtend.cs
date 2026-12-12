@@ -25,7 +25,9 @@ public class ImageExtend : Image {
 	public ImageExtend() {
 		Loaded += (_, _) => RestoreSource();
 		IsVisibleChanged += (_, e) => {
-			if (e.NewValue is not true) {
+			if (e.NewValue is true) {
+				AnimationBehavior.GetAnimator(this)?.Play();
+			} else {
 				AnimationBehavior.GetAnimator(this)?.Pause();
 			}
 		};

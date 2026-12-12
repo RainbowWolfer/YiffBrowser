@@ -269,6 +269,19 @@
 		<Setter Property="ToolTipService.Placement" Value="Bottom"/>
 	</Style>
 
+	<Style x:Key="Button.Split.Left" TargetType="Button" BasedOn="{StaticResource Button.Custom.Icon}">
+		<Setter Property="Width" Value="30"/>
+		<Setter Property="Height" Value="30"/>
+		<Setter Property="hc:BorderElement.CornerRadius" Value="4,0,0,4"/>
+	</Style>
+
+	<Style x:Key="Button.Split.Right" TargetType="Button" BasedOn="{StaticResource Button.Custom.Icon}">
+		<Setter Property="Width" Value="22"/>
+		<Setter Property="Height" Value="30"/>
+		<Setter Property="Margin" Value="-1,0,0,0"/>
+		<Setter Property="hc:BorderElement.CornerRadius" Value="0,4,4,0"/>
+	</Style>
+
 	<Style x:Key="Button.Custom.Icon.Vertical" TargetType="Button" BasedOn="{StaticResource Button.Custom.Icon}">
 		<!-- Right keeps the tip off the vertical scanning path in side toolbars -->
 		<Setter Property="ToolTipService.Placement" Value="Right"/>
@@ -293,10 +306,56 @@
 		<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
 	</Style>
 
+	<Style x:Key="ResizeGrip.Custom" TargetType="ResizeGrip">
+		<Setter Property="Width" Value="16"/>
+		<Setter Property="Height" Value="16"/>
+		<Setter Property="MinWidth" Value="16"/>
+		<Setter Property="MinHeight" Value="16"/>
+		<Setter Property="Margin" Value="0,0,2,2"/>
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="Cursor" Value="SizeNWSE"/>
+		<Setter Property="SnapsToDevicePixels" Value="True"/>
+		<Setter Property="UseLayoutRounding" Value="True"/>
+		<Setter Property="Focusable" Value="False"/>
+		<Setter Property="IsTabStop" Value="False"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="ResizeGrip">
+					<Border x:Name="Root" Background="{TemplateBinding Background}" Opacity="0.45">
+						<Canvas Width="13" Height="13" HorizontalAlignment="Right" VerticalAlignment="Bottom">
+							<Canvas.Resources>
+								<Style TargetType="Rectangle">
+									<Setter Property="Width" Value="3"/>
+									<Setter Property="Height" Value="3"/>
+									<Setter Property="RadiusX" Value="0.5"/>
+									<Setter Property="RadiusY" Value="0.5"/>
+									<Setter Property="Fill" Value="{DynamicResource SecondaryTextBrush}"/>
+								</Style>
+							</Canvas.Resources>
+							<Rectangle Canvas.Left="10" Canvas.Top="0"/>
+							<Rectangle Canvas.Left="10" Canvas.Top="5"/>
+							<Rectangle Canvas.Left="5" Canvas.Top="5"/>
+							<Rectangle Canvas.Left="10" Canvas.Top="10"/>
+							<Rectangle Canvas.Left="5" Canvas.Top="10"/>
+							<Rectangle Canvas.Left="0" Canvas.Top="10"/>
+						</Canvas>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="Root" Property="Opacity" Value="0.9"/>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style TargetType="ResizeGrip" BasedOn="{StaticResource ResizeGrip.Custom}"/>
+
 	<Style x:Key="WindowBaseStyle" TargetType="c:WindowBase">
 		<Setter Property="Icon" Value="{DynamicResource YiffBrowserIcon_PNG}"/>
 		<Setter Property="WindowStyle" Value="SingleBorderWindow"/>
-		<Setter Property="ResizeMode" Value="CanResize"/>
+		<Setter Property="ResizeMode" Value="CanResizeWithGrip"/>
 		<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
 		<Setter Property="SnapsToDevicePixels" Value="True"/>
 		<Setter Property="UseLayoutRounding" Value="True"/>
@@ -317,15 +376,38 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="c:WindowContent">
-					<Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
-						<ContentPresenter
-							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-							Content="{TemplateBinding Content}"
-							ContentStringFormat="{TemplateBinding ContentStringFormat}"
-							ContentTemplate="{TemplateBinding ContentTemplate}"
-							RecognizesAccessKey="True"/>
-					</Border>
+					<Grid>
+						<Border Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+							<ContentPresenter
+								HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+								VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+								Content="{TemplateBinding Content}"
+								ContentStringFormat="{TemplateBinding ContentStringFormat}"
+								ContentTemplate="{TemplateBinding ContentTemplate}"
+								RecognizesAccessKey="True"/>
+						</Border>
+						<ResizeGrip
+							HorizontalAlignment="Right"
+							VerticalAlignment="Bottom"
+							IsTabStop="False"
+							Panel.ZIndex="1"
+							shell:WindowChrome.ResizeGripDirection="BottomRight">
+							<ResizeGrip.Style>
+								<Style TargetType="ResizeGrip" BasedOn="{StaticResource ResizeGrip.Custom}">
+									<Setter Property="Visibility" Value="Collapsed"/>
+									<Style.Triggers>
+										<MultiDataTrigger>
+											<MultiDataTrigger.Conditions>
+												<Condition Binding="{Binding ResizeMode, RelativeSource={RelativeSource AncestorType=Window}}" Value="CanResizeWithGrip"/>
+												<Condition Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Normal"/>
+											</MultiDataTrigger.Conditions>
+											<Setter Property="Visibility" Value="Visible"/>
+										</MultiDataTrigger>
+									</Style.Triggers>
+								</Style>
+							</ResizeGrip.Style>
+						</ResizeGrip>
+					</Grid>
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>

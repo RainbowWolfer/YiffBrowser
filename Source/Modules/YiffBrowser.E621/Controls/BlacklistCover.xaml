@@ -20,7 +20,7 @@
 				<TextBlock
 					HorizontalAlignment="Center"
 					FontSize="18"
-					FontWeight="SemiBold"
+					FontWeight="Bold"
 					Foreground="White"
 					Text="Blacklisted"/>
 				<TextBlock

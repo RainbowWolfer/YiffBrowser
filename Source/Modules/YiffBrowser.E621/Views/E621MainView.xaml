@@ -121,7 +121,7 @@
 							FontSize="16"
 							Icon="Info"/>
 						<StackPanel>
-							<TextBlock FontWeight="SemiBold" Text="{Binding CloseTabsConfirmTitle}"/>
+							<TextBlock FontWeight="Bold" Text="{Binding CloseTabsConfirmTitle}"/>
 							<TextBlock
 								Opacity="0.75"
 								Text="{Binding CloseTabsConfirmDetail}"

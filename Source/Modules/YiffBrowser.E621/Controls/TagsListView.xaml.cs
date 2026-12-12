@@ -8,6 +8,7 @@ using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Helpers;
@@ -40,10 +41,12 @@ public partial class TagsListView : UserControl {
 
 	public ObservableCollection<TagListItem> Items { get; } = [];
 	public CollectionViewSource CollectionViewSource { get; } = new();
+	public ICommand SearchTagCommand { get; }
 
 	private SubscriptionToken? subscriptionToken;
 
 	public TagsListView() {
+		SearchTagCommand = new DelegateCommand<TagListItem>(OnSearchTag);
 		InitializeComponent();
 
 		CollectionViewSource.Source = Items;
@@ -52,6 +55,7 @@ public partial class TagsListView : UserControl {
 
 		TagsSearchBar.SearchStarted += TagsSearchBar_SearchStarted;
 		TagsSearchBar.TextChanged += TagsSearchBar_TextChanged;
+		TagsListBox.SelectionChanged += TagsListBox_SelectionChanged;
 
 		if (!ViewHelper.IsInDesignerMode) {
 			Loaded += TagsListView_Loaded;
@@ -160,15 +164,21 @@ public partial class TagsListView : UserControl {
 		}
 	}
 
-	private void SearchWithTag_Click(object sender, RoutedEventArgs e) {
-		if (GetButtonTag(sender) is TagListItem item) {
-			SearchTags([item.Text]);
+	private void TagsListBox_SelectionChanged(object sender, SelectionChangedEventArgs e) {
+		if (TagsListBox.SelectedIndex != -1) {
+			TagsListBox.SelectedIndex = -1;
 		}
 	}
 
-	private void SearchWithoutTag_Click(object sender, RoutedEventArgs e) {
-		if (GetButtonTag(sender) is TagListItem item) {
-			SearchTags([$"-{item.Text}"]);
+	private void OnSearchTag(TagListItem? item) {
+		if (item == null) {
+			return;
+		}
+
+		if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) {
+			SearchTags(MergeWithCurrentTags(item.Text));
+		} else {
+			SearchTags([item.Text]);
 		}
 	}
 
@@ -314,13 +324,6 @@ public partial class TagsListView : UserControl {
 				return contextMenu;
 			}
 			current = LogicalTreeHelper.GetParent(current) ?? VisualTreeHelper.GetParent(current);
-		}
-		return null;
-	}
-
-	private static TagListItem? GetButtonTag(object sender) {
-		if (sender is FrameworkElement { DataContext: TagListItem item }) {
-			return item;
 		}
 		return null;
 	}

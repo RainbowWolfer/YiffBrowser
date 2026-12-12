@@ -89,7 +89,7 @@
 						<TextBox Text="{Binding TagsText, UpdateSourceTrigger=LostFocus}"/>
 					</wpf:TitleContent>
 					<TextBlock Opacity="0.7" Text="Every tag listed here must be present on the post." TextWrapping="Wrap"/>
-					<TextBlock FontWeight="SemiBold" Text="Color"/>
+					<TextBlock FontWeight="Bold" Text="Color"/>
 					<ItemsControl ItemsSource="{x:Static models:TagListDefaults.Colors}">
 						<ItemsControl.ItemsPanel>
 							<ItemsPanelTemplate>
@@ -112,7 +112,7 @@
 							</DataTemplate>
 						</ItemsControl.ItemTemplate>
 					</ItemsControl>
-					<TextBlock FontWeight="SemiBold" Text="Icon"/>
+					<TextBlock FontWeight="Bold" Text="Icon"/>
 					<ItemsControl ItemsSource="{x:Static models:TagListDefaults.Glyphs}">
 						<ItemsControl.ItemsPanel>
 							<ItemsPanelTemplate>
@@ -159,7 +159,7 @@
 						HorizontalAlignment="Left"
 						Command="{Binding Data.SearchBookmarkCommand, Source={StaticResource ViewModel}}"
 						Content="Search"/>
-					<TextBlock FontWeight="SemiBold" Text="Notes"/>
+					<TextBlock FontWeight="Bold" Text="Notes"/>
 				</wpf:SpacingStackPanel>
 				<TextBox
 					Margin="0,8,0,0"

@@ -172,7 +172,7 @@
 
 						<TextBlock
 							Margin="0,0,0,4"
-							FontWeight="SemiBold"
+							FontWeight="Bold"
 							Text="Parent"
 							Visibility="{Binding ParentItems.Count, Converter={StaticResource IListToVisibilityConverter}}"/>
 						<ItemsControl Margin="0,0,0,12" ItemsSource="{Binding ParentItems}" d:ItemsSource="{d:SampleData ItemCount=2}">
@@ -195,7 +195,7 @@
 											<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="{Binding Title}"/>
 											<TextBlock
 												HorizontalAlignment="Center"
-												FontSize="11"
+												FontSize="12"
 												Opacity="0.7"
 												Text="{Binding Role}"/>
 										</StackPanel>
@@ -211,7 +211,7 @@
 
 						<TextBlock
 							Margin="0,0,0,4"
-							FontWeight="SemiBold"
+							FontWeight="Bold"
 							Text="Children"
 							Visibility="{Binding ChildItems.Count, Converter={StaticResource IListToVisibilityConverter}}"/>
 						<ItemsControl Margin="0,0,0,12" ItemsSource="{Binding ChildItems}" d:ItemsSource="{d:SampleData ItemCount=4}">
@@ -234,7 +234,7 @@
 											<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="{Binding Title}"/>
 											<TextBlock
 												HorizontalAlignment="Center"
-												FontSize="11"
+												FontSize="12"
 												Opacity="0.7"
 												Text="{Binding Role}"/>
 										</StackPanel>
@@ -250,7 +250,7 @@
 
 						<TextBlock
 							Margin="0,8,0,4"
-							FontWeight="SemiBold"
+							FontWeight="Bold"
 							Text="Pools"
 							Visibility="{Binding HasPools, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 						<ItemsControl ItemsSource="{Binding PoolItems}" d:ItemsSource="{d:SampleData ItemCount=2}">
