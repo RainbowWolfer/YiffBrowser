@@ -23,15 +23,12 @@
 	</ItemGroup>
 
 	<PropertyGroup>
-		<WpfInspectorProject Condition="'$(WpfInspectorProject)' == ''">D:\Source\repos\wpf-visual-tree-mcp\src\WpfVisualTreeMcp.Inspector\WpfVisualTreeMcp.Inspector.csproj</WpfInspectorProject>
-		<UseWpfInspector Condition="'$(Configuration)' == 'Debug' And Exists('$(WpfInspectorProject)')">true</UseWpfInspector>
+		<UseWpfInspector Condition="'$(Configuration)' == 'Debug'">true</UseWpfInspector>
 		<DefineConstants Condition="'$(UseWpfInspector)' == 'true'">$(DefineConstants);WPF_INSPECTOR</DefineConstants>
 	</PropertyGroup>
 
 	<ItemGroup Condition="'$(UseWpfInspector)' == 'true'">
-		<ProjectReference Include="$(WpfInspectorProject)">
-			<SetTargetFramework>TargetFramework=net8.0-windows</SetTargetFramework>
-		</ProjectReference>
+		<PackageReference Include="WpfVisualTreeMcp.Inspector" Version="$(WpfVisualTreeMcp_Inspector_Version)" />
 	</ItemGroup>
 
 	<!--<ItemGroup>
