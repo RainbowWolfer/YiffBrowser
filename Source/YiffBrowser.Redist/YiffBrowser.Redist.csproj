@@ -31,4 +31,11 @@
 		</Content>
 	</ItemGroup>
 
+	<!-- Flyleaf loads natives from the FFmpeg folder next to the exe. Keep them as sidecar files. -->
+	<ItemGroup>
+		<Content Update="FFmpeg\**">
+			<ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+		</Content>
+	</ItemGroup>
+
 </Project>
