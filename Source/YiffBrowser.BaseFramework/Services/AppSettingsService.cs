@@ -55,6 +55,8 @@ public class AppSettingsModel {
 
 	public GifAutoPlayType GifAutoPlayType { get; set; } = GifAutoPlayType.WhenMouseOver;
 
+	public BlacklistDisplayMode BlacklistDisplayMode { get; set; } = BlacklistDisplayMode.Overlay;
+
 	public ProxyMode ProxyMode { get; set; } = ProxyMode.System;
 	public string ProxyHost { get; set; } = "127.0.0.1";
 	public int ProxyPort { get; set; } = 7890;

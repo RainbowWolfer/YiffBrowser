@@ -108,6 +108,10 @@
 								</MenuItem>
 								<Separator/>
 								<MenuItem bf:IconExtension.Glyph="&#xE774;" Click="OpenTagInBrowser_Click" Header="Open in Browser"/>
+								<Separator/>
+								<MenuItem bf:IconExtension.Glyph="&#xE71C;" Click="BlockTag_Click" Header="Add to Block"/>
+								<MenuItem bf:IconExtension.Glyph="&#xE9F5;" Click="HighlightTag_Click" Header="Add Highlight Rule"/>
+								<MenuItem bf:IconExtension.Glyph="&#xE8A5;" Click="BookmarkTag_Click" Header="Bookmark Tag"/>
 							</ContextMenu>
 						</Border.ContextMenu>
 						<Grid>

@@ -213,26 +213,45 @@
 
 					<bf:ListBoxEx.ItemTemplate>
 						<DataTemplate>
-							<c:SlidePanelImageControl
-								Width="80"
-								Height="80"
-								wpf:ToolTipExtension.FastToolTip="True"
-								wpf:ToolTipExtension.FastToolTipDelay="500"
-								Url="{Binding Preview.URL}">
-								<c:SlidePanelImageControl.IsDownloaded>
-									<MultiBinding Converter="{StaticResource PostIsDownloadedMultiConverter}">
-										<Binding/>
-										<Binding Path="DataContext.ParentViewModel.DownloadIndexVersion" RelativeSource="{RelativeSource AncestorType=local:PostDetailView}"/>
-										<Binding Path="DataContext.ParentViewModel" RelativeSource="{RelativeSource AncestorType=local:PostDetailView}"/>
-									</MultiBinding>
-								</c:SlidePanelImageControl.IsDownloaded>
-								<c:SlidePanelImageControl.ToolTip>
-									<StackPanel>
-										<TextBlock Text="{Binding ID, StringFormat='{}#{0}'}"/>
-										<TextBlock Text="{Binding Converter={StaticResource E621TypeHintConverter}, ConverterParameter=2}"/>
-									</StackPanel>
-								</c:SlidePanelImageControl.ToolTip>
-							</c:SlidePanelImageControl>
+							<Grid Width="80" Height="80">
+								<c:SlidePanelImageControl
+									wpf:ToolTipExtension.FastToolTip="True"
+									wpf:ToolTipExtension.FastToolTipDelay="500"
+									Url="{Binding Preview.URL}">
+									<c:SlidePanelImageControl.Style>
+										<Style TargetType="c:SlidePanelImageControl" BasedOn="{StaticResource SlidePanelImageControl}">
+											<Style.Triggers>
+												<DataTrigger Binding="{Binding IsBlurActive, ElementName=SlideBlacklistCover}" Value="True">
+													<Setter Property="Effect">
+														<Setter.Value>
+															<BlurEffect Radius="14"/>
+														</Setter.Value>
+													</Setter>
+												</DataTrigger>
+											</Style.Triggers>
+										</Style>
+									</c:SlidePanelImageControl.Style>
+									<c:SlidePanelImageControl.IsDownloaded>
+										<MultiBinding Converter="{StaticResource PostIsDownloadedMultiConverter}">
+											<Binding/>
+											<Binding Path="DataContext.ParentViewModel.DownloadIndexVersion" RelativeSource="{RelativeSource AncestorType=local:PostDetailView}"/>
+											<Binding Path="DataContext.ParentViewModel" RelativeSource="{RelativeSource AncestorType=local:PostDetailView}"/>
+										</MultiBinding>
+									</c:SlidePanelImageControl.IsDownloaded>
+									<c:SlidePanelImageControl.ToolTip>
+										<StackPanel>
+											<TextBlock Text="{Binding ID, StringFormat='{}#{0}'}"/>
+											<TextBlock Text="{Binding Converter={StaticResource E621TypeHintConverter}, ConverterParameter=2}"/>
+										</StackPanel>
+									</c:SlidePanelImageControl.ToolTip>
+								</c:SlidePanelImageControl>
+								<c:BlacklistCover
+									x:Name="SlideBlacklistCover"
+									IsHitTestVisible="False"
+									ModuleType="{Binding DataContext.ParentViewModel.ModuleType, RelativeSource={RelativeSource AncestorType=local:PostDetailView}}"
+									Post="{Binding}"
+									RevealOnClick="False"/>
+							</Grid>
 						</DataTemplate>
 					</bf:ListBoxEx.ItemTemplate>
 
@@ -263,26 +282,46 @@
 					</Border>
 
 					<Border Grid.Column="1">
-
-						<ContentControl Content="{Binding}" Focusable="False" IsTabStop="False">
-							<ContentControl.Style>
-								<Style TargetType="ContentControl" BasedOn="{StaticResource BaseStyle}">
-									<Setter Property="ContentTemplate" Value="{StaticResource PostDisplayUnknownTemplate}"/>
-									<Style.Triggers>
-										<DataTrigger Binding="{Binding DisplayType}" Value="{x:Static local:PostDisplayType.Image}">
-											<Setter Property="ContentTemplate" Value="{StaticResource PostDisplayImageTemplate}"/>
-										</DataTrigger>
-										<DataTrigger Binding="{Binding DisplayType}" Value="{x:Static local:PostDisplayType.Video}">
-											<Setter Property="ContentTemplate" Value="{StaticResource PostDisplayVideoTemplate}"/>
-										</DataTrigger>
-										<DataTrigger Binding="{Binding DisplayType}" Value="{x:Static local:PostDisplayType.NotSupported}">
-											<Setter Property="ContentTemplate" Value="{StaticResource PostDisplayNotSupportedTemplate}"/>
-										</DataTrigger>
-									</Style.Triggers>
-								</Style>
-							</ContentControl.Style>
-						</ContentControl>
-
+						<Grid>
+							<Border>
+								<Border.Style>
+									<Style TargetType="Border">
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding IsBlurActive, ElementName=DetailBlacklistCover}" Value="True">
+												<Setter Property="Effect">
+													<Setter.Value>
+														<BlurEffect Radius="36"/>
+													</Setter.Value>
+												</Setter>
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</Border.Style>
+								<ContentControl Content="{Binding}" Focusable="False" IsTabStop="False">
+									<ContentControl.Style>
+										<Style TargetType="ContentControl" BasedOn="{StaticResource BaseStyle}">
+											<Setter Property="ContentTemplate" Value="{StaticResource PostDisplayUnknownTemplate}"/>
+											<Style.Triggers>
+												<DataTrigger Binding="{Binding DisplayType}" Value="{x:Static local:PostDisplayType.Image}">
+													<Setter Property="ContentTemplate" Value="{StaticResource PostDisplayImageTemplate}"/>
+												</DataTrigger>
+												<DataTrigger Binding="{Binding DisplayType}" Value="{x:Static local:PostDisplayType.Video}">
+													<Setter Property="ContentTemplate" Value="{StaticResource PostDisplayVideoTemplate}"/>
+												</DataTrigger>
+												<DataTrigger Binding="{Binding DisplayType}" Value="{x:Static local:PostDisplayType.NotSupported}">
+													<Setter Property="ContentTemplate" Value="{StaticResource PostDisplayNotSupportedTemplate}"/>
+												</DataTrigger>
+											</Style.Triggers>
+										</Style>
+									</ContentControl.Style>
+								</ContentControl>
+							</Border>
+							<c:BlacklistCover
+								x:Name="DetailBlacklistCover"
+								ModuleType="{Binding ParentViewModel.ModuleType}"
+								Post="{Binding Post}"
+								RevealOnClick="True"/>
+						</Grid>
 					</Border>
 
 					<Border Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}">

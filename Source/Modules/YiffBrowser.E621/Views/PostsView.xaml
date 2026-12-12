@@ -99,7 +99,7 @@
 											Command="{Binding OpenLastViewedPostCommand}"
 											ToolTip="Last Viewed Post"
 											Visibility="{Binding LastViewedPost, Converter={StaticResource Object2VisibilityConverter}}">
-											<Border Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
+											<Border CornerRadius="4" Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
 												<Border.Background>
 													<ImageBrush ImageSource="{Binding LastViewedPost.Preview.URL, TargetNullValue={x:Null}}" Stretch="UniformToFill"/>
 												</Border.Background>

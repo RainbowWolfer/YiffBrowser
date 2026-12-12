@@ -1,16 +1,19 @@
 ﻿using RW.Common.Data;
 using RW.Common.Helpers;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using YiffBrowser.BaseFramework.Extensions;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Interfaces;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
@@ -158,6 +161,48 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		set => SetValue(IsDownloadedProperty, value);
 	}
 
+	public bool IsBlacklistBlur {
+		get => (bool)GetValue(IsBlacklistBlurProperty);
+		set => SetValue(IsBlacklistBlurProperty, value);
+	}
+
+	public static readonly DependencyProperty IsBlacklistBlurProperty = DependencyProperty.Register(
+		nameof(IsBlacklistBlur),
+		typeof(bool),
+		typeof(PostCardControl),
+		new PropertyMetadata(false, OnIsBlacklistBlurChanged)
+	);
+
+	private static void OnIsBlacklistBlurChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		((PostCardControl)d).UpdateBlacklistBlur();
+	}
+
+	public int ExtraHighlightCount {
+		get => (int)GetValue(ExtraHighlightCountProperty);
+		set => SetValue(ExtraHighlightCountProperty, value);
+	}
+
+	public static readonly DependencyProperty ExtraHighlightCountProperty = DependencyProperty.Register(
+		nameof(ExtraHighlightCount),
+		typeof(int),
+		typeof(PostCardControl),
+		new PropertyMetadata(0)
+	);
+
+	public ObservableCollection<HighlightBadge> HighlightBadges { get; } = [];
+
+	public ModuleType ModuleType {
+		get => (ModuleType)GetValue(ModuleTypeProperty);
+		set => SetValue(ModuleTypeProperty, value);
+	}
+
+	public static readonly DependencyProperty ModuleTypeProperty = DependencyProperty.Register(
+		nameof(ModuleType),
+		typeof(ModuleType),
+		typeof(PostCardControl),
+		new PropertyMetadata(ModuleType.E621)
+	);
+
 	public static readonly DependencyProperty IsDownloadedProperty = DependencyProperty.Register(
 		nameof(IsDownloaded),
 		typeof(bool),
@@ -217,6 +262,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		this.viewConfigService = viewConfigService;
 
 		Post = post;
+		ModuleType = parentViewModel.ModuleType;
 		GifAutoPlayType = AppSettingsService.Instance.Model.GifAutoPlayType;
 
 		ImageLoader = new PostImageLoader(post);
@@ -317,6 +363,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 	private UIElement? selectionHoverOverlay;
 	private UIElement? selectionBadge;
 	private UIElement? selectionCheck;
+	private UIElement? imageMotion;
 	private ScaleTransform? imageScale;
 	private RotateTransform? imageRotate;
 	private TranslateTransform? imageTranslate;
@@ -336,10 +383,11 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		selectionHoverOverlay = GetTemplateChild("SelectionHoverOverlay") as UIElement;
 		selectionBadge = GetTemplateChild("SelectionBadge") as UIElement;
 		selectionCheck = GetTemplateChild("SelectionCheck") as UIElement;
+		imageMotion = GetTemplateChild("ImageMotion") as UIElement;
 		imageScale = GetTemplateChild("ImageScale") as ScaleTransform;
 		imageRotate = GetTemplateChild("ImageRotate") as RotateTransform;
 		imageTranslate = GetTemplateChild("ImageTranslate") as TranslateTransform;
-		if (imageScale == null && GetTemplateChild("ImageMotion") is Border imageMotion && imageMotion.RenderTransform is TransformGroup group && group.Children.Count >= 3) {
+		if (imageScale == null && GetTemplateChild("ImageMotion") is Border motionBorder && motionBorder.RenderTransform is TransformGroup group && group.Children.Count >= 3) {
 			imageScale = group.Children[0] as ScaleTransform;
 			imageRotate = group.Children[1] as RotateTransform;
 			imageTranslate = group.Children[2] as TranslateTransform;
@@ -347,6 +395,45 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		chromeEasing = TryFindResource("DefaultEasingFunction") as IEasingFunction;
 		templateApplied = true;
 		UpdateVisualState(false);
+		UpdateBlacklistBlur();
+	}
+
+	public void ApplyTagLists(PostTagAppearance appearance, BlacklistDisplayMode mode) {
+		IReadOnlyList<HighlightBadge> highlights = appearance.Highlights;
+		int take = Math.Min(4, highlights.Count);
+		bool badgesSame = HighlightBadges.Count == take;
+		if (badgesSame) {
+			for (int i = 0; i < take; i++) {
+				HighlightBadge current = HighlightBadges[i];
+				HighlightBadge next = highlights[i];
+				if (current.Name != next.Name || current.Glyph != next.Glyph || current.Color != next.Color) {
+					badgesSame = false;
+					break;
+				}
+			}
+		}
+
+		if (!badgesSame) {
+			HighlightBadges.Clear();
+			for (int i = 0; i < take; i++) {
+				HighlightBadges.Add(highlights[i]);
+			}
+		}
+
+		ExtraHighlightCount = Math.Max(0, highlights.Count - take);
+		IsBlacklistBlur = appearance.IsBlacklisted && mode == BlacklistDisplayMode.Blur;
+	}
+
+	private void UpdateBlacklistBlur() {
+		if (imageMotion == null) {
+			return;
+		}
+
+		if (IsBlacklistBlur) {
+			imageMotion.Effect ??= new BlurEffect { Radius = 22, KernelType = KernelType.Gaussian };
+		} else {
+			imageMotion.Effect = null;
+		}
 	}
 
 	private void ImageLoader_Progress(BitmapCacheItem sender, CacheLoadingModel args) {

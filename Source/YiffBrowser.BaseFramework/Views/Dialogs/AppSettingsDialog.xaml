@@ -182,6 +182,18 @@
 								<hc:ComboBox wpf:EnumBindingExtension.SelectedEnum="{Binding Model.GifAutoPlayType}" ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:GifAutoPlayType}, Converter={StaticResource EnumDisplayConverter}}"/>
 							</wpf:TitleContent>
 
+							<Separator Margin="0,8"/>
+
+							<wpf:TitleContent Title="Blacklisted Posts">
+								<hc:ComboBox wpf:EnumBindingExtension.SelectedEnum="{Binding Model.BlacklistDisplayMode}" ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:BlacklistDisplayMode}, Converter={StaticResource EnumDisplayConverter}}"/>
+							</wpf:TitleContent>
+
+							<TextBlock
+								Margin="4,0,0,0"
+								Opacity="0.7"
+								Text="Hide removes matching posts from the grid. Overlay and Blur still let you open a post; the full file is shown only after you click the cover in the detail view."
+								TextWrapping="Wrap"/>
+
 							<TextBlock
 								Margin="4,0,0,0"
 								Opacity="0.7"

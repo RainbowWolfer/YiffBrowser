@@ -5,6 +5,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<InternalsVisibleTo Include="YiffBrowser.E621.Tests" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<Folder Include="ViewModelServices\" />
 	</ItemGroup>
 

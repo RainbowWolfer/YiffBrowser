@@ -196,6 +196,24 @@ public partial class TagsListView : UserControl {
 		}
 	}
 
+	private void BlockTag_Click(object sender, RoutedEventArgs e) {
+		if (GetContextTag(sender) is TagListItem item) {
+			TagListsService.Get(GetModuleType()).AddBlockTag(item.Text);
+		}
+	}
+
+	private void HighlightTag_Click(object sender, RoutedEventArgs e) {
+		if (GetContextTag(sender) is TagListItem item) {
+			TagListsService.Get(GetModuleType()).AddHighlightTag(item.Text);
+		}
+	}
+
+	private void BookmarkTag_Click(object sender, RoutedEventArgs e) {
+		if (GetContextTag(sender) is TagListItem item) {
+			TagListsService.Get(GetModuleType()).AddBookmark(null, [item.Text], item.Text);
+		}
+	}
+
 	private void OpenTagInBrowser_Click(object sender, RoutedEventArgs e) {
 		if (GetContextTag(sender) is not TagListItem item) {
 			return;

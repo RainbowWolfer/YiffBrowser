@@ -10,6 +10,7 @@
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:models="clr-namespace:YiffBrowser.E621.Models"
 	xmlns:models_e621="clr-namespace:YiffBrowser.E621.Models.E621"
 	xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
 	xmlns:sw="clr-namespace:System.Windows;assembly=PresentationFramework"
@@ -29,6 +30,8 @@
 	<con:ModuleTypeIconConverter x:Key="ModuleTypeIconConverter"/>
 	<con:E621TypeHintConverter x:Key="E621TypeHintConverter"/>
 	<con:PostIsDownloadedMultiConverter x:Key="PostIsDownloadedMultiConverter"/>
+	<con:ColorStringToColorConverter x:Key="ColorStringToColorConverter"/>
+	<con:ExtraCountToVisibilityConverter x:Key="ExtraCountToVisibilityConverter"/>
 
 	<bf:SubStringConverter x:Key="RatingHeaderConverter" Length="1" StartIndex="0"/>
 
@@ -307,6 +310,65 @@
 											Stretch="UniformToFill"
 											Visibility="Visible"/>
 									</Border>
+								</Border>
+
+								<c:BlacklistCover
+									Panel.ZIndex="2"
+									IsHitTestVisible="False"
+									ModuleType="{TemplateBinding ModuleType}"
+									Post="{TemplateBinding Post}"
+									RevealOnClick="False"/>
+
+								<ItemsControl
+									Margin="6"
+									HorizontalAlignment="Right"
+									VerticalAlignment="Top"
+									Panel.ZIndex="4"
+									IsHitTestVisible="False"
+									ItemsSource="{Binding HighlightBadges, RelativeSource={RelativeSource TemplatedParent}}">
+									<ItemsControl.ItemsPanel>
+										<ItemsPanelTemplate>
+											<StackPanel Orientation="Horizontal"/>
+										</ItemsPanelTemplate>
+									</ItemsControl.ItemsPanel>
+									<ItemsControl.ItemTemplate>
+										<DataTemplate DataType="{x:Type models:HighlightBadge}">
+											<Border
+												Width="22"
+												Height="22"
+												Margin="2,0,0,0"
+												Background="{Binding Brush}"
+												CornerRadius="11"
+												ToolTip="{Binding Name}">
+												<wpf:FontIcon
+													HorizontalAlignment="Center"
+													VerticalAlignment="Center"
+													FontSize="11"
+													Foreground="White"
+													Text="{Binding Glyph}"/>
+											</Border>
+										</DataTemplate>
+									</ItemsControl.ItemTemplate>
+								</ItemsControl>
+
+								<Border
+									MinWidth="22"
+									Height="22"
+									Margin="6,28,6,0"
+									Padding="4,0"
+									HorizontalAlignment="Right"
+									VerticalAlignment="Top"
+									Panel.ZIndex="4"
+									Background="#99000000"
+									CornerRadius="11"
+									IsHitTestVisible="False"
+									Visibility="{TemplateBinding ExtraHighlightCount, Converter={StaticResource ExtraCountToVisibilityConverter}}">
+									<TextBlock
+										HorizontalAlignment="Center"
+										VerticalAlignment="Center"
+										FontSize="10"
+										Foreground="White"
+										Text="{Binding ExtraHighlightCount, RelativeSource={RelativeSource TemplatedParent}, StringFormat=+{0}}"/>
 								</Border>
 
 								<Border x:Name="SelectionHoverOverlay"

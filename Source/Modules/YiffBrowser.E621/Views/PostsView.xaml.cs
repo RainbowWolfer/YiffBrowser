@@ -15,6 +15,8 @@ using System.Diagnostics.CodeAnalysis;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Interfaces;
@@ -25,6 +27,7 @@ using YiffBrowser.BaseFramework.ViewModelServices;
 using YiffBrowser.E621.Controls;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Helpers;
+using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
@@ -214,6 +217,7 @@ internal class PostsViewModel(
 	}
 
 	private CancellationTokenSource? paginationLoadingCts;
+	private TagListsService? tagLists;
 
 	protected override void OnInitializeInRuntime() {
 		base.OnInitializeInRuntime();
@@ -238,6 +242,8 @@ internal class PostsViewModel(
 		RaisePropertyChanged(() => IsPoolTab);
 		RaisePropertyChanged(() => PoolHeaderVisible);
 
+		SubscribeTagLists();
+
 		if (autoRefresh) {
 			Refresh();
 		}
@@ -250,6 +256,7 @@ internal class PostsViewModel(
 	public void Dispose() {
 		eventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
 		DownloadIndexService.IndexChanged -= OnDownloadIndexChanged;
+		UnsubscribeTagLists();
 
 		// Cards stay subscribed to the static image cache, so a closed tab would never be collected.
 		foreach (PostCardControl item in Items) {
@@ -257,6 +264,120 @@ internal class PostsViewModel(
 		}
 		Items.Clear();
 		SelectedItems.Clear();
+	}
+
+	private void SubscribeTagLists() {
+		UnsubscribeTagLists();
+		tagLists = TagListsService.Get(ModuleType);
+		tagLists.EnsureLoaded();
+		tagLists.Changed += OnTagListsChanged;
+	}
+
+	private void UnsubscribeTagLists() {
+		if (tagLists != null) {
+			tagLists.Changed -= OnTagListsChanged;
+			tagLists = null;
+		}
+	}
+
+	private bool tagListSyncQueued;
+
+	private void OnTagListsChanged(object? sender, EventArgs e) => QueueTagListSync();
+
+	private void QueueTagListSync() {
+		if (tagListSyncQueued) {
+			return;
+		}
+
+		tagListSyncQueued = true;
+		Dispatcher? dispatcher = DispatcherService?.Dispatcher ?? Application.Current?.Dispatcher;
+		if (dispatcher == null) {
+			tagListSyncQueued = false;
+			SyncCardsWithTagLists();
+			return;
+		}
+
+		dispatcher.BeginInvoke(() => {
+			tagListSyncQueued = false;
+			SyncCardsWithTagLists();
+		}, DispatcherPriority.Background);
+	}
+
+	private void SyncCardsWithTagLists() {
+		if (TabItem?.Posts == null) {
+			return;
+		}
+
+		TagListsService lists = TagListsService.Get(ModuleType);
+		BlacklistDisplayMode mode = AppSettingsService.Instance.Model.BlacklistDisplayMode;
+		List<(E621Post Post, PostTagAppearance Appearance)> wanted = [];
+		foreach (E621Post post in TabItem.Posts) {
+			PostTagAppearance appearance = lists.Evaluate(post);
+			if (appearance.IsBlacklisted && mode == BlacklistDisplayMode.Hide) {
+				continue;
+			}
+
+			wanted.Add((post, appearance));
+		}
+
+		bool sameCards = Items.Count == wanted.Count;
+		if (sameCards) {
+			for (int i = 0; i < wanted.Count; i++) {
+				if (Items[i].Post.ID != wanted[i].Post.ID) {
+					sameCards = false;
+					break;
+				}
+			}
+		}
+
+		if (sameCards) {
+			for (int i = 0; i < wanted.Count; i++) {
+				Items[i].ApplyTagLists(wanted[i].Appearance, mode);
+			}
+
+			return;
+		}
+
+		HashSet<int> wantedIds = wanted.Select(item => item.Post.ID).ToHashSet();
+		for (int i = Items.Count - 1; i >= 0; i--) {
+			if (!wantedIds.Contains(Items[i].Post.ID)) {
+				Items[i].Dispose();
+				Items.RemoveAt(i);
+			}
+		}
+
+		Dictionary<int, PostCardControl> existing = [];
+		foreach (PostCardControl card in Items) {
+			existing.TryAdd(card.Post.ID, card);
+		}
+
+		for (int i = 0; i < wanted.Count; i++) {
+			(E621Post post, PostTagAppearance appearance) = wanted[i];
+			if (i < Items.Count && Items[i].Post.ID == post.ID) {
+				Items[i].ApplyTagLists(appearance, mode);
+				continue;
+			}
+
+			if (existing.TryGetValue(post.ID, out PostCardControl? card)) {
+				int from = Items.IndexOf(card);
+				if (from >= 0 && from != i) {
+					Items.Move(from, i);
+				}
+
+				card.ApplyTagLists(appearance, mode);
+				continue;
+			}
+
+			try {
+				card = new PostCardControl(this, ViewConfigService, post);
+				card.IsDownloaded = IsPostDownloaded(post);
+				card.ApplyTagLists(appearance, mode);
+				Items.Insert(i, card);
+				existing[post.ID] = card;
+			} catch (Exception ex) {
+				Debug.WriteLine(ex);
+			}
+		}
 	}
 
 	private void OnAppSettingsChanged(AppSettingsChangedEventArgs args) {
@@ -270,6 +391,7 @@ internal class PostsViewModel(
 			card.GifAutoPlayType = args.Model.GifAutoPlayType;
 		}
 
+		QueueTagListSync();
 		RefreshDownloadedBadges();
 		downloadPostCommand?.RaiseCanExecuteChanged();
 	}
@@ -589,15 +711,10 @@ internal class PostsViewModel(
 					continue;
 				}
 
-				try {
-					PostCardControl card = new(this, ViewConfigService, post);
-					card.IsDownloaded = IsPostDownloaded(post);
-					Items.Add(card);
-					TabItem.Posts.Add(post);
-				} catch (Exception ex) {
-					Debug.WriteLine(ex);
-				}
+				TabItem.Posts.Add(post);
 			}
+
+			SyncCardsWithTagLists();
 
 			if (PostsListBoxService.Object is { } list) {
 				list.Items.Refresh();

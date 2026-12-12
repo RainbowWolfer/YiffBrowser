@@ -59,6 +59,9 @@ public class AppProfileModel {
 	/// <summary>Per-module dock panel open/selected/collapsed state.</summary>
 	public List<ModuleDockLayoutState> ModuleDockLayouts { get; set; } = [];
 
+	/// <summary>Per-module block / highlight / tag-bookmark lists.</summary>
+	public List<ModuleTagListsState> ModuleTagLists { get; set; } = [];
+
 	/// <summary>Layout and visibility of the video playback controls.</summary>
 	public VideoControlsState VideoControls { get; set; } = new();
 }

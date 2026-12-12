@@ -4,12 +4,13 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:b="RW.Base.WPF"
 	xmlns:bf="YiffBrowser.BaseFramework"
+	xmlns:con="clr-namespace:YiffBrowser.E621.Converters"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:dd="urn:gong-wpf-dragdrop"
-	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:models="clr-namespace:YiffBrowser.E621.Models"
+	xmlns:vm="clr-namespace:YiffBrowser.E621.ViewModels"
 	xmlns:wpf="RW.Common.WPF"
 	d:DataContext="{d:DesignInstance Type=local:TagsManagementPanelViewModel}"
 	d:DesignHeight="450"
@@ -17,42 +18,239 @@
 	DataContext="{b:DISource Type=local:TagsManagementPanelViewModel}"
 	mc:Ignorable="d">
 
+	<UserControl.Resources>
+		<wpf:BindingProxy x:Key="ViewModel" Data="{Binding}"/>
+		<con:ColorStringToColorConverter x:Key="ColorStringToColorConverter"/>
+
+		<DataTemplate x:Key="EmptyEditor">
+			<TextBlock
+				Margin="16"
+				Opacity="0.6"
+				Text="Select a list, rule, or bookmark."
+				TextWrapping="Wrap"/>
+		</DataTemplate>
+
+		<DataTemplate x:Key="BlockGroupEditor" DataType="{x:Type vm:TagTreeNode}">
+			<DockPanel Margin="12">
+				<wpf:SpacingStackPanel DockPanel.Dock="Top" Style="{StaticResource CustomVerticalPanel2}">
+					<wpf:TitleContent Title="Name">
+						<TextBox IsReadOnly="{Binding IsAccount}" Text="{Binding Name, UpdateSourceTrigger=LostFocus}"/>
+					</wpf:TitleContent>
+					<CheckBox Content="Enabled" IsChecked="{Binding IsEnabled}"/>
+					<TextBlock
+						Opacity="0.7"
+						Text="One rule per line. Tags on the same line must all match. Use -tag to exclude. rating:s / rating:q / rating:e are supported."
+						TextWrapping="Wrap"/>
+					<DockPanel Visibility="{Binding IsAccount, Converter={StaticResource Boolean2VisibilityConverter}}">
+						<Button
+							Margin="0,0,8,0"
+							Command="{Binding Data.PullAccountCommand, Source={StaticResource ViewModel}}"
+							Content="Pull from account"
+							DockPanel.Dock="Left"/>
+						<Button
+							Command="{Binding Data.PushAccountCommand, Source={StaticResource ViewModel}}"
+							Content="Upload"
+							DockPanel.Dock="Left"/>
+						<TextBlock
+							Margin="12,0,0,0"
+							VerticalAlignment="Center"
+							Foreground="{DynamicResource DangerBrush}"
+							Text="{Binding Data.AccountSyncError, Source={StaticResource ViewModel}}"
+							TextWrapping="Wrap"/>
+					</DockPanel>
+				</wpf:SpacingStackPanel>
+				<TextBox
+					Margin="0,8,0,0"
+					AcceptsReturn="True"
+					HorizontalScrollBarVisibility="Auto"
+					Text="{Binding RulesText, UpdateSourceTrigger=LostFocus}"
+					TextWrapping="NoWrap"
+					VerticalScrollBarVisibility="Auto"/>
+			</DockPanel>
+		</DataTemplate>
+
+		<DataTemplate x:Key="HighlightGroupEditor" DataType="{x:Type vm:TagTreeNode}">
+			<StackPanel Margin="12">
+				<wpf:TitleContent Title="Name">
+					<TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}"/>
+				</wpf:TitleContent>
+				<CheckBox Margin="0,8,0,0" Content="Enabled (rules in this group only apply when on)" IsChecked="{Binding IsEnabled}"/>
+			</StackPanel>
+		</DataTemplate>
+
+		<DataTemplate x:Key="HighlightRuleEditor" DataType="{x:Type vm:TagTreeNode}">
+			<ScrollViewer Margin="12" hc:ScrollViewerAttach.AutoHide="False">
+				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+					<wpf:TitleContent Title="Name">
+						<TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}"/>
+					</wpf:TitleContent>
+					<wpf:TitleContent Title="Tags (all required)">
+						<TextBox Text="{Binding TagsText, UpdateSourceTrigger=LostFocus}"/>
+					</wpf:TitleContent>
+					<TextBlock Opacity="0.7" Text="Every tag listed here must be present on the post." TextWrapping="Wrap"/>
+					<TextBlock FontWeight="SemiBold" Text="Color"/>
+					<ItemsControl ItemsSource="{x:Static models:TagListDefaults.Colors}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<WrapPanel/>
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+						<ItemsControl.ItemTemplate>
+							<DataTemplate>
+								<Button
+									Width="28"
+									Height="28"
+									Margin="2"
+									Padding="0"
+									Command="{Binding Data.SetHighlightColorCommand, Source={StaticResource ViewModel}}"
+									CommandParameter="{Binding}">
+									<Button.Background>
+										<SolidColorBrush Color="{Binding Converter={StaticResource ColorStringToColorConverter}}"/>
+									</Button.Background>
+								</Button>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+					<TextBlock FontWeight="SemiBold" Text="Icon"/>
+					<ItemsControl ItemsSource="{x:Static models:TagListDefaults.Glyphs}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<WrapPanel/>
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+						<ItemsControl.ItemTemplate>
+							<DataTemplate>
+								<Button
+									Width="36"
+									Height="32"
+									Margin="2"
+									Padding="0"
+									Command="{Binding Data.SetHighlightGlyphCommand, Source={StaticResource ViewModel}}"
+									CommandParameter="{Binding Glyph}"
+									ToolTip="{Binding Name}">
+									<wpf:FontIcon FontSize="16" Text="{Binding Glyph}"/>
+								</Button>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+				</wpf:SpacingStackPanel>
+			</ScrollViewer>
+		</DataTemplate>
+
+		<DataTemplate x:Key="BookmarkFolderEditor" DataType="{x:Type vm:TagTreeNode}">
+			<StackPanel Margin="12">
+				<wpf:TitleContent Title="Folder name">
+					<TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}"/>
+				</wpf:TitleContent>
+			</StackPanel>
+		</DataTemplate>
+
+		<DataTemplate x:Key="BookmarkItemEditor" DataType="{x:Type vm:TagTreeNode}">
+			<DockPanel Margin="12">
+				<wpf:SpacingStackPanel DockPanel.Dock="Top" Style="{StaticResource CustomVerticalPanel2}">
+					<wpf:TitleContent Title="Title">
+						<TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}"/>
+					</wpf:TitleContent>
+					<wpf:TitleContent Title="Tags">
+						<TextBox Text="{Binding TagsText, UpdateSourceTrigger=LostFocus}"/>
+					</wpf:TitleContent>
+					<Button
+						HorizontalAlignment="Left"
+						Command="{Binding Data.SearchBookmarkCommand, Source={StaticResource ViewModel}}"
+						Content="Search"/>
+					<TextBlock FontWeight="SemiBold" Text="Notes"/>
+				</wpf:SpacingStackPanel>
+				<TextBox
+					Margin="0,8,0,0"
+					AcceptsReturn="True"
+					Text="{Binding Notes, UpdateSourceTrigger=LostFocus}"
+					TextWrapping="Wrap"
+					VerticalScrollBarVisibility="Auto"/>
+			</DockPanel>
+		</DataTemplate>
+
+		<local:TagTreeEditorTemplateSelector
+			x:Key="EditorSelector"
+			BlockGroupTemplate="{StaticResource BlockGroupEditor}"
+			BookmarkFolderTemplate="{StaticResource BookmarkFolderEditor}"
+			BookmarkItemTemplate="{StaticResource BookmarkItemEditor}"
+			EmptyTemplate="{StaticResource EmptyEditor}"
+			HighlightGroupTemplate="{StaticResource HighlightGroupEditor}"
+			HighlightRuleTemplate="{StaticResource HighlightRuleEditor}"/>
+	</UserControl.Resources>
+
 	<Grid>
 		<Grid.ColumnDefinitions>
-			<ColumnDefinition Width="300"/>
+			<ColumnDefinition Width="280" MinWidth="200"/>
 			<ColumnDefinition Width="*"/>
 		</Grid.ColumnDefinitions>
 
-		<TreeView
-			Margin="2"
-			Padding="6"
-			BorderThickness="0"
-			hc:ScrollViewerAttach.AutoHide="False">
+		<DockPanel>
+			<Border
+				Padding="4"
+				BorderThickness="0,0,0,1"
+				BorderBrush="{DynamicResource BorderBrush}"
+				DockPanel.Dock="Top">
+				<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}">
+					<Button Command="{Binding AddGroupCommand}" ToolTip="Add group / folder">
+						<wpf:FontIcon Text="&#xE8F4;"/>
+					</Button>
+					<Button Command="{Binding AddItemCommand}" ToolTip="Add rule / bookmark">
+						<wpf:FontIcon Text="&#xE710;"/>
+					</Button>
+					<Button Command="{Binding DeleteNodeCommand}" ToolTip="Delete">
+						<wpf:FontIcon Text="&#xE74D;"/>
+					</Button>
+					<Button Command="{Binding SearchBookmarkCommand}" ToolTip="Search selected bookmark">
+						<wpf:FontIcon Text="&#xE721;"/>
+					</Button>
+				</wpf:SpacingStackPanel>
+			</Border>
 
-			<TreeViewItem Header="Block List">
-				<TreeViewItem Header="Collection 1"/>
-				<TreeViewItem Header="Collection 2"/>
-				<TreeViewItem Header="Collection 3"/>
-			</TreeViewItem>
-
-			<TreeViewItem Header="Highlight List">
-				<TreeViewItem Header="Collection 1"/>
-				<TreeViewItem Header="Collection 2"/>
-				<TreeViewItem Header="Collection 3"/>
-			</TreeViewItem>
-
-			<TreeViewItem Header="Bookmark">
-				<TreeViewItem Header="Collection 1"/>
-				<TreeViewItem Header="Collection 2"/>
-				<TreeViewItem Header="Collection 3"/>
-			</TreeViewItem>
-
-		</TreeView>
+			<TreeView
+				x:Name="ListsTree"
+				Style="{StaticResource TreeView.Small}"
+				BorderThickness="0"
+				SelectedItemChanged="ListsTree_SelectedItemChanged"
+				MouseDoubleClick="ListsTree_MouseDoubleClick"
+				ItemsSource="{Binding Roots}">
+				<TreeView.ItemContainerStyle>
+					<Style TargetType="TreeViewItem" BasedOn="{StaticResource TreeViewItemBaseStyle.Small}">
+						<Setter Property="IsExpanded" Value="True"/>
+					</Style>
+				</TreeView.ItemContainerStyle>
+				<TreeView.ItemTemplate>
+					<HierarchicalDataTemplate ItemsSource="{Binding Children}">
+						<StackPanel Orientation="Horizontal">
+							<CheckBox
+								Margin="0,0,4,0"
+								VerticalAlignment="Center"
+								IsChecked="{Binding IsEnabled}"
+								Visibility="{Binding CanToggleEnabled, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+							<wpf:FontIcon
+								Margin="0,0,6,0"
+								VerticalAlignment="Center"
+								FontSize="12"
+								Text="{Binding IconGlyph}">
+								<wpf:FontIcon.Style>
+									<Style TargetType="wpf:FontIcon" BasedOn="{StaticResource {x:Type wpf:FontIcon}}">
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding Kind}" Value="{x:Static vm:TagTreeKind.HighlightRule}">
+												<Setter Property="Foreground" Value="{Binding IconBrush}"/>
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</wpf:FontIcon.Style>
+							</wpf:FontIcon>
+							<TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+						</StackPanel>
+					</HierarchicalDataTemplate>
+				</TreeView.ItemTemplate>
+			</TreeView>
+		</DockPanel>
 
 		<Border Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}">
-
+			<ContentControl Content="{Binding SelectedNode}" ContentTemplateSelector="{StaticResource EditorSelector}"/>
 		</Border>
-
 	</Grid>
-
 </UserControl>
