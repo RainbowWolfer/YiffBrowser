@@ -8,7 +8,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Extensions;
@@ -162,20 +161,6 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		get => (bool)GetValue(IsDownloadedProperty);
 		set => SetValue(IsDownloadedProperty, value);
 	}
-
-	public bool IsBlacklistBlur {
-		get => (bool)GetValue(IsBlacklistBlurProperty);
-		set => SetValue(IsBlacklistBlurProperty, value);
-	}
-
-	public static readonly DependencyProperty IsBlacklistBlurProperty = DependencyProperty.Register(
-		nameof(IsBlacklistBlur),
-		typeof(bool),
-		typeof(PostCardControl),
-		new PropertyMetadata(false, OnIsBlacklistBlurChanged)
-	);
-
-	private static void OnIsBlacklistBlurChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((PostCardControl)d).UpdateBlacklistBlur();
 
 	public int ExtraHighlightCount {
 		get => (int)GetValue(ExtraHighlightCountProperty);
@@ -365,7 +350,6 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 	private UIElement? selectionBadge;
 	private UIElement? selectionCheck;
 	private Button? scoreStatButton;
-	private UIElement? imageMotion;
 	private ScaleTransform? imageScale;
 	private RotateTransform? imageRotate;
 	private TranslateTransform? imageTranslate;
@@ -385,7 +369,6 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		selectionHoverOverlay = GetTemplateChild("SelectionHoverOverlay") as UIElement;
 		selectionBadge = GetTemplateChild("SelectionBadge") as UIElement;
 		selectionCheck = GetTemplateChild("SelectionCheck") as UIElement;
-		imageMotion = GetTemplateChild("ImageMotion") as UIElement;
 		imageScale = GetTemplateChild("ImageScale") as ScaleTransform;
 		imageRotate = GetTemplateChild("ImageRotate") as RotateTransform;
 		imageTranslate = GetTemplateChild("ImageTranslate") as TranslateTransform;
@@ -398,7 +381,6 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		HookScoreButton();
 		templateApplied = true;
 		UpdateVisualState(false);
-		UpdateBlacklistBlur();
 	}
 
 	private void HookScoreButton() {
@@ -432,7 +414,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		e.Handled = true;
 	}
 
-	public void ApplyTagLists(PostTagAppearance appearance, BlacklistDisplayMode mode) {
+	public void ApplyTagLists(PostTagAppearance appearance) {
 		IReadOnlyList<HighlightBadge> highlights = appearance.Highlights;
 		int take = Math.Min(4, highlights.Count);
 		bool badgesSame = HighlightBadges.Count == take;
@@ -455,19 +437,6 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		}
 
 		ExtraHighlightCount = Math.Max(0, highlights.Count - take);
-		IsBlacklistBlur = appearance.IsBlacklisted && mode == BlacklistDisplayMode.Blur;
-	}
-
-	private void UpdateBlacklistBlur() {
-		if (imageMotion == null) {
-			return;
-		}
-
-		if (IsBlacklistBlur) {
-			imageMotion.Effect ??= new BlurEffect { Radius = 50, KernelType = KernelType.Gaussian };
-		} else {
-			imageMotion.Effect = null;
-		}
 	}
 
 	private void ImageLoader_Progress(BitmapCacheItem sender, CacheLoadingModel args) {

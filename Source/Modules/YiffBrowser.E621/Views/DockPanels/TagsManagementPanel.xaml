@@ -27,7 +27,7 @@
 			<TextBlock
 				Margin="16"
 				Opacity="0.6"
-				Text="Select a list, rule, or bookmark."
+				Text="Select a list, rule, or saved search."
 				TextWrapping="Wrap"/>
 		</DataTemplate>
 
@@ -192,13 +192,13 @@
 					<Button Command="{Binding AddGroupCommand}" ToolTip="Add group / folder">
 						<bf:IconText Icon="FolderAdd"/>
 					</Button>
-					<Button Command="{Binding AddItemCommand}" ToolTip="Add rule / bookmark">
+					<Button Command="{Binding AddItemCommand}" ToolTip="Add rule / saved search">
 						<bf:IconText Icon="Add"/>
 					</Button>
 					<Button Command="{Binding DeleteNodeCommand}" ToolTip="Delete">
 						<bf:IconText Icon="Delete"/>
 					</Button>
-					<Button Command="{Binding SearchBookmarkCommand}" ToolTip="Search selected bookmark">
+					<Button Command="{Binding SearchBookmarkCommand}" ToolTip="Search selected saved search">
 						<bf:IconText Icon="Search"/>
 					</Button>
 				</wpf:SpacingStackPanel>

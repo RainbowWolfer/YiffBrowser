@@ -10,7 +10,6 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
-using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
@@ -635,7 +634,6 @@ internal sealed class RelationGraphNodeVm : INotifyPropertyChanged, IDisposable 
 	public ObservableCollection<HighlightBadge> HighlightBadges { get; } = [];
 	public int ExtraHighlightCount { get; private set; }
 	public bool HasExtraHighlights => ExtraHighlightCount > 0;
-	public bool IsBlacklistBlur { get; private set; }
 
 	private void OnTagListsChanged(object? sender, EventArgs e) => ApplyTagLists();
 
@@ -643,7 +641,6 @@ internal sealed class RelationGraphNodeVm : INotifyPropertyChanged, IDisposable 
 
 	private void ApplyTagLists() {
 		PostTagAppearance appearance = TagListsService.Get(ModuleType).Evaluate(Post);
-		BlacklistDisplayMode mode = AppSettingsService.Instance.Model.BlacklistDisplayMode;
 		int take = Math.Min(4, appearance.Highlights.Count);
 		HighlightBadges.Clear();
 		for (int i = 0; i < take; i++) {
@@ -651,10 +648,8 @@ internal sealed class RelationGraphNodeVm : INotifyPropertyChanged, IDisposable 
 		}
 
 		ExtraHighlightCount = Math.Max(0, appearance.Highlights.Count - take);
-		IsBlacklistBlur = appearance.IsBlacklisted && mode == BlacklistDisplayMode.Blur;
 		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExtraHighlightCount)));
 		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasExtraHighlights)));
-		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsBlacklistBlur)));
 	}
 
 	public void Dispose() {

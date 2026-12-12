@@ -56,6 +56,22 @@ public partial class BlacklistCover : UserControl {
 		new PropertyMetadata(false, OnAppearanceSourceChanged)
 	);
 
+	/// <summary>
+	/// Live <c>BlurEffect</c> is only cheap on a single detail image. Grid cards, slide thumbs,
+	/// and the relations graph leave this false and use the opaque overlay instead.
+	/// </summary>
+	public bool UseLiveBlur {
+		get => (bool)GetValue(UseLiveBlurProperty);
+		set => SetValue(UseLiveBlurProperty, value);
+	}
+
+	public static readonly DependencyProperty UseLiveBlurProperty = DependencyProperty.Register(
+		nameof(UseLiveBlur),
+		typeof(bool),
+		typeof(BlacklistCover),
+		new PropertyMetadata(false, OnAppearanceSourceChanged)
+	);
+
 	public bool ShowOverlay {
 		get => (bool)GetValue(ShowOverlayProperty);
 		private set => SetValue(ShowOverlayPropertyKey, value);
@@ -226,8 +242,9 @@ public partial class BlacklistCover : UserControl {
 		bool covered = appearance.IsBlacklisted && !revealed;
 		string hint = appearance.Hint;
 		string caption = hint.Length > 0 ? $"Blacklisted · {hint}" : "Blacklisted";
-		bool overlay = covered && mode != BlacklistDisplayMode.Blur;
-		bool blur = covered && mode == BlacklistDisplayMode.Blur;
+		bool liveBlur = UseLiveBlur && mode == BlacklistDisplayMode.Blur;
+		bool overlay = covered && !liveBlur;
+		bool blur = covered && liveBlur;
 		Visibility visibility = covered ? Visibility.Visible : Visibility.Collapsed;
 		bool hitTest = covered && RevealOnClick;
 		Cursor cursor = hitTest ? Cursors.Hand : Cursors.Arrow;

@@ -1,14 +1,30 @@
 ﻿using RW.Common;
 using RW.Common.Helpers;
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using System.IO;
+using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Models;
 
 namespace YiffBrowser.BaseFramework.Services;
 
 public static class VideoCacheService {
 	private static ConcurrentDictionary<string, VideoCacheItem> Pool { get; } = [];
+
+	private static IAppLog? log;
+
+	internal static IAppLog? Log {
+		get {
+			if (log != null) {
+				return log;
+			}
+
+			try {
+				return log = AppLogService.Instance.For(nameof(VideoCacheService));
+			} catch (InvalidOperationException) {
+				return null;
+			}
+		}
+	}
 
 	public static VideoCacheItem Get(string? url, long fileSize, MediaCacheKey? cacheKey = null) {
 		if (url.IsBlank() || !Uri.TryCreate(url, UriKind.Absolute, out _)) {
@@ -17,6 +33,7 @@ public static class VideoCacheService {
 
 		VideoCacheItem item = Pool.GetOrAdd(url, key => new VideoCacheItem(key, fileSize));
 		item.AttachKey(cacheKey);
+		MediaMemoryCache.TouchVideo(url);
 		return item;
 	}
 
@@ -32,6 +49,29 @@ public static class VideoCacheService {
 		foreach (VideoCacheItem item in Pool.Values) {
 			item.BackfillDisk();
 		}
+	}
+
+	internal static bool CanEvict(string url) =>
+		Pool.TryGetValue(url, out VideoCacheItem? item) && item.CanEvict;
+
+	internal static void ReleaseDecoded(string url) {
+		if (Pool.TryGetValue(url, out VideoCacheItem? item)) {
+			item.ReleaseDecoded();
+		}
+	}
+
+	internal static int ReleaseAllDecoded() {
+		int count = 0;
+		foreach (VideoCacheItem item in Pool.Values) {
+			if (item.IsNull) {
+				continue;
+			}
+
+			item.Clear();
+			count++;
+		}
+
+		return count;
 	}
 
 }
@@ -126,7 +166,7 @@ public class VideoCacheItem(string? url, long fileSize) {
 			MemoryStream = new MemoryStream(data, writable: false);
 			Complete();
 		} catch (Exception ex) {
-			Debug.WriteLine(ex);
+			VideoCacheService.Log?.Warn(ex, "Video cache load failed: {Url}", UrlString ?? "");
 			if (startedGeneration == generation) {
 				Fail(ex);
 			}
@@ -145,6 +185,10 @@ public class VideoCacheItem(string? url, long fileSize) {
 		IsLoading = false;
 		HasError = false;
 		HasCompleted = true;
+		if (UrlString != null && EstimatedBytes > 0) {
+			MediaMemoryCache.NotifyVideoDecoded(UrlString, EstimatedBytes);
+		}
+
 		Raise(new CacheLoadingModel(true, false, true, 100));
 	}
 
@@ -183,19 +227,44 @@ public class VideoCacheItem(string? url, long fileSize) {
 			try {
 				await MediaDiskCache.DownloadToFileAsync(key, uri, size, null).ConfigureAwait(false);
 			} catch (Exception ex) {
-				Debug.WriteLine(ex);
+				VideoCacheService.Log?.Warn(ex, "Video disk backfill failed: {Url}", uri);
 			}
 		});
 	}
 
+	internal bool HasListeners => Updated != null;
+
+	internal long EstimatedBytes => MemoryStream?.Length ?? 0;
+
+	internal bool CanEvict => !IsNull && HasCompleted && !IsLoading && !HasListeners && EstimatedBytes > 0;
+
+	internal bool ReleaseDecoded() {
+		if (IsNull || MemoryStream == null) {
+			MediaMemoryCache.RemoveVideo(UrlString);
+			return false;
+		}
+
+		DropMemory();
+		MediaMemoryCache.RemoveVideo(UrlString);
+		return true;
+	}
+
 	public void Clear() {
 		generation++;
-		MemoryStream?.Dispose();
-		MemoryStream = null;
+		DropMemory();
 		LocalPath = null;
 		HasCompleted = false;
 		HasError = false;
 		IsLoading = false;
+		MediaMemoryCache.RemoveVideo(UrlString);
+	}
+
+	private void DropMemory() {
+		MemoryStream?.Dispose();
+		MemoryStream = null;
+		if (LocalPath == null) {
+			HasCompleted = false;
+		}
 	}
 
 	public static VideoCacheItem Null => new(null, 0);

@@ -304,9 +304,10 @@ public class AppSettingsDialogViewModel(
 		clearMediaCacheCommand?.RaiseCanExecuteChanged();
 		try {
 			MediaCacheClearResult result = await Task.Run(() => MediaDiskCache.Clear(root));
+			MediaMemoryCache.ReleaseAllDecoded();
 			string summary = result.Skipped == 0
-				? $"Removed {result.Deleted} cached file(s)."
-				: $"Removed {result.Deleted} cached file(s). {result.Skipped} file(s) were in use and could not be deleted.";
+				? $"Removed {result.Deleted} cached file(s) and decoded images in memory."
+				: $"Removed {result.Deleted} cached file(s) and decoded images in memory. {result.Skipped} file(s) were in use and could not be deleted.";
 			MessageBoxService.Show(summary, "Media cache", MessageButton.OK, MessageIcon.Information, MessageResult.OK);
 		} catch (Exception ex) {
 			MessageBoxService.ShowError("Failed to clear the media cache", ex);

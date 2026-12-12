@@ -359,19 +359,6 @@
 						<DataTemplate>
 							<Grid Width="80" Height="80">
 								<c:SlidePanelImageControl wpf:ToolTipExtension.FastToolTip="True" wpf:ToolTipExtension.FastToolTipDelay="500" Url="{Binding Preview.URL}">
-									<c:SlidePanelImageControl.Style>
-										<Style TargetType="c:SlidePanelImageControl" BasedOn="{StaticResource SlidePanelImageControl}">
-											<Style.Triggers>
-												<DataTrigger Binding="{Binding IsBlurActive, ElementName=SlideBlacklistCover}" Value="True">
-													<Setter Property="Effect">
-														<Setter.Value>
-															<BlurEffect KernelType="Gaussian" Radius="32"/>
-														</Setter.Value>
-													</Setter>
-												</DataTrigger>
-											</Style.Triggers>
-										</Style>
-									</c:SlidePanelImageControl.Style>
 									<c:SlidePanelImageControl.IsDownloaded>
 										<MultiBinding Converter="{StaticResource PostIsDownloadedMultiConverter}">
 											<Binding/>
@@ -459,7 +446,8 @@
 							<c:BlacklistCover x:Name="DetailBlacklistCover"
 								ModuleType="{Binding ParentViewModel.ModuleType}"
 								Post="{Binding Post}"
-								RevealOnClick="True"/>
+								RevealOnClick="True"
+								UseLiveBlur="True"/>
 						</Grid>
 					</Border>
 

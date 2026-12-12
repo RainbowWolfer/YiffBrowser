@@ -194,21 +194,7 @@
 												<wpf:ClippingBorder Background="{DynamicResource SecondaryRegionBrush}" CornerRadius="4">
 													<Grid>
 														<Border Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-															<Image Source="{Binding PreviewImage, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill">
-																<Image.Style>
-																	<Style TargetType="Image">
-																		<Style.Triggers>
-																			<DataTrigger Binding="{Binding IsBlacklistBlur}" Value="True">
-																				<Setter Property="Effect">
-																					<Setter.Value>
-																						<BlurEffect KernelType="Gaussian" Radius="36"/>
-																					</Setter.Value>
-																				</Setter>
-																			</DataTrigger>
-																		</Style.Triggers>
-																	</Style>
-																</Image.Style>
-															</Image>
+															<Image Source="{Binding PreviewImage, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
 														</Border>
 														<c:BlacklistCover
 															IsHitTestVisible="False"

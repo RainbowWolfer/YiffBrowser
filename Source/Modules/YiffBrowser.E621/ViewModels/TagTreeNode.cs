@@ -64,7 +64,7 @@ internal class TagTreeNode : BindableBase {
 		get => Kind switch {
 			TagTreeKind.BlockSection => "Block",
 			TagTreeKind.HighlightSection => "Highlight",
-			TagTreeKind.BookmarkSection => "Bookmark",
+			TagTreeKind.BookmarkSection => "Saved searches",
 			TagTreeKind.BlockGroup => BlockGroup?.Name ?? string.Empty,
 			TagTreeKind.HighlightGroup => HighlightGroup?.Name ?? string.Empty,
 			TagTreeKind.HighlightRule => HighlightRule?.Name.Length > 0
@@ -124,7 +124,7 @@ internal class TagTreeNode : BindableBase {
 		TagTreeKind.HighlightSection or TagTreeKind.HighlightGroup => IconNameEnum.Highlight,
 		TagTreeKind.HighlightRule => FluentGlyphMap.FromGlyph(string.IsNullOrWhiteSpace(HighlightRule?.Glyph) ? TagListDefaults.DefaultGlyph : HighlightRule!.Glyph),
 		TagTreeKind.BookmarkSection or TagTreeKind.BookmarkFolder => IconNameEnum.Folder,
-		TagTreeKind.BookmarkItem => IconNameEnum.Bookmark,
+		TagTreeKind.BookmarkItem => IconNameEnum.Search,
 		_ => IconNameEnum.Tag,
 	};
 
@@ -159,7 +159,7 @@ internal class TagTreeNode : BindableBase {
 				case TagTreeKind.BookmarkItem when Bookmark != null:
 					Bookmark.Tags = tags;
 					if (string.IsNullOrWhiteSpace(Bookmark.Name) || Bookmark.Name == string.Join(" ", Bookmark.Tags ?? [])) {
-						Bookmark.Name = tags.Length > 0 ? string.Join(" ", tags) : "Bookmark";
+						Bookmark.Name = tags.Length > 0 ? string.Join(" ", tags) : "Saved search";
 					}
 
 					break;

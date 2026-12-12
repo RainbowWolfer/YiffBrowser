@@ -360,7 +360,7 @@ internal class PostsViewModel(
 
 		if (sameCards) {
 			for (int i = 0; i < wanted.Count; i++) {
-				Items[i].ApplyTagLists(wanted[i].Appearance, mode);
+				Items[i].ApplyTagLists(wanted[i].Appearance);
 			}
 
 			return;
@@ -382,7 +382,7 @@ internal class PostsViewModel(
 		for (int i = 0; i < wanted.Count; i++) {
 			(E621Post post, PostTagAppearance appearance) = wanted[i];
 			if (i < Items.Count && Items[i].Post.ID == post.ID) {
-				Items[i].ApplyTagLists(appearance, mode);
+				Items[i].ApplyTagLists(appearance);
 				continue;
 			}
 
@@ -392,7 +392,7 @@ internal class PostsViewModel(
 					Items.Move(from, i);
 				}
 
-				card.ApplyTagLists(appearance, mode);
+				card.ApplyTagLists(appearance);
 				continue;
 			}
 
@@ -400,7 +400,7 @@ internal class PostsViewModel(
 				card = new PostCardControl(this, ViewConfigService, post) {
 					IsDownloaded = IsPostDownloaded(post)
 				};
-				card.ApplyTagLists(appearance, mode);
+				card.ApplyTagLists(appearance);
 				Items.Insert(i, card);
 				existing[post.ID] = card;
 			} catch (Exception ex) {

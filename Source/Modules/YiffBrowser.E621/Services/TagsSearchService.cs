@@ -3,6 +3,7 @@ using RW.Common.Helpers;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Views.Subs;
@@ -10,6 +11,7 @@ using YiffBrowser.E621.Views.Subs;
 namespace YiffBrowser.E621.Services;
 
 internal class TagsSearchService : BindableBase {
+	private static IAppLog Log => field ??= AppLogService.Instance.For(nameof(TagsSearchService));
 
 	public E621API? Api { get; set; }
 
@@ -295,7 +297,8 @@ internal class TagsSearchService : BindableBase {
 		} catch (OperationCanceledException) {
 			IsLoading = false;
 			return;
-		} catch {
+		} catch (Exception ex) {
+			Log.Warn(ex, "Tag autocomplete failed for {Tag}", tag);
 			completes = [];
 		}
 

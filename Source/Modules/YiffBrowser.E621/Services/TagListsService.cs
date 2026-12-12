@@ -166,7 +166,7 @@ internal sealed class TagListsService {
 		List<TagBookmarkNodeState> siblings = parent?.Children ?? State.BookmarkRoots;
 		string title = name.IsNotBlank()
 			? name!
-			: tags.Length > 0 ? string.Join(" ", tags) : "Bookmark";
+			: tags.Length > 0 ? string.Join(" ", tags) : "Saved search";
 		TagBookmarkNodeState node = new() {
 			Name = title,
 			Tags = tags,

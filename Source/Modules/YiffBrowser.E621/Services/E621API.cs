@@ -3,7 +3,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 using RW.Base.WPF.Extensions;
 using RW.Common.Helpers;
-using System.Diagnostics;
+using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models;
@@ -14,6 +14,8 @@ namespace YiffBrowser.E621.Services;
 public class E621API(ModuleType moduleType) {
 
 	public static int DefaultPageLimit { get; } = 75;
+
+	private static IAppLog Log => field ??= AppLogService.Instance.For(nameof(E621API));
 
 	private static E621API API_E621 { get; } = new(ModuleType.E621);
 	private static E621API API_E926 { get; } = new(ModuleType.E926);
@@ -234,6 +236,7 @@ public class E621API(ModuleType moduleType) {
 		}
 
 		if (result.Result != HttpResultType.Success) {
+			Log.Warn("Tag autocomplete failed: {Failure}", result.DescribeFailure());
 			return [];
 		}
 
@@ -477,7 +480,7 @@ public class E621API(ModuleType moduleType) {
 				MaxPage = maxPage,
 			};
 		} catch (Exception ex) {
-			Debug.WriteLine(ex);
+			Log.Warn(ex, "Failed to scrape paginator");
 			return new E621Paginator() {
 				MaxPage = 0,
 			};
@@ -499,7 +502,7 @@ public class E621API(ModuleType moduleType) {
 	}
 
 	private void JsonDeserializeErrorHandler(object? sender, ErrorEventArgs e) {
-		Debug.WriteLine(e.ErrorContext.Error);
+		Log.Warn(e.ErrorContext.Error, "JSON deserialize error at {Path}", e.ErrorContext.Path);
 		e.ErrorContext.Handled = true;
 	}
 }
