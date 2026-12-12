@@ -35,6 +35,25 @@
 
 	<bf:SubStringConverter x:Key="RatingHeaderConverter" Length="1" StartIndex="0"/>
 
+	<Style x:Key="ScoreDetailRowBorder" TargetType="Border">
+		<Setter Property="Padding" Value="8,6"/>
+		<Setter Property="CornerRadius" Value="4"/>
+		<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+	</Style>
+	<Style x:Key="ScoreDetailRowLabel" TargetType="bf:HorizontalIconText" BasedOn="{StaticResource HorizontalIconTextBaseStyle}">
+		<Setter Property="IconSize" Value="14"/>
+		<Setter Property="FontSize" Value="13"/>
+		<Setter Property="Spacing" Value="8"/>
+		<Setter Property="VerticalAlignment" Value="Center"/>
+	</Style>
+	<Style x:Key="ScoreDetailRowValue" TargetType="TextBlock">
+		<Setter Property="Margin" Value="12,0,0,0"/>
+		<Setter Property="HorizontalAlignment" Value="Right"/>
+		<Setter Property="VerticalAlignment" Value="Center"/>
+		<Setter Property="FontWeight" Value="SemiBold"/>
+		<Setter Property="FontSize" Value="13"/>
+	</Style>
+
 
 	<Style TargetType="c:TypeHintControl" BasedOn="{StaticResource BaseStyle}">
 		<Setter Property="Template">
@@ -237,9 +256,7 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="c:PostCardControl">
-					<wpf:ClippingBorder Name="RootBorder"
-						BorderThickness="2"
-						CornerRadius="8">
+					<wpf:ClippingBorder Name="RootBorder" BorderThickness="2" CornerRadius="8">
 						<wpf:ClippingBorder.BorderBrush>
 							<SolidColorBrush x:Name="RootBorderBrush" Color="{DynamicResource BorderColor}"/>
 						</wpf:ClippingBorder.BorderBrush>
@@ -247,45 +264,138 @@
 						<DockPanel>
 
 							<Border Name="BottomBorder"
-								Padding="4,2"
+								Padding="6,4"
+								BorderThickness="0,1,0,0"
+								BorderBrush="{DynamicResource BorderBrush}"
 								CornerRadius="0"
 								DockPanel.Dock="Bottom">
 								<Border.Background>
-									<SolidColorBrush x:Name="BottomBorderBrush" Color="{DynamicResource BorderColor}"/>
+									<SolidColorBrush x:Name="BottomBorderBrush" Color="{DynamicResource RegionColor}"/>
 								</Border.Background>
-								<Grid DataContext="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Post}" Margin="10,0">
+								<DockPanel DataContext="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Post}">
 
-									<Grid.Resources>
-										<Style TargetType="bf:HorizontalIconText" BasedOn="{StaticResource HorizontalIconTextBaseStyle}">
-											<Setter Property="HorizontalAlignment" Value="Center"/>
-											<Setter Property="IconSize" Value="14"/>
+									<DockPanel.Resources>
+										<Style x:Key="PostCardStatIcon" TargetType="bf:HorizontalIconText" BasedOn="{StaticResource HorizontalIconTextBaseStyle}">
+											<Setter Property="IconSize" Value="13"/>
+											<Setter Property="FontSize" Value="12"/>
+											<Setter Property="Spacing" Value="5"/>
+											<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+											<Setter Property="IconForeground" Value="{DynamicResource PrimaryTextBrush}"/>
 										</Style>
-									</Grid.Resources>
+										<Style x:Key="PostCardStatButton" TargetType="Button">
+											<Setter Property="Background" Value="Transparent"/>
+											<Setter Property="BorderThickness" Value="0"/>
+											<Setter Property="Padding" Value="6,3"/>
+											<Setter Property="MinWidth" Value="0"/>
+											<Setter Property="Cursor" Value="Hand"/>
+											<Setter Property="Focusable" Value="False"/>
+											<Setter Property="HorizontalContentAlignment" Value="Center"/>
+											<Setter Property="VerticalContentAlignment" Value="Center"/>
+											<Setter Property="Template">
+												<Setter.Value>
+													<ControlTemplate TargetType="Button">
+														<Border x:Name="Chip"
+															Padding="{TemplateBinding Padding}"
+															Background="{TemplateBinding Background}"
+															CornerRadius="4">
+															<ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+														</Border>
+														<ControlTemplate.Triggers>
+															<Trigger Property="IsMouseOver" Value="True">
+																<Setter TargetName="Chip" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+															</Trigger>
+															<Trigger Property="IsEnabled" Value="False">
+																<Setter Property="Opacity" Value="0.45"/>
+																<Setter Property="Cursor" Value="Arrow"/>
+															</Trigger>
+														</ControlTemplate.Triggers>
+													</ControlTemplate>
+												</Setter.Value>
+											</Setter>
+										</Style>
+									</DockPanel.Resources>
 
-									<Grid.ColumnDefinitions>
-										<ColumnDefinition Width="*"/>
-										<ColumnDefinition Width="*"/>
-										<ColumnDefinition Width="*"/>
-										<ColumnDefinition Width="*"/>
-									</Grid.ColumnDefinitions>
-
-									<Border Grid.Column="0">
-										<bf:HorizontalIconText Glyph="&#xE878;" Text="{Binding Score.Total}"/>
+									<Border
+										Padding="7,2"
+										VerticalAlignment="Center"
+										Background="{DynamicResource SecondaryRegionBrush}"
+										CornerRadius="10"
+										DockPanel.Dock="Right"
+										ToolTip="{Binding Rating}">
+										<bf:HorizontalIconText
+											FontSize="11"
+											FontWeight="SemiBold"
+											Foreground="{Binding Rating, Converter={StaticResource E621RatingToBrushConverter}}"
+											Glyph="{Binding Rating, Converter={StaticResource E621RatingToIconConverter}}"
+											IconForeground="{Binding Rating, Converter={StaticResource E621RatingToBrushConverter}}"
+											IconSize="12"
+											Spacing="4"
+											Text="{Binding Rating, Converter={StaticResource RatingHeaderConverter}}"/>
 									</Border>
 
-									<Border Grid.Column="1">
-										<bf:HorizontalIconText Glyph="&#xEB52;" Text="{Binding FavCount}"/>
-									</Border>
+									<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel}" HorizontalAlignment="Left">
 
-									<Border Grid.Column="2">
-										<bf:HorizontalIconText Glyph="&#xE90A;" Text="{Binding CommentCount}"/>
-									</Border>
+										<Button x:Name="ScoreStatButton" Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=VoteUpCommand}">
+											<Button.Style>
+												<Style TargetType="Button" BasedOn="{StaticResource PostCardStatButton}">
+													<Setter Property="ToolTip" Value="Left: upvote · Right: downvote"/>
+													<Style.Triggers>
+														<Trigger Property="IsEnabled" Value="False">
+															<Setter Property="ToolTip" Value="Log in to vote"/>
+														</Trigger>
+													</Style.Triggers>
+												</Style>
+											</Button.Style>
+											<bf:HorizontalIconText Glyph="&#xE878;" Text="{Binding Score.Total}">
+												<bf:HorizontalIconText.Style>
+													<Style TargetType="bf:HorizontalIconText" BasedOn="{StaticResource PostCardStatIcon}">
+														<Style.Triggers>
+															<DataTrigger Binding="{Binding HasVotedUp}" Value="True">
+																<Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+																<Setter Property="IconForeground" Value="{DynamicResource SuccessBrush}"/>
+															</DataTrigger>
+															<DataTrigger Binding="{Binding HasVotedDown}" Value="True">
+																<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+																<Setter Property="IconForeground" Value="{DynamicResource DangerBrush}"/>
+															</DataTrigger>
+														</Style.Triggers>
+													</Style>
+												</bf:HorizontalIconText.Style>
+											</bf:HorizontalIconText>
+										</Button>
 
-									<Border Grid.Column="3">
-										<bf:HorizontalIconText Glyph="{Binding Rating, Converter={StaticResource E621RatingToIconConverter}}" IconForeground="{Binding Rating, Converter={StaticResource E621RatingToBrushConverter}}" Text="{Binding Rating, Converter={StaticResource RatingHeaderConverter}}"/>
-									</Border>
+										<Button Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=ToggleFavoriteCommand}">
+											<Button.Style>
+												<Style TargetType="Button" BasedOn="{StaticResource PostCardStatButton}">
+													<Setter Property="ToolTip" Value="Favorite"/>
+													<Style.Triggers>
+														<Trigger Property="IsEnabled" Value="False">
+															<Setter Property="ToolTip" Value="Log in to favorite"/>
+														</Trigger>
+													</Style.Triggers>
+												</Style>
+											</Button.Style>
+											<bf:HorizontalIconText Glyph="&#xEB52;" Text="{Binding FavCount}">
+												<bf:HorizontalIconText.Style>
+													<Style TargetType="bf:HorizontalIconText" BasedOn="{StaticResource PostCardStatIcon}">
+														<Style.Triggers>
+															<DataTrigger Binding="{Binding IsFavorited}" Value="True">
+																<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+																<Setter Property="IconForeground" Value="{DynamicResource DangerBrush}"/>
+															</DataTrigger>
+														</Style.Triggers>
+													</Style>
+												</bf:HorizontalIconText.Style>
+											</bf:HorizontalIconText>
+										</Button>
 
-								</Grid>
+										<Button Style="{StaticResource PostCardStatButton}" Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=OpenCommentsCommand}" ToolTip="Comments">
+											<bf:HorizontalIconText Style="{StaticResource PostCardStatIcon}" Glyph="&#xE90A;" Text="{Binding CommentCount}"/>
+										</Button>
+
+									</wpf:SpacingStackPanel>
+
+								</DockPanel>
 							</Border>
 
 							<Grid>
@@ -352,8 +462,8 @@
 								</ItemsControl>
 
 								<Border
-									MinWidth="22"
 									Height="22"
+									MinWidth="22"
 									Margin="6,28,6,0"
 									Padding="4,0"
 									HorizontalAlignment="Right"
@@ -1072,10 +1182,12 @@
 								<Border x:Name="highlightSeparator" Panel.ZIndex="99" Background="{DynamicResource PrimaryBrush}"/>
 
 								<wpf:ClippingBorder BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{DynamicResource BorderBrush}" Background="Transparent">
-									<ContentPresenter Name="PART_SelectedContentHost"
+									<c:PersistentTabContentHost x:Name="PART_SelectedContentHost"
 										Margin="0"
-										ContentSource="SelectedContent"
-										SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+										ItemTemplate="{Binding ContentTemplate, RelativeSource={RelativeSource TemplatedParent}}"
+										SelectedItem="{Binding SelectedItem, RelativeSource={RelativeSource TemplatedParent}}"
+										SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
+										ItemsSource="{Binding ItemsSource, RelativeSource={RelativeSource TemplatedParent}}"/>
 								</wpf:ClippingBorder>
 							</Grid>
 						</Grid>
@@ -1435,23 +1547,9 @@
 									<TextBlock FontSize="14" Text="{Binding Comment.User.LevelString}"/>
 									<Grid Margin="0,4,0,0">
 										<wpf:ClippingBorder Height="100" CornerRadius="4" Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-											<wpf:ClippingBorder.Background>
-												<ImageBrush
-													AlignmentX="Center"
-													AlignmentY="Center"
-													ImageSource="{Binding Comment.BitmapImage}"
-													Stretch="UniformToFill"/>
-											</wpf:ClippingBorder.Background>
-
-											<!-- I dont know why ImageExtend is not showing anything -->
-
-											<!--<bf:ImageExtend
-												VerticalAlignment="Center"
-												bf:ImageExtension.GifAutoPlayType="WhenMouseOver"
-												BitmapImage="{Binding Comment.BitmapImage}"
-												GifImage="{Binding Comment.GifImage}"
+											<Image
 												Stretch="UniformToFill"
-												Visibility="Visible"/>-->
+												Source="{Binding Comment.BitmapImage, Converter={StaticResource NullImageSourceConverter}}"/>
 										</wpf:ClippingBorder>
 
 										<ProgressBar
@@ -1481,10 +1579,116 @@
 									</Border>
 
 									<DockPanel Grid.Row="1">
-										<StackPanel Orientation="Horizontal">
-											<wpf:FontIcon Text="&#xEB11;"/>
-											<TextBlock Margin="2,0" VerticalAlignment="Center" Text="{Binding Comment.Comment.Score}"/>
-										</StackPanel>
+										<Grid DockPanel.Dock="Left">
+											<hc:ButtonGroup Style="{StaticResource ButtonGroupSolid}" Height="22" Layout="Stack">
+												<Button
+													Width="22"
+													Height="22"
+													Padding="0"
+													Command="{Binding Comment.VoteUpCommand}"
+													ToolTip="Upvote">
+													<wpf:FontIcon FontSize="10" Text="&#xE70E;">
+														<wpf:FontIcon.Style>
+															<Style TargetType="wpf:FontIcon" BasedOn="{StaticResource FontIconBase}">
+																<Setter Property="FontSize" Value="10"/>
+																<Style.Triggers>
+																	<DataTrigger Binding="{Binding Comment.HasVotedUp}" Value="True">
+																		<Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+																	</DataTrigger>
+																</Style.Triggers>
+															</Style>
+														</wpf:FontIcon.Style>
+													</wpf:FontIcon>
+												</Button>
+
+												<Button x:Name="CommentScoreDetailButton"
+													Height="22"
+													MinWidth="28"
+													Padding="6,0"
+													ToolTip="Score details">
+													<TextBlock
+														VerticalAlignment="Center"
+														FontSize="12"
+														FontWeight="SemiBold"
+														TextAlignment="Center">
+														<TextBlock.Style>
+															<Style TargetType="TextBlock">
+																<Setter Property="Text" Value="{Binding Comment.Score, TargetNullValue=0, FallbackValue=0}"/>
+																<Style.Triggers>
+																	<DataTrigger Binding="{Binding Comment.HasVotedUp}" Value="True">
+																		<Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+																	</DataTrigger>
+																	<DataTrigger Binding="{Binding Comment.HasVotedDown}" Value="True">
+																		<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+																	</DataTrigger>
+																</Style.Triggers>
+															</Style>
+														</TextBlock.Style>
+													</TextBlock>
+												</Button>
+
+												<Button
+													Width="22"
+													Height="22"
+													Padding="0"
+													Command="{Binding Comment.VoteDownCommand}"
+													ToolTip="Downvote">
+													<wpf:FontIcon FontSize="10" Text="&#xE70D;">
+														<wpf:FontIcon.Style>
+															<Style TargetType="wpf:FontIcon" BasedOn="{StaticResource FontIconBase}">
+																<Setter Property="FontSize" Value="10"/>
+																<Style.Triggers>
+																	<DataTrigger Binding="{Binding Comment.HasVotedDown}" Value="True">
+																		<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+																	</DataTrigger>
+																</Style.Triggers>
+															</Style>
+														</wpf:FontIcon.Style>
+													</wpf:FontIcon>
+												</Button>
+											</hc:ButtonGroup>
+
+											<wpf:ButtonPopup Placement="Bottom" SourceButton="{Binding ElementName=CommentScoreDetailButton}" VerticalOffset="2">
+												<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="220">
+													<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+														<Border Style="{StaticResource ScoreDetailRowBorder}">
+															<Grid>
+																<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xE878;" Text="Score"/>
+																<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Comment.Score, TargetNullValue=0, FallbackValue=0}"/>
+															</Grid>
+														</Border>
+														<Border Style="{StaticResource ScoreDetailRowBorder}">
+															<Grid>
+																<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xE77B;" Text="Your vote"/>
+																<TextBlock>
+																	<TextBlock.Style>
+																		<Style TargetType="TextBlock" BasedOn="{StaticResource ScoreDetailRowValue}">
+																			<Setter Property="Text" Value="None"/>
+																			<Style.Triggers>
+																				<DataTrigger Binding="{Binding Comment.HasVotedUp}" Value="True">
+																					<Setter Property="Text" Value="Upvoted"/>
+																					<Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+																				</DataTrigger>
+																				<DataTrigger Binding="{Binding Comment.HasVotedDown}" Value="True">
+																					<Setter Property="Text" Value="Downvoted"/>
+																					<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+																				</DataTrigger>
+																			</Style.Triggers>
+																		</Style>
+																	</TextBlock.Style>
+																</TextBlock>
+															</Grid>
+														</Border>
+														<Border Style="{StaticResource ScoreDetailRowBorder}">
+															<Grid>
+																<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xE8EA;" Text="Comment"/>
+																<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Comment.Comment.Id, StringFormat=#{0}}"/>
+															</Grid>
+														</Border>
+													</wpf:SpacingStackPanel>
+												</Border>
+											</wpf:ButtonPopup>
+										</Grid>
 										<TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" Text="{Binding Comment.Comment.CreatedAt}"/>
 									</DockPanel>
 

@@ -475,34 +475,24 @@
 					<Border Style="{StaticResource DownloadPreviewThumb}" Grid.Row="0" Grid.RowSpan="2">
 						<Border.ToolTip>
 							<ToolTip DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-								<Border
+								<wpf:ClippingBorder
 									Width="240"
 									Height="240"
 									Background="{DynamicResource SecondaryRegionBrush}"
-									ClipToBounds="True"
 									CornerRadius="4">
-									<Border Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-										<Border.Background>
-											<ImageBrush
-												AlignmentX="Center"
-												AlignmentY="Center"
-												ImageSource="{Binding PreviewUrl, TargetNullValue={x:Null}}"
-												Stretch="Uniform"/>
-										</Border.Background>
-									</Border>
-								</Border>
+									<Image
+										Stretch="Uniform"
+										Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"
+										Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+								</wpf:ClippingBorder>
 							</ToolTip>
 						</Border.ToolTip>
 						<wpf:ClippingBorder
 							CornerRadius="4"
 							Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-							<wpf:ClippingBorder.Background>
-								<ImageBrush
-									AlignmentX="Center"
-									AlignmentY="Center"
-									ImageSource="{Binding PreviewUrl, TargetNullValue={x:Null}}"
-									Stretch="UniformToFill"/>
-							</wpf:ClippingBorder.Background>
+							<Image
+								Stretch="UniformToFill"
+								Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"/>
 						</wpf:ClippingBorder>
 					</Border>
 
@@ -655,34 +645,24 @@
 					<Border Style="{StaticResource DownloadPreviewThumbCompact}" Grid.Column="0">
 						<Border.ToolTip>
 							<ToolTip DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-								<Border
+								<wpf:ClippingBorder
 									Width="240"
 									Height="240"
 									Background="{DynamicResource SecondaryRegionBrush}"
-									ClipToBounds="True"
 									CornerRadius="4">
-									<Border Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-										<Border.Background>
-											<ImageBrush
-												AlignmentX="Center"
-												AlignmentY="Center"
-												ImageSource="{Binding PreviewUrl, TargetNullValue={x:Null}}"
-												Stretch="Uniform"/>
-										</Border.Background>
-									</Border>
-								</Border>
+									<Image
+										Stretch="Uniform"
+										Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"
+										Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+								</wpf:ClippingBorder>
 							</ToolTip>
 						</Border.ToolTip>
 						<wpf:ClippingBorder
 							CornerRadius="3"
 							Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-							<wpf:ClippingBorder.Background>
-								<ImageBrush
-									AlignmentX="Center"
-									AlignmentY="Center"
-									ImageSource="{Binding PreviewUrl, TargetNullValue={x:Null}}"
-									Stretch="UniformToFill"/>
-							</wpf:ClippingBorder.Background>
+							<Image
+								Stretch="UniformToFill"
+								Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"/>
 						</wpf:ClippingBorder>
 					</Border>
 

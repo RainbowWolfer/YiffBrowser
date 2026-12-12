@@ -11,12 +11,18 @@ public interface IE621ProfileService : ISettingsServiceBase<E621ProfileModel> {
 	void SetUser(ModuleType moduleType, string? username, string? apiKey);
 }
 
-internal class E621ProfileService(
-	AppFolderConfig appFolderConfig
-) : JsonSettingsServiceBase<E621ProfileModel>, ISingletonDependency, IE621ProfileService {
+internal class E621ProfileService : JsonSettingsServiceBase<E621ProfileModel>, ISingletonDependency, IE621ProfileService {
+
+	private readonly AppFolderConfig appFolderConfig;
+
+	public E621ProfileService(AppFolderConfig appFolderConfig) {
+		this.appFolderConfig = appFolderConfig;
+		LoadSettings();
+	}
 
 	public override string FilePath => appFolderConfig.E621ProfileFilePath;
 	public override E621ProfileModel GetDefaultModel() => new();
+
 	public (string? username, string? apiKey) GetUser(ModuleType moduleType) {
 		return moduleType switch {
 			ModuleType.E621 => (Model.E621_Username ?? string.Empty, Model.E621_ApiKey ?? string.Empty),

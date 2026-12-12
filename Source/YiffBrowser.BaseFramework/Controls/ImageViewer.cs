@@ -9,6 +9,7 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 
 namespace YiffBrowser.BaseFramework.Controls;
 
@@ -49,6 +50,7 @@ public class ImageViewer : Control, IDisposable {
     private double _scaleInternalWidth;
 
     private bool _isLoaded;
+    private bool _needsFit;
     private MouseBinding? _mouseMoveBinding;
 
     private bool _isDisposed;
@@ -65,9 +67,17 @@ public class ImageViewer : Control, IDisposable {
             _isLoaded = true;
             Initialize();
         };
+        Unloaded += (_, _) => {
+            _needsFit = true;
+        };
         IsVisibleChanged += (_, e) => {
             if (e.NewValue is true) {
-                Initialize();
+                if (ActualWidth < 1 || ActualHeight < 1) {
+                    _needsFit = true;
+                    Dispatcher.BeginInvoke(Initialize, DispatcherPriority.Loaded);
+                } else {
+                    Initialize();
+                }
             }
         };
     }
@@ -197,6 +207,9 @@ public class ImageViewer : Control, IDisposable {
         ImageOriginalHeight = bitmapImage.PixelHeight;
 
         GifImage = null;
+        if (ReferenceEquals(BitmapImage, bitmapImage)) {
+            BitmapImage = null;
+        }
         BitmapImage = bitmapImage;
 
         Initialize();
@@ -262,11 +275,15 @@ public class ImageViewer : Control, IDisposable {
             return;
         }
 
-        // Tab content is detached with ActualWidth/Height 0. Fitting against that
-        // would set ImageScale to 0 and the picture stays blank after switching back.
+        // Tab content is detached or Collapsed with ActualWidth/Height 0. Fitting
+        // against that would set ImageScale to 0 and the picture stays blank after
+        // switching back. Wait for a real size, then fit again.
         if (ActualWidth < 1 || ActualHeight < 1) {
+            _needsFit = true;
             return;
         }
+
+        _needsFit = false;
 
         ImageWidth = width;
         ImageHeight = height;
@@ -333,10 +350,11 @@ public class ImageViewer : Control, IDisposable {
 
     private void OnRenderSizeChanged() {
         if (ActualWidth < 1 || ActualHeight < 1) {
+            _needsFit = true;
             return;
         }
 
-        if (ImageWidth < 0.001 || ImageHeight < 0.001) {
+        if (_needsFit || ImageWidth < 0.001 || ImageHeight < 0.001) {
             Initialize();
             return;
         }

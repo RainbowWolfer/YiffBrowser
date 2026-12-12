@@ -12,6 +12,7 @@ using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.E621;
+using YiffBrowser.E621.Services;
 
 namespace YiffBrowser.E621.Views;
 
@@ -29,6 +30,9 @@ public enum PostDisplayType {
 }
 
 internal class PostDetailViewModel(IVideoControlsService videoControlsService) : ViewModelBase {
+	private E621UserService? userService;
+	private bool interactionBusy;
+
 	public IDispatcherServiceEx DispatcherService => GetService<IDispatcherServiceEx>();
 	public IUIObjectService<UserControl> UserControlService => GetService<ITypedUIObjectService>(nameof(UserControlService)).As<UserControl>();
 
@@ -43,6 +47,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 			copyPostUrlCommand?.RaiseCanExecuteChanged();
 			openPostInBrowserCommand?.RaiseCanExecuteChanged();
 			downloadPostCommand?.RaiseCanExecuteChanged();
+			RaiseInteractionCommands();
 		}
 	}
 
@@ -85,6 +90,8 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 			ParentViewModel.PropertyChanged -= ParentViewModel_PropertyChanged;
 		}
 
+		DetachUserService();
+
 		Post = null;
 
 		if (parentViewModel is not PostsViewModel postsViewModel) {
@@ -96,7 +103,27 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 		ParentViewModel.CurrentPostChanged += PostsViewModel_CurrentPostChanged;
 		ParentViewModel.SelectionChanged += PostsViewModel_SelectionChanged;
 		ParentViewModel.PropertyChanged += ParentViewModel_PropertyChanged;
+		AttachUserService();
+		RaiseInteractionCommands();
 	}
+
+	private void AttachUserService() {
+		if (ParentViewModel == null) {
+			return;
+		}
+
+		userService = E621UserService.GetUserService(ParentViewModel.ModuleType);
+		userService.LoginChanged += OnLoginChanged;
+	}
+
+	private void DetachUserService() {
+		if (userService != null) {
+			userService.LoginChanged -= OnLoginChanged;
+			userService = null;
+		}
+	}
+
+	private void OnLoginChanged(E621User? user, E621Post? avatar) => RaiseInteractionCommands();
 
 	private void PostsViewModel_CurrentPostChanged(PostsViewModel sender, E621Post? args) {
 		Post = args;
@@ -110,7 +137,16 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 	private void ParentViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) {
 		if (e.PropertyName == nameof(PostsViewModel.DownloadIndexVersion)) {
 			RaisePropertyChanged(() => IsCurrentPostDownloaded);
+		} else if (e.PropertyName == nameof(PostsViewModel.CommentsTabRequestVersion)) {
+			RaisePropertyChanged(() => CommentsTabRequest);
+			EnsureRightDockVisible();
 		}
+	}
+
+	public int CommentsTabRequest => ParentViewModel?.CommentsTabRequestVersion ?? 0;
+
+	public void EnsureRightDockVisible() {
+		RightSideGrid.IsExpanded = true;
 	}
 
 	public void Focus() {
@@ -182,6 +218,54 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 	public IDelegateCommand ToggleRightPanelCommand => toggleRightPanelCommand ??= new(ToggleRightPanel);
 	private void ToggleRightPanel() {
 		RightSideGrid.IsExpanded = !RightSideGrid.IsExpanded;
+	}
+
+	private AsyncCommand? toggleFavoriteCommand;
+	public IDelegateCommand ToggleFavoriteCommand => toggleFavoriteCommand ??= new AsyncCommand(ToggleFavoriteAsync, CanInteract);
+
+	private AsyncCommand? voteUpCommand;
+	public IDelegateCommand VoteUpCommand => voteUpCommand ??= new AsyncCommand(() => VoteAsync(1), CanInteract);
+
+	private AsyncCommand? voteDownCommand;
+	public IDelegateCommand VoteDownCommand => voteDownCommand ??= new AsyncCommand(() => VoteAsync(-1), CanInteract);
+
+	private bool CanInteract() =>
+		!interactionBusy && Post != null && ParentViewModel != null && PostInteractionService.IsLoggedIn(ParentViewModel.ModuleType);
+
+	private async Task ToggleFavoriteAsync() {
+		if (!CanInteract()) {
+			return;
+		}
+
+		interactionBusy = true;
+		RaiseInteractionCommands();
+		try {
+			await PostInteractionService.ToggleFavoriteAsync(Post!, ParentViewModel!.ModuleType);
+		} finally {
+			interactionBusy = false;
+			RaiseInteractionCommands();
+		}
+	}
+
+	private async Task VoteAsync(int score) {
+		if (!CanInteract()) {
+			return;
+		}
+
+		interactionBusy = true;
+		RaiseInteractionCommands();
+		try {
+			await PostInteractionService.VotePostAsync(Post!, ParentViewModel!.ModuleType, score);
+		} finally {
+			interactionBusy = false;
+			RaiseInteractionCommands();
+		}
+	}
+
+	private void RaiseInteractionCommands() {
+		toggleFavoriteCommand?.RaiseCanExecuteChanged();
+		voteUpCommand?.RaiseCanExecuteChanged();
+		voteDownCommand?.RaiseCanExecuteChanged();
 	}
 
 }

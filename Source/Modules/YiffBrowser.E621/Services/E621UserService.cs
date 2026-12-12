@@ -3,6 +3,7 @@ using DevExpress.Mvvm;
 using RW.Base.WPF.Extensions;
 using RW.Common;
 using RW.Common.Helpers;
+using System.Diagnostics;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Enums;
 
@@ -59,8 +60,6 @@ public class E621UserService(ModuleType moduleType) : BindableBase {
 
 	public async ValueTask<Exception?> TryLogin(string username, string apiKey) {
 		IsUserLoading = true;
-
-		UserModel userModel = default;
 		try {
 			if (username.IsBlank() || apiKey.IsBlank()) {
 				return new Exception("Username or ApiKey is empty");
@@ -77,20 +76,20 @@ public class E621UserService(ModuleType moduleType) : BindableBase {
 				return new Exception($"Unable to find user ({username})");
 			}
 
-			E621Post? avatarPost = await Api.GetPostAsync(user.AvatarId);
-
-			userModel = new UserModel(user, avatarPost);
-
-			return null;
-		} finally {
-			if (userModel.User is null) {
-				profileService.SetUser(ModuleType, string.Empty, string.Empty);
-			} else {
-				profileService.SetUser(ModuleType, username, apiKey);
+			E621Post? avatarPost = null;
+			try {
+				avatarPost = await Api.GetPostAsync(user.AvatarId);
+			} catch (Exception ex) {
+				Debug.WriteLine(ex);
 			}
-			profileService.SaveSettings();
-			CurrentUser = userModel;
 
+			CurrentUser = new UserModel(user, avatarPost);
+			profileService.SetUser(ModuleType, username, apiKey);
+			profileService.SaveSettings();
+			return null;
+		} catch (Exception ex) {
+			return ex;
+		} finally {
 			IsUserLoading = false;
 		}
 	}

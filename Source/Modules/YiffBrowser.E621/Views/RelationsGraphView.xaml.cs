@@ -10,11 +10,15 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Models.E621;
+using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
 using YiffBrowser.E621.Views.Subs;
 
@@ -439,6 +443,7 @@ internal class RelationsGraphViewModel : ViewModelBase, IDisposable {
 
 	public void Dispose() {
 		loadCts?.Cancel();
+		ClearGraph();
 		if (PostsHost != null) {
 			PostsHost.CurrentPostChanged -= OnCurrentPostChanged;
 			PostsHost.Dispose();
@@ -522,6 +527,10 @@ internal class RelationsGraphViewModel : ViewModelBase, IDisposable {
 	private const double Margin = 20;
 
 	private void ClearGraph() {
+		foreach (RelationGraphNodeVm node in Nodes) {
+			node.Dispose();
+		}
+
 		Nodes.Clear();
 		Edges.Clear();
 		GraphWidth = 0;
@@ -549,7 +558,7 @@ internal class RelationsGraphViewModel : ViewModelBase, IDisposable {
 
 		void Place(RelationTreeNode node, double left, double top) {
 			double x = left + (widths[node] - NodeWidth) / 2;
-			Nodes.Add(new RelationGraphNodeVm(node, seedId) {
+			Nodes.Add(new RelationGraphNodeVm(node, seedId, TabItem.ViewParameter.ModuleType) {
 				X = x,
 				Y = top,
 			});
@@ -576,14 +585,20 @@ internal class RelationsGraphViewModel : ViewModelBase, IDisposable {
 	}
 }
 
-internal sealed class RelationGraphNodeVm : INotifyPropertyChanged {
+internal sealed class RelationGraphNodeVm : INotifyPropertyChanged, IDisposable {
 	public event PropertyChangedEventHandler? PropertyChanged;
+	private BitmapCacheItem? previewItem;
+	private bool disposed;
 
-	public RelationGraphNodeVm(RelationTreeNode node, int seedId) {
+	public RelationGraphNodeVm(RelationTreeNode node, int seedId, ModuleType moduleType) {
 		Post = node.Post;
 		Depth = node.Depth;
 		IsSeed = node.Post.ID == seedId;
 		HasParent = node.Depth > 0;
+		ModuleType = moduleType;
+		ApplyTagLists();
+		TagListsService.Get(ModuleType).Changed += OnTagListsChanged;
+		IoC.EventAggregator.GetEvent<AppSettingsChangedEvent>().Subscribe(OnAppSettingsChanged);
 		LoadPreview();
 	}
 
@@ -593,16 +608,17 @@ internal sealed class RelationGraphNodeVm : INotifyPropertyChanged {
 			return;
 		}
 
-		BitmapCacheItem item = BitmapCacheService.Get(url, E621MediaCacheKeys.For(Post, E621MediaCacheKeys.Preview, url));
-		if (item.IsNull) {
+		previewItem = BitmapCacheService.Get(url, E621MediaCacheKeys.For(Post, E621MediaCacheKeys.Preview, url));
+		if (previewItem.IsNull) {
+			previewItem = null;
 			return;
 		}
 
-		item.Updated += PreviewUpdated;
-		item.Initialize(MediaDownloadPriority.Background);
-		if (item.HasCompleted && item.Image != null) {
-			item.Updated -= PreviewUpdated;
-			PreviewImage = item.Image;
+		previewItem.Updated += PreviewUpdated;
+		previewItem.Initialize(MediaDownloadPriority.Background);
+		if (previewItem.HasCompleted && previewItem.Image != null) {
+			previewItem.Updated -= PreviewUpdated;
+			PreviewImage = previewItem.Image;
 		}
 	}
 
@@ -618,9 +634,48 @@ internal sealed class RelationGraphNodeVm : INotifyPropertyChanged {
 	}
 
 	public E621Post Post { get; }
+	public ModuleType ModuleType { get; }
 	public int Depth { get; }
 	public bool IsSeed { get; }
 	public bool HasParent { get; }
+	public ObservableCollection<HighlightBadge> HighlightBadges { get; } = [];
+	public int ExtraHighlightCount { get; private set; }
+	public bool HasExtraHighlights => ExtraHighlightCount > 0;
+	public bool IsBlacklistBlur { get; private set; }
+
+	private void OnTagListsChanged(object? sender, EventArgs e) => ApplyTagLists();
+
+	private void OnAppSettingsChanged(AppSettingsChangedEventArgs args) => ApplyTagLists();
+
+	private void ApplyTagLists() {
+		PostTagAppearance appearance = TagListsService.Get(ModuleType).Evaluate(Post);
+		BlacklistDisplayMode mode = AppSettingsService.Instance.Model.BlacklistDisplayMode;
+		int take = Math.Min(4, appearance.Highlights.Count);
+		HighlightBadges.Clear();
+		for (int i = 0; i < take; i++) {
+			HighlightBadges.Add(appearance.Highlights[i]);
+		}
+
+		ExtraHighlightCount = Math.Max(0, appearance.Highlights.Count - take);
+		IsBlacklistBlur = appearance.IsBlacklisted && mode == BlacklistDisplayMode.Blur;
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExtraHighlightCount)));
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasExtraHighlights)));
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsBlacklistBlur)));
+	}
+
+	public void Dispose() {
+		if (disposed) {
+			return;
+		}
+
+		disposed = true;
+		TagListsService.Get(ModuleType).Changed -= OnTagListsChanged;
+		IoC.EventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
+		if (previewItem != null) {
+			previewItem.Updated -= PreviewUpdated;
+			previewItem = null;
+		}
+	}
 
 	public double X { get; set; }
 	public double Y { get; set; }

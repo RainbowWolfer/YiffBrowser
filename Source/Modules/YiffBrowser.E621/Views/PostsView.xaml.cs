@@ -774,6 +774,14 @@ internal class PostsViewModel(
 		CurrentPost = post;
 	}
 
+	public int CommentsTabRequestVersion { get; private set; }
+
+	public void OpenPostComments(E621Post post) {
+		CommentsTabRequestVersion++;
+		RaisePropertyChanged(nameof(CommentsTabRequestVersion));
+		ViewPostDetailDirect(post);
+	}
+
 	public ICommand QuitPostDetailViewCommand => new DelegateCommand(QuitPostDetailView);
 	public void QuitPostDetailView() {
 		if (CurrentPost != null) {

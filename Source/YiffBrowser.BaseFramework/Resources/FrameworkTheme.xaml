@@ -40,6 +40,7 @@
 
 
 	<conv:PassThroughConverter x:Key="PassThroughConverter"/>
+	<conv:NullImageSourceConverter x:Key="NullImageSourceConverter"/>
 	<conv:NumberToKBConverter x:Key="NumberToKBConverter"/>
 	<conv:SubStringConverter x:Key="SubStringConverter"/>
 	<conv:TimeDurationConverter x:Key="TimeDurationConverter"/>

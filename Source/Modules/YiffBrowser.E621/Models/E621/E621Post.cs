@@ -1,13 +1,15 @@
 ﻿using Newtonsoft.Json;
 using RW.Common.Data;
 using RW.Common.Helpers;
+using System.ComponentModel;
 using System.Runtime.Serialization;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Services;
 
 namespace YiffBrowser.E621.Models.E621;
 
-public class E621Post {
+public class E621Post : INotifyPropertyChanged {
+	public event PropertyChangedEventHandler? PropertyChanged;
 
 	[JsonProperty("id")]
 	public int ID { get; set; }
@@ -89,6 +91,18 @@ public class E621Post {
 
 	public bool HasVotedUp => Vote > 0;
 	public bool HasVotedDown => Vote < 0;
+
+	public void NotifyInteraction() {
+		Raise(nameof(IsFavorited));
+		Raise(nameof(FavCount));
+		Raise(nameof(Vote));
+		Raise(nameof(HasVotedUp));
+		Raise(nameof(HasVotedDown));
+		Raise(nameof(Score));
+		Score?.Notify();
+	}
+
+	private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
 	#endregion
 
@@ -227,7 +241,9 @@ public class MediaVariant {
 }
 
 
-public class Score {
+public class Score : INotifyPropertyChanged {
+	public event PropertyChangedEventHandler? PropertyChanged;
+
 	[JsonProperty("up")]
 	public int Up { get; set; }
 
@@ -236,6 +252,15 @@ public class Score {
 
 	[JsonProperty("total")]
 	public int Total { get; set; }
+
+	public int DownAbs => Math.Abs(Down);
+
+	public void Notify() {
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Up)));
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Down)));
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DownAbs)));
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Total)));
+	}
 }
 
 public class Tags : ICloneable {

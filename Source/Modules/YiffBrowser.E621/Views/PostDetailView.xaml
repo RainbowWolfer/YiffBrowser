@@ -175,6 +175,156 @@
 
 						<Border Style="{StaticResource HorizontalSeparator}"/>
 
+						<Button Width="30" Height="30" Command="{Binding ToggleFavoriteCommand}">
+							<Button.Style>
+								<Style TargetType="Button" BasedOn="{StaticResource Button.Custom.Icon}">
+									<Setter Property="ToolTip" Value="Favorite"/>
+									<Style.Triggers>
+										<Trigger Property="IsEnabled" Value="False">
+											<Setter Property="ToolTip" Value="Log in to favorite"/>
+										</Trigger>
+									</Style.Triggers>
+								</Style>
+							</Button.Style>
+							<bf:BoolContent Bool="{Binding Post.IsFavorited}">
+								<bf:BoolContent.TrueContent>
+									<wpf:FontIcon Foreground="{DynamicResource DangerBrush}" Text="&#xEB52;"/>
+								</bf:BoolContent.TrueContent>
+								<bf:BoolContent.FalseContent>
+									<wpf:FontIcon Text="&#xEB51;"/>
+								</bf:BoolContent.FalseContent>
+							</bf:BoolContent>
+						</Button>
+
+						<Grid>
+							<hc:ButtonGroup Style="{StaticResource ButtonGroupSolid}" Height="30" Layout="Stack">
+								<Button
+									Width="30"
+									Height="30"
+									Padding="0"
+									Command="{Binding VoteUpCommand}"
+									ToolTip="Upvote">
+									<wpf:FontIcon Text="&#xE70E;">
+										<wpf:FontIcon.Style>
+											<Style TargetType="wpf:FontIcon" BasedOn="{StaticResource FontIconBase}">
+												<Style.Triggers>
+													<DataTrigger Binding="{Binding Post.HasVotedUp}" Value="True">
+														<Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+													</DataTrigger>
+												</Style.Triggers>
+											</Style>
+										</wpf:FontIcon.Style>
+									</wpf:FontIcon>
+								</Button>
+
+								<Button x:Name="ScoreDetailButton"
+									Height="30"
+									Padding="8,0"
+									ToolTip="Score details">
+									<TextBlock VerticalAlignment="Center" FontWeight="SemiBold" TextAlignment="Center">
+										<TextBlock.Style>
+											<Style TargetType="TextBlock">
+												<Setter Property="Text" Value="{Binding Post.Score.Total, TargetNullValue=0, FallbackValue=0}"/>
+												<Style.Triggers>
+													<DataTrigger Binding="{Binding Post.HasVotedUp}" Value="True">
+														<Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+													</DataTrigger>
+													<DataTrigger Binding="{Binding Post.HasVotedDown}" Value="True">
+														<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+													</DataTrigger>
+												</Style.Triggers>
+											</Style>
+										</TextBlock.Style>
+									</TextBlock>
+								</Button>
+
+								<Button
+									Width="30"
+									Height="30"
+									Padding="0"
+									Command="{Binding VoteDownCommand}"
+									ToolTip="Downvote">
+									<wpf:FontIcon Text="&#xE70D;">
+										<wpf:FontIcon.Style>
+											<Style TargetType="wpf:FontIcon" BasedOn="{StaticResource FontIconBase}">
+												<Style.Triggers>
+													<DataTrigger Binding="{Binding Post.HasVotedDown}" Value="True">
+														<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+													</DataTrigger>
+												</Style.Triggers>
+											</Style>
+										</wpf:FontIcon.Style>
+									</wpf:FontIcon>
+								</Button>
+							</hc:ButtonGroup>
+
+							<wpf:ButtonPopup Placement="Bottom" SourceButton="{Binding ElementName=ScoreDetailButton}" VerticalOffset="2">
+								<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="240">
+									<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+
+										<Border Style="{StaticResource ScoreDetailRowBorder}">
+											<Grid>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xE70E;" Text="Upvotes"/>
+												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Foreground="{DynamicResource SuccessBrush}" Text="{Binding Post.Score.Up, TargetNullValue=0, FallbackValue=0}"/>
+											</Grid>
+										</Border>
+
+										<Border Style="{StaticResource ScoreDetailRowBorder}">
+											<Grid>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xE70D;" Text="Downvotes"/>
+												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Foreground="{DynamicResource DangerBrush}" Text="{Binding Post.Score.DownAbs, TargetNullValue=0, FallbackValue=0}"/>
+											</Grid>
+										</Border>
+
+										<Border Style="{StaticResource ScoreDetailRowBorder}">
+											<Grid>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xE878;" Text="Score"/>
+												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Post.Score.Total, TargetNullValue=0}"/>
+											</Grid>
+										</Border>
+
+										<Border Style="{StaticResource ScoreDetailRowBorder}">
+											<Grid>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xEB52;" Text="Favorites"/>
+												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Post.FavCount, TargetNullValue=0}"/>
+											</Grid>
+										</Border>
+
+										<Border Style="{StaticResource ScoreDetailRowBorder}">
+											<Grid>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xE90A;" Text="Comments"/>
+												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Post.CommentCount, TargetNullValue=0}"/>
+											</Grid>
+										</Border>
+
+										<Border Style="{StaticResource ScoreDetailRowBorder}">
+											<Grid>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xE77B;" Text="Your vote"/>
+												<TextBlock>
+													<TextBlock.Style>
+														<Style TargetType="TextBlock" BasedOn="{StaticResource ScoreDetailRowValue}">
+															<Setter Property="Text" Value="None"/>
+															<Style.Triggers>
+																<DataTrigger Binding="{Binding Post.HasVotedUp}" Value="True">
+																	<Setter Property="Text" Value="Upvoted"/>
+																	<Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+																</DataTrigger>
+																<DataTrigger Binding="{Binding Post.HasVotedDown}" Value="True">
+																	<Setter Property="Text" Value="Downvoted"/>
+																	<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+																</DataTrigger>
+															</Style.Triggers>
+														</Style>
+													</TextBlock.Style>
+												</TextBlock>
+											</Grid>
+										</Border>
+
+									</wpf:SpacingStackPanel>
+								</Border>
+							</wpf:ButtonPopup>
+						</Grid>
+
 					</wpf:SpacingStackPanel>
 
 				</DockPanel>
@@ -198,8 +348,8 @@
 					RightButtonScroll="True"
 					RightButtonScrollCursor="ScrollWE"
 					RightButtonSelect="False"
-					SelectedItem="{Binding ParentViewModel.CurrentPost}"
 					ScrollViewer.CanContentScroll="True"
+					SelectedItem="{Binding ParentViewModel.CurrentPost}"
 					VirtualizingStackPanel.IsVirtualizing="True"
 					VirtualizingStackPanel.VirtualizationMode="Recycling"
 					ItemsSource="{Binding ParentViewModel.TabItem.Posts}"
@@ -214,10 +364,7 @@
 					<bf:ListBoxEx.ItemTemplate>
 						<DataTemplate>
 							<Grid Width="80" Height="80">
-								<c:SlidePanelImageControl
-									wpf:ToolTipExtension.FastToolTip="True"
-									wpf:ToolTipExtension.FastToolTipDelay="500"
-									Url="{Binding Preview.URL}">
+								<c:SlidePanelImageControl wpf:ToolTipExtension.FastToolTip="True" wpf:ToolTipExtension.FastToolTipDelay="500" Url="{Binding Preview.URL}">
 									<c:SlidePanelImageControl.Style>
 										<Style TargetType="c:SlidePanelImageControl" BasedOn="{StaticResource SlidePanelImageControl}">
 											<Style.Triggers>
@@ -245,8 +392,7 @@
 										</StackPanel>
 									</c:SlidePanelImageControl.ToolTip>
 								</c:SlidePanelImageControl>
-								<c:BlacklistCover
-									x:Name="SlideBlacklistCover"
+								<c:BlacklistCover x:Name="SlideBlacklistCover"
 									IsHitTestVisible="False"
 									ModuleType="{Binding DataContext.ParentViewModel.ModuleType, RelativeSource={RelativeSource AncestorType=local:PostDetailView}}"
 									Post="{Binding}"
@@ -316,8 +462,7 @@
 									</ContentControl.Style>
 								</ContentControl>
 							</Border>
-							<c:BlacklistCover
-								x:Name="DetailBlacklistCover"
+							<c:BlacklistCover x:Name="DetailBlacklistCover"
 								ModuleType="{Binding ParentViewModel.ModuleType}"
 								Post="{Binding Post}"
 								RevealOnClick="True"/>
@@ -325,7 +470,7 @@
 					</Border>
 
 					<Border Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}">
-						<local:PostDetailDockView ModuleType="{Binding ParentViewModel.ModuleType}" Post="{Binding Post}"/>
+						<local:PostDetailDockView CommentsTabRequest="{Binding ParentViewModel.CommentsTabRequestVersion}" ModuleType="{Binding ParentViewModel.ModuleType}" Post="{Binding Post}"/>
 						<!--<ContentControl Content="{Binding PostDetailDockViewModel.View}"/>-->
 					</Border>
 

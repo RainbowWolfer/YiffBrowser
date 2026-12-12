@@ -25,6 +25,8 @@
 		<wpf:CommandProxy x:Key="CloseTabCommand" Command="{Binding CloseTabCommand}"/>
 		<wpf:CommandProxy x:Key="CloneTabCommand" Command="{Binding CloneTabCommand}"/>
 		<wpf:CommandProxy x:Key="RefresgTabCommand" Command="{Binding RefreshTabCommand}"/>
+		<wpf:CommandProxy x:Key="EditTagsCommand" Command="{Binding EditTagsCommand}"/>
+		<wpf:CommandProxy x:Key="AppenSearchCommand" Command="{Binding AppendSearchCommand}"/>
 		<wpf:CommandProxy x:Key="TabCardClickCommand" Command="{Binding TabCardClickCommand}"/>
 		<wpf:CommandProxy x:Key="MoveTabToFrontCommand" Command="{Binding MoveTabToFrontCommand}"/>
 		<wpf:CommandProxy x:Key="SelectTabCardCommand" Command="{Binding SelectTabCardCommand}"/>
@@ -269,6 +271,16 @@
 														CommandParameter="{Binding}"
 														Header="Refresh"/>
 													<MenuItem
+														bf:IconExtension.Glyph="&#xE70F;"
+														Command="{StaticResource EditTagsCommand}"
+														CommandParameter="{Binding}"
+														Header="Edit Tags"/>
+													<MenuItem
+														bf:IconExtension.Glyph="&#xE721;"
+														Command="{StaticResource AppenSearchCommand}"
+														CommandParameter="{Binding}"
+														Header="Append Search"/>
+													<MenuItem
 														bf:IconExtension.Glyph="&#xE898;"
 														Command="{StaticResource MoveTabToFrontCommand}"
 														CommandParameter="{Binding}"
@@ -332,7 +344,7 @@
 													</DockPanel>
 												</wpf:ClippingBorder>
 
-												<Border Grid.Row="1" Background="{DynamicResource ThirdlyRegionBrush}">
+												<wpf:ClippingBorder Grid.Row="1" Background="{DynamicResource ThirdlyRegionBrush}" CornerRadius="0,0,4,4">
 													<ItemsControl ItemsSource="{Binding CoverPreviewUrls}" d:ItemsSource="{d:SampleData ItemCount=4}">
 														<ItemsControl.ItemsPanel>
 															<ItemsPanelTemplate>
@@ -342,21 +354,16 @@
 														<ItemsControl.ItemTemplate>
 															<DataTemplate>
 																<Border Margin="0.5" Background="{DynamicResource SecondaryRegionBrush}">
-																	<Border Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-																		<Border.Background>
-																			<ImageBrush
-																				d:ImageSource="{StaticResource Temp1_JPG}"
-																				AlignmentX="Center"
-																				AlignmentY="Center"
-																				ImageSource="{Binding}"
-																				Stretch="UniformToFill"/>
-																		</Border.Background>
-																	</Border>
+																	<Image
+																		d:Source="{StaticResource Temp1_JPG}"
+																		Stretch="UniformToFill"
+																		Source="{Binding Converter={StaticResource NullImageSourceConverter}}"
+																		Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 																</Border>
 															</DataTemplate>
 														</ItemsControl.ItemTemplate>
 													</ItemsControl>
-												</Border>
+												</wpf:ClippingBorder>
 
 											</Grid>
 										</Button>

@@ -1,5 +1,6 @@
 using DevExpress.Mvvm;
 using RW.Common.Helpers;
+using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.Views.DockPanels;
@@ -40,6 +41,13 @@ internal partial class E621MainViewModel {
 		SelectedDockPanelItem = DockPanelManager.ShowSingle<SearchPanelItem>();
 		SearchPopupService.Object.Hide();
 		IsDockPanelCollapsed = false;
+	}
+
+	public void ShowSearchPopup(string[]? tags = null) {
+		SearchPopupService.Object.Show();
+		void Fill() => SearchPopupViewModel?.Prefill(tags);
+		Fill();
+		DispatcherService.Dispatcher.BeginInvoke(Fill, DispatcherPriority.Loaded);
 	}
 
 	public void ShowSearchHistoryPanel() {

@@ -23,13 +23,20 @@ public class ImageExtend : Image {
 	}
 
 	public ImageExtend() {
-		Loaded += (_, _) => {
-			if (GifImage != null) {
-				LoadGif(GifImage);
-			} else if (BitmapImage != null) {
-				LoadBitmap(BitmapImage);
+		Loaded += (_, _) => RestoreSource();
+		IsVisibleChanged += (_, e) => {
+			if (e.NewValue is not true) {
+				AnimationBehavior.GetAnimator(this)?.Pause();
 			}
 		};
+	}
+
+	private void RestoreSource() {
+		if (GifImage != null) {
+			LoadGif(GifImage);
+		} else if (BitmapImage != null) {
+			LoadBitmap(BitmapImage);
+		}
 	}
 
 	public BitmapImage BitmapImage {
@@ -97,6 +104,9 @@ public class ImageExtend : Image {
 
 	private void LoadBitmap(BitmapImage bitmapImage) {
 		ClearValue(AnimationBehavior.SourceStreamProperty);
+		// Same BitmapImage instance is a no-op after visual-tree detach; MIL drops the composition
+		// and the Image stays blank until Source is cleared and set again.
+		Source = null;
 		Source = bitmapImage;
 	}
 

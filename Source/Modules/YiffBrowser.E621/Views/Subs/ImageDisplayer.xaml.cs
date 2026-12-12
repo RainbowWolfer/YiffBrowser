@@ -63,6 +63,11 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 	public ImageDisplayer() {
 		InitializeComponent();
 		Loaded += (_, _) => RestoreAfterLoad();
+		IsVisibleChanged += (_, e) => {
+			if (e.NewValue is true) {
+				RestoreAfterLoad();
+			}
+		};
 	}
 
 	protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo) {
@@ -83,7 +88,17 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer {
 			return;
 		}
 
-		ImageViewer.Initialize();
+		if (ImageViewer.GifImage != null) {
+			ImageViewer.SetGifImage(ImageViewer.GifImage);
+		} else if (ImageViewer.BitmapImage != null) {
+			ImageViewer.SetBitmapImage(ImageViewer.BitmapImage);
+		}
+
+		Dispatcher.BeginInvoke(() => {
+			if (ActualWidth >= 1 && ActualHeight >= 1) {
+				ImageViewer.Initialize();
+			}
+		}, DispatcherPriority.Loaded);
 	}
 
 	private void Update() {

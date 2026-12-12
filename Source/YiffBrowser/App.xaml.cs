@@ -459,83 +459,9 @@ public partial class App : ApplicationBase {
 	protected override Window? GetMainWindow() => null;
 
 	protected override AppManager GetAppManager() => new AppManagerEx();
-	protected override DllLoader GetDllLoader() => new _DllLoader();
+	protected override DllLoader GetDllLoader() => new AppDllLoader();
 	protected override IoCInitializer GetIoCInitializer(IApplication application) => new _IoCInitializer(application);
 	protected override FolderConfig GetFolderConfig(IAppManager appManager) => new AppFolderConfig(appManager);
-
-	private class _DllLoader() : DllLoader() {
-		private readonly string[] skipSet = [
-			"XamlAnimatedGif",
-			"GongSolutions",
-			"Flyleaf",
-			"SharpGen",
-			"Vortice",
-			"LiteDB",
-			"HtmlAgilityPack",
-		];
-
-		protected override IEnumerable<string> AdditionalSkipSet() => skipSet;
-
-		private readonly string[] skipTypeNames = [
-			"BaseFramework.Extensions",
-			"BaseFramework.Enums",
-			"BaseFramework.Converters",
-			"BaseFramework.Controls",
-			"BaseFramework.Utilities",
-			"BaseFramework.Helpers",
-			"BaseFramework.Models",
-			"BaseFramework.Animation",
-			"BaseFramework.Animation",
-			"BaseFramework.Views",
-			"BaseFramework.ViewModels",
-			"BaseFramework.ViewModelServices",
-			"BaseFramework.Resources",
-			"BaseFramework.Interfaces",
-			"BaseFramework.Events",
-			"BaseFramework.Database",
-			"YB.E621.Models",
-			"YB.E621.Helpers",
-			"YB.E621.Converters",
-			"YB.E621.Controls",
-			"YB.E621.Views",
-			"YB.E621.ViewModels",
-			"YB.E621.Parameters",
-			"YB.E621.Extensions",
-		];
-
-		protected override bool MatchType(Type type) {
-			string @namespace = type.Namespace ?? string.Empty;
-
-			foreach (string item in skipTypeNames) {
-				if (@namespace.StartsWith(item)) {
-					return false;
-				}
-			}
-
-			return base.MatchType(type);
-		}
-
-		public override void Initialize() {
-			base.Initialize();
-
-		}
-
-		protected override void AfterInitialized(IReadOnlyList<Assembly> assemblies, IReadOnlyList<Type> types) {
-			base.AfterInitialized(assemblies, types);
-
-			Debug.WriteLine(new string('-', 30));
-
-			foreach (Assembly assembly in assemblies) {
-				Debug.WriteLine($"Assembly: {assembly}");
-			}
-
-			foreach (Type type in types) {
-				Debug.WriteLine($"Type: {type}");
-			}
-
-			Debug.WriteLine(new string('-', 30));
-		}
-	}
 
 	private class _IoCInitializer(IApplication application) : IoCInitializer(application) {
 		private readonly App application = (App)application;

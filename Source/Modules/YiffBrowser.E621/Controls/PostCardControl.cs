@@ -1,9 +1,11 @@
-﻿using RW.Common.Data;
+﻿using DevExpress.Mvvm;
+using RW.Common.Data;
 using RW.Common.Helpers;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
@@ -251,6 +253,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 
 	private readonly PostsViewModel parentViewModel;
 	private readonly IViewConfigService viewConfigService;
+	private readonly E621UserService userService;
 
 	private bool inViewport;
 	private bool listActive = true;
@@ -260,6 +263,8 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 	public PostCardControl(PostsViewModel parentViewModel, IViewConfigService viewConfigService, E621Post post) {
 		this.parentViewModel = parentViewModel;
 		this.viewConfigService = viewConfigService;
+		userService = E621UserService.GetUserService(parentViewModel.ModuleType);
+		userService.LoginChanged += OnLoginChanged;
 
 		Post = post;
 		ModuleType = parentViewModel.ModuleType;
@@ -296,6 +301,8 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		viewConfigService.PostItemSizeChanged -= ViewConfigService_PostItemSizeChanged;
 		parentViewModel.CurrentPostChanged -= ParentViewModel_CurrentPostChanged;
 		parentViewModel.PropertyChanged -= ParentViewModel_PropertyChanged;
+		userService.LoginChanged -= OnLoginChanged;
+		UnhookScoreButton();
 		UnhookParentPressed();
 
 		ImageLoader.Progress -= ImageLoader_Progress;
@@ -363,6 +370,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 	private UIElement? selectionHoverOverlay;
 	private UIElement? selectionBadge;
 	private UIElement? selectionCheck;
+	private Button? scoreStatButton;
 	private UIElement? imageMotion;
 	private ScaleTransform? imageScale;
 	private RotateTransform? imageRotate;
@@ -393,9 +401,43 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 			imageTranslate = group.Children[2] as TranslateTransform;
 		}
 		chromeEasing = TryFindResource("DefaultEasingFunction") as IEasingFunction;
+		HookScoreButton();
 		templateApplied = true;
 		UpdateVisualState(false);
 		UpdateBlacklistBlur();
+	}
+
+	private void HookScoreButton() {
+		UnhookScoreButton();
+		scoreStatButton = GetTemplateChild("ScoreStatButton") as Button;
+		if (scoreStatButton == null) {
+			return;
+		}
+
+		scoreStatButton.PreviewMouseRightButtonDown += ScoreStatButton_PreviewMouseRightButtonDown;
+		scoreStatButton.PreviewMouseRightButtonUp += ScoreStatButton_PreviewMouseRightButtonUp;
+	}
+
+	private void UnhookScoreButton() {
+		if (scoreStatButton == null) {
+			return;
+		}
+
+		scoreStatButton.PreviewMouseRightButtonDown -= ScoreStatButton_PreviewMouseRightButtonDown;
+		scoreStatButton.PreviewMouseRightButtonUp -= ScoreStatButton_PreviewMouseRightButtonUp;
+		scoreStatButton = null;
+	}
+
+	private void ScoreStatButton_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e) {
+		e.Handled = true;
+	}
+
+	private void ScoreStatButton_PreviewMouseRightButtonUp(object sender, MouseButtonEventArgs e) {
+		if (VoteDownCommand.CanExecute(null)) {
+			VoteDownCommand.Execute(null);
+		}
+
+		e.Handled = true;
 	}
 
 	public void ApplyTagLists(PostTagAppearance appearance, BlacklistDisplayMode mode) {
@@ -515,6 +557,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		}
 
 		Color border = FindColor("BorderColor", Color.FromRgb(0x3F, 0x3F, 0x46));
+		Color footer = FindColor("RegionColor", Color.FromRgb(0x2D, 0x2D, 0x30));
 		Color accent = FindAccentColor();
 		bool selected = IsSelectionMode && IsSelected;
 		bool pressed = isPressed;
@@ -550,7 +593,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		}
 
 		AnimateColor(rootBorderBrush, selectionChrome ? accent : border, duration);
-		AnimateColor(bottomBorderBrush, selectionChrome ? accent : border, duration);
+		AnimateColor(bottomBorderBrush, selectionChrome ? accent : footer, duration);
 		AnimateColor(selectionBadgeBrush, selected ? accent : BadgeIdleColor, duration);
 		AnimateOpacity(selectionHoverOverlay, overlay, duration);
 		AnimateOpacity(selectionBadge, selected || (IsSelectionMode && (hover || pressed)) ? 1 : 0, duration);
@@ -640,6 +683,67 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		}
 
 		IsSelectionMode = parentViewModel.IsMultiSelecting;
+	}
+
+	public bool IsLoggedIn => PostInteractionService.IsLoggedIn(parentViewModel.ModuleType);
+
+	private bool interactionBusy;
+
+	private AsyncCommand? voteUpCommand;
+	public IDelegateCommand VoteUpCommand => voteUpCommand ??= new AsyncCommand(() => VoteAsync(1), CanVote);
+
+	private AsyncCommand? voteDownCommand;
+	public IDelegateCommand VoteDownCommand => voteDownCommand ??= new AsyncCommand(() => VoteAsync(-1), CanVote);
+
+	private AsyncCommand? toggleFavoriteCommand;
+	public IDelegateCommand ToggleFavoriteCommand => toggleFavoriteCommand ??= new AsyncCommand(ToggleFavoriteAsync, CanVote);
+
+	private DelegateCommand? openCommentsCommand;
+	public IDelegateCommand OpenCommentsCommand => openCommentsCommand ??= new(OpenComments);
+
+	private bool CanVote() => !interactionBusy && IsLoggedIn;
+
+	private async Task VoteAsync(int score) {
+		if (!CanVote()) {
+			return;
+		}
+
+		interactionBusy = true;
+		RaiseInteractionCommands();
+		try {
+			await PostInteractionService.VotePostAsync(Post, parentViewModel.ModuleType, score);
+		} finally {
+			interactionBusy = false;
+			RaiseInteractionCommands();
+		}
+	}
+
+	private async Task ToggleFavoriteAsync() {
+		if (!CanVote()) {
+			return;
+		}
+
+		interactionBusy = true;
+		RaiseInteractionCommands();
+		try {
+			await PostInteractionService.ToggleFavoriteAsync(Post, parentViewModel.ModuleType);
+		} finally {
+			interactionBusy = false;
+			RaiseInteractionCommands();
+		}
+	}
+
+	private void OpenComments() => parentViewModel.OpenPostComments(Post);
+
+	private void OnLoginChanged(E621User? user, E621Post? avatar) {
+		Raise(nameof(IsLoggedIn));
+		RaiseInteractionCommands();
+	}
+
+	private void RaiseInteractionCommands() {
+		voteUpCommand?.RaiseCanExecuteChanged();
+		voteDownCommand?.RaiseCanExecuteChanged();
+		toggleFavoriteCommand?.RaiseCanExecuteChanged();
 	}
 
 }

@@ -64,4 +64,57 @@ public class TagMatcherTests {
 		string[] lines = TagMatcher.SplitLines("feet\r\n\ncum  \n");
 		Assert.Equal(["feet", "cum"], lines);
 	}
+
+	[Fact]
+	public void Meta_Score_And_Favcount_Compare_Against_Post() {
+		E621Post post = new() {
+			Rating = E621Rating.Safe,
+			FavCount = 8,
+			Score = new Score { Total = 12 },
+			Tags = new Tags { General = ["wolf"] },
+		};
+		HashSet<string> tags = post.Tags.GetAllTags();
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "score:>=10", post));
+		Assert.False(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "score:<10", post));
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "favcount:>5", post));
+		Assert.False(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "favcount:<=5", post));
+	}
+
+	[Fact]
+	public void Meta_User_Id_Size_And_Type() {
+		E621Post post = new() {
+			ID = 42,
+			UploaderId = 7,
+			UploaderName = "Alice",
+			Rating = E621Rating.Explicit,
+			File = new YiffBrowser.E621.Models.E621.File { Width = 1920, Height = 1080, Ext = "jpeg" },
+			Tags = new Tags { General = ["wolf"] },
+		};
+		HashSet<string> tags = post.Tags.GetAllTags();
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "user:alice", post));
+		Assert.False(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "user:bob", post));
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "userid:7 id:42", post));
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "width:>=1000 height:<2000", post));
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "type:jpg", post));
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "ext:jpeg", post));
+		Assert.False(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "type:webm", post));
+	}
+
+	[Fact]
+	public void Meta_Without_Post_Does_Not_Fall_Through_As_Tag() {
+		HashSet<string> tags = Tags("score:>=10");
+		Assert.False(TagMatcher.MatchesBlacklistLine(tags, E621Rating.Safe, "score:>=10"));
+	}
+
+	[Fact]
+	public void Meta_Negated_User_Requires_Absence() {
+		E621Post post = new() {
+			UploaderName = "Alice",
+			Rating = E621Rating.Safe,
+			Tags = new Tags { General = ["wolf"] },
+		};
+		HashSet<string> tags = post.Tags.GetAllTags();
+		Assert.False(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "wolf -user:alice", post));
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "wolf -user:bob", post));
+	}
 }

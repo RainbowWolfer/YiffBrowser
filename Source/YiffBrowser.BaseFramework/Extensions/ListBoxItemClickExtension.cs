@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -76,7 +77,25 @@ public static class ListBoxItemClickExtension {
 		}
 	}
 
+	private static bool IsUnderInteractive(object? source) {
+		for (DependencyObject? current = source as DependencyObject; current != null; current = VisualTreeHelper.GetParent(current)) {
+			if (current is ListBoxItem) {
+				return false;
+			}
+
+			if (current is ButtonBase or TextBoxBase or PasswordBox) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	private static void ListBoxItem_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
+		if (IsUnderInteractive(e.OriginalSource)) {
+			return;
+		}
+
 		if (sender is ListBoxItem listBoxItem) {
 			e.Handled = true;
 			listBoxItem.Focus();
@@ -91,6 +110,10 @@ public static class ListBoxItemClickExtension {
 	}
 
 	private static void ListBoxItem_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) {
+		if (IsUnderInteractive(e.OriginalSource)) {
+			return;
+		}
+
 		if (sender is ListBoxItem listBoxItem) {
 			e.Handled = true;
 			bool num = GetIsPressed(listBoxItem);
@@ -132,6 +155,10 @@ public static class ListBoxItemClickExtension {
 	}
 
 	private static void ListBoxItem_MouseMove(object sender, MouseEventArgs e) {
+		if (IsUnderInteractive(e.OriginalSource)) {
+			return;
+		}
+
 		if (sender is ListBoxItem listBoxItem) {
 			if (listBoxItem.IsMouseCaptured && Mouse.PrimaryDevice.LeftButton == MouseButtonState.Pressed) {
 				Point position = Mouse.PrimaryDevice.GetPosition(listBoxItem);

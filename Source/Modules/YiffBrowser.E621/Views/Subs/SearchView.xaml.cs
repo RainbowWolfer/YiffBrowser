@@ -61,6 +61,9 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 	protected override void OnParentViewModelChanged(object parentViewModel) {
 		base.OnParentViewModelChanged(parentViewModel);
 		this.parentViewModel = (E621MainViewModel?)parentViewModel;
+		if (this.parentViewModel != null) {
+			this.parentViewModel.SearchPopupViewModel = this;
+		}
 	}
 
 	private DelegateCommand? loadedCommand;
@@ -134,7 +137,30 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 	}
 
 	private void PutSelectionAtTheEnd() {
-		TagsSearchService.SearchTextSelectionStart = TagsSearchService.SearchText.Length;
+		TagsSearchService.PutSelectionAtTheEnd();
+	}
+
+	public void Prefill(string[]? tags) {
+		TagsSearchService.PrefillTags(tags);
+		MoveCaretToEnd();
+	}
+
+	private void MoveCaretToEnd() {
+		void Apply() {
+			TagsSearchService.PutSelectionAtTheEnd();
+			TextBoxExtend? box = SearchBoxService.Object;
+			if (box == null) {
+				return;
+			}
+
+			box.Focus();
+			box.CaretIndex = TagsSearchService.SearchText.Length;
+			box.SelectionLength = 0;
+		}
+
+		FocusSearchBox();
+		DispatcherService.Dispatcher.BeginInvoke(Apply, DispatcherPriority.Loaded);
+		DispatcherService.Dispatcher.BeginInvoke(Apply, DispatcherPriority.Input);
 	}
 
 	public ICommand OnSearchTextBoxLoadedCommand => new DelegateCommand(OnSearchTextBoxLoaded);

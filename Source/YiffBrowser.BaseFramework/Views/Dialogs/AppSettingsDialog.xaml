@@ -503,16 +503,14 @@
 											BorderBrush="{DynamicResource BorderBrush}"
 											CornerRadius="4">
 											<DockPanel LastChildFill="True">
-												<Border
+												<wpf:ClippingBorder
 													Width="32"
 													Height="32"
 													Margin="0,0,10,0"
 													CornerRadius="4"
 													DockPanel.Dock="Left">
-													<Border.Background>
-														<ImageBrush Stretch="UniformToFill" ImageSource="{Binding Icon}"/>
-													</Border.Background>
-												</Border>
+													<Image Stretch="UniformToFill" Source="{Binding Icon, Converter={StaticResource NullImageSourceConverter}}"/>
+												</wpf:ClippingBorder>
 												<Button
 													Padding="10,2"
 													VerticalAlignment="Center"

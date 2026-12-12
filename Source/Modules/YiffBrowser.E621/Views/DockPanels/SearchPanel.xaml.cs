@@ -146,7 +146,7 @@ internal class SearchPanelViewModel(IEventAggregator eventAggregator) : DockPane
 	}
 
 	private void PutSelectionAtTheEnd() {
-		TagsSearchService.SearchTextSelectionStart = TagsSearchService.SearchText.Length;
+		TagsSearchService.PutSelectionAtTheEnd();
 	}
 
 	public ICommand OnSearchTextBoxLoadedCommand => new DelegateCommand(OnSearchTextBoxLoaded);
@@ -159,10 +159,26 @@ internal class SearchPanelViewModel(IEventAggregator eventAggregator) : DockPane
 
 
 	public void Prefill(string[]? tags) {
-		TagsSearchService.SearchText = tags is { Length: > 0 }
-			? string.Join(" ", tags.Where(tag => tag.IsNotBlank()))
-			: string.Empty;
+		TagsSearchService.PrefillTags(tags);
+		MoveCaretToEnd();
+	}
+
+	private void MoveCaretToEnd() {
+		void Apply() {
+			TagsSearchService.PutSelectionAtTheEnd();
+			TextBoxExtend? box = SearchBoxService.Object;
+			if (box == null) {
+				return;
+			}
+
+			box.Focus();
+			box.CaretIndex = TagsSearchService.SearchText.Length;
+			box.SelectionLength = 0;
+		}
+
 		FocusSearchBox();
+		DispatcherService.Dispatcher.BeginInvoke(Apply, DispatcherPriority.Loaded);
+		DispatcherService.Dispatcher.BeginInvoke(Apply, DispatcherPriority.Input);
 	}
 
 	private DelegateCommand? openSearchHistoryPanelCommand;

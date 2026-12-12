@@ -95,4 +95,32 @@ public class TagListsEvaluatorTests {
 		var appearance = TagListsEvaluator.Evaluate(state, Tags("wolf", "male"), E621Rating.Safe);
 		Assert.Equal(2, appearance.Highlights.Count);
 	}
+
+	[Fact]
+	public void Block_Meta_Tokens_Use_Post_Fields() {
+		ModuleTagListsState state = new() {
+			BlockGroups = [
+				new TagBlockGroupState {
+					IsEnabled = true,
+					Rules = ["score:>=10 type:png"],
+				},
+			],
+		};
+
+		E621Post hit = new() {
+			Rating = E621Rating.Safe,
+			Score = new Score { Total = 15 },
+			File = new YiffBrowser.E621.Models.E621.File { Ext = "png" },
+			Tags = new Tags { General = ["wolf"] },
+		};
+		E621Post miss = new() {
+			Rating = E621Rating.Safe,
+			Score = new Score { Total = 2 },
+			File = new YiffBrowser.E621.Models.E621.File { Ext = "png" },
+			Tags = new Tags { General = ["wolf"] },
+		};
+
+		Assert.True(TagListsEvaluator.Evaluate(state, hit).IsBlacklisted);
+		Assert.False(TagListsEvaluator.Evaluate(state, miss).IsBlacklisted);
+	}
 }

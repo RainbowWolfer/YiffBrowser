@@ -1,5 +1,6 @@
 ﻿using RW.Common.Helpers;
 using System.Globalization;
+using System.Windows;
 using System.Windows.Data;
 using YiffBrowser.Resources.Icons;
 
@@ -9,7 +10,7 @@ public class UrlIconConverter : IValueConverter {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) {
         if (value is string url) {
             if (url.IsBlank()) {
-                return string.Empty;
+                return DependencyProperty.UnsetValue;
             }
 
             //todo : twitter just change its name to x
@@ -53,10 +54,10 @@ public class UrlIconConverter : IValueConverter {
                 path = IconResources.NewGrounds_PNG;
             }
 
-            return path;
-        } else {
-            return string.Empty;
+            return string.IsNullOrEmpty(path) ? DependencyProperty.UnsetValue : path;
         }
+
+        return DependencyProperty.UnsetValue;
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) {

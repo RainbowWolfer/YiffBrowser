@@ -1,4 +1,5 @@
 ﻿using DevExpress.Mvvm;
+using GongSolutions.Wpf.DragDrop;
 using RW.Common.Helpers;
 using System.Collections.ObjectModel;
 using System.Windows;
@@ -65,6 +66,8 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	private string? selectedId;
 
 	public ObservableCollection<TagTreeNode> Roots { get; } = [];
+
+	public IDropTarget DropHandler => field ??= new TagTreeDropHandler(this);
 
 	public TagTreeNode? SelectedNode {
 		get => GetProperty(() => SelectedNode);
@@ -270,6 +273,189 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 			SelectedNode.Glyph = glyph;
 		}
 	});
+
+	public bool CanDrop(TagTreeNode moving, TagTreeNode? target, RelativeInsertPosition insertPosition) {
+		_ = insertPosition;
+		if (target == null || moving.IsSection || ReferenceEquals(moving, target)) {
+			return false;
+		}
+
+		return moving.Kind switch {
+			TagTreeKind.BlockGroup => target.Kind is TagTreeKind.BlockSection or TagTreeKind.BlockGroup,
+			TagTreeKind.HighlightGroup => target.Kind is TagTreeKind.HighlightSection or TagTreeKind.HighlightGroup,
+			TagTreeKind.HighlightRule => target.Kind is TagTreeKind.HighlightSection or TagTreeKind.HighlightGroup or TagTreeKind.HighlightRule,
+			TagTreeKind.BookmarkFolder => !IsDescendant(moving, target)
+				&& target.Kind is TagTreeKind.BookmarkSection or TagTreeKind.BookmarkFolder or TagTreeKind.BookmarkItem,
+			TagTreeKind.BookmarkItem => target.Kind is TagTreeKind.BookmarkSection or TagTreeKind.BookmarkFolder or TagTreeKind.BookmarkItem,
+			_ => false,
+		};
+	}
+
+	public bool AcceptsChild(TagTreeNode moving, TagTreeNode? target) {
+		if (target == null) {
+			return false;
+		}
+
+		return moving.Kind switch {
+			TagTreeKind.BlockGroup => target.Kind == TagTreeKind.BlockSection,
+			TagTreeKind.HighlightGroup => target.Kind == TagTreeKind.HighlightSection,
+			TagTreeKind.HighlightRule => target.Kind is TagTreeKind.HighlightGroup or TagTreeKind.HighlightSection,
+			TagTreeKind.BookmarkFolder or TagTreeKind.BookmarkItem =>
+				target.Kind is TagTreeKind.BookmarkSection or TagTreeKind.BookmarkFolder,
+			_ => false,
+		};
+	}
+
+	public void MoveNode(TagTreeNode moving, TagTreeNode? target, RelativeInsertPosition insertPosition) {
+		if (service == null || !CanDrop(moving, target, insertPosition) || target == null) {
+			return;
+		}
+
+		bool into = insertPosition.HasFlag(RelativeInsertPosition.TargetItemCenter);
+		bool before = insertPosition.HasFlag(RelativeInsertPosition.BeforeTargetItem);
+		ModuleTagListsState state = service.EnsureLoaded();
+
+		switch (moving.Kind) {
+			case TagTreeKind.BlockGroup when moving.BlockGroup != null:
+				MoveInList(state.BlockGroups, moving.BlockGroup, target.Kind == TagTreeKind.BlockGroup ? target.BlockGroup : null, into, before);
+				break;
+			case TagTreeKind.HighlightGroup when moving.HighlightGroup != null:
+				MoveInList(state.HighlightGroups, moving.HighlightGroup, target.Kind == TagTreeKind.HighlightGroup ? target.HighlightGroup : null, into, before);
+				break;
+			case TagTreeKind.HighlightRule when moving.HighlightRule != null:
+				MoveHighlightRule(moving, target, into, before);
+				break;
+			case TagTreeKind.BookmarkFolder or TagTreeKind.BookmarkItem when moving.Bookmark != null:
+				MoveBookmark(state, moving, target, into, before);
+				break;
+			default:
+				return;
+		}
+
+		selectedId = moving.Id;
+		service.NotifyChanged(uploadAccount: moving.IsAccount);
+		RebuildTree();
+	}
+
+	private void MoveHighlightRule(TagTreeNode moving, TagTreeNode target, bool into, bool before) {
+		HighlightGroupState? from = moving.Parent?.HighlightGroup;
+		HighlightGroupState? to = target.Kind switch {
+			TagTreeKind.HighlightGroup => target.HighlightGroup,
+			TagTreeKind.HighlightRule => target.Parent?.HighlightGroup,
+			TagTreeKind.HighlightSection => service?.GetDefaultHighlightGroup(),
+			_ => null,
+		};
+		if (from == null || to == null || moving.HighlightRule == null) {
+			return;
+		}
+
+		from.Rules.Remove(moving.HighlightRule);
+		HighlightRuleState? targetRule = target.Kind == TagTreeKind.HighlightRule ? target.HighlightRule : null;
+		if (targetRule == null || into) {
+			to.Rules.Add(moving.HighlightRule);
+			return;
+		}
+
+		int index = to.Rules.IndexOf(targetRule);
+		if (index < 0) {
+			to.Rules.Add(moving.HighlightRule);
+		} else {
+			to.Rules.Insert(before ? index : index + 1, moving.HighlightRule);
+		}
+	}
+
+	private static void MoveBookmark(ModuleTagListsState state, TagTreeNode moving, TagTreeNode target, bool into, bool before) {
+		TagBookmarkNodeState node = moving.Bookmark!;
+		RemoveBookmarkFromParent(state, node);
+
+		List<TagBookmarkNodeState> dest;
+		TagBookmarkNodeState? targetItem = null;
+		if (target.Kind == TagTreeKind.BookmarkSection || (target.Kind == TagTreeKind.BookmarkFolder && into)) {
+			dest = target.Kind == TagTreeKind.BookmarkSection ? state.BookmarkRoots : target.Bookmark!.Children;
+		} else {
+			dest = BookmarkSiblingList(state, target);
+			targetItem = target.Bookmark;
+		}
+
+		if (targetItem == null) {
+			dest.Add(node);
+			return;
+		}
+
+		int index = dest.IndexOf(targetItem);
+		if (index < 0) {
+			dest.Add(node);
+		} else {
+			dest.Insert(before ? index : index + 1, node);
+		}
+	}
+
+	private static void RemoveBookmarkFromParent(ModuleTagListsState state, TagBookmarkNodeState node) {
+		if (state.BookmarkRoots.Remove(node)) {
+			return;
+		}
+
+		foreach (TagBookmarkNodeState root in state.BookmarkRoots) {
+			if (RemoveBookmarkRecursive(root, node)) {
+				return;
+			}
+		}
+	}
+
+	private static bool RemoveBookmarkRecursive(TagBookmarkNodeState parent, TagBookmarkNodeState node) {
+		if (parent.Children.Remove(node)) {
+			return true;
+		}
+
+		foreach (TagBookmarkNodeState child in parent.Children) {
+			if (RemoveBookmarkRecursive(child, node)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private static List<TagBookmarkNodeState> BookmarkSiblingList(ModuleTagListsState state, TagTreeNode node) {
+		if (node.Parent?.Kind == TagTreeKind.BookmarkFolder && node.Parent.Bookmark != null) {
+			return node.Parent.Bookmark.Children;
+		}
+
+		return state.BookmarkRoots;
+	}
+
+	private static void MoveInList<T>(List<T> list, T item, T? target, bool into, bool before) where T : class {
+		list.Remove(item);
+		if (target == null) {
+			list.Add(item);
+			return;
+		}
+
+		int index = list.IndexOf(target);
+		if (index < 0) {
+			list.Add(item);
+			return;
+		}
+
+		if (into || !before) {
+			index++;
+		}
+
+		list.Insert(Math.Min(index, list.Count), item);
+	}
+
+	private static bool IsDescendant(TagTreeNode ancestor, TagTreeNode node) {
+		TagTreeNode? current = node;
+		while (current != null) {
+			if (ReferenceEquals(current, ancestor)) {
+				return true;
+			}
+
+			current = current.Parent;
+		}
+
+		return false;
+	}
 
 	private static TagBookmarkNodeState? GetBookmarkParent(TagTreeNode node) {
 		if (node.Kind == TagTreeKind.BookmarkFolder) {

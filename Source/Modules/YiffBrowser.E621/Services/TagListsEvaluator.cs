@@ -11,10 +11,10 @@ public static class TagListsEvaluator {
 		}
 
 		HashSet<string> tags = post.Tags?.GetAllTags() ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-		return Evaluate(state, tags, post.Rating);
+		return Evaluate(state, tags, post.Rating, post);
 	}
 
-	public static PostTagAppearance Evaluate(ModuleTagListsState state, ISet<string> tags, E621Rating rating) {
+	public static PostTagAppearance Evaluate(ModuleTagListsState state, ISet<string> tags, E621Rating rating, E621Post? post = null) {
 		List<string> matchedLines = [];
 		foreach (TagBlockGroupState group in state.BlockGroups ?? []) {
 			if (!group.IsEnabled) {
@@ -22,7 +22,7 @@ public static class TagListsEvaluator {
 			}
 
 			foreach (string line in group.Rules ?? []) {
-				if (TagMatcher.MatchesBlacklistLine(tags, rating, line)) {
+				if (TagMatcher.MatchesBlacklistLine(tags, rating, line, post)) {
 					matchedLines.Add(line.Trim());
 				}
 			}
@@ -35,7 +35,7 @@ public static class TagListsEvaluator {
 			}
 
 			foreach (HighlightRuleState rule in group.Rules ?? []) {
-				if (!TagMatcher.MatchesAllTags(tags, rule.Tags)) {
+				if (!TagMatcher.MatchesAllTags(tags, rule.Tags, post)) {
 					continue;
 				}
 

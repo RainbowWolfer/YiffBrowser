@@ -246,6 +246,17 @@ internal partial class E621MainViewModel {
 	}
 	private bool CanAppendSearch(PostTabItem item) => item is { Kind: PostTabKind.Search };
 
+	private DelegateCommand<PostTabItem>? editTagsCommand;
+	public IDelegateCommand EditTagsCommand => editTagsCommand ??= new(EditTags, CanEditTags);
+	private void EditTags(PostTabItem item) {
+		if (!CanEditTags(item)) {
+			return;
+		}
+
+		ShowSearchPopup(item.Tags);
+	}
+	private bool CanEditTags(PostTabItem item) => item is { Kind: PostTabKind.Search };
+
 	private DelegateCommand? newTabCommand;
 	public IDelegateCommand NewTabCommand => newTabCommand ??= new(NewTab);
 	private void NewTab() {
@@ -433,18 +444,40 @@ internal partial class E621MainViewModel {
 			return;
 		}
 
-		ClosedTabBatch batch = new();
-		foreach (PostTabItem tab in tabs) {
-			batch.Tabs.Add(new ClosedTabRecord(tab));
-			tab.Dispose();
-			Tabs.Remove(tab);
-		}
+		HashSet<PostTabItem> closing = [.. tabs];
+		PostTabItem? next = tabActivationHistory.ChooseAfterClose(Tabs, GetSelectedTab(), closing);
 
-		recentClosedBatches.Insert(0, batch);
-		TrimStoredClosedBatches();
-		NotifyClosedTabsChanged(persist: true);
-		if (tabSelectionAnchor != null && !Tabs.Contains(tabSelectionAnchor)) {
-			tabSelectionAnchor = null;
+		suppressTabHistory = true;
+		try {
+			ClosedTabBatch batch = new();
+			foreach (PostTabItem tab in tabs) {
+				batch.Tabs.Add(new ClosedTabRecord(tab));
+				Tabs.Remove(tab);
+				tab.Dispose();
+			}
+
+			recentClosedBatches.Insert(0, batch);
+			TrimStoredClosedBatches();
+			NotifyClosedTabsChanged(persist: true);
+			if (tabSelectionAnchor != null && !Tabs.Contains(tabSelectionAnchor)) {
+				tabSelectionAnchor = null;
+			}
+
+			tabActivationHistory.Forget(closing);
+
+			if (Tabs.Count == 0) {
+				TabSelectedIndex = 0;
+				return;
+			}
+
+			if (next != null) {
+				int index = Tabs.IndexOf(next);
+				if (index >= 0) {
+					TabSelectedIndex = index;
+				}
+			}
+		} finally {
+			suppressTabHistory = false;
 		}
 	}
 

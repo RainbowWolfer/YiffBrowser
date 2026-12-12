@@ -8,6 +8,7 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
+	xmlns:dd="urn:gong-wpf-dragdrop"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:models="clr-namespace:YiffBrowser.E621.Models"
 	xmlns:vm="clr-namespace:YiffBrowser.E621.ViewModels"
@@ -211,6 +212,9 @@
 				x:Name="ListsTree"
 				Style="{StaticResource TreeView.Small}"
 				BorderThickness="0"
+				dd:DragDrop.DropHandler="{Binding DropHandler}"
+				dd:DragDrop.IsDragSource="True"
+				dd:DragDrop.IsDropTarget="True"
 				SelectedItemChanged="ListsTree_SelectedItemChanged"
 				MouseDoubleClick="ListsTree_MouseDoubleClick"
 				ItemsSource="{Binding Roots}">

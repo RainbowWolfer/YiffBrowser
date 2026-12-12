@@ -35,7 +35,7 @@
 					</Border>
 					<Image
 						Stretch="UniformToFill"
-						Source="{Binding AvatarUrl}"
+						Source="{Binding AvatarUrl, Converter={StaticResource NullImageSourceConverter}}"
 						Visibility="{Binding AvatarUrl, Converter={StaticResource String2VisibilityConverter}}"/>
 				</Grid>
 			</Border>

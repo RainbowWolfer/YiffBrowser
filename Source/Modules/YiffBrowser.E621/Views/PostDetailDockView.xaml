@@ -23,7 +23,7 @@
 
 	<Grid DataContext="{Binding RelativeSource={RelativeSource AncestorType=local:PostDetailDockView}}">
 		<TabControl Padding="0" BorderThickness="0,1,0,0" SelectionChanged="DockTabs_SelectionChanged">
-			<TabItem Header="Description">
+			<TabItem x:Name="DescriptionTab" Header="Description">
 				<Grid>
 
 					<Grid.RowDefinitions>
@@ -189,11 +189,9 @@
 										Cursor="Hand"
 										MouseLeftButtonUp="RelationNeighbor_Click">
 										<StackPanel>
-											<Border Height="90" ClipToBounds="True" CornerRadius="3">
-												<Border.Background>
-													<ImageBrush ImageSource="{Binding PreviewUrl}" Stretch="UniformToFill"/>
-												</Border.Background>
-											</Border>
+											<wpf:ClippingBorder Height="90" CornerRadius="3">
+												<Image Stretch="UniformToFill" Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"/>
+											</wpf:ClippingBorder>
 											<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="{Binding Title}"/>
 											<TextBlock
 												HorizontalAlignment="Center"
@@ -230,11 +228,9 @@
 										Cursor="Hand"
 										MouseLeftButtonUp="RelationNeighbor_Click">
 										<StackPanel>
-											<Border Height="90" ClipToBounds="True" CornerRadius="3">
-												<Border.Background>
-													<ImageBrush ImageSource="{Binding PreviewUrl}" Stretch="UniformToFill"/>
-												</Border.Background>
-											</Border>
+											<wpf:ClippingBorder Height="90" CornerRadius="3">
+												<Image Stretch="UniformToFill" Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"/>
+											</wpf:ClippingBorder>
 											<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="{Binding Title}"/>
 											<TextBlock
 												HorizontalAlignment="Center"

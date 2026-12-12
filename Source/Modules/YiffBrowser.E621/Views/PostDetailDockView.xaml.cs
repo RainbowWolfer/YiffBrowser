@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
@@ -39,6 +40,54 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		}
 	}
 
+	public int CommentsTabRequest {
+		get => (int)GetValue(CommentsTabRequestProperty);
+		set => SetValue(CommentsTabRequestProperty, value);
+	}
+
+	public static readonly DependencyProperty CommentsTabRequestProperty = DependencyProperty.Register(
+		nameof(CommentsTabRequest),
+		typeof(int),
+		typeof(PostDetailDockView),
+		new PropertyMetadata(0, OnCommentsTabRequestChanged)
+	);
+
+	private static void OnCommentsTabRequestChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is PostDetailDockView view && (int)e.NewValue > 0 && !Equals(e.OldValue, e.NewValue)) {
+			view.RequestCommentsTab();
+		}
+	}
+
+	private bool selectCommentsPending;
+
+	private void RequestCommentsTab() {
+		selectCommentsPending = true;
+		if (DataContext is PostDetailViewModel detail) {
+			detail.EnsureRightDockVisible();
+		}
+		TrySelectCommentsTab();
+		Dispatcher.BeginInvoke(TrySelectCommentsTab, DispatcherPriority.Loaded);
+		Dispatcher.BeginInvoke(TrySelectCommentsTab, DispatcherPriority.Input);
+		Dispatcher.BeginInvoke(TrySelectCommentsTab, DispatcherPriority.ContextIdle);
+	}
+
+	private void TrySelectCommentsTab() {
+		if (!selectCommentsPending || CommentsTab == null) {
+			return;
+		}
+
+		CommentsTab.IsSelected = true;
+
+		// Collapsed detail (or first layout) can reset TabControl back to Description.
+		// Keep retrying until the dock is actually visible and the comments tab sticks.
+		if (!IsVisible || ActualHeight < 1 || !CommentsTab.IsSelected) {
+			return;
+		}
+
+		selectCommentsPending = false;
+		LoadCommentsIfVisible();
+	}
+
 	public E621Post Post {
 		get => (E621Post)GetValue(PostProperty);
 		set => SetValue(PostProperty, value);
@@ -61,6 +110,9 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			view.commentsLoadedForPostId = 0;
 			view.ClearComments();
 			view.UpdateRelations();
+			if (!view.selectCommentsPending) {
+				view.DescriptionTab.IsSelected = true;
+			}
 			view.LoadCommentsIfVisible();
 		}
 	}
@@ -95,6 +147,9 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	private CancellationTokenSource? relations_cts;
 
 	private void DockTabs_SelectionChanged(object sender, SelectionChangedEventArgs e) {
+		if (selectCommentsPending && CommentsTab is { IsSelected: false }) {
+			Dispatcher.BeginInvoke(TrySelectCommentsTab, DispatcherPriority.Input);
+		}
 		LoadCommentsIfVisible();
 	}
 
@@ -277,6 +332,17 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 	public PostDetailDockView() {
 		InitializeComponent();
+		Loaded += (_, _) => TrySelectCommentsTab();
+		IsVisibleChanged += (_, e) => {
+			if (e.NewValue is true) {
+				TrySelectCommentsTab();
+			}
+		};
+		SizeChanged += (_, _) => {
+			if (selectCommentsPending && ActualHeight >= 1) {
+				TrySelectCommentsTab();
+			}
+		};
 	}
 }
 

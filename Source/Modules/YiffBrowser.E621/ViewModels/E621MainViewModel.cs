@@ -21,6 +21,7 @@ using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.Views.DockPanels;
+using YiffBrowser.E621.Views.Subs;
 
 namespace YiffBrowser.E621.ViewModels;
 
@@ -39,6 +40,7 @@ internal partial class E621MainViewModel(
 	public IUIObjectService<UserControl> UserControl => GetService<ITypedUIObjectService>(nameof(UserControl)).As<UserControl>();
 
 	public IUIObjectService<ButtonPopup> SearchPopupService => GetService<ITypedUIObjectService>(nameof(SearchPopupService)).As<ButtonPopup>();
+	internal SearchViewModel? SearchPopupViewModel { get; set; }
 	public IUIObjectService<ButtonPopup> SitePopupService => GetService<ITypedUIObjectService>(nameof(SitePopupService)).As<ButtonPopup>();
 
 	public IDialogServiceEx AppSettingsDialog => GetService<IDialogServiceEx>(nameof(AppSettingsDialog));
@@ -148,15 +150,41 @@ internal partial class E621MainViewModel(
 		set => SetProperty(() => ShowTabsManage, value);
 	}
 
+	private readonly TabActivationHistory<PostTabItem> tabActivationHistory = new();
+	private bool suppressTabHistory;
+
 	public int TabSelectedIndex {
 		get => GetProperty(() => TabSelectedIndex);
 		set {
 			int previous = GetProperty(() => TabSelectedIndex);
 			SetProperty(() => TabSelectedIndex, value);
-			if (previous != value) {
-				ScheduleSessionSave();
+			if (previous == value) {
+				return;
 			}
+
+			if (!suppressTabHistory && !isRestoringSession) {
+				RecordTabActivation(previous);
+			}
+
+			ScheduleSessionSave();
 		}
+	}
+
+	private PostTabItem? GetSelectedTab() {
+		int index = TabSelectedIndex;
+		if (index < 0 || index >= Tabs.Count) {
+			return null;
+		}
+
+		return Tabs[index];
+	}
+
+	private void RecordTabActivation(int previousIndex) {
+		if (previousIndex < 0 || previousIndex >= Tabs.Count) {
+			return;
+		}
+
+		tabActivationHistory.Record(Tabs[previousIndex]);
 	}
 
 	public bool IsLoggedIn {

@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using System.Windows;
 using System.Windows.Data;
 using YiffBrowser.Resources.Icons;
 using YiffBrowser.E621.Enums;
@@ -15,7 +16,7 @@ public class ModuleTypeIconConverter : IValueConverter {
                 _ => throw new NotImplementedException(),
             };
         }
-        return string.Empty;
+        return DependencyProperty.UnsetValue;
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) {

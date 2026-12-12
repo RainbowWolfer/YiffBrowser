@@ -394,7 +394,18 @@ internal class TagsSearchService : BindableBase {
 		return array;
 	}
 
-	private void PutSelectionAtTheEnd() {
+	public void PrefillTags(string[]? tags) {
+		string text = tags is { Length: > 0 }
+			? string.Join(" ", tags.Where(tag => tag.IsNotBlank()))
+			: string.Empty;
+		InternalChange = true;
+		SearchText = text;
+		PutSelectionAtTheEnd();
+		CalculateCurrentTags();
+		UpdateMetaProperties();
+	}
+
+	public void PutSelectionAtTheEnd() {
 		SearchTextSelectionStart = SearchText.Length;
 	}
 
