@@ -52,7 +52,7 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 
 		} else {
 			E621FileType type = Post.GetFileType();
-			TypeIcon.Text = type.GetIconText();
+			TypeIcon.Icon = type.GetIcon();
 			TypeBorder.ToolTip = $"Type: {type}";
 
 			DurationText.Text = TimeDurationConverter.Convert(Post.Duration);

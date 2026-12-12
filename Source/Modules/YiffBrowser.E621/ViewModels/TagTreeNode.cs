@@ -1,6 +1,8 @@
 using DevExpress.Mvvm;
+using RW.Icons;
 using System.Collections.ObjectModel;
 using System.Windows.Media;
+using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Services;
@@ -115,13 +117,13 @@ internal class TagTreeNode : BindableBase {
 		}
 	}
 
-	public string IconGlyph => Kind switch {
-		TagTreeKind.BlockSection or TagTreeKind.BlockGroup => "\uE71C",
-		TagTreeKind.HighlightSection or TagTreeKind.HighlightGroup => "\uE9F5",
-		TagTreeKind.HighlightRule => string.IsNullOrWhiteSpace(HighlightRule?.Glyph) ? TagListDefaults.DefaultGlyph : HighlightRule!.Glyph,
-		TagTreeKind.BookmarkSection or TagTreeKind.BookmarkFolder => "\uE8B7",
-		TagTreeKind.BookmarkItem => "\uE8A5",
-		_ => "\uE8F1",
+	public IconNameEnum Icon => Kind switch {
+		TagTreeKind.BlockSection or TagTreeKind.BlockGroup => IconNameEnum.Block,
+		TagTreeKind.HighlightSection or TagTreeKind.HighlightGroup => IconNameEnum.Highlight,
+		TagTreeKind.HighlightRule => FluentGlyphMap.FromGlyph(string.IsNullOrWhiteSpace(HighlightRule?.Glyph) ? TagListDefaults.DefaultGlyph : HighlightRule!.Glyph),
+		TagTreeKind.BookmarkSection or TagTreeKind.BookmarkFolder => IconNameEnum.Folder,
+		TagTreeKind.BookmarkItem => IconNameEnum.Bookmark,
+		_ => IconNameEnum.Tag,
 	};
 
 	public Brush IconBrush {
@@ -222,7 +224,7 @@ internal class TagTreeNode : BindableBase {
 
 	public void RaiseNode() {
 		RaisePropertyChanged(() => Name);
-		RaisePropertyChanged(() => IconGlyph);
+		RaisePropertyChanged(() => Icon);
 		RaisePropertyChanged(() => IconBrush);
 		RaisePropertyChanged(() => TagsText);
 		RaisePropertyChanged(() => Notes);

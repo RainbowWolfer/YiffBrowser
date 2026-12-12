@@ -1,4 +1,5 @@
-﻿using YiffBrowser.E621.Models.E621;
+﻿using RW.Icons;
+using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Views;
 
 namespace YiffBrowser.E621.Enums;
@@ -61,13 +62,13 @@ public static class E621FileTypeExtension {
 		};
 	}
 
-	public static string GetIconText(this E621FileType fileType) {
+	public static IconNameEnum GetIcon(this E621FileType fileType) {
 		return fileType switch {
-			E621FileType.PNG or E621FileType.JPG or E621FileType.WEBP => "\uEB9F",
-			E621FileType.GIF => "\uF4A9",
-			E621FileType.WEBM or E621FileType.MP4 => "\uE714",
-			E621FileType.SWF => "\uE8A5",
-			_ => "\uE9CE",
+			E621FileType.PNG or E621FileType.JPG or E621FileType.WEBP => IconNameEnum.Image,
+			E621FileType.GIF => IconNameEnum.Gif,
+			E621FileType.WEBM or E621FileType.MP4 => IconNameEnum.Video,
+			E621FileType.SWF => IconNameEnum.Document,
+			_ => IconNameEnum.QuestionCircle,
 		};
 	}
 

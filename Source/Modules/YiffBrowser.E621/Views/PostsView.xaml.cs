@@ -454,6 +454,7 @@ internal class PostsViewModel(
 		clearSelectionCommand?.RaiseCanExecuteChanged();
 		downloadPostCommand?.RaiseCanExecuteChanged();
 		downloadSelectedCommand?.RaiseCanExecuteChanged();
+		downloadCurrentPageCommand?.RaiseCanExecuteChanged();
 		selectPostCommand?.RaiseCanExecuteChanged();
 		deselectPostCommand?.RaiseCanExecuteChanged();
 		SelectionChanged?.Invoke(this, EventArgs.Empty);
@@ -477,15 +478,6 @@ internal class PostsViewModel(
 	private void NextPage() {
 		CurrentPage += 1;
 		Refresh();
-	}
-
-	public ICommand DownloadCommand => new DelegateCommand(Download);
-	private void Download() {
-		if (SelectedItems.IsNotEmpty()) {
-			DownloadSelected();
-		} else if (Items.IsNotEmpty()) {
-			DownloadCurrentPage();
-		}
 	}
 
 	private DelegateCommand? selectAllCommand;
@@ -721,6 +713,7 @@ internal class PostsViewModel(
 			}
 			DownloadIndexVersion++;
 			RaisePropertyChanged(() => PoolHeaderVisible);
+			RaiseSelectionCommandsCanExecuteChanged();
 
 			TabItem.LoadingStatus.Done();
 		} catch (OperationCanceledException) {
@@ -932,7 +925,7 @@ internal class PostsViewModel(
 	private void DownloadCurrentPage() {
 		if (CanDownloadCurrentPage()) {
 			DownloadMode = DownloadMode.DownloadCurrentPage;
-			DownloadConfig = new DownloadSelectedViewModel() {
+			DownloadConfig = new DownloadCurrentPageViewModel() {
 				ParentViewModel = this,
 				Tags = TabItem.Tags,
 				AppSettingsDownloadFolder = appSettingsService.Model.DownloadFolderPath,

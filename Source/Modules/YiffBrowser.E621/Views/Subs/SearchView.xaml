@@ -32,9 +32,9 @@
 		<b:LoadedService Command="{Binding LoadedCommand}"/>
 	</dxmvvm:Interaction.Behaviors>
 
-	<Grid>
+	<Grid KeyboardNavigation.DirectionalNavigation="None">
 		<StackPanel>
-			<Grid>
+			<Grid KeyboardNavigation.DirectionalNavigation="None">
 				<Grid.ColumnDefinitions>
 					<ColumnDefinition Width="*"/>
 					<ColumnDefinition Width="auto"/>
@@ -64,7 +64,7 @@
 						Command="{Binding TagsSearchService.ClearCommand}"
 						DockPanel.Dock="Right"
 						ToolTip="Clear">
-						<wpf:FontIcon Text="&#xE711;"/>
+						<bf:IconText Icon="Dismiss"/>
 					</Button>-->
 
 					<Button
@@ -74,7 +74,7 @@
 						Command="{Binding SubmitCommand}"
 						DockPanel.Dock="Right"
 						ToolTip="Search">
-						<wpf:FontIcon Text="&#xE721;"/>
+						<bf:IconText Icon="Search"/>
 					</Button>
 
 					<wpf:MenuButton
@@ -83,7 +83,7 @@
 						Padding="0"
 						DockPanel.Dock="Right"
 						ToolTip="Quick Search">
-						<wpf:FontIcon Text="&#xE70D;"/>
+						<bf:IconText Icon="ChevronDown"/>
 
 						<wpf:MenuButton.ContextMenu>
 							<ContextMenu Style="{DynamicResource ContextMenu.Custom}" ItemsSource="{Binding QuickTagsItems}">
@@ -108,7 +108,7 @@
 						Command="{Binding OpenSearchPanelCommand}"
 						DockPanel.Dock="Right"
 						ToolTip="Open Search Panel">
-						<wpf:FontIcon Text="&#xE8A7;"/>
+						<bf:IconText Icon="Open"/>
 					</Button>
 
 					<Button
@@ -118,7 +118,7 @@
 						Command="{Binding OpenSearchHistoryPanelCommand}"
 						DockPanel.Dock="Right"
 						ToolTip="Open Search History Panel">
-						<wpf:FontIcon Text="&#xE81C;"/>
+						<bf:IconText Icon="History"/>
 					</Button>
 
 				</wpf:SpacingStackPanel>
@@ -130,8 +130,9 @@
 					<ListBox x:Name="MainListBox"
 						Margin="0,4,0,0"
 						Padding="2"
-						bf:ListBoxExtension.ClickBlankToDeselect="True"
-						bf:ListBoxExtension.EscapeToDeselect="True"
+						Focusable="False"
+						IsTabStop="False"
+						KeyboardNavigation.DirectionalNavigation="None"
 						ScrollViewer.HorizontalScrollBarVisibility="Disabled"
 						SelectedItem="{Binding TagsSearchService.SelectedItem, Mode=TwoWay}"
 						Visibility="{Binding TagsSearchService.AutoCompletes.Count, Converter={StaticResource IListToVisibilityConverter}}"
@@ -150,10 +151,12 @@
 
 						<ListBox.ItemContainerStyle>
 							<Style TargetType="ListBoxItem" BasedOn="{StaticResource ListBoxItem.SearchTags}">
+								<Setter Property="Focusable" Value="False"/>
+								<Setter Property="IsTabStop" Value="False"/>
 								<Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
-								<Setter Property="wpf:ControlExtension.MouseDoubleClickCommand" Value="{StaticResource HandleItemCommand}"/>
-								<Setter Property="wpf:ControlExtension.MouseDoubleClickCommandParameter" Value="{Binding}"/>
-								<Setter Property="wpf:ControlExtension.MouseDoubleClickCommandDirectParameter" Value="True"/>
+								<Setter Property="wpf:ControlExtension.MouseLeftButtonUpCommand" Value="{StaticResource HandleItemCommand}"/>
+								<Setter Property="wpf:ControlExtension.MouseLeftButtonUpCommandParameter" Value="{Binding}"/>
+								<Setter Property="wpf:ControlExtension.MouseLeftButtonUpCommandDirectParameter" Value="True"/>
 							</Style>
 						</ListBox.ItemContainerStyle>
 

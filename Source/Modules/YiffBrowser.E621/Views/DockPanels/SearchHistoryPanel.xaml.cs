@@ -13,6 +13,7 @@ using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.Models.Database;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
+using RW.Icons;
 using YiffBrowser.E621.Enums;
 
 namespace YiffBrowser.E621.Views.DockPanels;
@@ -27,7 +28,7 @@ public partial class SearchHistoryPanel : UserControl {
 internal class SearchHistoryPanelItem : DockPanelItemBase<SearchHistoryPanel> {
 	public SearchHistoryPanelItem() {
 		Name = "Search History";
-		Icon = "\uE81C";
+		Icon = IconNameEnum.History;
 	}
 }
 

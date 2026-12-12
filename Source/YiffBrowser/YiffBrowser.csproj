@@ -22,6 +22,12 @@
 		<ProjectReference Include="..\YiffBrowser.Redist\YiffBrowser.Redist.csproj" />
 	</ItemGroup>
 
+	<ItemGroup Condition="'$(Configuration)' == 'Debug'">
+		<ProjectReference Include="D:\Source\repos\wpf-visual-tree-mcp\src\WpfVisualTreeMcp.Inspector\WpfVisualTreeMcp.Inspector.csproj">
+			<SetTargetFramework>TargetFramework=net8.0-windows</SetTargetFramework>
+		</ProjectReference>
+	</ItemGroup>
+
 	<!--<ItemGroup>
 		<PackageReference Include="Costura.Fody" Version="6.0.0">
 			<PrivateAssets>all</PrivateAssets>

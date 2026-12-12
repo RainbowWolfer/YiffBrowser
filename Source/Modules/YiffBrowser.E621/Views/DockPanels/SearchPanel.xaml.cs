@@ -15,10 +15,11 @@ using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Controls;
 using YiffBrowser.E621.Interfaces;
-using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
+using RW.Icons;
 using YiffBrowser.E621.Views.Subs;
+using YiffBrowser.E621.Models.E621;
 
 namespace YiffBrowser.E621.Views.DockPanels;
 
@@ -32,7 +33,7 @@ public partial class SearchPanel : UserControl {
 internal class SearchPanelItem : DockPanelItemBase<SearchPanel> {
 	public SearchPanelItem() {
 		Name = "Search";
-		Icon = "\uE721";
+		Icon = IconNameEnum.Search;
 	}
 }
 
@@ -122,31 +123,15 @@ internal class SearchPanelViewModel(IEventAggregator eventAggregator) : DockPane
 		if (item is null) {
 			return;
 		}
-		E621AutoComplete autoComplete = item.AutoComplete;
-		string tag = autoComplete.Name ?? string.Empty;
 
-		int lastSpace = TagsSearchService.SearchText.LastIndexOf(' ');
-		if (lastSpace == -1) {
-			TagsSearchService.SearchText = tag;
-		} else {
-			string cut = TagsSearchService.SearchText[..lastSpace].Trim();
-			TagsSearchService.SearchText = $"{cut} {tag}";
-		}
-
-		TagsSearchService.CalculateCurrentTags();
-
-		TagsSearchService.InternalChange = true;
+		string tag = item.AutoComplete.Name ?? string.Empty;
+		TagsSearchService.ReplaceCurrentWord(tag);
 
 		FocusSearchBox();
-		PutSelectionAtTheEnd();
 
 		//strange issue: if dont wait a little, double clicking will cause popup to lose focus and auto close
 		await Task.Delay(100);
 		TagsSearchService.AutoCompletes.Clear();
-	}
-
-	private void PutSelectionAtTheEnd() {
-		TagsSearchService.PutSelectionAtTheEnd();
 	}
 
 	public ICommand OnSearchTextBoxLoadedCommand => new DelegateCommand(OnSearchTextBoxLoaded);

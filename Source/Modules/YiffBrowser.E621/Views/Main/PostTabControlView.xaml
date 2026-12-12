@@ -40,7 +40,7 @@
 			<Setter Property="CommandParameter" Value="{Binding Parameter}"/>
 			<Setter Property="ItemsSource" Value="{Binding Children}"/>
 			<Setter Property="ItemContainerStyle" Value="{DynamicResource RecentClosedMenuItemStyle}"/>
-			<Setter Property="bf:IconExtension.Glyph" Value="{Binding Glyph}"/>
+			<Setter Property="bf:IconExtension.Icon" Value="{Binding Icon}"/>
 			<Style.Triggers>
 				<DataTrigger Binding="{Binding IsSeparator}" Value="True">
 					<Setter Property="IsHitTestVisible" Value="False"/>
@@ -90,14 +90,14 @@
 
 			<c:TabControlEx.HeaderContextMenu>
 				<ContextMenu>
-					<MenuItem bf:IconExtension.Glyph="&#xECC8;" Command="{StaticResource NewTabCommand}" Header="New Tab"/>
-					<MenuItem bf:IconExtension.Glyph="&#xE74D;" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
+					<MenuItem bf:IconExtension.Icon="TabAdd" Command="{StaticResource NewTabCommand}" Header="New Tab"/>
+					<MenuItem bf:IconExtension.Icon="Delete" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
 
 					<MenuItem Header="Recent Closed Tabs" ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}" ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
 
 					<Separator/>
 
-					<MenuItem bf:IconExtension.Glyph="&#xE75A;" Header="Tab Docks">
+					<MenuItem bf:IconExtension.Icon="PanelLeft" Header="Tab Docks">
 						<MenuItem Header="Top" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Top}"/>
 
 						<MenuItem Header="Left" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Left}"/>
@@ -117,11 +117,11 @@
 						<Setter.Value>
 							<ContextMenu>
 								<MenuItem
-									bf:IconExtension.Glyph="&#xECC8;"
+									bf:IconExtension.Icon="TabAdd"
 									Command="{StaticResource NewTabCommand}"
 									Header="New Tab"/>
 								<MenuItem
-									bf:IconExtension.Glyph="&#xE70A;"
+									bf:IconExtension.Icon="Copy"
 									Command="{StaticResource CloneTabCommand}"
 									CommandParameter="{Binding}"
 									Header="Clone Tab"/>
@@ -129,17 +129,17 @@
 								<Separator/>
 
 								<MenuItem
-									bf:IconExtension.Glyph="&#xE72C;"
+									bf:IconExtension.Icon="ArrowClockwise"
 									Command="{StaticResource RefresgTabCommand}"
 									CommandParameter="{Binding}"
 									Header="Refresh"/>
 								<MenuItem
-									bf:IconExtension.Glyph="&#xE70F;"
+									bf:IconExtension.Icon="Edit"
 									Command="{StaticResource EditTagsCommand}"
 									CommandParameter="{Binding}"
 									Header="Edit Tags"/>
 								<MenuItem
-									bf:IconExtension.Glyph="&#xE721;"
+									bf:IconExtension.Icon="Search"
 									Command="{StaticResource AppenSearchCommand}"
 									CommandParameter="{Binding}"
 									Header="Append Search"/>
@@ -147,27 +147,27 @@
 								<Separator/>
 
 								<MenuItem
-									bf:IconExtension.Glyph="&#xE711;"
+									bf:IconExtension.Icon="Dismiss"
 									Command="{StaticResource PromptCloseTabCommand}"
 									CommandParameter="{Binding}"
 									Header="Close"/>
 								<MenuItem
-									bf:IconExtension.Glyph=""
+									bf:IconExtension.Icon="Empty"
 									Command="{StaticResource CloseAllTabsCommand}"
 									CommandParameter="{Binding}"
 									Header="Close All"/>
 								<MenuItem
-									bf:IconExtension.Glyph=""
+									bf:IconExtension.Icon="Empty"
 									Command="{StaticResource CloseAllBeforeTabsCommand}"
 									CommandParameter="{Binding}"
 									Header="Close All Before"/>
 								<MenuItem
-									bf:IconExtension.Glyph=""
+									bf:IconExtension.Icon="Empty"
 									Command="{StaticResource CloseAllAfterTabsCommand}"
 									CommandParameter="{Binding}"
 									Header="Close All After"/>
 								<MenuItem
-									bf:IconExtension.Glyph=""
+									bf:IconExtension.Icon="Empty"
 									Command="{StaticResource CloseAllOtherTabsCommand}"
 									CommandParameter="{Binding}"
 									Header="Close Others"/>
@@ -178,7 +178,7 @@
 
 								<Separator/>
 
-								<MenuItem bf:IconExtension.Glyph="&#xE75A;" Header="Tab Docks">
+								<MenuItem bf:IconExtension.Icon="PanelLeft" Header="Tab Docks">
 									<MenuItem Header="Top" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static Dock.Top}}"/>
 
 									<MenuItem Header="Left" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static Dock.Left}}"/>
@@ -213,17 +213,17 @@
 
 							<!-- display only when video playing -->
 							<Border Margin="4,0,0,0" DockPanel.Dock="Left" Visibility="{Binding IsVideoPlaying, Converter={StaticResource Boolean2VisibilityConverter}}">
-								<wpf:FontIcon FontSize="14" Text="&#xE994;"/>
+								<bf:IconText FontSize="14" Icon="Speaker1"/>
 							</Border>
 
 							<!-- display only when viewing detail of picture -->
 							<Border Margin="4,0,0,0" DockPanel.Dock="Left" Visibility="{Binding IsViewingImageDetail, Converter={StaticResource Boolean2VisibilityConverter}}">
-								<wpf:FontIcon FontSize="14" Text="&#xE91B;"/>
+								<bf:IconText FontSize="14" Icon="Image"/>
 							</Border>
 
 							<!-- display only when viewing detail of video (not playing) -->
 							<Border Margin="4,0,0,0" DockPanel.Dock="Left" Visibility="{Binding IsViewingVideoDetail, Converter={StaticResource Boolean2VisibilityConverter}}">
-								<wpf:FontIcon FontSize="14" Text="&#xE714;"/>
+								<bf:IconText FontSize="14" Icon="Video"/>
 							</Border>
 
 							<StackPanel Name="buttonPanel" DockPanel.Dock="Right" Visibility="Visible">
@@ -237,7 +237,7 @@
 									BorderThickness="0"
 									Cursor="Hand"
 									ToolTip="Close this tab">
-									<wpf:FontIcon VerticalAlignment="Top" FontSize="10" Text="&#xE711;"/>
+									<bf:IconText VerticalAlignment="Top" FontSize="10" Icon="Dismiss"/>
 								</Button>
 							</StackPanel>
 
@@ -251,7 +251,7 @@
 																RadiusY="1.5"/>-->
 
 							<!--<Border Name="iconPanel" Margin="4,0,0,2" VerticalAlignment="Bottom">
-																<wpf:FontIcon Text="&#xF157;"/>
+																<bf:IconText Icon="Dismiss"/>
 															</Border>-->
 
 							<TextBlock Margin="4,0,0,2" VerticalAlignment="Bottom" Text="{Binding Title}"/>

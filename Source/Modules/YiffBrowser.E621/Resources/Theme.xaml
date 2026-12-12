@@ -81,12 +81,12 @@
 									</Border.Effect>
 
 									<DockPanel>
-										<wpf:FontIcon Name="VideoIcon"
+										<bf:IconText Name="VideoIcon"
 											Margin="0,0,4,0"
 											VerticalAlignment="Center"
 											FontSize="14"
 											Foreground="{DynamicResource PrimaryBrush}"
-											Text="&#xE768;"
+											Icon="Play"
 											Visibility="Collapsed"/>
 										<TextBlock
 											VerticalAlignment="Center"
@@ -115,7 +115,7 @@
 									</Border.Effect>
 
 									<DockPanel Height="26">
-										<wpf:FontIcon Margin="0,0,4,0" VerticalAlignment="Center" Text="&#xEA85;"/>
+										<bf:IconText Margin="0,0,4,0" VerticalAlignment="Center" Icon="SpeakerOff"/>
 										<!--<TextBlock VerticalAlignment="Center" FontSize="16" Text="Sound"/>-->
 									</DockPanel>
 
@@ -139,7 +139,7 @@
 									</Border.Effect>
 
 									<DockPanel Height="26">
-										<wpf:FontIcon Margin="0,0,4,0" VerticalAlignment="Center" Text="&#xE993;"/>
+										<bf:IconText Margin="0,0,4,0" VerticalAlignment="Center" Icon="Speaker2"/>
 										<TextBlock VerticalAlignment="Center" FontSize="16" Text="Sound"/>
 									</DockPanel>
 
@@ -163,7 +163,7 @@
 									</Border.Effect>
 
 									<DockPanel Height="26">
-										<wpf:FontIcon Margin="0,0,4,0" VerticalAlignment="Center" Text="&#xE995;"/>
+										<bf:IconText Margin="0,0,4,0" VerticalAlignment="Center" Icon="Speaker2"/>
 										<TextBlock VerticalAlignment="Center" FontSize="16" Text="Sound Warning"/>
 									</DockPanel>
 
@@ -326,7 +326,7 @@
 											FontSize="11"
 											FontWeight="SemiBold"
 											Foreground="{Binding Rating, Converter={StaticResource E621RatingToBrushConverter}}"
-											Glyph="{Binding Rating, Converter={StaticResource E621RatingToIconConverter}}"
+											IconName="{Binding Rating, Converter={StaticResource E621RatingToIconConverter}}"
 											IconForeground="{Binding Rating, Converter={StaticResource E621RatingToBrushConverter}}"
 											IconSize="12"
 											Spacing="4"
@@ -346,7 +346,7 @@
 													</Style.Triggers>
 												</Style>
 											</Button.Style>
-											<bf:HorizontalIconText Glyph="&#xE878;" Text="{Binding Score.Total}">
+											<bf:HorizontalIconText IconName="CaretSolidUp" Text="{Binding Score.Total}">
 												<bf:HorizontalIconText.Style>
 													<Style TargetType="bf:HorizontalIconText" BasedOn="{StaticResource PostCardStatIcon}">
 														<Style.Triggers>
@@ -375,7 +375,7 @@
 													</Style.Triggers>
 												</Style>
 											</Button.Style>
-											<bf:HorizontalIconText Glyph="&#xEB52;" Text="{Binding FavCount}">
+											<bf:HorizontalIconText IconName="HeartFilled" Text="{Binding FavCount}">
 												<bf:HorizontalIconText.Style>
 													<Style TargetType="bf:HorizontalIconText" BasedOn="{StaticResource PostCardStatIcon}">
 														<Style.Triggers>
@@ -390,7 +390,7 @@
 										</Button>
 
 										<Button Style="{StaticResource PostCardStatButton}" Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=OpenCommentsCommand}" ToolTip="Comments">
-											<bf:HorizontalIconText Style="{StaticResource PostCardStatIcon}" Glyph="&#xE90A;" Text="{Binding CommentCount}"/>
+											<bf:HorizontalIconText Style="{StaticResource PostCardStatIcon}" IconName="Comment" Text="{Binding CommentCount}"/>
 										</Button>
 
 									</wpf:SpacingStackPanel>
@@ -450,12 +450,12 @@
 												Background="{Binding Brush}"
 												CornerRadius="11"
 												ToolTip="{Binding Name}">
-												<wpf:FontIcon
+												<bf:IconText
 													HorizontalAlignment="Center"
 													VerticalAlignment="Center"
 													FontSize="11"
 													Foreground="White"
-													Text="{Binding Glyph}"/>
+													Icon="{Binding Glyph, Converter={StaticResource GlyphToIconConverter}}"/>
 											</Border>
 										</DataTemplate>
 									</ItemsControl.ItemTemplate>
@@ -498,12 +498,12 @@
 									CornerRadius="11"
 									ToolTip="Downloaded"
 									Visibility="{TemplateBinding IsDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}">
-									<wpf:FontIcon
+									<bf:IconText
 										HorizontalAlignment="Center"
 										VerticalAlignment="Center"
 										FontSize="12"
 										Foreground="White"
-										Text="&#xE73E;"/>
+										Icon="Checkmark"/>
 								</Border>
 
 								<StackPanel>
@@ -532,13 +532,13 @@
 									<Border.Background>
 										<SolidColorBrush x:Name="SelectionBadgeBrush" Color="#99000000"/>
 									</Border.Background>
-									<wpf:FontIcon x:Name="SelectionCheck"
+									<bf:IconText x:Name="SelectionCheck"
 										HorizontalAlignment="Center"
 										VerticalAlignment="Center"
 										FontSize="12"
 										Foreground="White"
 										Opacity="0"
-										Text="&#xE73E;"/>
+										Icon="Checkmark"/>
 								</Border>
 
 							</Grid>
@@ -596,7 +596,7 @@
 								<TextBlock Margin="10,0,10,0" VerticalAlignment="Center" Text="{TemplateBinding FromName}"/>
 
 								<StackPanel Orientation="Horizontal" Visibility="{TemplateBinding ToName, Converter={StaticResource String2VisibilityConverter}}">
-									<wpf:FontIcon VerticalAlignment="Center" FontSize="12" Text="&#xEA62;"/>
+									<bf:IconText VerticalAlignment="Center" FontSize="12" Icon="ArrowRight"/>
 									<TextBlock Margin="10,0,10,0" VerticalAlignment="Center" Text="{TemplateBinding ToName}"/>
 								</StackPanel>
 
@@ -1029,7 +1029,7 @@
 													Padding="0"
 													BorderThickness="0"
 													Background="Transparent">
-													<wpf:FontIcon x:Name="TabItemsDropDownButtonIcon" FontSize="12" Text="&#xEDDC;"/>
+													<bf:IconText x:Name="TabItemsDropDownButtonIcon" FontSize="12" Icon="CaretDown"/>
 												</Button>
 
 												<Button x:Name="TabsManageButton1"
@@ -1042,7 +1042,7 @@
 													hc:BorderElement.CornerRadius="4,0,0,0"
 													Command="{TemplateBinding TabsManageCommand}">
 													<DockPanel>
-														<wpf:FontIcon DockPanel.Dock="Right" Text="&#xE97C;"/>
+														<bf:IconText DockPanel.Dock="Right" Icon="MoreHorizontal"/>
 														<Border Width="4" DockPanel.Dock="Right"/>
 														<TextBlock Text="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Items.Count}" TextAlignment="Left"/>
 													</DockPanel>
@@ -1067,7 +1067,7 @@
 												hc:BorderElement.CornerRadius="0"
 												Command="{TemplateBinding TabsManageCommand}">
 												<DockPanel Background="Transparent">
-													<wpf:FontIcon Text="&#xE97C;"/>
+													<bf:IconText Icon="MoreHorizontal"/>
 													<TextBlock Text="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Items.Count, StringFormat='{}{0} Tabs'}" TextAlignment="Right"/>
 												</DockPanel>
 											</Button>
@@ -1130,7 +1130,7 @@
 																						Padding="0"
 																						BorderThickness="0"
 																						Cursor="Hand">
-																						<wpf:FontIcon Text="&#xE894;"/>
+																						<bf:IconText Icon="Dismiss"/>
 																					</Button>
 																				</Border>
 
@@ -1167,7 +1167,7 @@
 
 									<!--<Border Grid.Row="1" Grid.Column="1">
 										<Button Style="{StaticResource Button.Custom.Icon}" Width="30" Height="30">
-											<wpf:FontIcon Text="&#xE8C4;"/>
+											<bf:IconText Icon="MoreHorizontal"/>
 										</Button>
 									</Border>-->
 								</Grid>
@@ -1203,7 +1203,7 @@
 							<Setter TargetName="rightActionPanel" Property="Visibility" Value="Visible"/>
 							<Setter TargetName="rightActionPanel" Property="VerticalAlignment" Value="Bottom"/>
 							<Setter TargetName="TabsManageButton1" Property="hc:BorderElement.CornerRadius" Value="4,0,0,0"/>
-							<Setter TargetName="TabItemsDropDownButtonIcon" Property="Text" Value="&#xEDDC;"/>
+							<Setter TargetName="TabItemsDropDownButtonIcon" Property="Icon" Value="CaretDown"/>
 							<Setter TargetName="TabItemsDropDownButtonPopup" Property="Placement" Value="Bottom"/>
 
 							<Setter TargetName="highlightSeparator" Property="Height" Value="1"/>
@@ -1247,7 +1247,7 @@
 							<Setter TargetName="rightActionPanel" Property="Visibility" Value="Visible"/>
 							<Setter TargetName="rightActionPanel" Property="VerticalAlignment" Value="Top"/>
 							<Setter TargetName="TabsManageButton1" Property="hc:BorderElement.CornerRadius" Value="0,0,0,4"/>
-							<Setter TargetName="TabItemsDropDownButtonIcon" Property="Text" Value="&#xEDDB;"/>
+							<Setter TargetName="TabItemsDropDownButtonIcon" Property="Icon" Value="CaretUp"/>
 							<Setter TargetName="TabItemsDropDownButtonPopup" Property="Placement" Value="Top"/>
 
 							<Setter TargetName="highlightSeparator" Property="Height" Value="1"/>
@@ -1459,7 +1459,7 @@
 									Padding="0"
 									BorderThickness="0"
 									ToolTip="Reload">
-									<wpf:FontIcon FontSize="10" Text="&#xE72C;"/>
+									<bf:IconText FontSize="10" Icon="ArrowClockwise"/>
 								</Button>
 							</Border>
 							<Grid>
@@ -1511,6 +1511,8 @@
 	<Style TargetType="c:LoadingProgresControl" BasedOn="{StaticResource LoadingProgresControl}"/>
 
 	<Style x:Key="ListBoxItem.SearchTags" TargetType="{x:Type ListBoxItem}">
+		<Setter Property="Focusable" Value="False"/>
+		<Setter Property="IsTabStop" Value="False"/>
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type ListBoxItem}">
@@ -1587,9 +1589,9 @@
 													Padding="0"
 													Command="{Binding Comment.VoteUpCommand}"
 													ToolTip="Upvote">
-													<wpf:FontIcon FontSize="10" Text="&#xE70E;">
-														<wpf:FontIcon.Style>
-															<Style TargetType="wpf:FontIcon" BasedOn="{StaticResource FontIconBase}">
+													<bf:IconText FontSize="10" Icon="ChevronUp">
+														<bf:IconText.Style>
+															<Style TargetType="bf:IconText" BasedOn="{StaticResource IconText}">
 																<Setter Property="FontSize" Value="10"/>
 																<Style.Triggers>
 																	<DataTrigger Binding="{Binding Comment.HasVotedUp}" Value="True">
@@ -1597,8 +1599,8 @@
 																	</DataTrigger>
 																</Style.Triggers>
 															</Style>
-														</wpf:FontIcon.Style>
-													</wpf:FontIcon>
+														</bf:IconText.Style>
+													</bf:IconText>
 												</Button>
 
 												<Button x:Name="CommentScoreDetailButton"
@@ -1633,9 +1635,9 @@
 													Padding="0"
 													Command="{Binding Comment.VoteDownCommand}"
 													ToolTip="Downvote">
-													<wpf:FontIcon FontSize="10" Text="&#xE70D;">
-														<wpf:FontIcon.Style>
-															<Style TargetType="wpf:FontIcon" BasedOn="{StaticResource FontIconBase}">
+													<bf:IconText FontSize="10" Icon="ChevronDown">
+														<bf:IconText.Style>
+															<Style TargetType="bf:IconText" BasedOn="{StaticResource IconText}">
 																<Setter Property="FontSize" Value="10"/>
 																<Style.Triggers>
 																	<DataTrigger Binding="{Binding Comment.HasVotedDown}" Value="True">
@@ -1643,8 +1645,8 @@
 																	</DataTrigger>
 																</Style.Triggers>
 															</Style>
-														</wpf:FontIcon.Style>
-													</wpf:FontIcon>
+														</bf:IconText.Style>
+													</bf:IconText>
 												</Button>
 											</hc:ButtonGroup>
 
@@ -1653,13 +1655,13 @@
 													<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
 														<Border Style="{StaticResource ScoreDetailRowBorder}">
 															<Grid>
-																<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xE878;" Text="Score"/>
+																<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="CaretSolidUp" Text="Score"/>
 																<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Comment.Score, TargetNullValue=0, FallbackValue=0}"/>
 															</Grid>
 														</Border>
 														<Border Style="{StaticResource ScoreDetailRowBorder}">
 															<Grid>
-																<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xE77B;" Text="Your vote"/>
+																<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Person" Text="Your vote"/>
 																<TextBlock>
 																	<TextBlock.Style>
 																		<Style TargetType="TextBlock" BasedOn="{StaticResource ScoreDetailRowValue}">
@@ -1681,7 +1683,7 @@
 														</Border>
 														<Border Style="{StaticResource ScoreDetailRowBorder}">
 															<Grid>
-																<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xE8EA;" Text="Comment"/>
+																<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Comment" Text="Comment"/>
 																<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Comment.Comment.Id, StringFormat=#{0}}"/>
 															</Grid>
 														</Border>
@@ -1875,7 +1877,7 @@
 							Width="30"
 							Height="30"
 							Visibility="{Binding HasImageError, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Boolean2VisibilityConverter}}">
-							<wpf:FontIcon FontSize="24" Foreground="{DynamicResource DangerBrush}" Text="&#xE7BA;"/>
+							<bf:IconText FontSize="24" Foreground="{DynamicResource DangerBrush}" Icon="Warning"/>
 						</Border>
 
 						<Border
@@ -1888,12 +1890,12 @@
 							CornerRadius="9"
 							ToolTip="Downloaded"
 							Visibility="{TemplateBinding IsDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}">
-							<wpf:FontIcon
+							<bf:IconText
 								HorizontalAlignment="Center"
 								VerticalAlignment="Center"
 								FontSize="10"
 								Foreground="White"
-								Text="&#xE73E;"/>
+								Icon="Checkmark"/>
 						</Border>
 
 					</Grid>

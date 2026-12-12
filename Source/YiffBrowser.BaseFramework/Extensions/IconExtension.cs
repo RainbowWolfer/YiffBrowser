@@ -1,74 +1,74 @@
-﻿using RW.Common.WPF.Controls;
+﻿using RW.Icons;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using YiffBrowser.BaseFramework.Controls;
 
 namespace YiffBrowser.BaseFramework.Extensions;
 
 public static class IconExtension {
+	public static IconNameEnum GetIcon(DependencyObject obj) {
+		return (IconNameEnum)obj.GetValue(IconProperty);
+	}
 
-    public static string GetGlyph(DependencyObject obj) {
-        return (string)obj.GetValue(GlyphProperty);
-    }
+	public static void SetIcon(DependencyObject obj, IconNameEnum value) {
+		obj.SetValue(IconProperty, value);
+	}
 
-    public static void SetGlyph(DependencyObject obj, string value) {
-        obj.SetValue(GlyphProperty, value);
-    }
+	public static readonly DependencyProperty IconProperty = DependencyProperty.RegisterAttached(
+		"Icon",
+		typeof(IconNameEnum),
+		typeof(IconExtension),
+		new PropertyMetadata(IconNameEnum.Empty, OnIconChanged)
+	);
 
-    public static readonly DependencyProperty GlyphProperty = DependencyProperty.RegisterAttached(
-        "Glyph",
-        typeof(string),
-        typeof(IconExtension),
-        new PropertyMetadata(null, OnGlyphChanged)
-    );
+	private static void OnIconChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is not MenuItem item) {
+			return;
+		}
 
-    private static void OnGlyphChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-        FontIcon? text = GetTextBlock(d);
-        if (text == null) {
-            return;
-        }
+		IconNameEnum icon = e.NewValue is IconNameEnum name ? name : IconNameEnum.Empty;
+		if (icon == IconNameEnum.Empty) {
+			if (item.Icon is IconText) {
+				item.Icon = null;
+			}
 
-        text.Text = e.NewValue?.ToString();
+			return;
+		}
 
-    }
+		if (item.Icon is IconText iconText) {
+			iconText.Icon = icon;
+			return;
+		}
 
-    public static Brush GetForeground(DependencyObject obj) {
-        return (Brush)obj.GetValue(ForegroundProperty);
-    }
+		item.Icon = new IconText {
+			Icon = icon,
+			VerticalAlignment = VerticalAlignment.Center,
+		};
+	}
 
-    public static void SetForeground(DependencyObject obj, Brush value) {
-        obj.SetValue(ForegroundProperty, value);
-    }
+	public static Brush GetForeground(DependencyObject obj) {
+		return (Brush)obj.GetValue(ForegroundProperty);
+	}
 
-    public static readonly DependencyProperty ForegroundProperty = DependencyProperty.RegisterAttached(
-        "Foreground",
-        typeof(Brush),
-        typeof(IconExtension),
-        new PropertyMetadata(Brushes.Black, OnForegroundChanged)
-    );
+	public static void SetForeground(DependencyObject obj, Brush value) {
+		obj.SetValue(ForegroundProperty, value);
+	}
 
-    private static void OnForegroundChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-        FontIcon? text = GetTextBlock(d);
-        if (text == null) {
-            return;
-        }
+	public static readonly DependencyProperty ForegroundProperty = DependencyProperty.RegisterAttached(
+		"Foreground",
+		typeof(Brush),
+		typeof(IconExtension),
+		new PropertyMetadata(Brushes.Black, OnForegroundChanged)
+	);
 
-        text.Foreground = (Brush)e.NewValue;
-    }
+	private static void OnForegroundChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (GetIconText(d) is IconText iconText && e.NewValue is Brush brush) {
+			iconText.Foreground = brush;
+		}
+	}
 
-    private static FontIcon? GetTextBlock(DependencyObject obj) {
-        if (obj is MenuItem item) {
-            if (item.Icon is FontIcon fontIcon) {
-                return fontIcon;
-            } else {
-                FontIcon tb = new();
-
-                item.Icon = tb;
-
-                return tb;
-            }
-        }
-
-        return null;
-    }
+	private static IconText? GetIconText(DependencyObject obj) {
+		return obj is MenuItem { Icon: IconText iconText } ? iconText : null;
+	}
 }

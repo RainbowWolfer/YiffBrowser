@@ -119,7 +119,7 @@
 											Width="30"
 											Height="30"
 											ToolTip="View Config">
-											<wpf:FontIcon Text="&#xE9E9;"/>
+											<bf:IconText Icon="DataBarVertical"/>
 										</Button>
 
 										<Button
@@ -128,7 +128,7 @@
 											Height="30"
 											Command="{Binding RefreshCommand}"
 											ToolTip="Refresh">
-											<wpf:FontIcon Text="&#xE72C;"/>
+											<bf:IconText Icon="ArrowClockwise"/>
 										</Button>
 
 										<Border Style="{StaticResource HorizontalSeparator}"/>
@@ -140,7 +140,7 @@
 											Command="{Binding PreviousPageCommand}"
 											IsEnabled="{Binding CanGoLeft}"
 											ToolTip="Previous Page">
-											<wpf:FontIcon Text="&#xE76B;"/>
+											<bf:IconText Icon="ChevronLeft"/>
 										</Button>
 
 										<Button x:Name="CurrentPageButton"
@@ -158,7 +158,7 @@
 											Height="30"
 											Command="{Binding NextPageCommand}"
 											ToolTip="Next Page">
-											<wpf:FontIcon Text="&#xE76C;"/>
+											<bf:IconText Icon="ChevronRight"/>
 										</Button>
 
 										<Border Style="{StaticResource HorizontalSeparator}"/>
@@ -167,16 +167,24 @@
 											Style="{StaticResource Button.Custom.Icon}"
 											Width="30"
 											Height="30"
-											Command="{Binding DownloadCommand}"
 											ToolTip="Download">
-											<wpf:FontIcon Text="&#xE896;"/>
+											<bf:IconText Icon="ArrowDownload"/>
 
 											<wpf:MenuButton.ContextMenu>
-												<ContextMenu>
-													<MenuItem bf:IconExtension.Glyph="" Command="{Binding DownloadSelectedCommand}" Header="Download Selected"/>
-													<MenuItem Command="{Binding DownloadCurrentPageCommand}" Header="Download Current Page"/>
+												<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
+													<MenuItem
+														bf:IconExtension.Icon="CheckboxChecked"
+														Command="{Binding DownloadSelectedCommand}"
+														Header="Download Selected"/>
+													<MenuItem
+														bf:IconExtension.Icon="Image"
+														Command="{Binding DownloadCurrentPageCommand}"
+														Header="Download Current Page"/>
 													<Separator/>
-													<MenuItem Command="{Binding CustomDownloadCommand}" Header="Custom Download"/>
+													<MenuItem
+														bf:IconExtension.Icon="Settings"
+														Command="{Binding CustomDownloadCommand}"
+														Header="Custom Download"/>
 												</ContextMenu>
 											</wpf:MenuButton.ContextMenu>
 
@@ -191,7 +199,7 @@
 											ToolTip="Toggle Selection">
 
 											<DockPanel>
-												<wpf:FontIcon Text="&#xE152;"/>
+												<bf:IconText Icon="CheckboxChecked"/>
 												<TextBlock
 													d:Text="1/75"
 													Margin="6,0,0,0"
@@ -201,7 +209,7 @@
 
 											<!--<bf:HorizontalIconText
 												d:Text="1/75"
-												Glyph="&#xE152;"
+												IconName="CheckboxChecked"
 												IconForeground="{Binding RelativeSource={RelativeSource Mode=Self}, Path=Foreground}"
 												Spacing="6"
 												Text="{Binding MultiSelectingText}"/>-->
@@ -215,14 +223,14 @@
 											Height="30"
 											ToolTip="More Selection Options"
 											Visibility="{Binding IsMultiSelecting, Converter={StaticResource Boolean2VisibilityConverter}}">
-											<wpf:FontIcon Text="&#xE70D;"/>
+											<bf:IconText Icon="ChevronDown"/>
 
 											<wpf:MenuButton.ContextMenu>
 												<ContextMenu>
-													<MenuItem bf:IconExtension.Glyph="&#xE8B3;" Command="{Binding SelectAllCommand}" Header="Select All"/>
-													<MenuItem bf:IconExtension.Glyph="&#xEF1F;" Command="{Binding ToggleSelectionCommand}" Header="Toggle Selection"/>
+													<MenuItem bf:IconExtension.Icon="SelectAllOn" Command="{Binding SelectAllCommand}" Header="Select All"/>
+													<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{Binding ToggleSelectionCommand}" Header="Toggle Selection"/>
 													<Separator/>
-													<MenuItem bf:IconExtension.Glyph="&#xE8E6;" Command="{Binding ClearSelectionCommand}" Header="Clear Selection"/>
+													<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{Binding ClearSelectionCommand}" Header="Clear Selection"/>
 												</ContextMenu>
 											</wpf:MenuButton.ContextMenu>
 
@@ -350,12 +358,12 @@
 											<Setter.Value>
 												<ContextMenu Style="{DynamicResource ContextMenu.Custom}" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE89F;"
+														bf:IconExtension.Icon="Open"
 														Command="{StaticResource OpenPostCommand}"
 														CommandParameter="{Binding Post}"
 														Header="Open"/>
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE774;"
+														bf:IconExtension.Icon="Globe"
 														Command="{StaticResource OpenPostInBrowserCommand}"
 														CommandParameter="{Binding Post}"
 														Header="Open in Browser"/>
@@ -363,12 +371,12 @@
 													<Separator/>
 
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE896;"
+														bf:IconExtension.Icon="ArrowDownload"
 														Command="{StaticResource DownloadPostCommand}"
 														CommandParameter="{Binding Post}"
 														Header="Quick Download"/>
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE74E;"
+														bf:IconExtension.Icon="Save"
 														Command="{StaticResource DownloadSelectedCommand}"
 														Header="Download Selected"
 														Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
@@ -376,13 +384,13 @@
 													<Separator/>
 
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE762;"
+														bf:IconExtension.Icon="SelectAllOn"
 														Command="{StaticResource SelectPostCommand}"
 														CommandParameter="{Binding}"
 														Header="Select"
 														Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE8FB;"
+														bf:IconExtension.Icon="Checkmark"
 														Command="{StaticResource DeselectPostCommand}"
 														CommandParameter="{Binding}"
 														Header="Deselect"
@@ -391,12 +399,12 @@
 													<Separator/>
 
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE8C8;"
+														bf:IconExtension.Icon="Copy"
 														Command="{StaticResource CopyPostIdCommand}"
 														CommandParameter="{Binding Post}"
 														Header="Copy Post ID"/>
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE71B;"
+														bf:IconExtension.Icon="Link"
 														Command="{StaticResource CopyPostLinkCommand}"
 														CommandParameter="{Binding Post}"
 														Header="Copy Post Link"/>
@@ -569,7 +577,7 @@
 
 				<Grid>
 
-					<Grid IsEnabled="{Binding DownloadConfig.LoadingStatus_GetPosts.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
+					<Grid IsEnabled="{Binding DownloadConfig.LoadingStatus_GetPosts.ShowLoading, Converter={StaticResource Boolean2BooleanReConverter}}">
 						<Grid.RowDefinitions>
 							<RowDefinition Height="auto"/>
 							<RowDefinition Height="*"/>
@@ -588,7 +596,7 @@
 										Padding="0"
 										BorderThickness="0"
 										Command="{Binding OpenSettingsCommand}">
-										<wpf:FontIcon Text="&#xE713;"/>
+										<bf:IconText Icon="Settings"/>
 									</Button>
 									<Button
 										Width="24"
@@ -596,7 +604,7 @@
 										Padding="0"
 										BorderThickness="0"
 										Command="{Binding DismissDownloadCommand}">
-										<wpf:FontIcon Text="&#xE711;"/>
+										<bf:IconText Icon="Dismiss"/>
 									</Button>
 								</wpf:SpacingStackPanel>
 							</DockPanel>

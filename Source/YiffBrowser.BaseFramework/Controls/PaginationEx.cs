@@ -1,5 +1,5 @@
 ﻿using HandyControl.Controls;
-using RW.Common.WPF.Controls;
+using RW.Icons;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -15,12 +15,12 @@ public class PaginationEx : Pagination {
 		base.OnApplyTemplate();
 
 		if (GetTemplateChild("PART_ButtonLeft") is Button button_left) {
-			button_left.Content = new FontIcon("\uE96F");
+			button_left.Content = new IconText { Icon = IconNameEnum.ChevronLeft };
 			button_left.Padding = new Thickness(0);
 		}
 
 		if (GetTemplateChild("PART_ButtonRight") is Button button_right) {
-			button_right.Content = new FontIcon("\uE970");
+			button_right.Content = new IconText { Icon = IconNameEnum.ChevronRight };
 			button_right.Padding = new Thickness(0);
 		}
 

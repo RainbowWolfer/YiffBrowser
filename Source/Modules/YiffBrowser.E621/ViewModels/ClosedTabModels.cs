@@ -1,4 +1,5 @@
 using DevExpress.Mvvm;
+using RW.Icons;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using YiffBrowser.BaseFramework.Services;
@@ -132,9 +133,9 @@ internal sealed class RecentClosedMenuEntry : BindableBase {
 		set => SetProperty(() => IsSeparator, value);
 	}
 
-	public string? Glyph {
-		get => GetProperty(() => Glyph);
-		set => SetProperty(() => Glyph, value);
+	public IconNameEnum Icon {
+		get => GetProperty(() => Icon);
+		set => SetProperty(() => Icon, value);
 	}
 
 	public ObservableCollection<RecentClosedMenuEntry> Children { get; } = [];

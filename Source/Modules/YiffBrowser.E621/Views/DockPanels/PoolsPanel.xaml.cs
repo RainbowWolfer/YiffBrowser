@@ -7,6 +7,7 @@ using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
+using RW.Icons;
 using YiffBrowser.E621.ViewModels;
 
 namespace YiffBrowser.E621.Views.DockPanels;
@@ -21,7 +22,7 @@ public partial class PoolsPanel : UserControl {
 internal class PoolsPanelItem : DockPanelItemBase<PoolsPanel> {
 	public PoolsPanelItem() {
 		Name = "Pools & Sets";
-		Icon = "\uE8F1";
+		Icon = IconNameEnum.Tag;
 	}
 }
 

@@ -60,7 +60,7 @@
 						Width="32"
 						Height="32"
 						ToolTip="Search">
-						<wpf:FontIcon Text="&#xE721;"/>
+						<bf:IconText Icon="Search"/>
 					</Button>
 
 					<Button
@@ -69,7 +69,7 @@
 						Height="32"
 						Command="{Binding OpenTagsManagementPanelCommand}"
 						ToolTip="Open Tags Management Panel">
-						<wpf:FontIcon Text="&#xE912;"/>
+						<bf:IconText Icon="Manage"/>
 					</Button>
 
 					<Border Style="{StaticResource VerticalSeparator}"/>
@@ -81,9 +81,9 @@
 						Command="{Binding OpenDownloadCommand}"
 						ToolTip="Open Download Panel">
 						<Grid Width="16" Height="16">
-							<wpf:FontIcon Text="&#xE896;">
-								<wpf:FontIcon.Style>
-									<Style TargetType="wpf:FontIcon" BasedOn="{StaticResource {x:Type wpf:FontIcon}}">
+							<bf:IconText Icon="ArrowDownload">
+								<bf:IconText.Style>
+									<Style TargetType="bf:IconText" BasedOn="{StaticResource {x:Type bf:IconText}}">
 										<Setter Property="Opacity" Value="1"/>
 										<Style.Triggers>
 											<DataTrigger Binding="{Binding IsDownloadButtonFeedbackActive}" Value="True">
@@ -91,14 +91,14 @@
 											</DataTrigger>
 										</Style.Triggers>
 									</Style>
-								</wpf:FontIcon.Style>
-							</wpf:FontIcon>
-							<wpf:FontIcon RenderTransformOrigin="0.5,0.5" Text="&#xE73E;">
-								<wpf:FontIcon.RenderTransform>
+								</bf:IconText.Style>
+							</bf:IconText>
+							<bf:IconText RenderTransformOrigin="0.5,0.5" Icon="Checkmark">
+								<bf:IconText.RenderTransform>
 									<ScaleTransform ScaleX="1" ScaleY="1"/>
-								</wpf:FontIcon.RenderTransform>
-								<wpf:FontIcon.Style>
-									<Style TargetType="wpf:FontIcon" BasedOn="{StaticResource {x:Type wpf:FontIcon}}">
+								</bf:IconText.RenderTransform>
+								<bf:IconText.Style>
+									<Style TargetType="bf:IconText" BasedOn="{StaticResource {x:Type bf:IconText}}">
 										<Setter Property="Opacity" Value="0"/>
 										<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
 										<Style.Triggers>
@@ -133,8 +133,8 @@
 											</DataTrigger>
 										</Style.Triggers>
 									</Style>
-								</wpf:FontIcon.Style>
-							</wpf:FontIcon>
+								</bf:IconText.Style>
+							</bf:IconText>
 						</Grid>
 					</Button>
 
@@ -143,7 +143,7 @@
 						Width="32"
 						Height="32"
 						ToolTip="Open Subscription Panel">
-						<wpf:FontIcon Text="&#xE728;"/>
+						<bf:IconText Icon="FavoriteList"/>
 					</Button>
 
 				</wpf:SpacingStackPanel>
@@ -156,7 +156,7 @@
 						Height="32"
 						Command="{Binding SwitchThemeCommand}"
 						ToolTip="Switch Theme">
-						<wpf:FontIcon Text="&#xF08C;"/>
+						<bf:IconText Icon="BlueLight"/>
 					</Button>
 
 					<Button x:Name="UserButton"
@@ -165,20 +165,17 @@
 						Height="32"
 						ToolTip="User">
 						<Grid>
-							<wpf:FontIcon d:Text="&#xEA8C;" Visibility="{Binding UserService.IsUserLoading, Converter={StaticResource Boolean2VisibilityReConverter}}">
-								<wpf:FontIcon.Style>
-									<Style TargetType="wpf:FontIcon" BasedOn="{StaticResource FontIconBase}">
+							<bf:IconText d:Icon="Person" Icon="Person" Visibility="{Binding UserService.IsUserLoading, Converter={StaticResource Boolean2VisibilityReConverter}}">
+								<bf:IconText.Style>
+									<Style TargetType="bf:IconText" BasedOn="{StaticResource IconText}">
 										<Style.Triggers>
 											<DataTrigger Binding="{Binding IsLoggedIn}" Value="True">
-												<Setter Property="Text" Value="&#xEA8C;"/>
-											</DataTrigger>
-											<DataTrigger Binding="{Binding IsLoggedIn}" Value="False">
-												<Setter Property="Text" Value="&#xE77B;"/>
+												<Setter Property="Icon" Value="PersonFilled"/>
 											</DataTrigger>
 										</Style.Triggers>
 									</Style>
-								</wpf:FontIcon.Style>
-							</wpf:FontIcon>
+								</bf:IconText.Style>
+							</bf:IconText>
 							<Border Visibility="{Binding UserService.IsUserLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
 								<!--<ProgressBar
 										Width="20"
@@ -197,7 +194,7 @@
 						Height="32"
 						Command="{Binding ShowAppSettingsDialogCommand}"
 						ToolTip="Settings">
-						<wpf:FontIcon Text="&#xE713;"/>
+						<bf:IconText Icon="Settings"/>
 					</Button>
 
 					<!--<Button
@@ -206,7 +203,7 @@
 							Height="32"
 							Command="{Binding ShowAppSettingsDialogCommand}"
 							ToolTip="About">
-							<wpf:FontIcon Text="&#xE946;"/>
+							<bf:IconText Icon="Info"/>
 						</Button>-->
 
 					<StackPanel TextBlock.Foreground="{DynamicResource PrimaryTextBrush}">

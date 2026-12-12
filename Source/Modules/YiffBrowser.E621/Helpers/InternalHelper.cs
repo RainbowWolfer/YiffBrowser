@@ -1,4 +1,4 @@
-﻿using YiffBrowser.BaseFramework.Enums;
+﻿using RW.Icons;
 using YiffBrowser.BaseFramework.Helpers;
 using System.Windows.Media;
 using YiffBrowser.E621.Models.E621;
@@ -17,12 +17,12 @@ internal static class InternalHelper {
         };
     }
 
-    public static string GetRatingIcon(this E621Rating rating) {
+    public static IconNameEnum GetRatingIcon(this E621Rating rating) {
         return rating switch {
-            E621Rating.Safe => "\uF78C",
-            E621Rating.Questionable => "\uE897",
-            E621Rating.Explicit => "\uE814",
-            _ => "\uE8BB",
+            E621Rating.Safe => IconNameEnum.CheckmarkCircle,
+            E621Rating.Questionable => IconNameEnum.QuestionCircle,
+            E621Rating.Explicit => IconNameEnum.Warning,
+            _ => IconNameEnum.Dismiss,
         };
     }
 

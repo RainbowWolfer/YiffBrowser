@@ -19,6 +19,8 @@ internal class TagsSearchService : BindableBase {
 
 	public bool InternalChange { get; set; }
 
+	private bool ignoreTextCallbacks;
+
 	public string? Word { get; set; }
 	public string[] CurrentTags {
 		get => currentTags ?? [];
@@ -182,6 +184,10 @@ internal class TagsSearchService : BindableBase {
 	}
 
 	private void OnSearchTextChanged() {
+		if (ignoreTextCallbacks) {
+			return;
+		}
+
 		if (InternalChange) {
 			InternalChange = false;
 			return;
@@ -218,6 +224,10 @@ internal class TagsSearchService : BindableBase {
 	}
 
 	public void OnSearchTextSelectionChanged() {
+		if (ignoreTextCallbacks) {
+			return;
+		}
+
 		if (Word == null || SearchText.Length == 0) {
 			return;
 		}
@@ -407,6 +417,36 @@ internal class TagsSearchService : BindableBase {
 
 	public void PutSelectionAtTheEnd() {
 		SearchTextSelectionStart = SearchText.Length;
+	}
+
+	public void ReplaceCurrentWord(string tag) {
+		string text = SearchText ?? string.Empty;
+		int caret = Math.Clamp(SearchTextSelectionStart, 0, text.Length);
+
+		int wordStart = caret;
+		while (wordStart > 0 && !char.IsWhiteSpace(text[wordStart - 1])) {
+			wordStart--;
+		}
+
+		int wordEnd = caret;
+		while (wordEnd < text.Length && !char.IsWhiteSpace(text[wordEnd])) {
+			wordEnd++;
+		}
+
+		string newText = text[..wordStart] + tag + text[wordEnd..];
+		int newCaret = wordStart + tag.Length;
+
+		ignoreTextCallbacks = true;
+		try {
+			SearchText = newText;
+			SearchTextSelectionStart = newCaret;
+			CalculateCurrentTags();
+			UpdateMetaProperties();
+		} finally {
+			ignoreTextCallbacks = false;
+		}
+
+		Word = tag;
 	}
 
 	private string? FindMeta(string root) {//order:score

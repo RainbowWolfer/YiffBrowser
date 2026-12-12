@@ -190,11 +190,11 @@
 										<c:BoolContent Bool="{Binding IsPlaying}">
 
 											<c:BoolContent.TrueContent>
-												<wpf:FontIcon Text="&#xE769;"/>
+												<c:IconText Icon="Pause"/>
 											</c:BoolContent.TrueContent>
 
 											<c:BoolContent.FalseContent>
-												<wpf:FontIcon Text="&#xE768;"/>
+												<c:IconText Icon="Play"/>
 											</c:BoolContent.FalseContent>
 
 										</c:BoolContent>
@@ -209,7 +209,7 @@
 										Command="{Binding Player.Commands.ShowFramePrev}"
 										ToolTip="Previous Frame"
 										Visibility="{Binding VideoControlsParameters.NextPreviousFrameButton, Converter={StaticResource Boolean2VisibilityConverter}}">
-										<wpf:FontIcon Text="&#xF5A1;"/>
+										<c:IconText Icon="Previous"/>
 									</RepeatButton>
 
 									<RepeatButton
@@ -221,7 +221,7 @@
 										Command="{Binding Player.Commands.ShowFrameNext}"
 										ToolTip="Next Frame"
 										Visibility="{Binding VideoControlsParameters.NextPreviousFrameButton, Converter={StaticResource Boolean2VisibilityConverter}}">
-										<wpf:FontIcon Text="&#xF5A4;"/>
+										<c:IconText Icon="Next"/>
 									</RepeatButton>
 
 									<ToggleButton
@@ -234,7 +234,7 @@
 										IsChecked="{Binding Player.LoopPlayback, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
 										ToolTip="Loop"
 										Visibility="{Binding VideoControlsParameters.LoopButton, Converter={StaticResource Boolean2VisibilityConverter}}">
-										<wpf:FontIcon Text="&#xEF3B;"/>
+										<c:IconText Icon="ArrowClockwise"/>
 									</ToggleButton>
 
 									<ToggleButton
@@ -247,7 +247,7 @@
 										IsChecked="{Binding Player.ReversePlayback, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
 										ToolTip="Reverse Playback"
 										Visibility="{Binding VideoControlsParameters.ReversePlaybackButton, Converter={StaticResource Boolean2VisibilityConverter}}">
-										<wpf:FontIcon Text="&#xE97A;"/>
+										<c:IconText Icon="ArrowUndo"/>
 									</ToggleButton>
 
 									<Button x:Name="VolumnButton"
@@ -261,10 +261,10 @@
 										Visibility="{Binding VideoControlsParameters.VolumeButton, Converter={StaticResource Boolean2VisibilityConverter}}">
 										<c:BoolContent Bool="{Binding Player.Audio.Mute}">
 											<c:BoolContent.TrueContent>
-												<wpf:FontIcon Text="&#xE74F;"/>
+												<c:IconText Icon="SpeakerMute"/>
 											</c:BoolContent.TrueContent>
 											<c:BoolContent.FalseContent>
-												<wpf:FontIcon Text="&#xE767;"/>
+												<c:IconText Icon="Speaker2"/>
 											</c:BoolContent.FalseContent>
 										</c:BoolContent>
 									</Button>
@@ -292,10 +292,10 @@
 												<Button Command="{Binding Player.Commands.ToggleMute}">
 													<c:BoolContent Bool="{Binding Player.Audio.Mute}">
 														<c:BoolContent.TrueContent>
-															<wpf:FontIcon Text="&#xE74F;"/>
+															<c:IconText Icon="SpeakerMute"/>
 														</c:BoolContent.TrueContent>
 														<c:BoolContent.FalseContent>
-															<wpf:FontIcon Text="&#xE767;"/>
+															<c:IconText Icon="Speaker2"/>
 														</c:BoolContent.FalseContent>
 													</c:BoolContent>
 												</Button>

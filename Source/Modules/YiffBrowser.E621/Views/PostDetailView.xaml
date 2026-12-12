@@ -65,10 +65,10 @@
 								ToolTip="Toggle Slide Panel">
 								<bf:BoolContent Bool="{Binding ElementName=SlidePanelToggleButton, Path=IsChecked}">
 									<bf:BoolContent.TrueContent>
-										<wpf:FontIcon Text="&#xF58C;"/>
+										<bf:IconText Icon="PanelRightContract"/>
 									</bf:BoolContent.TrueContent>
 									<bf:BoolContent.FalseContent>
-										<wpf:FontIcon Text="&#xF58A;"/>
+										<bf:IconText Icon="PanelRightExpand"/>
 									</bf:BoolContent.FalseContent>
 								</bf:BoolContent>
 							</ToggleButton>
@@ -81,10 +81,10 @@
 								ToolTip="Toggle tags side panel">
 								<bf:BoolContent Bool="{Binding RightSideGrid.IsExpanded}">
 									<bf:BoolContent.TrueContent>
-										<wpf:FontIcon Text="&#xE89F;"/>
+										<bf:IconText Icon="PanelLeft"/>
 									</bf:BoolContent.TrueContent>
 									<bf:BoolContent.FalseContent>
-										<wpf:FontIcon Text="&#xE8A0;"/>
+										<bf:IconText Icon="PanelRight"/>
 									</bf:BoolContent.FalseContent>
 								</bf:BoolContent>
 							</ToggleButton>
@@ -102,10 +102,10 @@
 							ToolTip="Toggle tags side panel">
 							<bf:BoolContent Bool="{Binding LeftSideGrid.IsExpanded}">
 								<bf:BoolContent.TrueContent>
-									<wpf:FontIcon Text="&#xE8A0;"/>
+									<bf:IconText Icon="PanelRight"/>
 								</bf:BoolContent.TrueContent>
 								<bf:BoolContent.FalseContent>
-									<wpf:FontIcon Text="&#xE89F;"/>
+									<bf:IconText Icon="PanelLeft"/>
 								</bf:BoolContent.FalseContent>
 							</bf:BoolContent>
 						</ToggleButton>
@@ -113,7 +113,7 @@
 						<Border Style="{StaticResource HorizontalSeparator}"/>
 
 						<Button Width="70" Height="30" Command="{Binding ParentViewModel.QuitPostDetailViewCommand}">
-							<bf:HorizontalIconText Glyph="&#xE76B;" Text="Back"/>
+							<bf:HorizontalIconText IconName="ChevronLeft" Text="Back"/>
 						</Button>
 
 						<Button
@@ -122,8 +122,8 @@
 							Height="30"
 							Command="{Binding ParentViewModel.PreviousPostCommand}"
 							ToolTip="Previous Post">
-							<!--<bf:HorizontalIconText Glyph="&#xE72B;"/>-->
-							<wpf:FontIcon Text="&#xE72B;"/>
+							<!--<bf:HorizontalIconText IconName="ArrowLeft"/>-->
+							<bf:IconText Icon="ArrowLeft"/>
 						</Button>
 
 						<Button
@@ -132,8 +132,8 @@
 							Height="30"
 							Command="{Binding ParentViewModel.NextPostCommand}"
 							ToolTip="Next Post">
-							<!--<bf:HorizontalIconText Glyph="&#xE72A;"/>-->
-							<wpf:FontIcon Text="&#xE72A;"/>
+							<!--<bf:HorizontalIconText IconName="ArrowRight"/>-->
+							<bf:IconText Icon="ArrowRight"/>
 						</Button>
 
 						<Border Style="{StaticResource HorizontalSeparator}"/>
@@ -155,10 +155,10 @@
 							</Button.Style>
 							<bf:BoolContent Bool="{Binding IsCurrentPostDownloaded}">
 								<bf:BoolContent.TrueContent>
-									<wpf:FontIcon Foreground="{DynamicResource SuccessBrush}" Text="&#xE73E;"/>
+									<bf:IconText Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark"/>
 								</bf:BoolContent.TrueContent>
 								<bf:BoolContent.FalseContent>
-									<wpf:FontIcon Text="&#xE896;"/>
+									<bf:IconText Icon="ArrowDownload"/>
 								</bf:BoolContent.FalseContent>
 							</bf:BoolContent>
 						</Button>
@@ -170,7 +170,7 @@
 							Padding="0"
 							IsChecked="{Binding IsCurrentPostSelected, Mode=TwoWay}"
 							ToolTip="Toggle Select">
-							<wpf:FontIcon Text="&#xE762;"/>
+							<bf:IconText Icon="SelectAllOn"/>
 						</ToggleButton>
 
 						<Border Style="{StaticResource HorizontalSeparator}"/>
@@ -188,10 +188,10 @@
 							</Button.Style>
 							<bf:BoolContent Bool="{Binding Post.IsFavorited}">
 								<bf:BoolContent.TrueContent>
-									<wpf:FontIcon Foreground="{DynamicResource DangerBrush}" Text="&#xEB52;"/>
+									<bf:IconText Foreground="{DynamicResource DangerBrush}" Icon="HeartFilled"/>
 								</bf:BoolContent.TrueContent>
 								<bf:BoolContent.FalseContent>
-									<wpf:FontIcon Text="&#xEB51;"/>
+									<bf:IconText Icon="Heart"/>
 								</bf:BoolContent.FalseContent>
 							</bf:BoolContent>
 						</Button>
@@ -204,17 +204,17 @@
 									Padding="0"
 									Command="{Binding VoteUpCommand}"
 									ToolTip="Upvote">
-									<wpf:FontIcon Text="&#xE70E;">
-										<wpf:FontIcon.Style>
-											<Style TargetType="wpf:FontIcon" BasedOn="{StaticResource FontIconBase}">
+									<bf:IconText Icon="ChevronUp">
+										<bf:IconText.Style>
+											<Style TargetType="bf:IconText" BasedOn="{StaticResource IconText}">
 												<Style.Triggers>
 													<DataTrigger Binding="{Binding Post.HasVotedUp}" Value="True">
 														<Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
 													</DataTrigger>
 												</Style.Triggers>
 											</Style>
-										</wpf:FontIcon.Style>
-									</wpf:FontIcon>
+										</bf:IconText.Style>
+									</bf:IconText>
 								</Button>
 
 								<Button x:Name="ScoreDetailButton"
@@ -244,17 +244,17 @@
 									Padding="0"
 									Command="{Binding VoteDownCommand}"
 									ToolTip="Downvote">
-									<wpf:FontIcon Text="&#xE70D;">
-										<wpf:FontIcon.Style>
-											<Style TargetType="wpf:FontIcon" BasedOn="{StaticResource FontIconBase}">
+									<bf:IconText Icon="ChevronDown">
+										<bf:IconText.Style>
+											<Style TargetType="bf:IconText" BasedOn="{StaticResource IconText}">
 												<Style.Triggers>
 													<DataTrigger Binding="{Binding Post.HasVotedDown}" Value="True">
 														<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
 													</DataTrigger>
 												</Style.Triggers>
 											</Style>
-										</wpf:FontIcon.Style>
-									</wpf:FontIcon>
+										</bf:IconText.Style>
+									</bf:IconText>
 								</Button>
 							</hc:ButtonGroup>
 
@@ -264,42 +264,42 @@
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}">
 											<Grid>
-												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xE70E;" Text="Upvotes"/>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="ChevronUp" Text="Upvotes"/>
 												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Foreground="{DynamicResource SuccessBrush}" Text="{Binding Post.Score.Up, TargetNullValue=0, FallbackValue=0}"/>
 											</Grid>
 										</Border>
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}">
 											<Grid>
-												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xE70D;" Text="Downvotes"/>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="ChevronDown" Text="Downvotes"/>
 												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Foreground="{DynamicResource DangerBrush}" Text="{Binding Post.Score.DownAbs, TargetNullValue=0, FallbackValue=0}"/>
 											</Grid>
 										</Border>
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}">
 											<Grid>
-												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xE878;" Text="Score"/>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="CaretSolidUp" Text="Score"/>
 												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Post.Score.Total, TargetNullValue=0}"/>
 											</Grid>
 										</Border>
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}">
 											<Grid>
-												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xEB52;" Text="Favorites"/>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="HeartFilled" Text="Favorites"/>
 												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Post.FavCount, TargetNullValue=0}"/>
 											</Grid>
 										</Border>
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}">
 											<Grid>
-												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xE90A;" Text="Comments"/>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Comment" Text="Comments"/>
 												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Post.CommentCount, TargetNullValue=0}"/>
 											</Grid>
 										</Border>
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}">
 											<Grid>
-												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" Glyph="&#xE77B;" Text="Your vote"/>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Person" Text="Your vote"/>
 												<TextBlock>
 													<TextBlock.Style>
 														<Style TargetType="TextBlock" BasedOn="{StaticResource ScoreDetailRowValue}">

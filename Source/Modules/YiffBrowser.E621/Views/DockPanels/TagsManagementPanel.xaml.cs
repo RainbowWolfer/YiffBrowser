@@ -9,6 +9,7 @@ using YiffBrowser.BaseFramework.Attributes;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.Services;
+using RW.Icons;
 using YiffBrowser.E621.ViewModels;
 
 namespace YiffBrowser.E621.Views.DockPanels;
@@ -35,7 +36,7 @@ public partial class TagsManagementPanel : UserControl {
 internal class TagsManagementPanelItem : DockPanelItemBase<TagsManagementPanel> {
 	public TagsManagementPanelItem() {
 		Name = "Tags Management";
-		Icon = "\uE912";
+		Icon = IconNameEnum.Manage;
 	}
 }
 

@@ -1,5 +1,6 @@
 using DevExpress.Mvvm;
 using GongSolutions.Wpf.DragDrop;
+using RW.Icons;
 using RW.Common.Helpers;
 using System.Collections.ObjectModel;
 using System.Windows.Threading;
@@ -181,7 +182,7 @@ internal partial class E621MainViewModel {
 		}
 	}
 
-	public string BookmarkDropChoiceIcon {
+	public IconNameEnum BookmarkDropChoiceIcon {
 		get => GetProperty(() => BookmarkDropChoiceIcon);
 		private set => SetProperty(() => BookmarkDropChoiceIcon, value);
 	}
@@ -211,7 +212,7 @@ internal partial class E621MainViewModel {
 		pendingDropTarget = target;
 		BookmarkNode? folder = ResolveFolderTarget(target);
 		string destination = folder == null || string.IsNullOrWhiteSpace(folder.Name) ? "Bookmarks" : folder.Name;
-		BookmarkDropChoiceIcon = folder == null ? "\uE8A5" : "\uE8B7";
+		BookmarkDropChoiceIcon = folder == null ? IconNameEnum.Bookmark : IconNameEnum.Folder;
 		BookmarkDropChoiceTitle = $"Add to {destination}";
 		BookmarkDropChoiceDetail = items.Count == 1 ? items[0].Title : $"{items.Count} tabs";
 		BookmarkDropCloseLabel = items.Count == 1 ? "Add Here and Close Tab" : "Add Here and Close Tabs";

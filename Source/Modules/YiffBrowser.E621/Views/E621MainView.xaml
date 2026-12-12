@@ -85,10 +85,10 @@
 
 							<GridSplitter.ContextMenu>
 								<ContextMenu>
-									<MenuItem bf:IconExtension.Glyph="&#xE70D;" Command="{StaticResource CollapseDockPanelCommand}" Header="Collapse Panel"/>
-									<MenuItem bf:IconExtension.Glyph="&#xE70E;" Command="{StaticResource ExpandDockPanelCommand}" Header="Expand Panel"/>
+									<MenuItem bf:IconExtension.Icon="ChevronDown" Command="{StaticResource CollapseDockPanelCommand}" Header="Collapse Panel"/>
+									<MenuItem bf:IconExtension.Icon="ChevronUp" Command="{StaticResource ExpandDockPanelCommand}" Header="Expand Panel"/>
 									<Separator/>
-									<MenuItem bf:IconExtension.Glyph="&#xE8BB;" Command="{Binding Source={StaticResource ViewModel}, Path=Data.CloseAllDockPanelsCommand}" Header="Close All Panels"/>
+									<MenuItem bf:IconExtension.Icon="Dismiss" Command="{Binding Source={StaticResource ViewModel}, Path=Data.CloseAllDockPanelsCommand}" Header="Close All Panels"/>
 								</ContextMenu>
 							</GridSplitter.ContextMenu>
 
@@ -113,13 +113,13 @@
 			<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="240" MaxWidth="360">
 				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
 					<DockPanel LastChildFill="True">
-						<wpf:FontIcon
+						<bf:IconText
 							Width="16"
 							Margin="4,0,8,0"
 							VerticalAlignment="Center"
 							DockPanel.Dock="Left"
 							FontSize="16"
-							Text="&#xE946;"/>
+							Icon="Info"/>
 						<StackPanel>
 							<TextBlock FontWeight="SemiBold" Text="{Binding CloseTabsConfirmTitle}"/>
 							<TextBlock

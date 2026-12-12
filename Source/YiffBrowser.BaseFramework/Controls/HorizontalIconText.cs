@@ -1,67 +1,80 @@
-﻿using System.Windows;
+﻿using RW.Icons;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
 namespace YiffBrowser.BaseFramework.Controls;
 
 public class HorizontalIconText : Control {
+	static HorizontalIconText() {
+		DefaultStyleKeyProperty.OverrideMetadata(typeof(HorizontalIconText), new FrameworkPropertyMetadata(typeof(HorizontalIconText)));
+	}
 
-    public string Glyph {
-        get => (string)GetValue(GlyphProperty);
-        set => SetValue(GlyphProperty, value);
-    }
+	public CornerRadius CornerRadius {
+		get => (CornerRadius)GetValue(CornerRadiusProperty);
+		set => SetValue(CornerRadiusProperty, value);
+	}
 
-    public static readonly DependencyProperty GlyphProperty = DependencyProperty.Register(
-        nameof(Glyph),
-        typeof(string),
-        typeof(HorizontalIconText),
-        new PropertyMetadata(string.Empty)
-    );
+	public static readonly DependencyProperty CornerRadiusProperty = DependencyProperty.Register(
+		nameof(CornerRadius),
+		typeof(CornerRadius),
+		typeof(HorizontalIconText),
+		new PropertyMetadata(new CornerRadius(0))
+	);
 
+	public IconNameEnum IconName {
+		get => (IconNameEnum)GetValue(IconNameProperty);
+		set => SetValue(IconNameProperty, value);
+	}
 
+	public static readonly DependencyProperty IconNameProperty = DependencyProperty.Register(
+		nameof(IconName),
+		typeof(IconNameEnum),
+		typeof(HorizontalIconText),
+		new PropertyMetadata(IconNameEnum.Empty, OnIconChanged)
+	);
 
-    public string Text {
-        get => (string)GetValue(TextProperty);
-        set => SetValue(TextProperty, value);
-    }
+	public bool ShowIcon {
+		get => (bool)GetValue(ShowIconProperty);
+		private set => SetValue(ShowIconPropertyKey, value);
+	}
 
-    public static readonly DependencyProperty TextProperty = DependencyProperty.Register(
-        nameof(Text),
-        typeof(string),
-        typeof(HorizontalIconText),
-        new PropertyMetadata(string.Empty)
-    );
+	private static readonly DependencyPropertyKey ShowIconPropertyKey = DependencyProperty.RegisterReadOnly(
+		nameof(ShowIcon),
+		typeof(bool),
+		typeof(HorizontalIconText),
+		new PropertyMetadata(false)
+	);
 
+	public static readonly DependencyProperty ShowIconProperty = ShowIconPropertyKey.DependencyProperty;
 
+	private static void OnIconChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is HorizontalIconText view) {
+			view.ShowIcon = view.IconName != IconNameEnum.Empty;
+		}
+	}
 
+	public string Text {
+		get => (string)GetValue(TextProperty);
+		set => SetValue(TextProperty, value);
+	}
 
-    public double IconSize {
-        get => (double)GetValue(IconSizeProperty);
-        set => SetValue(IconSizeProperty, value);
-    }
+	public static readonly DependencyProperty TextProperty = TextBlock.TextProperty.AddOwner(
+		typeof(HorizontalIconText),
+		new PropertyMetadata(string.Empty)
+	);
 
-    public static readonly DependencyProperty IconSizeProperty = DependencyProperty.Register(
-        nameof(IconSize),
-        typeof(double),
-        typeof(HorizontalIconText),
-        new PropertyMetadata(16d)
-    );
+	public double IconSize {
+		get => (double)GetValue(IconSizeProperty);
+		set => SetValue(IconSizeProperty, value);
+	}
 
-
-
-    public Brush IconForeground {
-        get => (Brush)GetValue(IconForegroundProperty);
-        set => SetValue(IconForegroundProperty, value);
-    }
-
-    public static readonly DependencyProperty IconForegroundProperty = DependencyProperty.Register(
-        nameof(IconForeground),
-        typeof(Brush),
-        typeof(HorizontalIconText),
-        new PropertyMetadata(Brushes.Black)
-    );
-
-
+	public static readonly DependencyProperty IconSizeProperty = DependencyProperty.Register(
+		nameof(IconSize),
+		typeof(double),
+		typeof(HorizontalIconText),
+		new PropertyMetadata(16d)
+	);
 
 	public double Spacing {
 		get => (double)GetValue(SpacingProperty);
@@ -75,21 +88,25 @@ public class HorizontalIconText : Control {
 		new PropertyMetadata(4d)
 	);
 
-
-
+	public static readonly DependencyProperty TextAlignmentProperty = TextBlock.TextAlignmentProperty.AddOwner(
+		typeof(HorizontalIconText),
+		new FrameworkPropertyMetadata(TextAlignment.Left, FrameworkPropertyMetadataOptions.Inherits)
+	);
 
 	public TextAlignment TextAlignment {
 		get => (TextAlignment)GetValue(TextAlignmentProperty);
 		set => SetValue(TextAlignmentProperty, value);
 	}
 
-	public static readonly DependencyProperty TextAlignmentProperty = DependencyProperty.Register(
-		nameof(TextAlignment),
-		typeof(TextAlignment),
+	public Brush? IconForeground {
+		get => (Brush?)GetValue(IconForegroundProperty);
+		set => SetValue(IconForegroundProperty, value);
+	}
+
+	public static readonly DependencyProperty IconForegroundProperty = DependencyProperty.Register(
+		nameof(IconForeground),
+		typeof(Brush),
 		typeof(HorizontalIconText),
-		new PropertyMetadata(TextAlignment.Left)
+		new PropertyMetadata(null)
 	);
-
-
-
 }

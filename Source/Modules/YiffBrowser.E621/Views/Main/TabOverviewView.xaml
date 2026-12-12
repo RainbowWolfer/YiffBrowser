@@ -45,7 +45,7 @@
 			<Setter Property="CommandParameter" Value="{Binding Parameter}"/>
 			<Setter Property="ItemsSource" Value="{Binding Children}"/>
 			<Setter Property="ItemContainerStyle" Value="{DynamicResource RecentClosedMenuItemStyle}"/>
-			<Setter Property="bf:IconExtension.Glyph" Value="{Binding Glyph}"/>
+			<Setter Property="bf:IconExtension.Icon" Value="{Binding Icon}"/>
 			<Style.Triggers>
 				<DataTrigger Binding="{Binding IsSeparator}" Value="True">
 					<Setter Property="IsHitTestVisible" Value="False"/>
@@ -101,7 +101,7 @@
 								hc:BorderElement.CornerRadius="4,0,0,4"
 								IsChecked="{Binding IsTabsManageSelecting, Mode=TwoWay}"
 								ToolTip="Toggle selection mode">
-								<wpf:FontIcon Text="&#xE762;"/>
+								<bf:IconText Icon="SelectAllOn"/>
 							</ToggleButton>
 							<ToggleButton
 								x:Name="OverviewActionsButton"
@@ -113,17 +113,17 @@
 								hc:BorderElement.CornerRadius="0,4,4,0"
 								Click="OverviewActionsButton_Click"
 								ToolTip="Tab actions">
-								<wpf:FontIcon FontSize="10" Text="&#xE70D;"/>
+								<bf:IconText FontSize="10" Icon="ChevronDown"/>
 								<ToggleButton.ContextMenu>
 									<ContextMenu Placement="Bottom">
-										<MenuItem bf:IconExtension.Glyph="&#xE8B3;" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
-										<MenuItem bf:IconExtension.Glyph="&#xE8E6;" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
+										<MenuItem bf:IconExtension.Icon="SelectAllOn" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
+										<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
 										<Separator/>
-										<MenuItem bf:IconExtension.Glyph="&#xE711;" Command="{StaticResource CloseSelectedTabsCommand}" Header="Close Selected"/>
-										<MenuItem bf:IconExtension.Glyph="&#xE74D;" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
+										<MenuItem bf:IconExtension.Icon="Dismiss" Command="{StaticResource CloseSelectedTabsCommand}" Header="Close Selected"/>
+										<MenuItem bf:IconExtension.Icon="Delete" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
 										<Separator/>
 										<MenuItem
-											bf:IconExtension.Glyph="&#xE81C;"
+											bf:IconExtension.Icon="History"
 											Header="Recent Closed Tabs"
 											ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}"
 											ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
@@ -143,7 +143,7 @@
 
 					<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel2}" Grid.Column="2">
 						<ToggleButton IsChecked="{Binding ShowBookmarksPanel, Mode=TwoWay}" ToolTip="Toggle bookmarks panel">
-							<wpf:FontIcon Text="&#xE8A5;"/>
+							<bf:IconText Icon="Bookmark"/>
 						</ToggleButton>
 					</wpf:SpacingStackPanel>
 
@@ -161,14 +161,14 @@
 						<hc:ScrollViewer hc:ScrollViewerAttach.AutoHide="False">
 							<hc:ScrollViewer.ContextMenu>
 								<ContextMenu>
-									<MenuItem bf:IconExtension.Glyph="&#xE8B3;" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
-									<MenuItem bf:IconExtension.Glyph="&#xE8E6;" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
+									<MenuItem bf:IconExtension.Icon="SelectAllOn" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
+									<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
 									<Separator/>
-									<MenuItem bf:IconExtension.Glyph="&#xE711;" Command="{StaticResource CloseSelectedTabsCommand}" Header="Close Selected"/>
-									<MenuItem bf:IconExtension.Glyph="&#xE74D;" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
+									<MenuItem bf:IconExtension.Icon="Dismiss" Command="{StaticResource CloseSelectedTabsCommand}" Header="Close Selected"/>
+									<MenuItem bf:IconExtension.Icon="Delete" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
 									<Separator/>
 									<MenuItem
-										bf:IconExtension.Glyph="&#xE81C;"
+										bf:IconExtension.Icon="History"
 										Header="Recent Closed Tabs"
 										ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}"
 										ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
@@ -225,75 +225,75 @@
 											<Button.ContextMenu>
 												<ContextMenu>
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE8A7;"
+														bf:IconExtension.Icon="Open"
 														Command="{StaticResource OpenTabCardCommand}"
 														CommandParameter="{Binding}"
 														Header="Open"/>
 													<Separator/>
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE762;"
+														bf:IconExtension.Icon="SelectAllOn"
 														Command="{StaticResource SelectTabCardCommand}"
 														CommandParameter="{Binding}"
 														Header="Select"/>
-													<MenuItem bf:IconExtension.Glyph="&#xE8B3;" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
-													<MenuItem bf:IconExtension.Glyph="&#xE8E6;" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
+													<MenuItem bf:IconExtension.Icon="SelectAllOn" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
+													<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
 													<Separator/>
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE711;"
+														bf:IconExtension.Icon="Dismiss"
 														Command="{StaticResource CloseTabCommand}"
 														CommandParameter="{Binding}"
 														Header="Close"/>
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE8BB;"
+														bf:IconExtension.Icon="Dismiss"
 														Command="{StaticResource CloseAllOtherTabsCommand}"
 														CommandParameter="{Binding}"
 														Header="Close Others"/>
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE74A;"
+														bf:IconExtension.Icon="ArrowUp"
 														Command="{StaticResource CloseAllBeforeTabsCommand}"
 														CommandParameter="{Binding}"
 														Header="Close All Before"/>
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE74B;"
+														bf:IconExtension.Icon="ArrowDown"
 														Command="{StaticResource CloseAllAfterTabsCommand}"
 														CommandParameter="{Binding}"
 														Header="Close All After"/>
-													<MenuItem bf:IconExtension.Glyph="&#xE74D;" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
+													<MenuItem bf:IconExtension.Icon="Delete" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
 													<Separator/>
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE70A;"
+														bf:IconExtension.Icon="Copy"
 														Command="{StaticResource CloneTabCommand}"
 														CommandParameter="{Binding}"
 														Header="Clone"/>
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE72C;"
+														bf:IconExtension.Icon="ArrowClockwise"
 														Command="{StaticResource RefresgTabCommand}"
 														CommandParameter="{Binding}"
 														Header="Refresh"/>
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE70F;"
+														bf:IconExtension.Icon="Edit"
 														Command="{StaticResource EditTagsCommand}"
 														CommandParameter="{Binding}"
 														Header="Edit Tags"/>
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE721;"
+														bf:IconExtension.Icon="Search"
 														Command="{StaticResource AppenSearchCommand}"
 														CommandParameter="{Binding}"
 														Header="Append Search"/>
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE898;"
+														bf:IconExtension.Icon="ArrowUpload"
 														Command="{StaticResource MoveTabToFrontCommand}"
 														CommandParameter="{Binding}"
 														Header="Move to Front"/>
 													<Separator/>
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE8A5;"
+														bf:IconExtension.Icon="Bookmark"
 														Command="{StaticResource AddTabToBookmarksCommand}"
 														CommandParameter="{Binding}"
 														Header="Add to Bookmarks"/>
 													<Separator/>
 													<MenuItem
-														bf:IconExtension.Glyph="&#xE81C;"
+														bf:IconExtension.Icon="History"
 														Header="Recent Closed Tabs"
 														ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}"
 														ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>

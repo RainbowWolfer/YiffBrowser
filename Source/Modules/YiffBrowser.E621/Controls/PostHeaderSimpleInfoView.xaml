@@ -53,7 +53,7 @@
 				CornerRadius="4">
 				<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel2}">
 					<Border x:Name="TypeBorder" Padding="2,0">
-						<wpf:FontIcon x:Name="TypeIcon" FontSize="20" Text="&#xF4A9;"/>
+						<bf:IconText x:Name="TypeIcon" FontSize="20" Icon="Gif"/>
 					</Border>
 					<TextBlock x:Name="DurationText"
 						d:Visibility="Visible"
@@ -71,7 +71,7 @@
 						wpf:ToolTipExtension.FastToolTip="True"
 						CornerRadius="4"
 						ToolTip="This post has 'no_sound' tag">
-						<wpf:FontIcon VerticalAlignment="Center" FontSize="20" Text="&#xEA85;"/>
+						<bf:IconText VerticalAlignment="Center" FontSize="20" Icon="SpeakerOff"/>
 					</Border>
 
 					<Border x:Name="Icon_Sound"
@@ -80,11 +80,11 @@
 						wpf:ToolTipExtension.FastToolTip="True"
 						CornerRadius="4"
 						ToolTip="This post has 'sound' tag">
-						<wpf:FontIcon
+						<bf:IconText
 							VerticalAlignment="Center"
 							FontSize="20"
 							Foreground="Orange"
-							Text="&#xE993;"/>
+							Icon="Speaker2"/>
 					</Border>
 
 					<Border x:Name="Icon_SoundWarning"
@@ -93,11 +93,11 @@
 						wpf:ToolTipExtension.FastToolTip="True"
 						CornerRadius="4"
 						ToolTip="This post has 'sound_warning' tag">
-						<wpf:FontIcon
+						<bf:IconText
 							VerticalAlignment="Center"
 							FontSize="20"
 							Foreground="Red"
-							Text="&#xE995;"/>
+							Icon="Speaker2"/>
 					</Border>
 
 				</wpf:SpacingStackPanel>
@@ -124,7 +124,7 @@
 					<Border Style="{StaticResource IDFlyoutInfoBorderStyle}" Grid.Row="0">
 						<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
 							<TextBlock Text="Created Date"/>
-							<wpf:FontIcon Margin="10,0,0,0" Text="&#xEE93;"/>
+							<bf:IconText Margin="10,0,0,0" Icon="DateTime"/>
 						</StackPanel>
 					</Border>
 					<TextBlock x:Name="CreatedDateText" Style="{StaticResource IDFlyoutInfoTextStyle}" Grid.Row="0"/>
@@ -132,7 +132,7 @@
 					<Border Style="{StaticResource IDFlyoutInfoBorderStyle}" Grid.Row="1">
 						<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
 							<TextBlock Text="Updated Date"/>
-							<wpf:FontIcon Margin="10,0,0,0" Text="&#xE163;"/>
+							<bf:IconText Margin="10,0,0,0" Icon="CalendarLtr"/>
 						</StackPanel>
 					</Border>
 					<TextBlock x:Name="UpdatedAtText" Style="{StaticResource IDFlyoutInfoTextStyle}" Grid.Row="1"/>
@@ -140,7 +140,7 @@
 					<Border Style="{StaticResource IDFlyoutInfoBorderStyle}" Grid.Row="2">
 						<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
 							<TextBlock Text="Size"/>
-							<wpf:FontIcon Margin="10,0,0,0" Text="&#xEE93;"/>
+							<bf:IconText Margin="10,0,0,0" Icon="DateTime"/>
 						</StackPanel>
 					</Border>
 					<TextBlock x:Name="SizeInfoText" Style="{StaticResource IDFlyoutInfoTextStyle}" Grid.Row="2"/>
@@ -148,7 +148,7 @@
 					<Border Style="{StaticResource IDFlyoutInfoBorderStyle}" Grid.Row="3">
 						<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
 							<TextBlock Text="Approver ID"/>
-							<wpf:FontIcon Margin="10,0,0,0" Text="&#xE2AF;"/>
+							<bf:IconText Margin="10,0,0,0" Icon="Folder"/>
 						</StackPanel>
 					</Border>
 					<TextBlock x:Name="ApproverIdText" Style="{StaticResource IDFlyoutInfoTextStyle}" Grid.Row="3"/>
@@ -156,7 +156,7 @@
 					<Border Style="{StaticResource IDFlyoutInfoBorderStyle}" Grid.Row="4">
 						<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
 							<TextBlock Text="Uploader ID"/>
-							<wpf:FontIcon Margin="10,0,0,0" Text="&#xE898;"/>
+							<bf:IconText Margin="10,0,0,0" Icon="ArrowUpload"/>
 						</StackPanel>
 					</Border>
 					<TextBlock x:Name="UploaderId" Style="{StaticResource IDFlyoutInfoTextStyle}" Grid.Row="4"/>
@@ -174,7 +174,7 @@
 							HorizontalAlignment="Stretch"
 							Click="CopyUrlButton_Click">
 							<StackPanel Orientation="Horizontal">
-								<wpf:FontIcon Text="&#xE16F;"/>
+								<bf:IconText Icon="Copy"/>
 								<TextBlock Margin="10,0,0,0" Text="Copy URL"/>
 							</StackPanel>
 						</Button>
@@ -187,7 +187,7 @@
 							HorizontalAlignment="Stretch"
 							Click="OpenBrowserButton_Click">
 							<StackPanel Orientation="Horizontal">
-								<wpf:FontIcon Text="&#xE12B;"/>
+								<bf:IconText Icon="Globe"/>
 								<TextBlock Margin="10,0,0,0" Text="Open In Browser"/>
 							</StackPanel>
 						</Button>

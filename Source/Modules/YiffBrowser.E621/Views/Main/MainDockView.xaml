@@ -52,7 +52,7 @@
 				<TabControl.ItemTemplate>
 					<DataTemplate DataType="{x:Type i:IDockPanel}">
 						<DockPanel>
-							<wpf:FontIcon d:Text="{ex:SampleIcon}" Margin="0,0,8,0" Text="{Binding Icon}"/>
+							<bf:IconText d:Icon="{ex:SampleIcon}" Margin="0,0,8,0" Icon="{Binding Icon}"/>
 							<TextBlock Text="{Binding Name}"/>
 						</DockPanel>
 					</DataTemplate>
@@ -64,11 +64,11 @@
 						<Setter Property="ContextMenu">
 							<Setter.Value>
 								<ContextMenu>
-									<MenuItem bf:IconExtension.Glyph="&#xE70D;" Command="{StaticResource CollapseDockPanelCommand}" Header="Collapse Panel"/>
-									<MenuItem bf:IconExtension.Glyph="&#xE70E;" Command="{StaticResource ExpandDockPanelCommand}" Header="Expand Panel"/>
+									<MenuItem bf:IconExtension.Icon="ChevronDown" Command="{StaticResource CollapseDockPanelCommand}" Header="Collapse Panel"/>
+									<MenuItem bf:IconExtension.Icon="ChevronUp" Command="{StaticResource ExpandDockPanelCommand}" Header="Expand Panel"/>
 									<Separator/>
 									<MenuItem
-										bf:IconExtension.Glyph="&#xE8BB;"
+										bf:IconExtension.Icon="Dismiss"
 										Command="{StaticResource CloseDockPanelCommand}"
 										CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
 										Header="Close Panel"/>
@@ -107,7 +107,7 @@
 												BorderThickness="1,0,0,0"
 												hc:BorderElement.CornerRadius="0"
 												Command="{StaticResource CollapseDockPanelCommand}">
-												<wpf:FontIcon FontSize="10" Text="&#xE70D;"/>
+												<bf:IconText FontSize="10" Icon="ChevronDown"/>
 											</Button>
 
 											<Button
@@ -118,7 +118,7 @@
 												hc:BorderElement.CornerRadius="0"
 												Command="{StaticResource CloseDockPanelCommand}"
 												CommandParameter="{Binding}">
-												<wpf:FontIcon FontSize="10" Text="&#xE8BB;"/>
+												<bf:IconText FontSize="10" Icon="Dismiss"/>
 											</Button>
 										</StackPanel>
 
@@ -140,7 +140,7 @@
 					BorderThickness="1,0,0,0"
 					hc:BorderElement.CornerRadius="0"
 					Command="{Binding CloseAllDockPanelsCommand}">
-					<wpf:FontIcon FontSize="12" Foreground="{DynamicResource DangerBrush}" Text="&#xE8BB;"/>
+					<bf:IconText FontSize="12" Foreground="{DynamicResource DangerBrush}" Icon="Dismiss"/>
 				</Button>
 			</StackPanel>
 		</Grid>

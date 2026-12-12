@@ -42,7 +42,7 @@
 			<Button.ContextMenu>
 				<ContextMenu>
 					<MenuItem x:Name="CopyItem"
-						bf:IconExtension.Glyph="&#xE8C8;"
+						bf:IconExtension.Icon="Copy"
 						Click="CopyItem_Click"
 						Header="Copy"/>
 				</ContextMenu>

@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using YiffBrowser.E621.Interfaces;
+using RW.Icons;
 using YiffBrowser.E621.ViewModels;
 
 namespace YiffBrowser.E621.Views.DockPanels;
@@ -32,7 +33,7 @@ public partial class ClosedTabsPanel : UserControl {
 internal class ClosedTabsPanelItem : DockPanelItemBase<ClosedTabsPanel> {
 	public ClosedTabsPanelItem() {
 		Name = "Closed Tabs";
-		Icon = "\uE7A7";
+		Icon = IconNameEnum.ArrowUndo;
 	}
 
 	public override void Focus() {

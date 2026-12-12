@@ -23,4 +23,28 @@ public class TagsSearchServiceTests {
 		Assert.Equal(string.Empty, service.SearchText);
 		Assert.Equal(0, service.SearchTextSelectionStart);
 	}
+
+	[Fact]
+	public void ReplaceCurrentWord_replaces_last_partial_tag() {
+		TagsSearchService service = new();
+		service.SearchText = "ruaidri cumshot type:we";
+		service.SearchTextSelectionStart = service.SearchText.Length;
+
+		service.ReplaceCurrentWord("type:webm");
+
+		Assert.Equal("ruaidri cumshot type:webm", service.SearchText);
+		Assert.Equal("ruaidri cumshot type:webm".Length, service.SearchTextSelectionStart);
+	}
+
+	[Fact]
+	public void ReplaceCurrentWord_replaces_word_at_caret_not_last_word() {
+		TagsSearchService service = new();
+		service.SearchText = "ruaidri cumshot type:webm";
+		service.SearchTextSelectionStart = "ruaidri".Length;
+
+		service.ReplaceCurrentWord("male");
+
+		Assert.Equal("male cumshot type:webm", service.SearchText);
+		Assert.Equal("male".Length, service.SearchTextSelectionStart);
+	}
 }

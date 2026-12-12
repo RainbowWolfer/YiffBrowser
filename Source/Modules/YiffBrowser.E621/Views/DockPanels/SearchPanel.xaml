@@ -149,7 +149,7 @@
 
 							<DockPanel>
 								<Button Command="{Binding CopyRandomTagsCommand}" ToolTip="Copy">
-									<wpf:FontIcon Text="&#xE8C8;"/>
+									<bf:IconText Icon="Copy"/>
 								</Button>
 								<Border Width="4"/>
 								<Button HorizontalAlignment="Stretch" Command="{Binding GetRandomTagsCommand}" Content="Get Random Tags"/>
@@ -189,7 +189,7 @@
 				</Grid.RowDefinitions>
 
 				<Border Grid.Row="0">
-					<Grid>
+					<Grid KeyboardNavigation.DirectionalNavigation="None">
 						<!-- Padding="8,6,8,32" -->
 						<bf:TextBoxExtend x:Name="SearchBox"
 							Style="{StaticResource TextBoxExtend}"
@@ -224,7 +224,7 @@
 									Height="20"
 									Padding="0"
 									BorderThickness="0">
-									<wpf:FontIcon Text="&#xE894;"/>
+									<bf:IconText Icon="Dismiss"/>
 								</Button>
 							</wpf:SpacingStackPanel>
 						</Border>-->
@@ -249,9 +249,10 @@
 			<Grid>
 				<ListBox x:Name="MainListBox"
 					Padding="2"
+					Focusable="False"
+					IsTabStop="False"
+					KeyboardNavigation.DirectionalNavigation="None"
 					bf:ListBoxExtension.AutoScrollToSelected="True"
-					bf:ListBoxExtension.ClickBlankToDeselect="True"
-					bf:ListBoxExtension.EscapeToDeselect="True"
 					ScrollViewer.HorizontalScrollBarVisibility="Disabled"
 					SelectedItem="{Binding TagsSearchService.SelectedItem, Mode=TwoWay}"
 					ItemsSource="{Binding TagsSearchService.AutoCompletes}"
@@ -269,10 +270,12 @@
 
 					<ListBox.ItemContainerStyle>
 						<Style TargetType="ListBoxItem" BasedOn="{StaticResource ListBoxItem.SearchTags}">
+							<Setter Property="Focusable" Value="False"/>
+							<Setter Property="IsTabStop" Value="False"/>
 							<Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
-							<Setter Property="wpf:ControlExtension.MouseDoubleClickCommand" Value="{StaticResource HandleItemCommand}"/>
-							<Setter Property="wpf:ControlExtension.MouseDoubleClickCommandParameter" Value="{Binding}"/>
-							<Setter Property="wpf:ControlExtension.MouseDoubleClickCommandDirectParameter" Value="True"/>
+							<Setter Property="wpf:ControlExtension.MouseLeftButtonUpCommand" Value="{StaticResource HandleItemCommand}"/>
+							<Setter Property="wpf:ControlExtension.MouseLeftButtonUpCommandParameter" Value="{Binding}"/>
+							<Setter Property="wpf:ControlExtension.MouseLeftButtonUpCommandDirectParameter" Value="True"/>
 						</Style>
 					</ListBox.ItemContainerStyle>
 
@@ -319,7 +322,7 @@
 
 				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel3}" VerticalAlignment="Bottom">
 					<Button Style="{StaticResource ButtonPrimary}" Command="{Binding SubmitCommand}">
-						<bf:HorizontalIconText Glyph="&#xE721;" Text="Search"/>
+						<bf:HorizontalIconText IconName="Search" Text="Search"/>
 					</Button>
 				</wpf:SpacingStackPanel>
 

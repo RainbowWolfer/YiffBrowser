@@ -14,16 +14,16 @@
 	mc:Ignorable="d">
 
 	<MenuItem x:Name="ShowWindow"
-		bf:IconExtension.Glyph="&#xE8A5;"
+		bf:IconExtension.Icon="Bookmark"
 		Click="ShowWindow_Click"
 		Header="Show Window"/>
 	<MenuItem x:Name="DisableTrayIcon"
-		bf:IconExtension.Glyph=""
+		bf:IconExtension.Icon="Empty"
 		Click="DisableTrayIcon_Click"
 		Header="Disable Tray Icon"/>
 	<Separator/>
 	<MenuItem x:Name="Exit"
-		bf:IconExtension.Glyph="&#xE711;"
+		bf:IconExtension.Icon="Dismiss"
 		Click="Exit_Click"
 		Header="Exit"/>
 

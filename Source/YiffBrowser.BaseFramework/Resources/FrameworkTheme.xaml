@@ -46,27 +46,34 @@
 	<conv:TimeDurationConverter x:Key="TimeDurationConverter"/>
 	<conv:PlaybackTickToTimeSpanConverter x:Key="PlaybackTickToTimeSpanConverter"/>
 	<conv:EnumToBoolConverter x:Key="EnumToBoolConverter"/>
+	<conv:GlyphToIconConverter x:Key="GlyphToIconConverter"/>
 
 	<Style TargetType="TextBlock">
 		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 	</Style>
 
-	<Style x:Key="TextBlockIcon" TargetType="TextBlock">
-		<Setter Property="FontFamily" Value="{StaticResource IconPack}"/>
-		<Setter Property="FontSize" Value="16"/>
-		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
-	</Style>
-
-	<Style x:Key="FontIconBase" TargetType="wpf:FontIcon" BasedOn="{StaticResource TextBlockIcon}">
-		<Setter Property="FontFamily" Value="{StaticResource IconPack}"/>
-		<Setter Property="FontSize" Value="16"/>
-		<Setter Property="TextAlignment" Value="Center"/>
+	<Style x:Key="IconText" TargetType="c:IconText">
 		<Setter Property="HorizontalAlignment" Value="Center"/>
 		<Setter Property="VerticalAlignment" Value="Center"/>
+		<Setter Property="FontSize" Value="16"/>
 		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+		<Setter Property="Width" Value="{Binding FontSize, RelativeSource={RelativeSource Self}}"/>
+		<Setter Property="Height" Value="{Binding FontSize, RelativeSource={RelativeSource Self}}"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="c:IconText">
+					<Viewbox>
+						<Path
+							Fill="{TemplateBinding Foreground}"
+							Data="{Binding Geometry, RelativeSource={RelativeSource TemplatedParent}}"
+							Stretch="Uniform"/>
+					</Viewbox>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
 	</Style>
 
-	<Style TargetType="wpf:FontIcon" BasedOn="{StaticResource FontIconBase}"/>
+	<Style TargetType="c:IconText" BasedOn="{StaticResource IconText}"/>
 
 	<ExponentialEase x:Key="DefaultEasingFunction" EasingMode="EaseOut" Exponent="8"/>
 
@@ -176,14 +183,16 @@
 						Padding="{TemplateBinding Padding}"
 						BorderThickness="{TemplateBinding BorderThickness}"
 						BorderBrush="{TemplateBinding BorderBrush}"
-						Background="{TemplateBinding Background}">
+						Background="{TemplateBinding Background}"
+						CornerRadius="{TemplateBinding CornerRadius}"
+						SnapsToDevicePixels="True">
 						<DockPanel>
-							<wpf:FontIcon Name="PART_IconText"
+							<c:IconText Name="PART_IconText"
 								VerticalAlignment="Center"
 								FontSize="{TemplateBinding IconSize}"
 								Foreground="{TemplateBinding IconForeground}"
-								Text="{TemplateBinding Glyph}"
-								Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Glyph, Converter={StaticResource String2VisibilityConverter}}"/>
+								Icon="{TemplateBinding IconName}"
+								Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ShowIcon, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 							<Border Width="{TemplateBinding Spacing}" Visibility="{Binding ElementName=PART_IconText, Path=Visibility}"/>
 							<TextBlock
 								VerticalAlignment="Center"
@@ -539,14 +548,14 @@
 								Grid.Column="1"
 								ToolTip="Edit"
 								Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=IsReadonly, Converter={StaticResource Boolean2VisibilityReConverter}}">
-								<wpf:FontIcon Text="&#xE70F;"/>
+								<c:IconText Icon="Edit"/>
 							</Button>
 
 							<Button x:Name="PART_ButtonShow"
 								Style="{StaticResource ButtonDefault}"
 								Grid.Column="2"
 								ToolTip="Show">
-								<wpf:FontIcon Text="&#xE838;"/>
+								<c:IconText Icon="FolderOpen"/>
 							</Button>
 
 						</hc:ElementGroup>

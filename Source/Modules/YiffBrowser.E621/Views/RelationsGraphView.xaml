@@ -57,7 +57,7 @@
 							Height="30"
 							Click="FitView_Click"
 							ToolTip="Fit to view (Home)">
-							<wpf:FontIcon Text="&#xE740;"/>
+							<bf:IconText Icon="FullScreenMaximize"/>
 						</Button>
 						<Button
 							Style="{StaticResource Button.Custom.Icon}"
@@ -65,7 +65,7 @@
 							Height="30"
 							Click="ResetZoom_Click"
 							ToolTip="Reset zoom to 100% (Ctrl+0)">
-							<wpf:FontIcon Text="&#xE71E;"/>
+							<bf:IconText Icon="ZoomIn"/>
 						</Button>
 						<Button
 							Style="{StaticResource Button.Custom.Icon}"
@@ -73,7 +73,7 @@
 							Height="30"
 							Command="{Binding RefreshCommand}"
 							ToolTip="Refresh">
-							<wpf:FontIcon Text="&#xE72C;"/>
+							<bf:IconText Icon="ArrowClockwise"/>
 						</Button>
 					</StackPanel>
 				</Grid>
@@ -235,12 +235,12 @@
 																		Background="{Binding Brush}"
 																		CornerRadius="9"
 																		ToolTip="{Binding Name}">
-																		<wpf:FontIcon
+																		<bf:IconText
 																			HorizontalAlignment="Center"
 																			VerticalAlignment="Center"
 																			FontSize="9"
 																			Foreground="White"
-																			Text="{Binding Glyph}"/>
+																			Icon="{Binding Glyph, Converter={StaticResource GlyphToIconConverter}}"/>
 																	</Border>
 																</DataTemplate>
 															</ItemsControl.ItemTemplate>

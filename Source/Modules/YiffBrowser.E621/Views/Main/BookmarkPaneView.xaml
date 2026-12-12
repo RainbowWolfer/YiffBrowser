@@ -52,13 +52,13 @@
 				DockPanel.Dock="Top">
 				<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel2}">
 					<Button Padding="4,2" Command="{Binding NewBookmarkFolderCommand}" ToolTip="New Folder">
-						<wpf:FontIcon Text="&#xE8F4;"/>
+						<bf:IconText Icon="FolderAdd"/>
 					</Button>
 					<Button Padding="4,2" Command="{Binding DeleteBookmarkCommand}" ToolTip="Delete selected">
-						<wpf:FontIcon Text="&#xE74D;"/>
+						<bf:IconText Icon="Delete"/>
 					</Button>
 					<Button Padding="4,2" Command="{Binding OpenBookmarkCommand}" ToolTip="Open selected bookmark as tab">
-						<wpf:FontIcon Text="&#xE8A5;"/>
+						<bf:IconText Icon="Bookmark"/>
 					</Button>
 				</wpf:SpacingStackPanel>
 			</Border>
@@ -109,18 +109,18 @@
 
 								<Grid>
 									<StackPanel Orientation="Horizontal">
-										<wpf:FontIcon Margin="0,0,4,0" FontSize="12">
-											<wpf:FontIcon.Style>
-												<Style TargetType="wpf:FontIcon" BasedOn="{StaticResource {x:Type wpf:FontIcon}}">
-													<Setter Property="Text" Value="&#xE8B7;"/>
+										<bf:IconText Margin="0,0,4,0" FontSize="12">
+											<bf:IconText.Style>
+												<Style TargetType="bf:IconText" BasedOn="{StaticResource {x:Type bf:IconText}}">
+													<Setter Property="Icon" Value="Folder"/>
 													<Style.Triggers>
 														<DataTrigger Binding="{Binding IsBookmark}" Value="True">
-															<Setter Property="Text" Value="&#xE8A5;"/>
+															<Setter Property="Icon" Value="Bookmark"/>
 														</DataTrigger>
 													</Style.Triggers>
 												</Style>
-											</wpf:FontIcon.Style>
-										</wpf:FontIcon>
+											</bf:IconText.Style>
+										</bf:IconText>
 										<TextBlock Text="{Binding DisplayText}" TextTrimming="CharacterEllipsis"/>
 									</StackPanel>
 
@@ -209,13 +209,13 @@
 					<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="240">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
 							<DockPanel LastChildFill="True">
-								<wpf:FontIcon
+								<bf:IconText
 									Width="16"
 									Margin="0,0,8,0"
 									VerticalAlignment="Center"
 									DockPanel.Dock="Left"
 									FontSize="16"
-									Text="{Binding BookmarkDropChoiceIcon}"/>
+									Icon="{Binding BookmarkDropChoiceIcon}"/>
 								<StackPanel>
 									<TextBlock FontWeight="SemiBold" Text="{Binding BookmarkDropChoiceTitle}"/>
 									<TextBlock Opacity="0.75" Text="{Binding BookmarkDropChoiceDetail}" TextTrimming="CharacterEllipsis"/>

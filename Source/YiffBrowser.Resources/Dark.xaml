@@ -1,5 +1,6 @@
 ﻿<ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
 	<Color x:Key="ListBoxItem.IsMouseOver.Background.Color">#424242</Color>

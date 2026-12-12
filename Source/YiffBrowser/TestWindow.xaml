@@ -32,7 +32,7 @@
 					Command="{Binding Player.Commands.ToggleLoopPlayback}"
 					IsChecked="True"
 					ToolTip="Previous Frame">
-					<wpf:FontIcon Text="&#xEF3B;"/>
+					<bf:IconText Icon="ArrowClockwise"/>
 				</ToggleButton>
 			</StackPanel>
 		</bf:WindowContent>

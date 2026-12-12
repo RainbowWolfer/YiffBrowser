@@ -27,28 +27,28 @@
 				CornerRadius="8">
 				<Grid>
 					<Border Background="{DynamicResource SecondaryRegionBrush}">
-						<wpf:FontIcon
+						<bf:IconText
 							HorizontalAlignment="Center"
 							VerticalAlignment="Center"
 							FontSize="28"
-							Text="&#xE77B;"/>
+							Icon="Person"/>
 					</Border>
 					<Image Source="{Binding AvatarUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill" Visibility="{Binding AvatarUrl, Converter={StaticResource String2VisibilityConverter}}"/>
 				</Grid>
 			</wpf:ClippingBorder>
 
 			<StackPanel>
-				<bf:HorizontalIconText Margin="4,2" Glyph="&#xE723;" Text="User ID"/>
+				<bf:HorizontalIconText Margin="4,2" IconName="Attach" Text="User ID"/>
 				<TextBox IsReadOnly="True" Text="{Binding User.Id, Mode=OneWay}"/>
 			</StackPanel>
 
 			<StackPanel>
-				<bf:HorizontalIconText Margin="4,2" Glyph="&#xE8D4;" Text="Username"/>
+				<bf:HorizontalIconText Margin="4,2" IconName="Person" Text="Username"/>
 				<TextBox IsReadOnly="True" Text="{Binding User.Name, Mode=OneWay}"/>
 			</StackPanel>
 
 			<StackPanel>
-				<bf:HorizontalIconText Margin="4,2" Glyph="&#xE715;" Text="Email"/>
+				<bf:HorizontalIconText Margin="4,2" IconName="Mail" Text="Email"/>
 				<TextBox IsReadOnly="True" Text="{Binding User.Email, Mode=OneWay}"/>
 			</StackPanel>
 
@@ -72,7 +72,7 @@
 					Command="{Binding OpenFavoritesCommand}"
 					ToolTip="Posts you favorited">
 					<StackPanel>
-						<wpf:FontIcon HorizontalAlignment="Center" FontSize="16" Text="&#xEB51;"/>
+						<bf:IconText HorizontalAlignment="Center" FontSize="16" Icon="Heart"/>
 						<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="Favorites"/>
 					</StackPanel>
 				</Button>
@@ -82,7 +82,7 @@
 					Command="{Binding OpenUploadsCommand}"
 					ToolTip="Posts you uploaded">
 					<StackPanel>
-						<wpf:FontIcon HorizontalAlignment="Center" FontSize="16" Text="&#xE898;"/>
+						<bf:IconText HorizontalAlignment="Center" FontSize="16" Icon="ArrowUpload"/>
 						<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="Uploads"/>
 					</StackPanel>
 				</Button>
@@ -92,7 +92,7 @@
 					Command="{Binding OpenVotedCommand}"
 					ToolTip="Posts you voted on">
 					<StackPanel>
-						<wpf:FontIcon HorizontalAlignment="Center" FontSize="16" Text="&#xE74D;"/>
+						<bf:IconText HorizontalAlignment="Center" FontSize="16" Icon="Delete"/>
 						<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="Voted"/>
 					</StackPanel>
 				</Button>
@@ -103,7 +103,7 @@
 				Padding="0"
 				HorizontalAlignment="Stretch"
 				Command="{Binding LogoutCommand}">
-				<bf:HorizontalIconText Glyph="&#xF3B1;" Text="Logout"/>
+				<bf:HorizontalIconText IconName="SignOut" Text="Logout"/>
 			</Button>
 
 		</wpf:SpacingStackPanel>

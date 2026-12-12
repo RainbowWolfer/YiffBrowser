@@ -18,6 +18,8 @@
 		<Copyright>RainbowWolfer</Copyright>
 
 		<Version>1.1.0</Version>
+		<BuildTime>$([System.DateTime]::Now.ToString('yyyyMMdd.HHmm'))</BuildTime>
+		<InformationalVersion>$(Version)-build.$(BuildTime)-$(Configuration)</InformationalVersion>
 
 		<RW_Common_Version>1.0.56</RW_Common_Version>
 

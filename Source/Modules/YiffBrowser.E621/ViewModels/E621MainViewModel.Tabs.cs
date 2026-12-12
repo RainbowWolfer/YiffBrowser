@@ -1,5 +1,6 @@
 using DevExpress.Mvvm;
 using RW.Common.Helpers;
+using RW.Icons;
 using System.Windows.Input;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Services;
@@ -555,7 +556,7 @@ internal partial class E621MainViewModel {
 		RecentClosedMenuItems.Add(new RecentClosedMenuEntry {
 			Header = "View All Closed Tabs",
 			Command = ViewAllClosedTabsCommand,
-			Glyph = "\uE7B3",
+			Icon = IconNameEnum.EyeOpen,
 		});
 		RecentClosedMenuItems.Add(new RecentClosedMenuEntry { IsSeparator = true });
 
@@ -566,7 +567,7 @@ internal partial class E621MainViewModel {
 					Header = only.DisplayText,
 					Command = RestoreClosedTabCommand,
 					Parameter = only,
-					Glyph = "\uE81C",
+					Icon = IconNameEnum.History,
 				});
 				continue;
 			}
@@ -574,14 +575,14 @@ internal partial class E621MainViewModel {
 			// Parent is a submenu title only — WPF does not reliably fire Command on parents with children.
 			RecentClosedMenuEntry batchEntry = new() {
 				Header = $"{batch.Tabs.Count} closed tabs",
-				Glyph = "\uE823",
+				Icon = IconNameEnum.History,
 			};
 
 			batchEntry.Children.Add(new RecentClosedMenuEntry {
 				Header = $"Restore All ({batch.Tabs.Count})",
 				Command = RestoreClosedBatchCommand,
 				Parameter = batch,
-				Glyph = "\uE7A7",
+				Icon = IconNameEnum.ArrowUndo,
 			});
 			batchEntry.Children.Add(new RecentClosedMenuEntry { IsSeparator = true });
 
@@ -590,7 +591,7 @@ internal partial class E621MainViewModel {
 					Header = record.DisplayText,
 					Command = RestoreClosedTabCommand,
 					Parameter = record,
-					Glyph = "\uE81C",
+					Icon = IconNameEnum.History,
 				});
 			}
 

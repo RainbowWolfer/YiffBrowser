@@ -6,6 +6,7 @@ using RW.Base.WPF.Interfaces;
 using RW.Base.WPF.ViewModels;
 using RW.Common.Helpers;
 using RW.Common.WPF;
+using RW.Common.WPF.Helpers;
 using RW.Common.WPF.MarkupExtensions;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -24,6 +25,9 @@ using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.Views;
 using YiffBrowser.Services;
+#if DEBUG
+using WpfVisualTreeMcp.Inspector;
+#endif
 
 namespace YiffBrowser;
 
@@ -44,6 +48,7 @@ public partial class App : ApplicationBase {
 		ControlConfig.DefaultDirectParameter = false;
 
 		ToolTipServiceFix.Apply();
+		FileActionHelper.OnException = ex => Debug.WriteLine(ex);
 	}
 
 	protected override bool EnablePipeServerStream => false;
@@ -112,6 +117,9 @@ public partial class App : ApplicationBase {
 	}
 
 	protected override void BeforeTotalShutdown() {
+#if DEBUG
+		StopWpfVisualTreeInspector();
+#endif
 		FlushSessionState();
 		base.BeforeTotalShutdown();
 		SystemTrayIconService.Disable();
@@ -134,10 +142,31 @@ public partial class App : ApplicationBase {
 
 	protected override void BeforeLoadingModules() {
 		base.BeforeLoadingModules();
+#if DEBUG
+		StartWpfVisualTreeInspector();
+#endif
 
 		Resources.MergedDictionaries.RemoveAt(2);
 		Resources.MergedDictionaries.RemoveAt(2);
 	}
+
+#if DEBUG
+	private static void StartWpfVisualTreeInspector() {
+		try {
+			InspectorService.Initialize(Process.GetCurrentProcess().Id);
+		} catch (Exception ex) {
+			Debug.WriteLine(ex);
+		}
+	}
+
+	private static void StopWpfVisualTreeInspector() {
+		try {
+			InspectorService.Instance?.Dispose();
+		} catch (Exception ex) {
+			Debug.WriteLine(ex);
+		}
+	}
+#endif
 
 	protected override void AfterLoadingModules() {
 		base.AfterLoadingModules();

@@ -54,7 +54,7 @@
 			<DockPanel>
 				<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}" Margin="4">
 					<Button Command="{Binding RefreshCommand}" ToolTip="Refresh">
-						<wpf:FontIcon Text="&#xE72C;"/>
+						<bf:IconText Icon="ArrowClockwise"/>
 					</Button>
 				</wpf:SpacingStackPanel>
 
@@ -87,12 +87,12 @@
 							<Setter.Value>
 								<ContextMenu>
 									<MenuItem
-										bf:IconExtension.Glyph="&#xE7A7;"
+										bf:IconExtension.Icon="ArrowUndo"
 										Command="{StaticResource OpenAllClosedTabsCommand}"
 										CommandParameter="{Binding Batch}"
 										Header="Open All"/>
 									<MenuItem
-										bf:IconExtension.Glyph="&#xE8C7;"
+										bf:IconExtension.Icon="Copy"
 										Command="{StaticResource CopyAllClosedTabsCommand}"
 										CommandParameter="{Binding Batch}"
 										Header="Copy All"/>
@@ -130,23 +130,23 @@
 														<Button.ContextMenu>
 															<ContextMenu>
 																<MenuItem
-																	bf:IconExtension.Glyph="&#xE8A7;"
+																	bf:IconExtension.Icon="Open"
 																	Command="{StaticResource OpenClosedTabCommand}"
 																	CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
 																	Header="Open"/>
 																<MenuItem
-																	bf:IconExtension.Glyph="&#xE8C8;"
+																	bf:IconExtension.Icon="Copy"
 																	Command="{StaticResource CopyClosedTabCommand}"
 																	CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
 																	Header="Copy"/>
 																<Separator/>
 																<MenuItem
-																	bf:IconExtension.Glyph="&#xE7A7;"
+																	bf:IconExtension.Icon="ArrowUndo"
 																	Command="{StaticResource OpenAllClosedTabsCommand}"
 																	CommandParameter="{Binding PlacementTarget.DataContext.Batch, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
 																	Header="Open All"/>
 																<MenuItem
-																	bf:IconExtension.Glyph="&#xE8C7;"
+																	bf:IconExtension.Icon="Copy"
 																	Command="{StaticResource CopyAllClosedTabsCommand}"
 																	CommandParameter="{Binding PlacementTarget.DataContext.Batch, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
 																	Header="Copy All"/>
@@ -174,7 +174,7 @@
 									Background="Transparent"
 									Command="{StaticResource RestoreBatchCommand}"
 									CommandParameter="{Binding}">
-									<bf:HorizontalIconText Glyph="&#xE777;" IconSize="14" Text="Restore"/>
+									<bf:HorizontalIconText IconName="ArrowSync" IconSize="14" Text="Restore"/>
 								</Button>
 							</DataTemplate>
 						</DataGridTemplateColumn.CellTemplate>

@@ -68,8 +68,8 @@
 
 											<Expander.ContextMenu>
 												<ContextMenu>
-													<MenuItem bf:IconExtension.Glyph="&#xE8C8;" Click="CopyCategoryTags_Click" Header="Copy Category Tags"/>
-													<MenuItem bf:IconExtension.Glyph="&#xE721;" Click="SearchCategoryTags_Click" Header="Search Category Tags"/>
+													<MenuItem bf:IconExtension.Icon="Copy" Click="CopyCategoryTags_Click" Header="Copy Category Tags"/>
+													<MenuItem bf:IconExtension.Icon="Search" Click="SearchCategoryTags_Click" Header="Search Category Tags"/>
 												</ContextMenu>
 											</Expander.ContextMenu>
 
@@ -95,23 +95,23 @@
 					<Border Background="Transparent">
 						<Border.ContextMenu>
 							<ContextMenu>
-								<MenuItem bf:IconExtension.Glyph="&#xE8C8;" Click="CopyTag_Click" Header="Copy Tag"/>
-								<MenuItem bf:IconExtension.Glyph="&#xE8C8;" Click="CopyAllTags_Click" Header="Copy All Tags"/>
+								<MenuItem bf:IconExtension.Icon="Copy" Click="CopyTag_Click" Header="Copy Tag"/>
+								<MenuItem bf:IconExtension.Icon="Copy" Click="CopyAllTags_Click" Header="Copy All Tags"/>
 								<Separator/>
-								<MenuItem bf:IconExtension.Glyph="&#xE948;" Header="Search With Tag">
+								<MenuItem bf:IconExtension.Icon="AddCircle" Header="Search With Tag">
 									<MenuItem Click="SearchWithTagIncludeCurrent_Click" Header="Include Current Tags"/>
 									<MenuItem Click="SearchWithTagNew_Click" Header="New Search"/>
 								</MenuItem>
-								<MenuItem bf:IconExtension.Glyph="&#xE949;" Header="Search Without Tag">
+								<MenuItem bf:IconExtension.Icon="SubtractCircle" Header="Search Without Tag">
 									<MenuItem Click="SearchWithoutTagIncludeCurrent_Click" Header="Include Current Tags"/>
 									<MenuItem Click="SearchWithoutTagNew_Click" Header="New Search"/>
 								</MenuItem>
 								<Separator/>
-								<MenuItem bf:IconExtension.Glyph="&#xE774;" Click="OpenTagInBrowser_Click" Header="Open in Browser"/>
+								<MenuItem bf:IconExtension.Icon="Globe" Click="OpenTagInBrowser_Click" Header="Open in Browser"/>
 								<Separator/>
-								<MenuItem bf:IconExtension.Glyph="&#xE71C;" Click="BlockTag_Click" Header="Add to Block"/>
-								<MenuItem bf:IconExtension.Glyph="&#xE9F5;" Click="HighlightTag_Click" Header="Add Highlight Rule"/>
-								<MenuItem bf:IconExtension.Glyph="&#xE8A5;" Click="BookmarkTag_Click" Header="Bookmark Tag"/>
+								<MenuItem bf:IconExtension.Icon="Block" Click="BlockTag_Click" Header="Add to Block"/>
+								<MenuItem bf:IconExtension.Icon="Highlight" Click="HighlightTag_Click" Header="Add Highlight Rule"/>
+								<MenuItem bf:IconExtension.Icon="Bookmark" Click="BookmarkTag_Click" Header="Bookmark Tag"/>
 							</ContextMenu>
 						</Border.ContextMenu>
 						<Grid>
@@ -136,7 +136,7 @@
 								Background="Transparent"
 								Click="SearchWithoutTag_Click"
 								ToolTip="Search without this tag">
-								<wpf:FontIcon FontSize="14" Text="&#xE949;"/>
+								<bf:IconText FontSize="14" Icon="SubtractCircle"/>
 							</Button>
 
 							<Button
@@ -145,7 +145,7 @@
 								Background="Transparent"
 								Click="SearchWithTag_Click"
 								ToolTip="Search with this tag">
-								<wpf:FontIcon FontSize="14" Text="&#xE948;"/>
+								<bf:IconText FontSize="14" Icon="AddCircle"/>
 							</Button>-->
 
 						</Grid>

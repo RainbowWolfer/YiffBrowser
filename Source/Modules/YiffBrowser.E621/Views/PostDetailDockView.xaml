@@ -133,7 +133,7 @@
 									Margin="4"
 									FontSize="24"
 									Foreground="{DynamicResource DangerBrush}"
-									Glyph="&#xE7BA;"
+									IconName="Warning"
 									IconForeground="{DynamicResource DangerBrush}"
 									IconSize="28"
 									Text="Error Loading"/>

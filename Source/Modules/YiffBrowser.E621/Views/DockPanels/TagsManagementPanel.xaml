@@ -129,7 +129,7 @@
 									Command="{Binding Data.SetHighlightGlyphCommand, Source={StaticResource ViewModel}}"
 									CommandParameter="{Binding Glyph}"
 									ToolTip="{Binding Name}">
-									<wpf:FontIcon FontSize="16" Text="{Binding Glyph}"/>
+									<bf:IconText FontSize="16" Icon="{Binding Glyph, Converter={StaticResource GlyphToIconConverter}}"/>
 								</Button>
 							</DataTemplate>
 						</ItemsControl.ItemTemplate>
@@ -194,16 +194,16 @@
 				DockPanel.Dock="Top">
 				<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}">
 					<Button Command="{Binding AddGroupCommand}" ToolTip="Add group / folder">
-						<wpf:FontIcon Text="&#xE8F4;"/>
+						<bf:IconText Icon="FolderAdd"/>
 					</Button>
 					<Button Command="{Binding AddItemCommand}" ToolTip="Add rule / bookmark">
-						<wpf:FontIcon Text="&#xE710;"/>
+						<bf:IconText Icon="Add"/>
 					</Button>
 					<Button Command="{Binding DeleteNodeCommand}" ToolTip="Delete">
-						<wpf:FontIcon Text="&#xE74D;"/>
+						<bf:IconText Icon="Delete"/>
 					</Button>
 					<Button Command="{Binding SearchBookmarkCommand}" ToolTip="Search selected bookmark">
-						<wpf:FontIcon Text="&#xE721;"/>
+						<bf:IconText Icon="Search"/>
 					</Button>
 				</wpf:SpacingStackPanel>
 			</Border>
@@ -231,21 +231,21 @@
 								VerticalAlignment="Center"
 								IsChecked="{Binding IsEnabled}"
 								Visibility="{Binding CanToggleEnabled, Converter={StaticResource Boolean2VisibilityConverter}}"/>
-							<wpf:FontIcon
+							<bf:IconText
 								Margin="0,0,6,0"
 								VerticalAlignment="Center"
 								FontSize="12"
-								Text="{Binding IconGlyph}">
-								<wpf:FontIcon.Style>
-									<Style TargetType="wpf:FontIcon" BasedOn="{StaticResource {x:Type wpf:FontIcon}}">
+								Icon="{Binding Icon}">
+								<bf:IconText.Style>
+									<Style TargetType="bf:IconText" BasedOn="{StaticResource {x:Type bf:IconText}}">
 										<Style.Triggers>
 											<DataTrigger Binding="{Binding Kind}" Value="{x:Static vm:TagTreeKind.HighlightRule}">
 												<Setter Property="Foreground" Value="{Binding IconBrush}"/>
 											</DataTrigger>
 										</Style.Triggers>
 									</Style>
-								</wpf:FontIcon.Style>
-							</wpf:FontIcon>
+								</bf:IconText.Style>
+							</bf:IconText>
 							<TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
 						</StackPanel>
 					</HierarchicalDataTemplate>

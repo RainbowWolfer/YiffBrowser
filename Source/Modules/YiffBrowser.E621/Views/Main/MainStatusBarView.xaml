@@ -131,10 +131,10 @@
 									ShowText="False"/>
 							</StackPanel>
 
-							<wpf:FontIcon
+							<bf:IconText
 								FontSize="12"
 								Foreground="{DynamicResource PrimaryTextBrush}"
-								Text="&#xE896;"
+								Icon="ArrowDownload"
 								Visibility="{Binding DownloadService.OverallStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 						</StackPanel>
 					</Button>

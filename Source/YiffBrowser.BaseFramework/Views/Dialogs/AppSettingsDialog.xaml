@@ -144,7 +144,7 @@
 
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" Glyph="&#xE9E9;" Text="General"/>
+						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" IconName="DataBarVertical" Text="General"/>
 					</TabItem.Header>
 
 					<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
@@ -160,7 +160,7 @@
 
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" Glyph="&#xF577;" Text="View"/>
+						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" IconName="EyeOpen" Text="View"/>
 					</TabItem.Header>
 
 					<ScrollViewer Margin="4" Padding="12,6" hc:ScrollViewerAttach.AutoHide="False">
@@ -251,7 +251,7 @@
 
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" Glyph="&#xE896;" Text="Download"/>
+						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" IconName="ArrowDownload" Text="Download"/>
 					</TabItem.Header>
 
 					<ScrollViewer Margin="4" Padding="12,6" hc:ScrollViewerAttach.AutoHide="False">
@@ -309,7 +309,7 @@
 											DockPanel.Dock="Right"
 											Focusable="False"
 											ToolTip="Common presets">
-											<wpf:FontIcon Text="&#xE70D;"/>
+											<c:IconText Icon="ChevronDown"/>
 											<wpf:MenuButton.ContextMenu>
 												<ContextMenu Style="{DynamicResource ContextMenu.Custom}" DataContext="{Binding Source={StaticResource ViewModel}, Path=Data}" ItemsSource="{Binding AvailableFileNamePresets}">
 													<ContextMenu.ItemContainerStyle>
@@ -418,7 +418,7 @@
 
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" Glyph="&#xE774;" Text="Network"/>
+						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" IconName="Globe" Text="Network"/>
 					</TabItem.Header>
 
 					<ScrollViewer Margin="4" Padding="12,6" hc:ScrollViewerAttach.AutoHide="False">
@@ -465,7 +465,7 @@
 
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" Glyph="&#xE838;" Text="Data Folders"/>
+						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" IconName="FolderOpen" Text="Data Folders"/>
 					</TabItem.Header>
 
 					<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel3}" Margin="10">
@@ -484,7 +484,7 @@
 
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" Glyph="&#xEBC3;" Text="Service Providers"/>
+						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" IconName="Cloud" Text="Service Providers"/>
 					</TabItem.Header>
 
 					<ScrollViewer Margin="4" Padding="12,6" hc:ScrollViewerAttach.AutoHide="False">
@@ -535,7 +535,7 @@
 
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" Glyph="&#xE8F1;" Text="Dependencies"/>
+						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" IconName="Tag" Text="Dependencies"/>
 					</TabItem.Header>
 
 					<ScrollViewer Margin="4" Padding="12,6" hc:ScrollViewerAttach.AutoHide="False">
@@ -603,7 +603,7 @@
 
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" Glyph="&#xE946;" Text="About"/>
+						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" IconName="Info" Text="About"/>
 					</TabItem.Header>
 
 					<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel}" Margin="20">
