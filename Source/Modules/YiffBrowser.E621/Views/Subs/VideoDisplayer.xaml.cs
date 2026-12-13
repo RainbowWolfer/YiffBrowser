@@ -128,6 +128,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	private bool resumeWhenVisible;
 	private bool registered;
 	private bool sawPlaying;
+	private volatile bool pendingLoopPlay;
 	private int mediaTimelineTick;
 
 	private VideoCacheItem? videoCacheItem;
@@ -359,12 +360,15 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		playbackShown = false;
 		if (Player != null) {
 			bool playing = IsPlayerPlaying(Player);
-			if (playing || Player.Status is Status.Paused or Status.Ended or Status.Stopped) {
-				resumeWhenVisible = playing;
+			if (playing || pendingLoopPlay || Player.Status is Status.Paused or Status.Ended or Status.Stopped) {
+				resumeWhenVisible = playing || pendingLoopPlay;
 			}
+			pendingLoopPlay = false;
 			if (playing) {
 				Player.Pause();
 			}
+		} else {
+			pendingLoopPlay = false;
 		}
 
 		dispatcherTimer.Stop();
@@ -442,6 +446,35 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				Debug.WriteLine("Player.BufferingCompleted" + e.Error);
 			}
 		};
+		// Flyleaf's PausedSeekTask only resumes after a loop seek when Config.Playback.AutoPlay is true,
+		// which we keep false so background-tab Open() calls do not auto-play. Resume explicitly once
+		// the loop seek finishes (and also handle reverse-playback looping, which Flyleaf skips).
+		player.PropertyChanged += (o, e) => {
+			if (token != playerToken || e.PropertyName != nameof(Player.Status)) {
+				return;
+			}
+			if (player.Status == Status.Ended && player.LoopPlayback && IsVisible && IsLoaded && !isBlockedByBlacklist) {
+				pendingLoopPlay = true;
+				if (player.ReversePlayback) {
+					int endMs = (int)Math.Min(int.MaxValue, Math.Max(0, player.Duration / TimeSpan.TicksPerMillisecond));
+					player.Seek(endMs, forward: false);
+				}
+			}
+		};
+		player.SeekResultCompleted += (o, result) => {
+			if (token != playerToken || !pendingLoopPlay) {
+				return;
+			}
+			Dispatcher.BeginInvoke(() => {
+				if (token != playerToken || !ReferenceEquals(Player, player) || !pendingLoopPlay) {
+					return;
+				}
+				pendingLoopPlay = false;
+				if (!result.Cancelled && result.Milliseconds >= 0 && player.LoopPlayback && IsVisible && IsLoaded && !isBlockedByBlacklist) {
+					PlayExclusive();
+				}
+			});
+		};
 
 		Player = player;
 		FlyleafHost.Player = player;
@@ -460,6 +493,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		}
 
 		playerToken++;
+		pendingLoopPlay = false;
 		Player = null;
 		Config = null;
 		FlyleafHost.Player = null;
@@ -540,6 +574,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	}
 
 	private void PlaybackControl_PlaybackToggled(object? sender, EventArgs e) {
+		pendingLoopPlay = false;
 		if (Player != null && !isBlockedByBlacklist) {
 			WindowsMediaSession.Update(this, claim: true);
 		}
@@ -550,6 +585,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			return;
 		}
 
+		pendingLoopPlay = false;
 		Player.TogglePlayPauseEx();
 		WindowsMediaSession.Update(this, claim: true);
 
@@ -604,11 +640,13 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		if (Player == null || !IsLoaded || !IsVisible || isBlockedByBlacklist) {
 			return;
 		}
-		if (Player.Status == Status.Ended) {
-			Player.CurTime = 0;
-		}
+		pendingLoopPlay = false;
 		PauseOthers();
-		Player.Play();
+		if (Player.Status == Status.Ended) {
+			Player.ReplayFromEdge();
+		} else {
+			Player.Play();
+		}
 		resumeWhenVisible = true;
 		sawPlaying = true;
 		PublishPlaying(true);
@@ -619,6 +657,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		if (Player == null) {
 			return;
 		}
+		pendingLoopPlay = false;
 		Player.Pause();
 		resumeWhenVisible = false;
 		sawPlaying = false;
@@ -769,6 +808,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	}
 
 	private void ClearVideo() {
+		pendingLoopPlay = false;
 		Player?.Stop();
 		PublishPlaying(false);
 		//Player?.Open(null);

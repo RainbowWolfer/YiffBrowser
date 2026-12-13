@@ -79,8 +79,10 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 			publishedPlaying = playing;
 			Raise(nameof(IsPlaying));
 		}
-		Raise(nameof(CurTime));
-		Raise("Player.CurTime");
+		if (!isScrubbing) {
+			Raise(nameof(CurTime));
+			Raise("Player.CurTime");
+		}
 		UpdatePlayTimeText();
 	}
 
