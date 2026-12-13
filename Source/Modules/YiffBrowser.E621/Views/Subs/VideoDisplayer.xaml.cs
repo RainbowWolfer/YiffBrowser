@@ -279,8 +279,13 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			Player.Pause();
 			PublishPlaying(false);
 			if (targetMs is long ms and > 0) {
-				Player.Seek((int)Math.Min(int.MaxValue, ms), forward: false);
-				QuickProgressBar.Value = ms * TimeSpan.TicksPerMillisecond;
+				long clampedMs = Player.Duration > 0
+					? Math.Clamp(ms, 0, Math.Max(0, (Player.Duration / TimeSpan.TicksPerMillisecond) - 50))
+					: ms;
+				if (clampedMs > 0) {
+					Player.Seek((int)Math.Min(int.MaxValue, clampedMs), forward: false);
+					QuickProgressBar.Value = clampedMs * TimeSpan.TicksPerMillisecond;
+				}
 			}
 			WindowsMediaSession.Update(this, claim: false);
 		}
@@ -893,7 +898,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			videoCacheItem.Updated += Item_Updated;
 			videoCacheItem.Initialize(MediaDownloadPriority.Critical);
 
-			if (videoCacheItem.HasCompleted) {
+			if (videoCacheItem.HasCompleted && !IsFileReady) {
 				videoCacheItem.Updated -= Item_Updated;
 				OpenCached(videoCacheItem);
 				LoadingStatus.Done();
@@ -916,6 +921,9 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 
 		if (args.HasCompleted) {
 			sender.Updated -= Item_Updated;
+			if (IsFileReady) {
+				return;
+			}
 			LoadingStatus.Done();
 			OpenCached(sender);
 			SetFileReady(true);
@@ -990,8 +998,13 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			resumeWhenVisible = false;
 			PublishPlaying(false);
 			if (targetMs is long ms and > 0) {
-				Player.Seek((int)Math.Min(int.MaxValue, ms), forward: false);
-				QuickProgressBar.Value = ms * TimeSpan.TicksPerMillisecond;
+				long clampedMs = Player.Duration > 0
+					? Math.Clamp(ms, 0, Math.Max(0, (Player.Duration / TimeSpan.TicksPerMillisecond) - 50))
+					: ms;
+				if (clampedMs > 0) {
+					Player.Seek((int)Math.Min(int.MaxValue, clampedMs), forward: false);
+					QuickProgressBar.Value = clampedMs * TimeSpan.TicksPerMillisecond;
+				}
 			}
 			WindowsMediaSession.Update(this, claim: false);
 			return;
