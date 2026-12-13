@@ -83,6 +83,7 @@ public class VideoControlsState {
 
 	public bool ShowScrubberBar { get; set; } = true;
 	public VerticalPlacement ScrubberBarLocation { get; set; } = VerticalPlacement.Top;
+	public ScrubberBarHeight ScrubberBarHeight { get; set; } = ScrubberBarHeight.Px1;
 
 	public TimeProgressFormat TimeProgressFormat { get; set; } = TimeProgressFormat.Time_Total;
 

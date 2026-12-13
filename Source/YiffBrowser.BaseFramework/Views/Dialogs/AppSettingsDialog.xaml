@@ -259,6 +259,136 @@
 					</ScrollViewer>
 				</TabItem>
 
+				<!-- ==================== VIDEO ==================== -->
+				<TabItem>
+					<TabItem.Header>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Video" Text="Video"/>
+					</TabItem.Header>
+
+					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+						<StackPanel>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Play" Text="CONTROL BAR"/>
+
+							<StackPanel Margin="0,0,0,10">
+								<CheckBox Content="Always show control bar" IsChecked="{Binding VideoControls.AlwaysShowControls}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Keep playback controls docked instead of showing only on hover."/>
+							</StackPanel>
+
+							<DockPanel LastChildFill="True">
+								<hc:ComboBox
+									Width="180"
+									VerticalAlignment="Center"
+									wpf:EnumBindingExtension.SelectedEnum="{Binding VideoControls.ControlLocation}"
+									DockPanel.Dock="Right"
+									ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:VerticalPlacement},
+																		Converter={StaticResource EnumDisplayConverter}}"/>
+								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+									<TextBlock Style="{StaticResource RowTitle}" Text="Control bar location"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="Place the playback bar above or below the video."/>
+								</StackPanel>
+							</DockPanel>
+
+							<Border Style="{StaticResource RowDivider}"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="DataBarVertical" Text="SCRUBBER BAR"/>
+
+							<StackPanel Margin="0,0,0,10">
+								<CheckBox Content="Show scrubber bar" IsChecked="{Binding VideoControls.ShowScrubberBar}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Show a thin progress strip along the video edge when controls are hidden."/>
+							</StackPanel>
+
+							<StackPanel IsEnabled="{Binding VideoControls.ShowScrubberBar}">
+								<DockPanel Margin="0,0,0,10" LastChildFill="True">
+									<hc:ComboBox
+										Width="180"
+										VerticalAlignment="Center"
+										wpf:EnumBindingExtension.SelectedEnum="{Binding VideoControls.ScrubberBarLocation}"
+										DockPanel.Dock="Right"
+										ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:VerticalPlacement},
+																			Converter={StaticResource EnumDisplayConverter}}"/>
+									<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+										<TextBlock Style="{StaticResource RowTitle}" Text="Scrubber bar location"/>
+										<TextBlock Style="{StaticResource RowHint}" Text="Pin the scrubber bar to the top or bottom edge."/>
+									</StackPanel>
+								</DockPanel>
+
+								<DockPanel LastChildFill="True">
+									<hc:ComboBox
+										Width="180"
+										VerticalAlignment="Center"
+										wpf:EnumBindingExtension.SelectedEnum="{Binding VideoControls.ScrubberBarHeight}"
+										DockPanel.Dock="Right"
+										ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:ScrubberBarHeight},
+																			Converter={StaticResource EnumDisplayConverter}}"/>
+									<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+										<TextBlock Style="{StaticResource RowTitle}" Text="Scrubber bar height"/>
+										<TextBlock Style="{StaticResource RowHint}" Text="Thickness of the scrubber bar in pixels."/>
+									</StackPanel>
+								</DockPanel>
+							</StackPanel>
+
+							<Border Style="{StaticResource RowDivider}"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Clock" Text="TIME DISPLAY"/>
+
+							<StackPanel Margin="0,0,0,10">
+								<CheckBox Content="Show time display" IsChecked="{Binding VideoControls.ShowTimeDisplay}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Display elapsed time or frame progress on the control bar."/>
+							</StackPanel>
+
+							<DockPanel IsEnabled="{Binding VideoControls.ShowTimeDisplay}" LastChildFill="True">
+								<hc:ComboBox
+									Width="220"
+									VerticalAlignment="Center"
+									wpf:EnumBindingExtension.SelectedEnum="{Binding VideoControls.TimeProgressFormat}"
+									DockPanel.Dock="Right"
+									ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:TimeProgressFormat},
+																		Converter={StaticResource EnumDisplayConverter}}"/>
+								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+									<TextBlock Style="{StaticResource RowTitle}" Text="Time format"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="Choose time or frame counters (also clickable on the bar)."/>
+								</StackPanel>
+							</DockPanel>
+
+							<Border Style="{StaticResource RowDivider}"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Manage" Text="TOOLBAR BUTTONS"/>
+
+							<Grid>
+								<Grid.ColumnDefinitions>
+									<ColumnDefinition Width="*"/>
+									<ColumnDefinition Width="*"/>
+								</Grid.ColumnDefinitions>
+								<Grid.RowDefinitions>
+									<RowDefinition Height="Auto"/>
+									<RowDefinition Height="Auto"/>
+								</Grid.RowDefinitions>
+
+								<CheckBox
+									Grid.Row="0"
+									Grid.Column="0"
+									Margin="0,0,12,8"
+									Content="Next / previous frame buttons"
+									IsChecked="{Binding VideoControls.NextPreviousFrameButton}"/>
+								<CheckBox
+									Grid.Row="0"
+									Grid.Column="1"
+									Margin="0,0,0,8"
+									Content="Loop button"
+									IsChecked="{Binding VideoControls.LoopButton}"/>
+								<CheckBox
+									Grid.Row="1"
+									Grid.Column="0"
+									Margin="0,0,12,0"
+									Content="Reverse playback button"
+									IsChecked="{Binding VideoControls.ReversePlaybackButton}"/>
+								<CheckBox
+									Grid.Row="1"
+									Grid.Column="1"
+									Content="Volume button"
+									IsChecked="{Binding VideoControls.VolumeButton}"/>
+							</Grid>
+						</StackPanel>
+					</ScrollViewer>
+				</TabItem>
+
 				<!-- ==================== DOWNLOAD ==================== -->
 				<TabItem>
 					<TabItem.Header>

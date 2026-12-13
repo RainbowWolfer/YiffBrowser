@@ -39,7 +39,7 @@
 		</Style>
 
 		<Style x:Key="ScrubberBar" TargetType="ProgressBar" BasedOn="{StaticResource ProgressBarFlat}">
-			<Setter Property="Height" Value="1"/>
+			<Setter Property="Height" Value="{Binding VideoControlsParameters.ScrubberBarPixelHeight}"/>
 			<Setter Property="VerticalAlignment" Value="Top"/>
 			<Style.Triggers>
 				<DataTrigger Binding="{Binding VideoControlsParameters.ScrubberBarLocation}" Value="Bottom">

@@ -59,6 +59,7 @@ public class AppSettingsDialogViewModel(
 	IEventAggregator eventAggregator,
 	IApplication application,
 	IAppSettingsService appSettingsService,
+	IVideoControlsService videoControlsService,
 	IDownloadService downloadService,
 	IMapper mapper,
 	AppManagerEx appManager,
@@ -67,6 +68,7 @@ public class AppSettingsDialogViewModel(
 
 	public AppManagerEx AppManager { get; } = appManager;
 	public AppFolderConfig AppFolderConfig { get; } = appFolderConfig;
+	public VideoControlsParameters VideoControls { get; } = new();
 
 	public ISaveFileDialogService SaveFileDialogService => GetService<ISaveFileDialogService>();
 
@@ -234,6 +236,9 @@ public class AppSettingsDialogViewModel(
 		FileNameTemplate = Model.FileNameTemplate.IsBlank() ? "<id>" : Model.FileNameTemplate;
 		EnableMediaCache = Model.EnableMediaCache;
 		MediaCacheMaxGigabytes = MediaDiskCache.BytesToGigabytes(Model.MediaCacheMaxBytes);
+		VideoControlsState videoSnapshot = new();
+		videoControlsService.Parameters.WriteTo(videoSnapshot);
+		VideoControls.Apply(videoSnapshot);
 		IsPlaygroundVisible = AppConfig.IsPlaygroundUnlocked;
 		RaisePropertyChanged(() => HolidayOverride);
 	}
@@ -291,6 +296,9 @@ public class AppSettingsDialogViewModel(
 
 			mapper.Map(Model, appSettingsService.Model);
 			appSettingsService.SaveSettings();
+			VideoControlsState updatedVideoControls = new();
+			VideoControls.WriteTo(updatedVideoControls);
+			videoControlsService.Parameters.Apply(updatedVideoControls);
 			eventAggregator.GetEvent<AppSettingsChangedEvent>().Publish(new AppSettingsChangedEventArgs(appSettingsService.Model));
 			if (appSettingsService.Model.EnableMediaCache) {
 				BitmapCacheService.BackfillDisk();

@@ -37,6 +37,7 @@ public class VideoControlsParameters : BindableBase {
 		ControlLocation = state.ControlLocation;
 		ShowScrubberBar = state.ShowScrubberBar;
 		ScrubberBarLocation = state.ScrubberBarLocation;
+		ScrubberBarHeight = Enum.IsDefined(state.ScrubberBarHeight) ? state.ScrubberBarHeight : ScrubberBarHeight.Px1;
 		TimeProgressFormat = state.TimeProgressFormat;
 		ShowTimeDisplay = state.ShowTimeDisplay;
 		NextPreviousFrameButton = state.NextPreviousFrameButton;
@@ -50,6 +51,7 @@ public class VideoControlsParameters : BindableBase {
 		state.ControlLocation = ControlLocation;
 		state.ShowScrubberBar = ShowScrubberBar;
 		state.ScrubberBarLocation = ScrubberBarLocation;
+		state.ScrubberBarHeight = ScrubberBarHeight;
 		state.TimeProgressFormat = TimeProgressFormat;
 		state.ShowTimeDisplay = ShowTimeDisplay;
 		state.NextPreviousFrameButton = NextPreviousFrameButton;
@@ -77,6 +79,18 @@ public class VideoControlsParameters : BindableBase {
 		get => GetProperty(() => ScrubberBarLocation);
 		set => SetProperty(() => ScrubberBarLocation, value);
 	}
+
+	public ScrubberBarHeight ScrubberBarHeight {
+		get => GetProperty(() => ScrubberBarHeight);
+		set {
+			ScrubberBarHeight normalized = Enum.IsDefined(value) ? value : ScrubberBarHeight.Px1;
+			if (SetProperty(() => ScrubberBarHeight, normalized)) {
+				RaisePropertyChanged(() => ScrubberBarPixelHeight);
+			}
+		}
+	}
+
+	public double ScrubberBarPixelHeight => (double)ScrubberBarHeight;
 
 	public TimeProgressFormat TimeProgressFormat {
 		get => GetProperty(() => TimeProgressFormat);

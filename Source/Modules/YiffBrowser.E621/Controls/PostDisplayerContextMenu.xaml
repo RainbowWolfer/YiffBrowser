@@ -97,6 +97,14 @@
 		<MenuItem Header="Top" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.ScrubberBarLocation, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Top, Mode=TwoWay}"/>
 		<MenuItem Header="Bottom" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.ScrubberBarLocation, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Bottom, Mode=TwoWay}"/>
 	</MenuItem>
+	<MenuItem f:IconExtension.Icon="DataBarVertical" Header="Scrubber Bar Height" Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}">
+		<MenuItem Header="1 px" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.ScrubberBarHeight, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Px1, Mode=TwoWay}"/>
+		<MenuItem Header="2 px" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.ScrubberBarHeight, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Px2, Mode=TwoWay}"/>
+		<MenuItem Header="3 px" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.ScrubberBarHeight, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Px3, Mode=TwoWay}"/>
+		<MenuItem Header="4 px" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.ScrubberBarHeight, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Px4, Mode=TwoWay}"/>
+		<MenuItem Header="6 px" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.ScrubberBarHeight, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Px6, Mode=TwoWay}"/>
+		<MenuItem Header="8 px" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.ScrubberBarHeight, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Px8, Mode=TwoWay}"/>
+	</MenuItem>
 
 	<MenuItem f:IconExtension.Icon="Clock" Header="Time Display" Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}">
 		<MenuItem Header="Elapsed / Total" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Time_Total, Mode=TwoWay}"/>
