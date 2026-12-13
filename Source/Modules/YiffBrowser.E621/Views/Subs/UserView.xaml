@@ -56,14 +56,17 @@
 				Style="{x:Null}"
 				Padding="8,4"
 				HorizontalAlignment="Stretch"
-				Background="Transparent"
 				BorderThickness="0"
+				Background="Transparent"
 				Command="{Binding RefreshGreetingCommand}"
 				Cursor="Hand"
 				ToolTip="{Binding GreetingToolTip}">
 				<Button.Template>
 					<ControlTemplate TargetType="Button">
-						<Border x:Name="RootBorder" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" CornerRadius="6">
+						<Border x:Name="RootBorder"
+							Padding="{TemplateBinding Padding}"
+							Background="{TemplateBinding Background}"
+							CornerRadius="6">
 							<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
 						</Border>
 						<ControlTemplate.Triggers>
@@ -88,7 +91,7 @@
 					<TextBlock
 						d:Text="June 21 · Special e621 Day"
 						Margin="0,2,0,0"
-						FontSize="11"
+						FontSize="12"
 						Foreground="{DynamicResource WarningBrush}"
 						Opacity="0.85"
 						Text="{Binding GreetingSubtitle}"
@@ -104,9 +107,9 @@
 				Height="250"
 				Padding="0"
 				HorizontalAlignment="Center"
-				Background="Transparent"
 				BorderThickness="0"
 				bf:ButtonPopupExtension.CloseOnClick="True"
+				Background="Transparent"
 				Command="{Binding OpenAvatarPostCommand}"
 				ToolTip="{Binding AvatarToolTip}">
 				<Button.Style>
@@ -143,17 +146,17 @@
 									HorizontalAlignment="Right"
 									VerticalAlignment="Bottom"
 									CornerRadius="4"
-									Opacity="0"
-									IsHitTestVisible="False">
+									IsHitTestVisible="False"
+									Opacity="0">
 									<Border.Background>
 										<SolidColorBrush Opacity="0.72" Color="Black"/>
 									</Border.Background>
-									<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+									<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 										<bf:IconText FontSize="12" Foreground="White" Icon="Open"/>
 										<TextBlock
 											Margin="4,0,0,0"
 											VerticalAlignment="Center"
-											FontSize="11"
+											FontSize="12"
 											Foreground="White"
 											Text="{Binding AvatarIdLabel}"/>
 									</StackPanel>
@@ -183,7 +186,7 @@
 					Visibility="{Binding UserLevelText, Converter={StaticResource String2VisibilityConverter}}">
 					<TextBlock
 						d:Text="Member"
-						FontSize="11"
+						FontSize="12"
 						FontWeight="SemiBold"
 						Foreground="White"
 						Text="{Binding UserLevelText}"/>
@@ -195,16 +198,16 @@
 					CornerRadius="10"
 					ToolTip="{Binding JoinedDateToolTip}"
 					Visibility="{Binding JoinedDaysText, Converter={StaticResource String2VisibilityConverter}}">
-					<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+					<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 						<bf:IconText
 							Margin="0,0,4,0"
-							FontSize="11"
+							FontSize="12"
 							Foreground="{DynamicResource WarningBrush}"
 							Icon="CalendarLtr"
 							Visibility="{Binding IsAnniversaryToday, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 						<TextBlock
 							d:Text="Joined 1,234 days ago"
-							FontSize="11"
+							FontSize="12"
 							Foreground="{DynamicResource PrimaryTextBrush}"
 							Opacity="0.85"
 							Text="{Binding JoinedDaysText}"/>
@@ -223,10 +226,10 @@
 						ToolTip="Copy User ID">
 						<bf:BoolContent Bool="{Binding IsCopiedId}">
 							<bf:BoolContent.TrueContent>
-								<bf:IconText FontSize="14" Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark"/>
+								<bf:IconText Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark"/>
 							</bf:BoolContent.TrueContent>
 							<bf:BoolContent.FalseContent>
-								<bf:IconText FontSize="14" Icon="Copy"/>
+								<bf:IconText Icon="Copy"/>
 							</bf:BoolContent.FalseContent>
 						</bf:BoolContent>
 					</Button>
@@ -245,10 +248,10 @@
 						ToolTip="Copy Username">
 						<bf:BoolContent Bool="{Binding IsCopiedUsername}">
 							<bf:BoolContent.TrueContent>
-								<bf:IconText FontSize="14" Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark"/>
+								<bf:IconText Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark"/>
 							</bf:BoolContent.TrueContent>
 							<bf:BoolContent.FalseContent>
-								<bf:IconText FontSize="14" Icon="Copy"/>
+								<bf:IconText Icon="Copy"/>
 							</bf:BoolContent.FalseContent>
 						</bf:BoolContent>
 					</Button>
@@ -267,10 +270,10 @@
 						ToolTip="Copy Email">
 						<bf:BoolContent Bool="{Binding IsCopiedEmail}">
 							<bf:BoolContent.TrueContent>
-								<bf:IconText FontSize="14" Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark"/>
+								<bf:IconText Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark"/>
 							</bf:BoolContent.TrueContent>
 							<bf:BoolContent.FalseContent>
-								<bf:IconText FontSize="14" Icon="Copy"/>
+								<bf:IconText Icon="Copy"/>
 							</bf:BoolContent.FalseContent>
 						</bf:BoolContent>
 					</Button>
@@ -291,8 +294,12 @@
 				<wpf:SpacingUniformGrid HorizontalAlignment="Stretch" ColumnSpacing="4" Columns="3">
 					<Button bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenFavoritesCommand}" ToolTip="Posts you favorited">
 						<StackPanel>
-							<bf:IconText HorizontalAlignment="Center" FontSize="16" Icon="Heart"/>
-							<TextBlock Margin="0,3,0,0" HorizontalAlignment="Center" FontSize="11" Text="Favorites"/>
+							<bf:IconText HorizontalAlignment="Center" Icon="Heart"/>
+							<TextBlock
+								Margin="0,3,0,0"
+								HorizontalAlignment="Center"
+								FontSize="12"
+								Text="Favorites"/>
 							<TextBlock
 								d:Text="1,234"
 								HorizontalAlignment="Center"
@@ -304,8 +311,12 @@
 					</Button>
 					<Button bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenUploadsCommand}" ToolTip="Posts you uploaded">
 						<StackPanel>
-							<bf:IconText HorizontalAlignment="Center" FontSize="16" Icon="ArrowUpload"/>
-							<TextBlock Margin="0,3,0,0" HorizontalAlignment="Center" FontSize="11" Text="Uploads"/>
+							<bf:IconText HorizontalAlignment="Center" Icon="ArrowUpload"/>
+							<TextBlock
+								Margin="0,3,0,0"
+								HorizontalAlignment="Center"
+								FontSize="12"
+								Text="Uploads"/>
 							<TextBlock
 								d:Text="42"
 								HorizontalAlignment="Center"
@@ -317,8 +328,12 @@
 					</Button>
 					<Button bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenVotedCommand}" ToolTip="Posts you voted on">
 						<StackPanel>
-							<bf:IconText HorizontalAlignment="Center" FontSize="16" Icon="ArrowUp"/>
-							<TextBlock Margin="0,3,0,0" HorizontalAlignment="Center" FontSize="11" Text="Voted"/>
+							<bf:IconText HorizontalAlignment="Center" Icon="ArrowUp"/>
+							<TextBlock
+								Margin="0,3,0,0"
+								HorizontalAlignment="Center"
+								FontSize="12"
+								Text="Voted"/>
 						</StackPanel>
 					</Button>
 				</wpf:SpacingUniformGrid>

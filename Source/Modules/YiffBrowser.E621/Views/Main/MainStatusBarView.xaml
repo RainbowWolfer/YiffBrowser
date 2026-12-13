@@ -60,7 +60,7 @@
 						<TextBlock
 							d:Text="E621"
 							VerticalAlignment="Center"
-							FontSize="11"
+							FontSize="12"
 							FontWeight="SemiBold"
 							Foreground="{DynamicResource PrimaryTextBrush}"
 							Opacity="0.85"
@@ -108,7 +108,7 @@
 							<TextBlock
 								d:Text="12 viewed · 3 fav"
 								VerticalAlignment="Center"
-								FontSize="11"
+								FontSize="12"
 								Foreground="{DynamicResource PrimaryTextBrush}"
 								Opacity="0.85"
 								Text="{Binding SessionStats.CompactSummary}"/>
@@ -182,7 +182,7 @@
 						Background="Transparent"
 						Command="{Binding TogglePanicBlurCommand}"
 						ToolTip="Quick Blur / Boss Key (F9)">
-						<bf:IconText FontSize="15" Foreground="{DynamicResource PrimaryTextBrush}" Icon="EyeOpen" Opacity="0.8"/>
+						<bf:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="EyeOpen" Opacity="0.8"/>
 					</Button>
 
 					<Button
@@ -217,7 +217,6 @@
 							</StackPanel>
 
 							<bf:IconText
-								FontSize="16"
 								Foreground="{DynamicResource PrimaryTextBrush}"
 								Icon="ArrowDownload"
 								Visibility="{Binding DownloadService.OverallStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityReConverter}}"/>

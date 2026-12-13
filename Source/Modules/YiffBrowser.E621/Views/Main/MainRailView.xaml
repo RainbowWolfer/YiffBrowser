@@ -307,7 +307,7 @@
 								</Border.Background>
 							</Border>
 							<TextBlock
-								FontSize="15"
+								FontSize="16"
 								FontWeight="Bold"
 								Foreground="{Binding Source={x:Static enums:ModuleType.E621}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
 								Text="E621"/>
@@ -330,7 +330,7 @@
 								</Border.Background>
 							</Border>
 							<TextBlock
-								FontSize="15"
+								FontSize="16"
 								FontWeight="Bold"
 								Foreground="{Binding Source={x:Static enums:ModuleType.E926}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
 								Text="E926"/>
@@ -353,7 +353,7 @@
 								</Border.Background>
 							</Border>
 							<TextBlock
-								FontSize="15"
+								FontSize="16"
 								FontWeight="Bold"
 								Foreground="{Binding Source={x:Static enums:ModuleType.Floofgens}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
 								Text="Floofgens"/>
@@ -376,7 +376,7 @@
 								</Border.Background>
 							</Border>
 							<TextBlock
-								FontSize="15"
+								FontSize="16"
 								FontWeight="Bold"
 								Foreground="{Binding Source={x:Static enums:ModuleType.BlepArt}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
 								Text="Blep.art"/>
@@ -399,7 +399,7 @@
 								</Border.Background>
 							</Border>
 							<TextBlock
-								FontSize="15"
+								FontSize="16"
 								FontWeight="Bold"
 								Foreground="{Binding Source={x:Static enums:ModuleType.E6AI}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
 								Text="E6AI"/>

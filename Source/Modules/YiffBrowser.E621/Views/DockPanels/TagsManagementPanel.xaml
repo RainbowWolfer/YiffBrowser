@@ -183,13 +183,12 @@
 				<StackPanel Orientation="Horizontal">
 					<bf:HorizontalIconText
 						IconName="Block"
-						IconSize="13"
 						Spacing="6"
 						Text="Block"/>
 					<TextBlock
 						Margin="5,0,0,0"
 						VerticalAlignment="Center"
-						FontSize="11"
+						FontSize="12"
 						Opacity="0.6"
 						Text="{Binding TotalBlockRuleCount, StringFormat='{}({0})'}"/>
 				</StackPanel>
@@ -214,7 +213,7 @@
 								Command="{Binding AddBlockGroupCommand}"
 								DockPanel.Dock="Right"
 								ToolTip="New block group">
-								<bf:IconText FontSize="12" Icon="Add"/>
+								<bf:IconText Icon="Add"/>
 							</Button>
 							<TextBlock
 								VerticalAlignment="Center"
@@ -267,7 +266,7 @@
 										Margin="6,0,2,0"
 										VerticalAlignment="Center"
 										DockPanel.Dock="Right"
-										FontSize="11"
+										FontSize="12"
 										Opacity="0.55"
 										Text="{Binding RuleCount}"/>
 
@@ -283,7 +282,7 @@
 										Margin="0,0,6,0"
 										VerticalAlignment="Center"
 										DockPanel.Dock="Left"
-										FontSize="13"
+										FontSize="14"
 										Icon="{Binding Icon}"
 										Opacity="0.75"/>
 
@@ -343,10 +342,10 @@
 										Margin="0,0,4,0"
 										Command="{Binding PullAccountCommand}"
 										ToolTip="Pull blacklist from account">
-										<bf:IconText FontSize="12" Icon="ArrowDownload"/>
+										<bf:IconText Icon="ArrowDownload"/>
 									</Button>
 									<Button Style="{StaticResource CompactIconButton}" Command="{Binding PushAccountCommand}" ToolTip="Upload blacklist to account">
-										<bf:IconText FontSize="12" Icon="ArrowUpload"/>
+										<bf:IconText Icon="ArrowUpload"/>
 									</Button>
 								</StackPanel>
 
@@ -370,7 +369,7 @@
 										Command="{Binding AddBlockRuleCommand}"
 										DockPanel.Dock="Right"
 										ToolTip="Add rule">
-										<bf:IconText FontSize="12" Icon="Add"/>
+										<bf:IconText Icon="Add"/>
 									</Button>
 									<hc:TextBox
 										Height="26"
@@ -434,14 +433,14 @@
 														Command="{StaticResource BeginEditBlockRuleCommand}"
 														CommandParameter="{Binding}"
 														ToolTip="Edit">
-														<bf:IconText FontSize="11" Icon="Edit"/>
+														<bf:IconText Icon="Edit"/>
 													</Button>
 													<Button
 														Style="{StaticResource RowActionButton}"
 														Command="{StaticResource RemoveBlockRuleCommand}"
 														CommandParameter="{Binding}"
 														ToolTip="Delete">
-														<bf:IconText FontSize="11" Icon="Dismiss"/>
+														<bf:IconText Icon="Dismiss"/>
 													</Button>
 												</StackPanel>
 
@@ -508,13 +507,12 @@
 				<StackPanel Orientation="Horizontal">
 					<bf:HorizontalIconText
 						IconName="Highlight"
-						IconSize="13"
 						Spacing="6"
 						Text="Highlight"/>
 					<TextBlock
 						Margin="5,0,0,0"
 						VerticalAlignment="Center"
-						FontSize="11"
+						FontSize="12"
 						Opacity="0.6"
 						Text="{Binding TotalHighlightRuleCount, StringFormat='{}({0})'}"/>
 				</StackPanel>
@@ -540,7 +538,7 @@
 								Command="{Binding AddHighlightGroupCommand}"
 								DockPanel.Dock="Right"
 								ToolTip="New highlight group">
-								<bf:IconText FontSize="12" Icon="Add"/>
+								<bf:IconText Icon="Add"/>
 							</Button>
 							<TextBlock
 								VerticalAlignment="Center"
@@ -588,7 +586,7 @@
 										Margin="6,0,2,0"
 										VerticalAlignment="Center"
 										DockPanel.Dock="Right"
-										FontSize="11"
+										FontSize="12"
 										Opacity="0.55"
 										Text="{Binding RuleCount}"/>
 
@@ -604,7 +602,7 @@
 										Margin="0,0,6,0"
 										VerticalAlignment="Center"
 										DockPanel.Dock="Left"
-										FontSize="13"
+										FontSize="14"
 										Icon="{Binding Icon}"
 										Opacity="0.75"/>
 
@@ -634,7 +632,7 @@
 									Command="{Binding AddHighlightRuleCommand}"
 									DockPanel.Dock="Right"
 									ToolTip="Add highlight rule">
-									<bf:IconText FontSize="12" Icon="Add"/>
+									<bf:IconText Icon="Add"/>
 								</Button>
 
 								<!-- Followed Account Sync -->
@@ -646,7 +644,7 @@
 									<bf:IconText
 										Margin="0,0,4,0"
 										VerticalAlignment="Center"
-										FontSize="13"
+										FontSize="14"
 										Foreground="{DynamicResource DangerBrush}"
 										Icon="ErrorCircle"
 										ToolTip="{Binding FollowSyncError}"
@@ -656,10 +654,10 @@
 										Margin="0,0,3,0"
 										Command="{Binding PullFollowCommand}"
 										ToolTip="Pull followed tags from account">
-										<bf:IconText FontSize="11" Icon="ArrowDownload"/>
+										<bf:IconText Icon="ArrowDownload"/>
 									</Button>
 									<Button Style="{StaticResource CompactIconButton}" Command="{Binding PushFollowCommand}" ToolTip="Upload followed tags to account">
-										<bf:IconText FontSize="11" Icon="ArrowUpload"/>
+										<bf:IconText Icon="ArrowUpload"/>
 									</Button>
 								</StackPanel>
 
@@ -718,7 +716,7 @@
 												DockPanel.Dock="Right"
 												Opacity="0"
 												ToolTip="Delete rule">
-												<bf:IconText FontSize="11" Icon="Dismiss"/>
+												<bf:IconText Icon="Dismiss"/>
 											</Button>
 
 											<c:HighlightBadgeControl
@@ -732,7 +730,7 @@
 											<StackPanel VerticalAlignment="Center">
 												<TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
 												<TextBlock
-													FontSize="11"
+													FontSize="12"
 													Opacity="0.55"
 													Text="{Binding TagsSummary}"
 													TextTrimming="CharacterEllipsis"
@@ -753,7 +751,7 @@
 								VerticalAlignment="Center"
 								Command="{Binding AddHighlightRuleCommand}"
 								Visibility="{Binding SelectedHighlightGroup.HasRules, Converter={StaticResource Boolean2VisibilityReConverter}}">
-								<bf:HorizontalIconText IconName="Add" IconSize="12" Text="Add rule"/>
+								<bf:HorizontalIconText IconName="Add" Text="Add rule"/>
 							</Button>
 						</Grid>
 					</DockPanel>
@@ -790,7 +788,7 @@
 									<StackPanel Grid.Column="1">
 										<TextBlock
 											Margin="0,0,0,3"
-											FontSize="11"
+											FontSize="12"
 											Opacity="0.65"
 											Text="Name"/>
 										<hc:TextBox
@@ -804,7 +802,7 @@
 									<StackPanel Grid.Column="3">
 										<TextBlock
 											Margin="0,0,0,3"
-											FontSize="11"
+											FontSize="12"
 											Opacity="0.65"
 											Text="Tags"/>
 										<hc:TextBox
@@ -824,7 +822,7 @@
 										Margin="0,4,0,0"
 										VerticalAlignment="Top"
 										DockPanel.Dock="Left"
-										FontSize="11"
+										FontSize="12"
 										Opacity="0.65"
 										Text="Color"/>
 									<ItemsControl ItemsSource="{Binding ColorSwatches}">
@@ -859,7 +857,7 @@
 										Margin="0,5,0,0"
 										VerticalAlignment="Top"
 										DockPanel.Dock="Left"
-										FontSize="11"
+										FontSize="12"
 										Opacity="0.65"
 										Text="Icon"/>
 									<ItemsControl ItemsSource="{Binding GlyphChoices}">
@@ -875,7 +873,7 @@
 													Command="{Binding Data.SetHighlightGlyphCommand, Source={StaticResource ViewModel}}"
 													CommandParameter="{Binding Glyph}"
 													ToolTip="{Binding Name}">
-													<bf:IconText FontSize="14" Icon="{Binding Icon}"/>
+													<bf:IconText Icon="{Binding Icon}"/>
 												</Button>
 											</DataTemplate>
 										</ItemsControl.ItemTemplate>

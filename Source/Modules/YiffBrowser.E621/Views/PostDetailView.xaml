@@ -177,14 +177,13 @@
 											<TextBlock
 												VerticalAlignment="Center"
 												DockPanel.Dock="Right"
-												FontSize="11"
+												FontSize="12"
 												Opacity="0.65"
 												Text="{Binding SlideshowIntervalSeconds, StringFormat='{}{0:0}s'}"/>
 											<bf:HorizontalIconText
 												FontSize="12"
 												FontWeight="SemiBold"
 												IconName="Clock"
-												IconSize="13"
 												Spacing="6"
 												Text="Slideshow"/>
 										</DockPanel>
@@ -399,7 +398,7 @@
 
 								<Button x:Name="ScoreDetailButton"
 									Height="30"
-									MinWidth="40"
+									MinWidth="50"
 									Padding="8,0"
 									ToolTip="Score details">
 									<TextBlock VerticalAlignment="Center" FontWeight="Bold" TextAlignment="Center">
@@ -557,7 +556,7 @@
 													<bf:IconText
 														Margin="0,0,3,0"
 														VerticalAlignment="Center"
-														FontSize="13"
+														FontSize="14"
 														Foreground="{Binding Brush}"
 														Icon="{Binding Glyph, Converter={StaticResource GlyphToIconConverter}}"/>
 												</DataTemplate>
@@ -588,7 +587,6 @@
 												FontSize="12"
 												FontWeight="SemiBold"
 												IconName="Highlight"
-												IconSize="14"
 												Spacing="6"
 												Text="Highlights"/>
 										</DockPanel>
@@ -619,7 +617,7 @@
 																		CommandParameter="{Binding}"
 																		ToolTip="Search rule tags"
 																		Visibility="{Binding HasSearchableTags, Converter={StaticResource Boolean2VisibilityConverter}}">
-																		<bf:IconText FontSize="14" Icon="Search"/>
+																		<bf:IconText Icon="Search"/>
 																	</Button>
 																	<Button
 																		Width="24"
@@ -630,7 +628,7 @@
 																		Command="{StaticResource EditHighlightRuleCommand}"
 																		CommandParameter="{Binding}"
 																		ToolTip="Edit rule">
-																		<bf:IconText FontSize="14" Icon="Edit"/>
+																		<bf:IconText Icon="Edit"/>
 																	</Button>
 																</StackPanel>
 
@@ -677,11 +675,7 @@
 										</Border>
 
 										<Button Height="28" bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenHighlightManagementCommand}">
-											<bf:HorizontalIconText
-												IconName="Manage"
-												IconSize="14"
-												Spacing="6"
-												Text="Manage Highlights"/>
+											<bf:HorizontalIconText IconName="Manage" Spacing="6" Text="Manage Highlights"/>
 										</Button>
 									</wpf:SpacingStackPanel>
 								</Border>

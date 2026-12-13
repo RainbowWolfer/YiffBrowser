@@ -214,7 +214,6 @@
 									Margin="0,0,8,0"
 									VerticalAlignment="Center"
 									DockPanel.Dock="Left"
-									FontSize="16"
 									Icon="{Binding BookmarkDropChoiceIcon}"/>
 								<StackPanel>
 									<TextBlock FontWeight="Bold" Text="{Binding BookmarkDropChoiceTitle}"/>

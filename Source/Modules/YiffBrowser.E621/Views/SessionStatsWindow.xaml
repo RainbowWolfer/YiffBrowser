@@ -29,7 +29,7 @@
 						Click="ResetButton_Click"
 						DockPanel.Dock="Right"
 						ToolTip="Reset current session statistics">
-						<bf:HorizontalIconText IconName="ArrowClockwise" IconSize="13" Spacing="5" Text="Reset"/>
+						<bf:HorizontalIconText IconName="ArrowClockwise" Spacing="5" Text="Reset"/>
 					</Button>
 
 					<StackPanel VerticalAlignment="Center">
@@ -70,8 +70,8 @@
 								CornerRadius="8">
 								<StackPanel>
 									<StackPanel Orientation="Horizontal" Opacity="0.72">
-										<bf:IconText Margin="0,0,5,0" FontSize="12" Foreground="{DynamicResource PrimaryBrush}" Icon="EyeOpen"/>
-										<TextBlock FontSize="11" Text="Viewed"/>
+										<bf:IconText Margin="0,0,5,0" Foreground="{DynamicResource PrimaryBrush}" Icon="EyeOpen"/>
+										<TextBlock FontSize="12" Text="Viewed"/>
 									</StackPanel>
 									<TextBlock x:Name="ViewedCountText" Margin="0,6,0,2" FontSize="22" FontWeight="Bold" Text="0"/>
 									<TextBlock x:Name="TotalViewsSubText" FontSize="10" Opacity="0.6" Text="0 total opens"/>
@@ -87,8 +87,8 @@
 								CornerRadius="8">
 								<StackPanel>
 									<StackPanel Orientation="Horizontal" Opacity="0.72">
-										<bf:IconText Margin="0,0,5,0" FontSize="12" Foreground="{DynamicResource DangerBrush}" Icon="HeartFilled"/>
-										<TextBlock FontSize="11" Text="Favorites"/>
+										<bf:IconText Margin="0,0,5,0" Foreground="{DynamicResource DangerBrush}" Icon="HeartFilled"/>
+										<TextBlock FontSize="12" Text="Favorites"/>
 									</StackPanel>
 									<TextBlock x:Name="FavoritesCountText" Margin="0,6,0,2" FontSize="22" FontWeight="Bold" Text="0"/>
 									<TextBlock FontSize="10" Opacity="0.6" Text="added this session"/>
@@ -104,8 +104,8 @@
 								CornerRadius="8">
 								<StackPanel>
 									<StackPanel Orientation="Horizontal" Opacity="0.72">
-										<bf:IconText Margin="0,0,5,0" FontSize="12" Foreground="{DynamicResource SuccessBrush}" Icon="ArrowUp"/>
-										<TextBlock FontSize="11" Text="Votes"/>
+										<bf:IconText Margin="0,0,5,0" Foreground="{DynamicResource SuccessBrush}" Icon="ArrowUp"/>
+										<TextBlock FontSize="12" Text="Votes"/>
 									</StackPanel>
 									<TextBlock x:Name="VotesCountText" Margin="0,6,0,2" FontSize="22" FontWeight="Bold" Text="0"/>
 									<TextBlock x:Name="VotesSplitSubText" FontSize="10" Opacity="0.6" Text="↑0 / ↓0"/>
@@ -121,8 +121,8 @@
 								CornerRadius="8">
 								<StackPanel>
 									<StackPanel Orientation="Horizontal" Opacity="0.72">
-										<bf:IconText Margin="0,0,5,0" FontSize="12" Foreground="{DynamicResource WarningBrush}" Icon="ArrowDownload"/>
-										<TextBlock FontSize="11" Text="Downloads"/>
+										<bf:IconText Margin="0,0,5,0" Foreground="{DynamicResource WarningBrush}" Icon="ArrowDownload"/>
+										<TextBlock FontSize="12" Text="Downloads"/>
 									</StackPanel>
 									<TextBlock x:Name="DownloadsCountText" Margin="0,6,0,2" FontSize="22" FontWeight="Bold" Text="0"/>
 									<TextBlock x:Name="SearchesSubText" FontSize="10" Opacity="0.6" Text="0 searches"/>
@@ -140,7 +140,7 @@
 							CornerRadius="8">
 							<StackPanel>
 								<DockPanel Margin="0,0,0,8">
-									<TextBlock x:Name="RatingSummaryText" DockPanel.Dock="Right" FontSize="11" Opacity="0.7" Text="No posts viewed yet"/>
+									<TextBlock x:Name="RatingSummaryText" DockPanel.Dock="Right" FontSize="12" Opacity="0.7" Text="No posts viewed yet"/>
 									<TextBlock FontSize="12" FontWeight="SemiBold" Text="Rating Breakdown"/>
 								</DockPanel>
 
@@ -160,15 +160,15 @@
 								<UniformGrid Margin="0,8,0,0" Columns="3">
 									<StackPanel Orientation="Horizontal">
 										<Ellipse Width="8" Height="8" Margin="0,0,5,0" Fill="#22C55E"/>
-										<TextBlock x:Name="SafeLegendText" FontSize="11" Opacity="0.82" Text="Safe: 0"/>
+										<TextBlock x:Name="SafeLegendText" FontSize="12" Opacity="0.82" Text="Safe: 0"/>
 									</StackPanel>
 									<StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
 										<Ellipse Width="8" Height="8" Margin="0,0,5,0" Fill="#FACC15"/>
-										<TextBlock x:Name="QuestionableLegendText" FontSize="11" Opacity="0.82" Text="Questionable: 0"/>
+										<TextBlock x:Name="QuestionableLegendText" FontSize="12" Opacity="0.82" Text="Questionable: 0"/>
 									</StackPanel>
 									<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
 										<Ellipse Width="8" Height="8" Margin="0,0,5,0" Fill="#EF4444"/>
-										<TextBlock x:Name="ExplicitLegendText" FontSize="11" Opacity="0.82" Text="Explicit: 0"/>
+										<TextBlock x:Name="ExplicitLegendText" FontSize="12" Opacity="0.82" Text="Explicit: 0"/>
 									</StackPanel>
 								</UniformGrid>
 							</StackPanel>
@@ -268,7 +268,7 @@
 															Margin="8,0,0,0"
 															VerticalAlignment="Center"
 															DockPanel.Dock="Right"
-															FontSize="11"
+															FontSize="12"
 															Opacity="0.65"
 															Text="{Binding Count}"/>
 														<TextBlock
@@ -329,7 +329,7 @@
 															Margin="8,0,0,0"
 															VerticalAlignment="Center"
 															DockPanel.Dock="Right"
-															FontSize="11"
+															FontSize="12"
 															Opacity="0.65"
 															Text="{Binding Count}"/>
 														<TextBlock

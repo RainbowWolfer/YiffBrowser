@@ -132,7 +132,6 @@
 							Margin="4,0,8,0"
 							VerticalAlignment="Center"
 							DockPanel.Dock="Left"
-							FontSize="16"
 							Icon="Info"/>
 						<StackPanel>
 							<TextBlock FontWeight="Bold" Text="{Binding CloseTabsConfirmTitle}"/>

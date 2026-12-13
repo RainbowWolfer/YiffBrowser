@@ -430,7 +430,7 @@
 										<TextBlock
 											Margin="0,10,0,4"
 											HorizontalAlignment="Center"
-											FontSize="15"
+											FontSize="16"
 											FontWeight="SemiBold"
 											Text="Failed to load posts"/>
 										<TextBlock
@@ -486,7 +486,7 @@
 										<TextBlock
 											Margin="0,10,0,12"
 											HorizontalAlignment="Center"
-											FontSize="15"
+											FontSize="16"
 											FontWeight="SemiBold"
 											Text="No posts found"/>
 
@@ -1000,12 +1000,12 @@
 							Command="{Binding CloseCommonTagsCommand}"
 							DockPanel.Dock="Right"
 							ToolTip="Close (Esc)">
-							<bf:IconText FontSize="12" Icon="Dismiss"/>
+							<bf:IconText Icon="Dismiss"/>
 						</Button>
 						<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 							<bf:IconText Margin="0,0,8,0" FontSize="28" Icon="Tag"/>
 							<StackPanel>
-								<TextBlock FontSize="15" FontWeight="SemiBold" Text="Common Tags"/>
+								<TextBlock FontSize="16" FontWeight="SemiBold" Text="Common Tags"/>
 								<TextBlock
 									VerticalAlignment="Center"
 									FontSize="12"
@@ -1025,14 +1025,12 @@
 							<Button Margin="0,0,6,0" Command="{Binding CopyCommonTagsCommand}">
 								<bf:HorizontalIconText
 									IconName="Copy"
-									IconSize="13"
 									Spacing="5"
 									Text="Copy"/>
 							</Button>
 							<Button Style="{DynamicResource ButtonPrimary}" Command="{Binding SearchCommonTagsCommand}">
 								<bf:HorizontalIconText
 									IconName="Search"
-									IconSize="13"
 									Spacing="5"
 									Text="Search Selected"/>
 							</Button>

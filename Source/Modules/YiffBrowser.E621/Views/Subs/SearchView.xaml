@@ -214,7 +214,7 @@
 									Command="{Binding SaveCurrentPresetCommand}"
 									ToolTip="Save current input as preset"
 									Visibility="{Binding IsBrowsingPresets, Converter={StaticResource Boolean2VisibilityConverter}}">
-									<bf:HorizontalIconText FontSize="11" IconName="Add" IconSize="11" Spacing="4" Text="Save"/>
+									<bf:HorizontalIconText FontSize="12" IconName="Add" IconSize="12" Spacing="4" Text="Save"/>
 								</Button>
 								<ToggleButton
 									Height="24"
@@ -222,12 +222,12 @@
 									Padding="7,0"
 									IsChecked="{Binding IsManagingPresets, Mode=TwoWay}"
 									ToolTip="Manage quick search presets">
-									<bf:HorizontalIconText FontSize="11" IconName="Edit" IconSize="11" Spacing="4" Text="Edit"/>
+									<bf:HorizontalIconText FontSize="12" IconName="Edit" IconSize="12" Spacing="4" Text="Edit"/>
 								</ToggleButton>
 							</StackPanel>
 							<TextBlock
 								VerticalAlignment="Center"
-								FontSize="11"
+								FontSize="12"
 								FontWeight="SemiBold"
 								Opacity="0.7"
 								Text="Quick Presets"/>
@@ -258,7 +258,7 @@
 														VerticalAlignment="Center"
 														DockPanel.Dock="Right"
 														FontFamily="Cascadia Mono, Consolas"
-														FontSize="11"
+														FontSize="12"
 														Opacity="0.6"
 														Text="{Binding Tags}"
 														TextTrimming="CharacterEllipsis"
@@ -280,7 +280,7 @@
 												CommandParameter="{Binding}"
 												Opacity="0"
 												ToolTip="Search immediately">
-												<bf:IconText FontSize="11" Icon="Search"/>
+												<bf:IconText Icon="Search"/>
 											</Button>
 										</Grid>
 										<DataTemplate.Triggers>
@@ -338,7 +338,7 @@
 								Padding="0"
 								Command="{Binding AddQuickPresetCommand}"
 								ToolTip="Add preset">
-								<bf:IconText FontSize="12" Icon="Add"/>
+								<bf:IconText Icon="Add"/>
 							</Button>
 						</Grid>
 
@@ -406,21 +406,21 @@
 													Command="{StaticResource MoveQuickPresetUpCommand}"
 													CommandParameter="{Binding}"
 													ToolTip="Move up">
-													<bf:IconText FontSize="11" Icon="ChevronUp"/>
+													<bf:IconText Icon="ChevronUp"/>
 												</Button>
 												<Button
 													Style="{StaticResource PresetIconActionButton}"
 													Command="{StaticResource MoveQuickPresetDownCommand}"
 													CommandParameter="{Binding}"
 													ToolTip="Move down">
-													<bf:IconText FontSize="11" Icon="ChevronDown"/>
+													<bf:IconText Icon="ChevronDown"/>
 												</Button>
 												<Button
 													Style="{StaticResource PresetIconActionButton}"
 													Command="{StaticResource DeleteQuickPresetCommand}"
 													CommandParameter="{Binding}"
 													ToolTip="Delete">
-													<bf:IconText FontSize="11" Icon="Dismiss"/>
+													<bf:IconText Icon="Dismiss"/>
 												</Button>
 											</StackPanel>
 										</Grid>

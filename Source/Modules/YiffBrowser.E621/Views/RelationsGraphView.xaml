@@ -242,7 +242,7 @@
 																<TextBlock
 																	HorizontalAlignment="Center"
 																	VerticalAlignment="Center"
-																	FontSize="9"
+																	FontSize="10"
 																	FontWeight="SemiBold"
 																	Foreground="White"
 																	IsHitTestVisible="False"

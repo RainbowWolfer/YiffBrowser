@@ -132,7 +132,11 @@
 						Text="{Binding TabsOverviewTitle}"/>
 
 					<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel2}" Grid.Column="2">
-						<ToggleButton IsChecked="{Binding ShowBookmarksPanel, Mode=TwoWay}" ToolTip="Toggle bookmarks panel">
+						<ToggleButton
+							Width="30"
+							Padding="0"
+							IsChecked="{Binding ShowBookmarksPanel, Mode=TwoWay}"
+							ToolTip="Toggle bookmarks panel">
 							<bf:IconText Icon="Bookmark"/>
 						</ToggleButton>
 					</wpf:SpacingStackPanel>
