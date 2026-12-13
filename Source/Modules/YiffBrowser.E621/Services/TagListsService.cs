@@ -60,7 +60,13 @@ internal sealed class TagListsService {
 
 	public string? AccountSyncError => blacklistSyncError ?? followSyncError;
 
+	public string? BlacklistSyncError => blacklistSyncError;
+
+	public string? FollowSyncError => followSyncError;
+
 	public bool IsAccountUploading { get; private set; }
+
+	public bool IsFollowUploading { get; private set; }
 
 	public void FlushPendingSave() {
 		if (!loaded) {
@@ -393,6 +399,8 @@ internal sealed class TagListsService {
 			}
 
 			int version = followEditVersion;
+			IsFollowUploading = true;
+			RaiseChanged();
 			try {
 				bool ok = await userService.Api.UploadFavoriteTags(username, FollowedTags());
 				followSyncError = ok ? null : "Failed to upload followed tags.";
@@ -402,6 +410,7 @@ internal sealed class TagListsService {
 			} catch (Exception ex) {
 				followSyncError = ex.Message;
 			} finally {
+				IsFollowUploading = false;
 				RaiseChanged();
 			}
 		} finally {

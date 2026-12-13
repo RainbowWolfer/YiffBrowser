@@ -160,6 +160,19 @@ internal partial class E621MainViewModel {
 		ScheduleBookmarksSave();
 	}
 
+	public void AddBookmarkFromTags(string[] tags) {
+		string[] clean = [.. tags.Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t.Trim())];
+		if (clean.Length == 0) {
+			return;
+		}
+
+		BookmarkNode bookmark = BookmarkNode.CreateBookmark(clean, page: 1, parent: null);
+		BookmarkRoots.Add(bookmark);
+		SelectedBookmark = bookmark;
+		ScheduleBookmarksSave();
+		ShowToast($"Bookmarked: {string.Join(' ', clean)}");
+	}
+
 	private List<PostTabItem>? pendingDropTabs;
 	private BookmarkNode? pendingDropTarget;
 

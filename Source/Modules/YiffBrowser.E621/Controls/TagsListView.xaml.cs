@@ -209,24 +209,27 @@ public partial class TagsListView : UserControl {
 	private void BlockTag_Click(object sender, RoutedEventArgs e) {
 		if (GetContextTag(sender) is TagListItem item) {
 			TagListsService.Get(GetModuleType()).AddBlockTag(item.Text);
+			GetMainViewModel()?.ShowToast($"Blocked: {item.Text}");
 		}
 	}
 
 	private void HighlightTag_Click(object sender, RoutedEventArgs e) {
 		if (GetContextTag(sender) is TagListItem item) {
 			TagListsService.Get(GetModuleType()).AddHighlightTag(item.Text);
+			GetMainViewModel()?.ShowToast($"Highlighted: {item.Text}");
 		}
 	}
 
 	private void BookmarkTag_Click(object sender, RoutedEventArgs e) {
 		if (GetContextTag(sender) is TagListItem item) {
-			TagListsService.Get(GetModuleType()).AddBookmark(null, [item.Text], item.Text);
+			GetMainViewModel()?.AddBookmarkFromTags([item.Text]);
 		}
 	}
 
 	private void FollowTag_Click(object sender, RoutedEventArgs e) {
 		if (GetContextTag(sender) is TagListItem item) {
 			TagListsService.Get(GetModuleType()).AddFollowTag(item.Text);
+			GetMainViewModel()?.ShowToast($"Followed: {item.Text}");
 		}
 	}
 

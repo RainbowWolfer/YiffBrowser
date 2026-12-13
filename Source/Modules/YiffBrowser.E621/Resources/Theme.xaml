@@ -452,57 +452,77 @@
 									Post="{TemplateBinding Post}"
 									RevealOnClick="False"/>
 
-								<ItemsControl
+								<StackPanel
 									Margin="6"
-									HorizontalAlignment="Right"
-									VerticalAlignment="Top"
+									HorizontalAlignment="Left"
+									VerticalAlignment="Bottom"
 									Panel.ZIndex="4"
-									IsHitTestVisible="False"
-									ItemsSource="{Binding HighlightBadges, RelativeSource={RelativeSource TemplatedParent}}">
-									<ItemsControl.ItemsPanel>
-										<ItemsPanelTemplate>
-											<StackPanel Orientation="Horizontal"/>
-										</ItemsPanelTemplate>
-									</ItemsControl.ItemsPanel>
-									<ItemsControl.ItemTemplate>
-										<DataTemplate DataType="{x:Type models:HighlightBadge}">
-											<Border
-												Width="22"
-												Height="22"
-												Margin="2,0,0,0"
-												Background="{Binding Brush}"
-												CornerRadius="11"
-												ToolTip="{Binding Name}">
-												<bf:IconText
-													HorizontalAlignment="Center"
-													VerticalAlignment="Center"
-													FontSize="12"
-													Foreground="White"
-													Icon="{Binding Glyph, Converter={StaticResource GlyphToIconConverter}}"/>
-											</Border>
-										</DataTemplate>
-									</ItemsControl.ItemTemplate>
-								</ItemsControl>
+									Background="{x:Null}"
+									Orientation="Horizontal">
+									<ItemsControl Background="{x:Null}" ItemsSource="{Binding HighlightBadges, RelativeSource={RelativeSource TemplatedParent}}">
+										<ItemsControl.ItemsPanel>
+											<ItemsPanelTemplate>
+												<StackPanel Orientation="Horizontal"/>
+											</ItemsPanelTemplate>
+										</ItemsControl.ItemsPanel>
+										<ItemsControl.ItemTemplate>
+											<DataTemplate DataType="{x:Type models:HighlightBadge}">
+												<Border
+													Width="20"
+													Height="20"
+													Margin="0,0,4,0"
+													BorderThickness="1"
+													BorderBrush="#4D000000"
+													Background="{Binding Brush}"
+													CornerRadius="10"
+													ToolTip="{Binding ToolTipText}">
+													<Border.Effect>
+														<DropShadowEffect
+															BlurRadius="5"
+															Opacity="0.55"
+															ShadowDepth="1"
+															Color="Black"/>
+													</Border.Effect>
+													<bf:IconText
+														HorizontalAlignment="Center"
+														VerticalAlignment="Center"
+														FontSize="11"
+														Foreground="{Binding ForegroundBrush}"
+														Icon="{Binding Glyph, Converter={StaticResource GlyphToIconConverter}}"
+														IsHitTestVisible="False"/>
+												</Border>
+											</DataTemplate>
+										</ItemsControl.ItemTemplate>
+									</ItemsControl>
 
-								<Border
-									Height="22"
-									MinWidth="22"
-									Margin="6,28,6,0"
-									Padding="4,0"
-									HorizontalAlignment="Right"
-									VerticalAlignment="Top"
-									Panel.ZIndex="4"
-									Background="#99000000"
-									CornerRadius="11"
-									IsHitTestVisible="False"
-									Visibility="{TemplateBinding ExtraHighlightCount, Converter={StaticResource ExtraCountToVisibilityConverter}}">
-									<TextBlock
-										HorizontalAlignment="Center"
+									<Border
+										Height="20"
+										MinWidth="20"
+										Padding="5,0"
 										VerticalAlignment="Center"
-										FontSize="10"
-										Foreground="White"
-										Text="{Binding ExtraHighlightCount, RelativeSource={RelativeSource TemplatedParent}, StringFormat=+{0}}"/>
-								</Border>
+										BorderThickness="1"
+										BorderBrush="#40FFFFFF"
+										Background="#CC1A1A1E"
+										CornerRadius="10"
+										ToolTip="{TemplateBinding ExtraHighlightToolTip}"
+										Visibility="{TemplateBinding ExtraHighlightCount, Converter={StaticResource ExtraCountToVisibilityConverter}}">
+										<Border.Effect>
+											<DropShadowEffect
+												BlurRadius="5"
+												Opacity="0.55"
+												ShadowDepth="1"
+												Color="Black"/>
+										</Border.Effect>
+										<TextBlock
+											HorizontalAlignment="Center"
+											VerticalAlignment="Center"
+											FontSize="10"
+											FontWeight="SemiBold"
+											Foreground="White"
+											IsHitTestVisible="False"
+											Text="{Binding ExtraHighlightCount, RelativeSource={RelativeSource TemplatedParent}, StringFormat=+{0}}"/>
+									</Border>
+								</StackPanel>
 
 								<Border x:Name="SelectionHoverOverlay"
 									Panel.ZIndex="1"

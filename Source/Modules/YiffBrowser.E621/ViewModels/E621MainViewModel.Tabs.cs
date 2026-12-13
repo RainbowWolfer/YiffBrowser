@@ -550,7 +550,7 @@ internal partial class E621MainViewModel {
 					Header = only.DisplayText,
 					Command = RestoreClosedTabCommand,
 					Parameter = only,
-					Icon = IconNameEnum.History,
+					//Icon = IconNameEnum.History,
 				});
 				continue;
 			}
@@ -574,7 +574,7 @@ internal partial class E621MainViewModel {
 					Header = record.DisplayText,
 					Command = RestoreClosedTabCommand,
 					Parameter = record,
-					Icon = IconNameEnum.History,
+					//Icon = IconNameEnum.History,
 				});
 			}
 

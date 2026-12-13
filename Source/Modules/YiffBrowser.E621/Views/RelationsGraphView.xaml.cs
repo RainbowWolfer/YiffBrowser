@@ -638,6 +638,7 @@ internal sealed class RelationGraphNodeVm : INotifyPropertyChanged, IDisposable 
 	public ObservableCollection<HighlightBadge> HighlightBadges { get; } = [];
 	public int ExtraHighlightCount { get; private set; }
 	public bool HasExtraHighlights => ExtraHighlightCount > 0;
+	public string ExtraHighlightToolTip { get; private set; } = string.Empty;
 
 	private void OnTagListsChanged(object? sender, EventArgs e) => ApplyTagLists();
 
@@ -652,8 +653,12 @@ internal sealed class RelationGraphNodeVm : INotifyPropertyChanged, IDisposable 
 		}
 
 		ExtraHighlightCount = Math.Max(0, appearance.Highlights.Count - take);
+		ExtraHighlightToolTip = ExtraHighlightCount > 0
+			? string.Join(", ", appearance.Highlights.Skip(take).Select(h => h.Name))
+			: string.Empty;
 		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExtraHighlightCount)));
 		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasExtraHighlights)));
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExtraHighlightToolTip)));
 	}
 
 	public void Dispose() {

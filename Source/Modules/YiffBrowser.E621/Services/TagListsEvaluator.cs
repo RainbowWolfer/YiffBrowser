@@ -39,8 +39,10 @@ public static class TagListsEvaluator {
 					continue;
 				}
 
+				string tagsSummary = string.Join(" ", rule.Tags ?? []);
 				highlights.Add(new HighlightBadge {
-					Name = string.IsNullOrWhiteSpace(rule.Name) ? string.Join(" ", rule.Tags ?? []) : rule.Name,
+					Name = string.IsNullOrWhiteSpace(rule.Name) ? tagsSummary : rule.Name,
+					TagsSummary = tagsSummary,
 					Glyph = string.IsNullOrWhiteSpace(rule.Glyph) ? TagListDefaults.DefaultGlyph : rule.Glyph,
 					Color = string.IsNullOrWhiteSpace(rule.Color) ? TagListDefaults.DefaultColor : rule.Color,
 				});

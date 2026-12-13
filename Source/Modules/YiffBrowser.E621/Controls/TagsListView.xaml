@@ -153,7 +153,7 @@
 					<MenuItem bf:IconExtension.Icon="Block" Click="BlockTag_Click" Header="Add to Block"/>
 					<MenuItem bf:IconExtension.Icon="Highlight" Click="HighlightTag_Click" Header="Add Highlight Rule"/>
 					<MenuItem bf:IconExtension.Icon="Heart" Click="FollowTag_Click" Header="Follow Tag"/>
-					<MenuItem bf:IconExtension.Icon="Search" Click="BookmarkTag_Click" Header="Save as Search"/>
+					<MenuItem bf:IconExtension.Icon="Bookmark" Click="BookmarkTag_Click" Header="Add to Bookmarks"/>
 				</ContextMenu>
 			</ListBox.Resources>
 

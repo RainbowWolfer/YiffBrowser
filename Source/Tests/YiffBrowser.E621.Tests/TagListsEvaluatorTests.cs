@@ -124,4 +124,22 @@ public class TagListsEvaluatorTests {
 		Assert.True(TagListsEvaluator.Evaluate(state, hit).IsBlacklisted);
 		Assert.False(TagListsEvaluator.Evaluate(state, miss).IsBlacklisted);
 	}
+
+	[Fact]
+	public void HighlightBadge_ToolTipText_includes_tags_only_when_different_from_name() {
+		HighlightBadge named = new() { Name = "Favorites", TagsSummary = "wolf solo" };
+		HighlightBadge same = new() { Name = "wolf", TagsSummary = "wolf" };
+
+		Assert.Equal("Favorites (wolf solo)", named.ToolTipText);
+		Assert.Equal("wolf", same.ToolTipText);
+	}
+
+	[Fact]
+	public void HighlightBadge_contrast_foreground_adapts_to_swatch_luminance() {
+		HighlightBadge light = new() { Color = "#ECEFF1" };
+		HighlightBadge dark = new() { Color = "#3F51B5" };
+
+		Assert.NotEqual(System.Windows.Media.Brushes.White, light.ForegroundBrush);
+		Assert.Equal(System.Windows.Media.Brushes.White, dark.ForegroundBrush);
+	}
 }

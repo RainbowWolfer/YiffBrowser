@@ -4,252 +4,923 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:b="RW.Base.WPF"
 	xmlns:bf="YiffBrowser.BaseFramework"
-	xmlns:con="clr-namespace:YiffBrowser.E621.Converters"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:dd="urn:gong-wpf-dragdrop"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-	xmlns:models="clr-namespace:YiffBrowser.E621.Models"
 	xmlns:vm="clr-namespace:YiffBrowser.E621.ViewModels"
 	xmlns:wpf="RW.Common.WPF"
 	d:DataContext="{d:DesignInstance Type=local:TagsManagementPanelViewModel}"
-	d:DesignHeight="450"
-	d:DesignWidth="800"
+	d:DesignHeight="280"
+	d:DesignWidth="920"
 	DataContext="{b:DISource Type=local:TagsManagementPanelViewModel}"
+	SnapsToDevicePixels="True"
+	UseLayoutRounding="True"
 	mc:Ignorable="d">
 
 	<UserControl.Resources>
 		<wpf:BindingProxy x:Key="ViewModel" Data="{Binding}"/>
-		<con:ColorStringToColorConverter x:Key="ColorStringToColorConverter"/>
+		<wpf:CommandProxy x:Key="DuplicateBlockGroupCommand" Command="{Binding DuplicateBlockGroupCommand}"/>
+		<wpf:CommandProxy x:Key="DeleteBlockGroupCommand" Command="{Binding DeleteBlockGroupCommand}"/>
+		<wpf:CommandProxy x:Key="BeginEditBlockRuleCommand" Command="{Binding BeginEditBlockRuleCommand}"/>
+		<wpf:CommandProxy x:Key="CopyBlockRuleCommand" Command="{Binding CopyBlockRuleCommand}"/>
+		<wpf:CommandProxy x:Key="RemoveBlockRuleCommand" Command="{Binding RemoveBlockRuleCommand}"/>
+		<wpf:CommandProxy x:Key="DeleteHighlightGroupCommand" Command="{Binding DeleteHighlightGroupCommand}"/>
+		<wpf:CommandProxy x:Key="DuplicateHighlightRuleCommand" Command="{Binding DuplicateHighlightRuleCommand}"/>
+		<wpf:CommandProxy x:Key="DeleteHighlightRuleCommand" Command="{Binding DeleteHighlightRuleCommand}"/>
 
-		<DataTemplate x:Key="EmptyEditor">
-			<TextBlock
-				Margin="16"
-				Opacity="0.6"
-				Text="Select a list, rule, or saved search."
-				TextWrapping="Wrap"/>
+		<Style x:Key="CompactIconButton" TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+			<Setter Property="Width" Value="26"/>
+			<Setter Property="Height" Value="26"/>
+			<Setter Property="Padding" Value="0"/>
+			<Setter Property="MinWidth" Value="0"/>
+			<Setter Property="MinHeight" Value="0"/>
+		</Style>
+
+		<Style x:Key="RowActionButton" TargetType="Button">
+			<Setter Property="Width" Value="22"/>
+			<Setter Property="Height" Value="22"/>
+			<Setter Property="Padding" Value="0"/>
+			<Setter Property="BorderThickness" Value="0"/>
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+			<Setter Property="Focusable" Value="False"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="Button">
+						<Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="3">
+							<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+						</Border>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="Bd" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+								<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+
+		<Style x:Key="ColorSwatchButton" TargetType="Button">
+			<Setter Property="Width" Value="22"/>
+			<Setter Property="Height" Value="22"/>
+			<Setter Property="Margin" Value="0,0,5,5"/>
+			<Setter Property="Padding" Value="0"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="Focusable" Value="False"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="Button">
+						<Grid>
+							<Border x:Name="Ring"
+								BorderThickness="2"
+								BorderBrush="Transparent"
+								CornerRadius="11">
+								<Border x:Name="Dot"
+									Margin="1"
+									BorderThickness="1"
+									BorderBrush="#40000000"
+									Background="{TemplateBinding Background}"
+									CornerRadius="9">
+									<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+								</Border>
+							</Border>
+						</Grid>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource PrimaryTextBrush}"/>
+							</Trigger>
+							<DataTrigger Binding="{Binding IsSelected}" Value="True">
+								<Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+							</DataTrigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+
+		<Style x:Key="GlyphChoiceButton" TargetType="Button">
+			<Setter Property="Width" Value="28"/>
+			<Setter Property="Height" Value="26"/>
+			<Setter Property="Margin" Value="0,0,4,4"/>
+			<Setter Property="Padding" Value="0"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="Focusable" Value="False"/>
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+			<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="Button">
+						<Border x:Name="Bd"
+							BorderThickness="1"
+							BorderBrush="{TemplateBinding BorderBrush}"
+							Background="{TemplateBinding Background}"
+							CornerRadius="4">
+							<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+						</Border>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="Bd" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+							</Trigger>
+							<DataTrigger Binding="{Binding IsSelected}" Value="True">
+								<Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+								<Setter TargetName="Bd" Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+								<Setter Property="Foreground" Value="White"/>
+							</DataTrigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+
+		<DataTemplate x:Key="GroupDragAdorner">
+			<Border
+				MaxWidth="220"
+				Padding="8,3"
+				BorderThickness="1"
+				BorderBrush="{DynamicResource BorderBrush}"
+				Background="{DynamicResource SecondaryRegionBrush}"
+				CornerRadius="4">
+				<TextBlock Foreground="{DynamicResource PrimaryTextBrush}" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+			</Border>
 		</DataTemplate>
 
-		<DataTemplate x:Key="BlockGroupEditor" DataType="{x:Type vm:TagTreeNode}">
-			<DockPanel Margin="12">
-				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}" DockPanel.Dock="Top">
-					<wpf:TitleContent Title="Name">
-						<TextBox IsReadOnly="{Binding IsAccount}" Text="{Binding Name, UpdateSourceTrigger=LostFocus}"/>
-					</wpf:TitleContent>
-					<CheckBox Content="Enabled" IsChecked="{Binding IsEnabled}"/>
-					<TextBlock Opacity="0.7" Text="One rule per line. Tags on the same line must all match. Use -tag to exclude. rating:s / rating:q / rating:e are supported." TextWrapping="Wrap"/>
-					<DockPanel Visibility="{Binding IsAccount, Converter={StaticResource Boolean2VisibilityConverter}}">
-						<Button
-							Margin="0,0,8,0"
-							Command="{Binding Data.PullAccountCommand, Source={StaticResource ViewModel}}"
-							Content="Pull from account"
-							DockPanel.Dock="Left"/>
-						<Button Command="{Binding Data.PushAccountCommand, Source={StaticResource ViewModel}}" Content="Upload" DockPanel.Dock="Left"/>
-						<TextBlock
-							Margin="12,0,0,0"
+		<DataTemplate x:Key="HighlightRuleDragAdorner">
+			<Border
+				MaxWidth="240"
+				Padding="8,3"
+				BorderThickness="1"
+				BorderBrush="{DynamicResource BorderBrush}"
+				Background="{DynamicResource SecondaryRegionBrush}"
+				CornerRadius="4">
+				<StackPanel Orientation="Horizontal">
+					<Border
+						Width="16"
+						Height="16"
+						Margin="0,0,6,0"
+						VerticalAlignment="Center"
+						Background="{Binding Brush}"
+						CornerRadius="8">
+						<bf:IconText
+							HorizontalAlignment="Center"
 							VerticalAlignment="Center"
-							Foreground="{DynamicResource DangerBrush}"
-							Text="{Binding Data.AccountSyncError, Source={StaticResource ViewModel}}"
-							TextWrapping="Wrap"/>
-					</DockPanel>
-				</wpf:SpacingStackPanel>
-				<TextBox
-					Margin="0,8,0,0"
-					Padding="6,3"
-					VerticalContentAlignment="Top"
-					hc:ScrollViewerAttach.AutoHide="False"
-					AcceptsReturn="True"
-					HorizontalScrollBarVisibility="Auto"
-					ScrollViewer.VerticalScrollBarVisibility="Auto"
-					Text="{Binding RulesText, UpdateSourceTrigger=LostFocus}"
-					TextWrapping="NoWrap"
-					VerticalScrollBarVisibility="Auto"/>
-			</DockPanel>
+							FontSize="9"
+							Foreground="{Binding ForegroundBrush}"
+							Icon="{Binding Icon}"/>
+					</Border>
+					<TextBlock VerticalAlignment="Center" Foreground="{DynamicResource PrimaryTextBrush}" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
+				</StackPanel>
+			</Border>
 		</DataTemplate>
-
-		<DataTemplate x:Key="HighlightGroupEditor" DataType="{x:Type vm:TagTreeNode}">
-			<StackPanel Margin="12">
-				<wpf:TitleContent Title="Name">
-					<TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}"/>
-				</wpf:TitleContent>
-				<CheckBox Margin="0,8,0,0" Content="Enabled (rules in this group only apply when on)" IsChecked="{Binding IsEnabled}"/>
-			</StackPanel>
-		</DataTemplate>
-
-		<DataTemplate x:Key="HighlightRuleEditor" DataType="{x:Type vm:TagTreeNode}">
-			<ScrollViewer Margin="12" hc:ScrollViewerAttach.AutoHide="False">
-				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-					<wpf:TitleContent Title="Name">
-						<TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}"/>
-					</wpf:TitleContent>
-					<wpf:TitleContent Title="Tags (all required)">
-						<TextBox Text="{Binding TagsText, UpdateSourceTrigger=LostFocus}"/>
-					</wpf:TitleContent>
-					<TextBlock Opacity="0.7" Text="Every tag listed here must be present on the post." TextWrapping="Wrap"/>
-					<TextBlock FontWeight="Bold" Text="Color"/>
-					<ItemsControl ItemsSource="{x:Static models:TagListDefaults.Colors}">
-						<ItemsControl.ItemsPanel>
-							<ItemsPanelTemplate>
-								<WrapPanel/>
-							</ItemsPanelTemplate>
-						</ItemsControl.ItemsPanel>
-						<ItemsControl.ItemTemplate>
-							<DataTemplate>
-								<Button
-									Width="28"
-									Height="28"
-									Margin="2"
-									Padding="0"
-									Command="{Binding Data.SetHighlightColorCommand, Source={StaticResource ViewModel}}"
-									CommandParameter="{Binding}">
-									<Button.Background>
-										<SolidColorBrush Color="{Binding Converter={StaticResource ColorStringToColorConverter}}"/>
-									</Button.Background>
-								</Button>
-							</DataTemplate>
-						</ItemsControl.ItemTemplate>
-					</ItemsControl>
-					<TextBlock FontWeight="Bold" Text="Icon"/>
-					<ItemsControl ItemsSource="{x:Static models:TagListDefaults.Glyphs}">
-						<ItemsControl.ItemsPanel>
-							<ItemsPanelTemplate>
-								<WrapPanel/>
-							</ItemsPanelTemplate>
-						</ItemsControl.ItemsPanel>
-						<ItemsControl.ItemTemplate>
-							<DataTemplate>
-								<Button
-									Width="36"
-									Height="32"
-									Margin="2"
-									Padding="0"
-									Command="{Binding Data.SetHighlightGlyphCommand, Source={StaticResource ViewModel}}"
-									CommandParameter="{Binding Glyph}"
-									ToolTip="{Binding Name}">
-									<bf:IconText FontSize="16" Icon="{Binding Glyph, Converter={StaticResource GlyphToIconConverter}}"/>
-								</Button>
-							</DataTemplate>
-						</ItemsControl.ItemTemplate>
-					</ItemsControl>
-				</wpf:SpacingStackPanel>
-			</ScrollViewer>
-		</DataTemplate>
-
-		<DataTemplate x:Key="BookmarkFolderEditor" DataType="{x:Type vm:TagTreeNode}">
-			<StackPanel Margin="12">
-				<wpf:TitleContent Title="Folder name">
-					<TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}"/>
-				</wpf:TitleContent>
-			</StackPanel>
-		</DataTemplate>
-
-		<DataTemplate x:Key="BookmarkItemEditor" DataType="{x:Type vm:TagTreeNode}">
-			<DockPanel Margin="12">
-				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}" DockPanel.Dock="Top">
-					<wpf:TitleContent Title="Title">
-						<TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}"/>
-					</wpf:TitleContent>
-					<wpf:TitleContent Title="Tags">
-						<TextBox Text="{Binding TagsText, UpdateSourceTrigger=LostFocus}"/>
-					</wpf:TitleContent>
-					<Button HorizontalAlignment="Left" Command="{Binding Data.SearchBookmarkCommand, Source={StaticResource ViewModel}}" Content="Search"/>
-					<TextBlock FontWeight="Bold" Text="Notes"/>
-				</wpf:SpacingStackPanel>
-				<TextBox
-					Margin="0,8,0,0"
-					Padding="6,3"
-					VerticalContentAlignment="Top"
-					AcceptsReturn="True"
-					Text="{Binding Notes, UpdateSourceTrigger=LostFocus}"
-					TextWrapping="Wrap"
-					VerticalScrollBarVisibility="Auto"/>
-			</DockPanel>
-		</DataTemplate>
-
-		<local:TagTreeEditorTemplateSelector x:Key="EditorSelector"
-			BlockGroupTemplate="{StaticResource BlockGroupEditor}"
-			BookmarkFolderTemplate="{StaticResource BookmarkFolderEditor}"
-			BookmarkItemTemplate="{StaticResource BookmarkItemEditor}"
-			EmptyTemplate="{StaticResource EmptyEditor}"
-			HighlightGroupTemplate="{StaticResource HighlightGroupEditor}"
-			HighlightRuleTemplate="{StaticResource HighlightRuleEditor}"/>
 	</UserControl.Resources>
 
-	<Grid>
-		<Grid.ColumnDefinitions>
-			<ColumnDefinition Width="280" MinWidth="200"/>
-			<ColumnDefinition Width="*"/>
-		</Grid.ColumnDefinitions>
+	<TabControl Margin="4" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
 
-		<DockPanel>
-			<Border
-				Padding="4"
-				BorderThickness="0,0,0,1"
-				BorderBrush="{DynamicResource BorderBrush}"
-				DockPanel.Dock="Top">
-				<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}">
-					<Button Command="{Binding AddGroupCommand}" ToolTip="Add group / folder">
-						<bf:IconText Icon="FolderAdd"/>
-					</Button>
-					<Button Command="{Binding AddItemCommand}" ToolTip="Add rule / saved search">
-						<bf:IconText Icon="Add"/>
-					</Button>
-					<Button Command="{Binding DeleteNodeCommand}" ToolTip="Delete">
-						<bf:IconText Icon="Delete"/>
-					</Button>
-					<Button Command="{Binding SearchBookmarkCommand}" ToolTip="Search selected saved search">
-						<bf:IconText Icon="Search"/>
-					</Button>
-				</wpf:SpacingStackPanel>
-			</Border>
+		<!-- ==================== BLOCK TAB ==================== -->
+		<TabItem>
+			<TabItem.Header>
+				<StackPanel Orientation="Horizontal">
+					<bf:HorizontalIconText IconName="Block" IconSize="13" Spacing="6" Text="Block"/>
+					<TextBlock
+						Margin="5,0,0,0"
+						VerticalAlignment="Center"
+						FontSize="11"
+						Opacity="0.6"
+						Text="{Binding TotalBlockRuleCount, StringFormat='{}({0})'}"/>
+				</StackPanel>
+			</TabItem.Header>
 
-			<TreeView x:Name="ListsTree"
-				Style="{StaticResource TreeView.Small}"
-				BorderThickness="0"
-				dd:DragDrop.DropHandler="{Binding DropHandler}"
-				dd:DragDrop.IsDragSource="True"
-				dd:DragDrop.IsDropTarget="True"
-				MouseDoubleClick="ListsTree_MouseDoubleClick"
-				SelectedItemChanged="ListsTree_SelectedItemChanged"
-				ItemsSource="{Binding Roots}">
-				<TreeView.ItemContainerStyle>
-					<Style TargetType="TreeViewItem" BasedOn="{StaticResource TreeViewItemBaseStyle.Small}">
-						<Setter Property="IsExpanded" Value="True"/>
-					</Style>
-				</TreeView.ItemContainerStyle>
-				<TreeView.ItemTemplate>
-					<HierarchicalDataTemplate ItemsSource="{Binding Children}">
-						<StackPanel Orientation="Horizontal">
-							<CheckBox
-								Margin="0,0,4,0"
-								VerticalAlignment="Center"
-								IsChecked="{Binding IsEnabled}"
-								Visibility="{Binding CanToggleEnabled, Converter={StaticResource Boolean2VisibilityConverter}}"/>
-							<bf:IconText
-								Margin="0,0,6,0"
+			<Grid>
+				<Grid.ColumnDefinitions>
+					<ColumnDefinition Width="210" MinWidth="160"/>
+					<ColumnDefinition Width="*"/>
+				</Grid.ColumnDefinitions>
+
+				<!-- Left: Block Groups -->
+				<DockPanel Grid.Column="0">
+					<Border
+						Padding="8,4,4,4"
+						BorderThickness="0,0,0,1"
+						BorderBrush="{DynamicResource BorderBrush}"
+						DockPanel.Dock="Top">
+						<DockPanel>
+							<Button
+								Style="{StaticResource CompactIconButton}"
+								Command="{Binding AddBlockGroupCommand}"
+								DockPanel.Dock="Right"
+								ToolTip="New block group">
+								<bf:IconText FontSize="12" Icon="Add"/>
+							</Button>
+							<TextBlock
 								VerticalAlignment="Center"
 								FontSize="12"
-								Icon="{Binding Icon}">
-								<bf:IconText.Style>
-									<Style TargetType="bf:IconText" BasedOn="{StaticResource {x:Type bf:IconText}}">
-										<Style.Triggers>
-											<DataTrigger Binding="{Binding Kind}" Value="{x:Static vm:TagTreeKind.HighlightRule}">
-												<Setter Property="Foreground" Value="{Binding IconBrush}"/>
-											</DataTrigger>
-										</Style.Triggers>
-									</Style>
-								</bf:IconText.Style>
-							</bf:IconText>
-							<TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
-						</StackPanel>
-					</HierarchicalDataTemplate>
-				</TreeView.ItemTemplate>
-			</TreeView>
-		</DockPanel>
+								FontWeight="SemiBold"
+								Opacity="0.8"
+								Text="Groups"/>
+						</DockPanel>
+					</Border>
 
-		<Border Grid.Column="1" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}">
-			<ContentControl Content="{Binding SelectedNode}" ContentTemplateSelector="{StaticResource EditorSelector}"/>
-		</Border>
-	</Grid>
+					<ListBox
+						Style="{StaticResource ListBox.Custom}"
+						BorderThickness="0"
+						bf:BorderExtension.CornerRadius="0"
+						dd:DragDrop.DragAdornerTemplate="{StaticResource GroupDragAdorner}"
+						dd:DragDrop.DragAdornerTranslation="14,14"
+						dd:DragDrop.DropHandler="{Binding BlockGroupsDropHandler}"
+						dd:DragDrop.IsDragSource="True"
+						dd:DragDrop.IsDropTarget="True"
+						ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+						SelectedItem="{Binding SelectedBlockGroup, Mode=TwoWay}"
+						ItemsSource="{Binding BlockGroups}">
+						<ListBox.ItemContainerStyle>
+							<Style TargetType="ListBoxItem" BasedOn="{StaticResource ListBoxItem.Custom}">
+								<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+								<Setter Property="Padding" Value="6,4"/>
+								<Setter Property="Margin" Value="0"/>
+							</Style>
+						</ListBox.ItemContainerStyle>
+						<ListBox.ItemTemplate>
+							<DataTemplate DataType="{x:Type vm:BlockGroupItem}">
+								<DockPanel Background="Transparent">
+									<DockPanel.ContextMenu>
+										<ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+											<MenuItem
+												bf:IconExtension.Icon="Copy"
+												Command="{StaticResource DuplicateBlockGroupCommand}"
+												CommandParameter="{Binding}"
+												Header="Duplicate"/>
+											<MenuItem
+												bf:IconExtension.Icon="Delete"
+												Command="{StaticResource DeleteBlockGroupCommand}"
+												CommandParameter="{Binding}"
+												Header="Delete"
+												Visibility="{Binding CanDelete, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+										</ContextMenu>
+									</DockPanel.ContextMenu>
+
+									<TextBlock
+										Margin="6,0,2,0"
+										VerticalAlignment="Center"
+										DockPanel.Dock="Right"
+										FontSize="11"
+										Opacity="0.55"
+										Text="{Binding RuleCount}"/>
+
+									<CheckBox
+										Margin="0,0,6,0"
+										VerticalAlignment="Center"
+										DockPanel.Dock="Left"
+										Focusable="False"
+										IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+										ToolTip="Enable group"/>
+
+									<bf:IconText
+										Margin="0,0,6,0"
+										VerticalAlignment="Center"
+										DockPanel.Dock="Left"
+										FontSize="13"
+										Icon="{Binding Icon}"
+										Opacity="0.75"/>
+
+									<TextBlock
+										VerticalAlignment="Center"
+										Text="{Binding Name}"
+										TextTrimming="CharacterEllipsis"/>
+								</DockPanel>
+							</DataTemplate>
+						</ListBox.ItemTemplate>
+					</ListBox>
+				</DockPanel>
+
+				<!-- Right: Selected Block Group Editor -->
+				<Border
+					Grid.Column="1"
+					BorderThickness="1,0,0,0"
+					BorderBrush="{DynamicResource BorderBrush}"
+					Visibility="{Binding HasSelectedBlockGroup, Converter={StaticResource Boolean2VisibilityConverter}}">
+					<DockPanel>
+						<!-- Compact Top Toolbar -->
+						<Border
+							Padding="6,4"
+							BorderThickness="0,0,0,1"
+							BorderBrush="{DynamicResource BorderBrush}"
+							DockPanel.Dock="Top">
+							<DockPanel>
+								<!-- Mode Toggle (List / Text) -->
+								<hc:ButtonGroup Style="{StaticResource ButtonGroupSolid}" Margin="6,0,0,0" DockPanel.Dock="Right">
+									<RadioButton
+										Height="26"
+										Padding="8,0"
+										Content="List"
+										GroupName="BlockEditorMode"
+										IsChecked="{Binding IsBlockListMode, Mode=TwoWay}"/>
+									<RadioButton
+										Height="26"
+										Padding="8,0"
+										Content="Text"
+										GroupName="BlockEditorMode"
+										IsChecked="{Binding IsBlockTextMode, Mode=TwoWay}"/>
+								</hc:ButtonGroup>
+
+								<!-- Account Sync Controls -->
+								<StackPanel
+									Margin="6,0,0,0"
+									DockPanel.Dock="Right"
+									Orientation="Horizontal"
+									Visibility="{Binding SelectedBlockGroup.IsAccount, Converter={StaticResource Boolean2VisibilityConverter}}">
+									<bf:IconText
+										Margin="0,0,6,0"
+										VerticalAlignment="Center"
+										FontSize="14"
+										Foreground="{DynamicResource DangerBrush}"
+										Icon="ErrorCircle"
+										ToolTip="{Binding BlacklistSyncError}"
+										Visibility="{Binding BlacklistSyncError, Converter={StaticResource String2VisibilityConverter}}"/>
+									<Button
+										Style="{StaticResource CompactIconButton}"
+										Margin="0,0,4,0"
+										Command="{Binding PullAccountCommand}"
+										ToolTip="Pull blacklist from account">
+										<bf:IconText FontSize="12" Icon="ArrowDownload"/>
+									</Button>
+									<Button
+										Style="{StaticResource CompactIconButton}"
+										Command="{Binding PushAccountCommand}"
+										ToolTip="Upload blacklist to account">
+										<bf:IconText FontSize="12" Icon="ArrowUpload"/>
+									</Button>
+								</StackPanel>
+
+								<!-- Group Name -->
+								<hc:TextBox
+									Width="145"
+									Height="26"
+									MinHeight="0"
+									Margin="0,0,6,0"
+									Padding="6,0"
+									hc:InfoElement.Placeholder="Group name"
+									DockPanel.Dock="Left"
+									IsReadOnly="{Binding SelectedBlockGroup.IsAccount}"
+									Text="{Binding SelectedBlockGroup.Name, UpdateSourceTrigger=PropertyChanged}"/>
+
+								<!-- Quick Add Rule (List Mode) -->
+								<DockPanel Visibility="{Binding IsBlockListMode, Converter={StaticResource Boolean2VisibilityConverter}}">
+									<Button
+										Style="{StaticResource CompactIconButton}"
+										Margin="4,0,0,0"
+										Command="{Binding AddBlockRuleCommand}"
+										DockPanel.Dock="Right"
+										ToolTip="Add rule">
+										<bf:IconText FontSize="12" Icon="Add"/>
+									</Button>
+									<hc:TextBox
+										Height="26"
+										MinHeight="0"
+										Padding="6,0"
+										hc:InfoElement.Placeholder="Add rule (Enter), e.g. tag -exclude rating:e"
+										KeyDown="NewBlockRuleBox_KeyDown"
+										Text="{Binding NewBlockRuleText, UpdateSourceTrigger=PropertyChanged}"/>
+								</DockPanel>
+							</DockPanel>
+						</Border>
+
+						<!-- Main Content: List Mode or Raw Text Mode -->
+						<Grid>
+							<!-- List Mode -->
+							<Grid Visibility="{Binding IsBlockListMode, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<ListBox
+									Style="{StaticResource ListBox.Custom}"
+									BorderThickness="0"
+									bf:BorderExtension.CornerRadius="0"
+									ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+									ItemsSource="{Binding SelectedBlockGroup.Rules}">
+									<ListBox.ItemContainerStyle>
+										<Style TargetType="ListBoxItem" BasedOn="{StaticResource ListBoxItem.Custom}">
+											<EventSetter Event="MouseDoubleClick" Handler="BlockRuleItem_MouseDoubleClick"/>
+											<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+											<Setter Property="Padding" Value="8,2"/>
+											<Setter Property="Margin" Value="0"/>
+										</Style>
+									</ListBox.ItemContainerStyle>
+									<ListBox.ItemTemplate>
+										<DataTemplate DataType="{x:Type vm:BlockRuleItem}">
+											<DockPanel x:Name="RuleRow" Background="Transparent">
+												<DockPanel.ContextMenu>
+													<ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+														<MenuItem
+															bf:IconExtension.Icon="Edit"
+															Command="{StaticResource BeginEditBlockRuleCommand}"
+															CommandParameter="{Binding}"
+															Header="Edit"/>
+														<MenuItem
+															bf:IconExtension.Icon="Copy"
+															Command="{StaticResource CopyBlockRuleCommand}"
+															CommandParameter="{Binding}"
+															Header="Copy"/>
+														<Separator/>
+														<MenuItem
+															bf:IconExtension.Icon="Delete"
+															Command="{StaticResource RemoveBlockRuleCommand}"
+															CommandParameter="{Binding}"
+															Header="Delete"/>
+													</ContextMenu>
+												</DockPanel.ContextMenu>
+
+												<StackPanel x:Name="RowActions" DockPanel.Dock="Right" Opacity="0" Orientation="Horizontal">
+													<Button
+														Style="{StaticResource RowActionButton}"
+														Command="{StaticResource BeginEditBlockRuleCommand}"
+														CommandParameter="{Binding}"
+														ToolTip="Edit">
+														<bf:IconText FontSize="11" Icon="Edit"/>
+													</Button>
+													<Button
+														Style="{StaticResource RowActionButton}"
+														Command="{StaticResource RemoveBlockRuleCommand}"
+														CommandParameter="{Binding}"
+														ToolTip="Delete">
+														<bf:IconText FontSize="11" Icon="Dismiss"/>
+													</Button>
+												</StackPanel>
+
+												<Grid VerticalAlignment="Center">
+													<TextBlock
+														FontFamily="Cascadia Mono, Consolas"
+														FontSize="12"
+														Text="{Binding Text}"
+														TextTrimming="CharacterEllipsis"
+														Visibility="{Binding IsEditing, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+													<TextBox
+														Height="22"
+														MinHeight="0"
+														Padding="4,0"
+														FontFamily="Cascadia Mono, Consolas"
+														FontSize="12"
+														IsVisibleChanged="BlockRuleEditBox_IsVisibleChanged"
+														KeyDown="BlockRuleEditBox_KeyDown"
+														LostFocus="BlockRuleEditBox_LostFocus"
+														Text="{Binding DraftText, UpdateSourceTrigger=PropertyChanged}"
+														Visibility="{Binding IsEditing, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+												</Grid>
+											</DockPanel>
+											<DataTemplate.Triggers>
+												<Trigger SourceName="RuleRow" Property="IsMouseOver" Value="True">
+													<Setter TargetName="RowActions" Property="Opacity" Value="1"/>
+												</Trigger>
+											</DataTemplate.Triggers>
+										</DataTemplate>
+									</ListBox.ItemTemplate>
+								</ListBox>
+
+								<TextBlock
+									HorizontalAlignment="Center"
+									VerticalAlignment="Center"
+									Opacity="0.45"
+									Text="No rules"
+									Visibility="{Binding SelectedBlockGroup.HasRules, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+							</Grid>
+
+							<!-- Text Mode -->
+							<TextBox
+								Padding="8,6"
+								VerticalContentAlignment="Top"
+								BorderThickness="0"
+								hc:ScrollViewerAttach.AutoHide="False"
+								AcceptsReturn="True"
+								FontFamily="Cascadia Mono, Consolas"
+								FontSize="12"
+								HorizontalScrollBarVisibility="Auto"
+								Text="{Binding SelectedBlockGroup.RulesText, UpdateSourceTrigger=PropertyChanged}"
+								TextWrapping="NoWrap"
+								VerticalScrollBarVisibility="Auto"
+								Visibility="{Binding IsBlockTextMode, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+						</Grid>
+					</DockPanel>
+				</Border>
+			</Grid>
+		</TabItem>
+
+		<!-- ==================== HIGHLIGHT TAB ==================== -->
+		<TabItem>
+			<TabItem.Header>
+				<StackPanel Orientation="Horizontal">
+					<bf:HorizontalIconText IconName="Highlight" IconSize="13" Spacing="6" Text="Highlight"/>
+					<TextBlock
+						Margin="5,0,0,0"
+						VerticalAlignment="Center"
+						FontSize="11"
+						Opacity="0.6"
+						Text="{Binding TotalHighlightRuleCount, StringFormat='{}({0})'}"/>
+				</StackPanel>
+			</TabItem.Header>
+
+			<Grid>
+				<Grid.ColumnDefinitions>
+					<ColumnDefinition Width="185" MinWidth="145"/>
+					<ColumnDefinition Width="240" MinWidth="180"/>
+					<ColumnDefinition Width="*"/>
+				</Grid.ColumnDefinitions>
+
+				<!-- Column 1: Highlight Groups -->
+				<DockPanel Grid.Column="0">
+					<Border
+						Padding="8,4,4,4"
+						BorderThickness="0,0,0,1"
+						BorderBrush="{DynamicResource BorderBrush}"
+						DockPanel.Dock="Top">
+						<DockPanel>
+							<Button
+								Style="{StaticResource CompactIconButton}"
+								Command="{Binding AddHighlightGroupCommand}"
+								DockPanel.Dock="Right"
+								ToolTip="New highlight group">
+								<bf:IconText FontSize="12" Icon="Add"/>
+							</Button>
+							<TextBlock
+								VerticalAlignment="Center"
+								FontSize="12"
+								FontWeight="SemiBold"
+								Opacity="0.8"
+								Text="Groups"/>
+						</DockPanel>
+					</Border>
+
+					<ListBox
+						Style="{StaticResource ListBox.Custom}"
+						BorderThickness="0"
+						bf:BorderExtension.CornerRadius="0"
+						dd:DragDrop.DragAdornerTemplate="{StaticResource GroupDragAdorner}"
+						dd:DragDrop.DragAdornerTranslation="14,14"
+						dd:DragDrop.DropHandler="{Binding HighlightGroupsDropHandler}"
+						dd:DragDrop.IsDragSource="True"
+						dd:DragDrop.IsDropTarget="True"
+						ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+						SelectedItem="{Binding SelectedHighlightGroup, Mode=TwoWay}"
+						ItemsSource="{Binding HighlightGroups}">
+						<ListBox.ItemContainerStyle>
+							<Style TargetType="ListBoxItem" BasedOn="{StaticResource ListBoxItem.Custom}">
+								<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+								<Setter Property="Padding" Value="6,4"/>
+								<Setter Property="Margin" Value="0"/>
+							</Style>
+						</ListBox.ItemContainerStyle>
+						<ListBox.ItemTemplate>
+							<DataTemplate DataType="{x:Type vm:HighlightGroupItem}">
+								<DockPanel Background="Transparent">
+									<DockPanel.ContextMenu>
+										<ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+											<MenuItem
+												bf:IconExtension.Icon="Delete"
+												Command="{StaticResource DeleteHighlightGroupCommand}"
+												CommandParameter="{Binding}"
+												Header="Delete"
+												Visibility="{Binding CanDelete, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+										</ContextMenu>
+									</DockPanel.ContextMenu>
+
+									<TextBlock
+										Margin="6,0,2,0"
+										VerticalAlignment="Center"
+										DockPanel.Dock="Right"
+										FontSize="11"
+										Opacity="0.55"
+										Text="{Binding RuleCount}"/>
+
+									<CheckBox
+										Margin="0,0,6,0"
+										VerticalAlignment="Center"
+										DockPanel.Dock="Left"
+										Focusable="False"
+										IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+										ToolTip="Enable group"/>
+
+									<bf:IconText
+										Margin="0,0,6,0"
+										VerticalAlignment="Center"
+										DockPanel.Dock="Left"
+										FontSize="13"
+										Icon="{Binding Icon}"
+										Opacity="0.75"/>
+
+									<TextBlock
+										VerticalAlignment="Center"
+										Text="{Binding Name}"
+										TextTrimming="CharacterEllipsis"/>
+								</DockPanel>
+							</DataTemplate>
+						</ListBox.ItemTemplate>
+					</ListBox>
+				</DockPanel>
+
+				<!-- Column 2: Rules in Selected Group -->
+				<Border
+					Grid.Column="1"
+					BorderThickness="1,0,0,0"
+					BorderBrush="{DynamicResource BorderBrush}"
+					Visibility="{Binding HasSelectedHighlightGroup, Converter={StaticResource Boolean2VisibilityConverter}}">
+					<DockPanel>
+						<Border
+							Padding="6,4,4,4"
+							BorderThickness="0,0,0,1"
+							BorderBrush="{DynamicResource BorderBrush}"
+							DockPanel.Dock="Top">
+							<DockPanel>
+								<Button
+									Style="{StaticResource CompactIconButton}"
+									Margin="4,0,0,0"
+									Command="{Binding AddHighlightRuleCommand}"
+									DockPanel.Dock="Right"
+									ToolTip="Add highlight rule">
+									<bf:IconText FontSize="12" Icon="Add"/>
+								</Button>
+
+								<!-- Followed Account Sync -->
+								<StackPanel
+									Margin="4,0,0,0"
+									DockPanel.Dock="Right"
+									Orientation="Horizontal"
+									Visibility="{Binding SelectedHighlightGroup.IsFollow, Converter={StaticResource Boolean2VisibilityConverter}}">
+									<bf:IconText
+										Margin="0,0,4,0"
+										VerticalAlignment="Center"
+										FontSize="13"
+										Foreground="{DynamicResource DangerBrush}"
+										Icon="ErrorCircle"
+										ToolTip="{Binding FollowSyncError}"
+										Visibility="{Binding FollowSyncError, Converter={StaticResource String2VisibilityConverter}}"/>
+									<Button
+										Style="{StaticResource CompactIconButton}"
+										Margin="0,0,3,0"
+										Command="{Binding PullFollowCommand}"
+										ToolTip="Pull followed tags from account">
+										<bf:IconText FontSize="11" Icon="ArrowDownload"/>
+									</Button>
+									<Button
+										Style="{StaticResource CompactIconButton}"
+										Command="{Binding PushFollowCommand}"
+										ToolTip="Upload followed tags to account">
+										<bf:IconText FontSize="11" Icon="ArrowUpload"/>
+									</Button>
+								</StackPanel>
+
+								<hc:TextBox
+									Height="26"
+									MinHeight="0"
+									Padding="6,0"
+									hc:InfoElement.Placeholder="Group name"
+									IsReadOnly="{Binding SelectedHighlightGroup.IsFollow}"
+									Text="{Binding SelectedHighlightGroup.Name, UpdateSourceTrigger=PropertyChanged}"/>
+							</DockPanel>
+						</Border>
+
+						<Grid>
+							<ListBox
+								Style="{StaticResource ListBox.Custom}"
+								BorderThickness="0"
+								bf:BorderExtension.CornerRadius="0"
+								dd:DragDrop.DragAdornerTemplate="{StaticResource HighlightRuleDragAdorner}"
+								dd:DragDrop.DragAdornerTranslation="14,14"
+								dd:DragDrop.DropHandler="{Binding HighlightRulesDropHandler}"
+								dd:DragDrop.IsDragSource="True"
+								dd:DragDrop.IsDropTarget="True"
+								ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+								SelectedItem="{Binding SelectedHighlightRule, Mode=TwoWay}"
+								ItemsSource="{Binding SelectedHighlightGroup.Rules}">
+								<ListBox.ItemContainerStyle>
+									<Style TargetType="ListBoxItem" BasedOn="{StaticResource ListBoxItem.Custom}">
+										<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+										<Setter Property="Padding" Value="6,4"/>
+										<Setter Property="Margin" Value="0"/>
+									</Style>
+								</ListBox.ItemContainerStyle>
+								<ListBox.ItemTemplate>
+									<DataTemplate DataType="{x:Type vm:HighlightRuleItem}">
+										<DockPanel x:Name="HighlightRow" Background="Transparent">
+											<DockPanel.ContextMenu>
+												<ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+													<MenuItem
+														bf:IconExtension.Icon="Copy"
+														Command="{StaticResource DuplicateHighlightRuleCommand}"
+														CommandParameter="{Binding}"
+														Header="Duplicate"/>
+													<MenuItem
+														bf:IconExtension.Icon="Delete"
+														Command="{StaticResource DeleteHighlightRuleCommand}"
+														CommandParameter="{Binding}"
+														Header="Delete"/>
+												</ContextMenu>
+											</DockPanel.ContextMenu>
+
+											<Button x:Name="DeleteRuleBtn"
+												Style="{StaticResource RowActionButton}"
+												DockPanel.Dock="Right"
+												Command="{StaticResource DeleteHighlightRuleCommand}"
+												CommandParameter="{Binding}"
+												Opacity="0"
+												ToolTip="Delete rule">
+												<bf:IconText FontSize="11" Icon="Dismiss"/>
+											</Button>
+
+											<Border
+												Width="18"
+												Height="18"
+												Margin="0,0,7,0"
+												VerticalAlignment="Center"
+												BorderThickness="1"
+												BorderBrush="#40000000"
+												Background="{Binding Brush}"
+												CornerRadius="9"
+												DockPanel.Dock="Left">
+												<bf:IconText
+													HorizontalAlignment="Center"
+													VerticalAlignment="Center"
+													FontSize="10"
+													Foreground="{Binding ForegroundBrush}"
+													Icon="{Binding Icon}"/>
+											</Border>
+
+											<StackPanel VerticalAlignment="Center">
+												<TextBlock
+													Text="{Binding DisplayName}"
+													TextTrimming="CharacterEllipsis"/>
+												<TextBlock
+													FontSize="11"
+													Opacity="0.55"
+													Text="{Binding TagsSummary}"
+													TextTrimming="CharacterEllipsis"
+													Visibility="{Binding HasDistinctSubtitle, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+											</StackPanel>
+										</DockPanel>
+										<DataTemplate.Triggers>
+											<Trigger SourceName="HighlightRow" Property="IsMouseOver" Value="True">
+												<Setter TargetName="DeleteRuleBtn" Property="Opacity" Value="1"/>
+											</Trigger>
+										</DataTemplate.Triggers>
+									</DataTemplate>
+								</ListBox.ItemTemplate>
+							</ListBox>
+
+							<Button
+								HorizontalAlignment="Center"
+								VerticalAlignment="Center"
+								Command="{Binding AddHighlightRuleCommand}"
+								Visibility="{Binding SelectedHighlightGroup.HasRules, Converter={StaticResource Boolean2VisibilityReConverter}}">
+								<bf:HorizontalIconText IconName="Add" IconSize="12" Text="Add rule"/>
+							</Button>
+						</Grid>
+					</DockPanel>
+				</Border>
+
+				<!-- Column 3: Compact Horizontal Rule Inspector -->
+				<Border
+					Grid.Column="2"
+					BorderThickness="1,0,0,0"
+					BorderBrush="{DynamicResource BorderBrush}">
+					<Grid>
+						<hc:ScrollViewer
+							Padding="12,10"
+							hc:ScrollViewerAttach.AutoHide="False"
+							VerticalScrollBarVisibility="Auto"
+							Visibility="{Binding HasSelectedHighlightRule, Converter={StaticResource Boolean2VisibilityConverter}}">
+							<StackPanel>
+								<!-- Row 0: Live Badge Preview + Name + Tags -->
+								<Grid>
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="Auto"/>
+										<ColumnDefinition Width="1*"/>
+										<ColumnDefinition Width="8"/>
+										<ColumnDefinition Width="1.5*"/>
+									</Grid.ColumnDefinitions>
+
+									<Border
+										Grid.Column="0"
+										Width="30"
+										Height="30"
+										Margin="0,14,12,0"
+										VerticalAlignment="Center"
+										BorderThickness="1"
+										BorderBrush="#4D000000"
+										Background="{Binding SelectedHighlightRule.Brush}"
+										CornerRadius="15"
+										ToolTip="Badge preview">
+										<Border.Effect>
+											<DropShadowEffect
+												BlurRadius="5"
+												Opacity="0.45"
+												ShadowDepth="1"
+												Color="Black"/>
+										</Border.Effect>
+										<bf:IconText
+											HorizontalAlignment="Center"
+											VerticalAlignment="Center"
+											FontSize="14"
+											Foreground="{Binding SelectedHighlightRule.ForegroundBrush}"
+											Icon="{Binding SelectedHighlightRule.Icon}"/>
+									</Border>
+
+									<StackPanel Grid.Column="1">
+										<TextBlock Margin="0,0,0,3" FontSize="11" Opacity="0.65" Text="Name"/>
+										<hc:TextBox
+											Height="28"
+											MinHeight="0"
+											Padding="6,0"
+											hc:InfoElement.Placeholder="Display name"
+											Text="{Binding SelectedHighlightRule.Name, UpdateSourceTrigger=PropertyChanged}"/>
+									</StackPanel>
+
+									<StackPanel Grid.Column="3">
+										<TextBlock Margin="0,0,0,3" FontSize="11" Opacity="0.65" Text="Tags"/>
+										<hc:TextBox
+											Height="28"
+											MinHeight="0"
+											Padding="6,0"
+											FontFamily="Cascadia Mono, Consolas"
+											hc:InfoElement.Placeholder="tag1 tag2 -exclude"
+											Text="{Binding SelectedHighlightRule.TagsText, UpdateSourceTrigger=PropertyChanged}"/>
+									</StackPanel>
+								</Grid>
+
+								<!-- Row 1: Color Swatches -->
+								<DockPanel Margin="0,12,0,0">
+									<TextBlock
+										Width="42"
+										Margin="0,4,0,0"
+										VerticalAlignment="Top"
+										DockPanel.Dock="Left"
+										FontSize="11"
+										Opacity="0.65"
+										Text="Color"/>
+									<ItemsControl ItemsSource="{Binding ColorSwatches}">
+										<ItemsControl.ItemsPanel>
+											<ItemsPanelTemplate>
+												<WrapPanel/>
+											</ItemsPanelTemplate>
+										</ItemsControl.ItemsPanel>
+										<ItemsControl.ItemTemplate>
+											<DataTemplate DataType="{x:Type vm:ColorSwatchItem}">
+												<Button
+													Style="{StaticResource ColorSwatchButton}"
+													Background="{Binding Brush}"
+													Command="{Binding Data.SetHighlightColorCommand, Source={StaticResource ViewModel}}"
+													CommandParameter="{Binding Hex}"
+													ToolTip="{Binding Hex}">
+													<bf:IconText
+														FontSize="10"
+														Foreground="{Binding ForegroundBrush}"
+														Icon="Checkmark"
+														Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+												</Button>
+											</DataTemplate>
+										</ItemsControl.ItemTemplate>
+									</ItemsControl>
+								</DockPanel>
+
+								<!-- Row 2: Icon Picker -->
+								<DockPanel Margin="0,8,0,0">
+									<TextBlock
+										Width="42"
+										Margin="0,5,0,0"
+										VerticalAlignment="Top"
+										DockPanel.Dock="Left"
+										FontSize="11"
+										Opacity="0.65"
+										Text="Icon"/>
+									<ItemsControl ItemsSource="{Binding GlyphChoices}">
+										<ItemsControl.ItemsPanel>
+											<ItemsPanelTemplate>
+												<WrapPanel/>
+											</ItemsPanelTemplate>
+										</ItemsControl.ItemsPanel>
+										<ItemsControl.ItemTemplate>
+											<DataTemplate DataType="{x:Type vm:GlyphChoiceItem}">
+												<Button
+													Style="{StaticResource GlyphChoiceButton}"
+													Command="{Binding Data.SetHighlightGlyphCommand, Source={StaticResource ViewModel}}"
+													CommandParameter="{Binding Glyph}"
+													ToolTip="{Binding Name}">
+													<bf:IconText FontSize="14" Icon="{Binding Icon}"/>
+												</Button>
+											</DataTemplate>
+										</ItemsControl.ItemTemplate>
+									</ItemsControl>
+								</DockPanel>
+							</StackPanel>
+						</hc:ScrollViewer>
+
+						<TextBlock
+							HorizontalAlignment="Center"
+							VerticalAlignment="Center"
+							Opacity="0.45"
+							Text="No rule selected"
+							Visibility="{Binding HasSelectedHighlightRule, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+					</Grid>
+				</Border>
+			</Grid>
+		</TabItem>
+
+	</TabControl>
 </UserControl>

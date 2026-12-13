@@ -1,6 +1,7 @@
 ﻿using DevExpress.Mvvm;
 using GongSolutions.Wpf.DragDrop;
 using RW.Common.Helpers;
+using RW.Common.WPF.Helpers;
 using RW.Icons;
 using System.Collections.ObjectModel;
 using System.Windows;
@@ -9,6 +10,7 @@ using System.Windows.Input;
 using YiffBrowser.BaseFramework.Attributes;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Interfaces;
+using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
 
@@ -17,15 +19,73 @@ namespace YiffBrowser.E621.Views.DockPanels;
 public partial class TagsManagementPanel : UserControl {
 	public TagsManagementPanel() => InitializeComponent();
 
-	private void ListsTree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e) {
-		if (DataContext is TagsManagementPanelViewModel vm) {
-			vm.SelectedNode = e.NewValue as TagTreeNode;
+	private void NewBlockRuleBox_KeyDown(object sender, KeyEventArgs e) {
+		if (DataContext is not TagsManagementPanelViewModel vm) {
+			return;
+		}
+
+		if (e.Key == Key.Enter) {
+			if (vm.AddBlockRuleCommand.CanExecute(null)) {
+				vm.AddBlockRuleCommand.Execute(null);
+			}
+
+			e.Handled = true;
+		} else if (e.Key == Key.Escape) {
+			vm.NewBlockRuleText = string.Empty;
+			e.Handled = true;
 		}
 	}
 
-	private void ListsTree_MouseDoubleClick(object sender, MouseButtonEventArgs e) {
-		if (DataContext is TagsManagementPanelViewModel vm && vm.SearchBookmarkCommand.CanExecute(null)) {
-			vm.SearchBookmarkCommand.Execute(null);
+	private void BlockRuleItem_MouseDoubleClick(object sender, MouseButtonEventArgs e) {
+		if (IsInsideButton(e.OriginalSource as DependencyObject)) {
+			return;
+		}
+
+		if (DataContext is TagsManagementPanelViewModel vm
+			&& sender is FrameworkElement { DataContext: BlockRuleItem item }) {
+			vm.BeginEditBlockRule(item);
+			e.Handled = true;
+		}
+	}
+
+	private static bool IsInsideButton(DependencyObject? source) {
+		for (DependencyObject? current = source; current != null; current = System.Windows.Media.VisualTreeHelper.GetParent(current)) {
+			if (current is System.Windows.Controls.Primitives.ButtonBase) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private void BlockRuleEditBox_KeyDown(object sender, KeyEventArgs e) {
+		if (DataContext is not TagsManagementPanelViewModel vm
+			|| sender is not TextBox { DataContext: BlockRuleItem item }) {
+			return;
+		}
+
+		if (e.Key == Key.Enter) {
+			vm.CommitEditBlockRule(item);
+			e.Handled = true;
+		} else if (e.Key == Key.Escape) {
+			vm.CancelEditBlockRule(item);
+			e.Handled = true;
+		}
+	}
+
+	private void BlockRuleEditBox_LostFocus(object sender, RoutedEventArgs e) {
+		if (DataContext is TagsManagementPanelViewModel vm
+			&& sender is TextBox { DataContext: BlockRuleItem { IsEditing: true } item }) {
+			vm.CommitEditBlockRule(item);
+		}
+	}
+
+	private void BlockRuleEditBox_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) {
+		if (e.NewValue is true && sender is TextBox textBox) {
+			textBox.Dispatcher.BeginInvoke(() => {
+				textBox.Focus();
+				textBox.SelectAll();
+			});
 		}
 	}
 }
@@ -38,50 +98,109 @@ internal class TagsManagementPanelItem : DockPanelItemBase<TagsManagementPanel> 
 	}
 }
 
-internal class TagTreeEditorTemplateSelector : DataTemplateSelector {
-	public DataTemplate? EmptyTemplate { get; set; }
-	public DataTemplate? BlockGroupTemplate { get; set; }
-	public DataTemplate? HighlightGroupTemplate { get; set; }
-	public DataTemplate? HighlightRuleTemplate { get; set; }
-	public DataTemplate? BookmarkFolderTemplate { get; set; }
-	public DataTemplate? BookmarkItemTemplate { get; set; }
-
-	public override DataTemplate? SelectTemplate(object item, DependencyObject container) => item is TagTreeNode node
-			? node.Kind switch {
-				TagTreeKind.BlockGroup => BlockGroupTemplate,
-				TagTreeKind.HighlightGroup => HighlightGroupTemplate,
-				TagTreeKind.HighlightRule => HighlightRuleTemplate,
-				TagTreeKind.BookmarkFolder => BookmarkFolderTemplate,
-				TagTreeKind.BookmarkItem => BookmarkItemTemplate,
-				_ => EmptyTemplate,
-			}
-			: EmptyTemplate;
-}
-
 internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagementPanelItem> {
 	private TagListsService? service;
-	private string? selectedId;
+	private int suppressServiceRebuild;
 
-	public ObservableCollection<TagTreeNode> Roots { get; } = [];
+	public ObservableCollection<BlockGroupItem> BlockGroups { get; } = [];
+	public ObservableCollection<HighlightGroupItem> HighlightGroups { get; } = [];
+	public ObservableCollection<ColorSwatchItem> ColorSwatches { get; } = [];
+	public ObservableCollection<GlyphChoiceItem> GlyphChoices { get; } = [];
 
-	public IDropTarget DropHandler => field ??= new TagTreeDropHandler(this);
+	public IDropTarget BlockGroupsDropHandler => field ??= new BlockGroupsDropHandler(this);
+	public IDropTarget HighlightGroupsDropHandler => field ??= new HighlightGroupsDropHandler(this);
+	public IDropTarget HighlightRulesDropHandler => field ??= new HighlightRulesDropHandler(this);
 
-	public TagTreeNode? SelectedNode {
-		get => GetProperty(() => SelectedNode);
-		set {
-			SetProperty(() => SelectedNode, value);
-			selectedId = value?.Id;
-			addGroupCommand?.RaiseCanExecuteChanged();
-			addItemCommand?.RaiseCanExecuteChanged();
-			deleteNodeCommand?.RaiseCanExecuteChanged();
-			searchBookmarkCommand?.RaiseCanExecuteChanged();
-			pullAccountCommand?.RaiseCanExecuteChanged();
-			pushAccountCommand?.RaiseCanExecuteChanged();
-			RaisePropertyChanged(() => AccountSyncError);
+	public TagsManagementPanelViewModel() {
+		foreach (string hex in TagListDefaults.Colors) {
+			ColorSwatches.Add(new ColorSwatchItem(hex));
+		}
+
+		foreach (HighlightGlyphOption option in TagListDefaults.Glyphs) {
+			GlyphChoices.Add(new GlyphChoiceItem(option));
 		}
 	}
 
-	public string? AccountSyncError => service?.AccountSyncError;
+	public int SelectedTabIndex {
+		get => GetProperty(() => SelectedTabIndex);
+		set => SetProperty(() => SelectedTabIndex, value);
+	}
+
+	public BlockGroupItem? SelectedBlockGroup {
+		get => GetProperty(() => SelectedBlockGroup);
+		set {
+			if (ReferenceEquals(GetProperty(() => SelectedBlockGroup), value)) {
+				return;
+			}
+
+			SetProperty(() => SelectedBlockGroup, value);
+			RaisePropertyChanged(() => HasSelectedBlockGroup);
+			NewBlockRuleText = string.Empty;
+			RaiseCommandStates();
+		}
+	}
+
+	public bool HasSelectedBlockGroup => SelectedBlockGroup != null;
+
+	public bool IsBlockTextMode {
+		get => GetProperty(() => IsBlockTextMode);
+		set {
+			if (SetProperty(() => IsBlockTextMode, value)) {
+				RaisePropertyChanged(() => IsBlockListMode);
+			}
+		}
+	}
+
+	public bool IsBlockListMode {
+		get => !IsBlockTextMode;
+		set => IsBlockTextMode = !value;
+	}
+
+	public string NewBlockRuleText {
+		get => GetProperty(() => NewBlockRuleText);
+		set {
+			SetProperty(() => NewBlockRuleText, value);
+			addBlockRuleCommand?.RaiseCanExecuteChanged();
+		}
+	}
+
+	public HighlightGroupItem? SelectedHighlightGroup {
+		get => GetProperty(() => SelectedHighlightGroup);
+		set {
+			if (ReferenceEquals(GetProperty(() => SelectedHighlightGroup), value)) {
+				return;
+			}
+
+			SetProperty(() => SelectedHighlightGroup, value);
+			RaisePropertyChanged(() => HasSelectedHighlightGroup);
+			SelectedHighlightRule = value?.Rules.FirstOrDefault();
+			RaiseCommandStates();
+		}
+	}
+
+	public bool HasSelectedHighlightGroup => SelectedHighlightGroup != null;
+
+	public HighlightRuleItem? SelectedHighlightRule {
+		get => GetProperty(() => SelectedHighlightRule);
+		set {
+			if (ReferenceEquals(GetProperty(() => SelectedHighlightRule), value)) {
+				return;
+			}
+
+			SetProperty(() => SelectedHighlightRule, value);
+			RaisePropertyChanged(() => HasSelectedHighlightRule);
+			SyncPickerSelections();
+			RaiseCommandStates();
+		}
+	}
+
+	public bool HasSelectedHighlightRule => SelectedHighlightRule != null;
+
+	public bool IsLoggedIn => service?.IsLoggedIn == true;
+	public string? BlacklistSyncError => service?.BlacklistSyncError;
+	public string? FollowSyncError => service?.FollowSyncError;
+	public int TotalBlockRuleCount => BlockGroups.Sum(g => g.RuleCount);
+	public int TotalHighlightRuleCount => HighlightGroups.Sum(g => g.RuleCount);
 
 	protected override void OnInitialized() {
 		base.OnInitialized();
@@ -89,339 +208,451 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 			return;
 		}
 
-		service?.Changed -= OnServiceChanged;
+		if (service != null) {
+			service.Changed -= OnServiceChanged;
+		}
 
 		service = TagListsService.Get(ViewParameter.ModuleType);
 		service.Changed += OnServiceChanged;
-		RebuildTree();
+		RebuildAll();
 	}
 
 	public override void Dispose() {
-		service?.Changed -= OnServiceChanged;
+		if (service != null) {
+			service.Changed -= OnServiceChanged;
+			service = null;
+		}
 
 		base.Dispose();
 	}
 
 	private void OnServiceChanged(object? sender, EventArgs e) {
-		RaisePropertyChanged(() => AccountSyncError);
-		SelectedNode?.RaiseNode();
+		RaisePropertyChanged(() => IsLoggedIn);
+		RaisePropertyChanged(() => BlacklistSyncError);
+		RaisePropertyChanged(() => FollowSyncError);
+		RaisePropertyChanged(() => TotalBlockRuleCount);
+		RaisePropertyChanged(() => TotalHighlightRuleCount);
+		RaiseCommandStates();
+
+		if (suppressServiceRebuild > 0) {
+			return;
+		}
+
+		RebuildAll();
 	}
 
-	private void RebuildTree() {
+	private void NotifyService(bool uploadAccount = false, bool uploadFollow = false) {
 		if (service == null) {
 			return;
 		}
 
-		Roots.Clear();
-		foreach (TagTreeNode root in TagTreeNode.BuildTree(service)) {
-			Roots.Add(root);
+		suppressServiceRebuild++;
+		try {
+			service.NotifyChanged(uploadAccount: uploadAccount, uploadFollow: uploadFollow);
+		} finally {
+			suppressServiceRebuild--;
 		}
 
-		if (selectedId.IsNotBlank()) {
-			SelectedNode = FindNode(Roots, selectedId);
-		}
+		RaisePropertyChanged(() => TotalBlockRuleCount);
+		RaisePropertyChanged(() => TotalHighlightRuleCount);
 	}
 
-	private static TagTreeNode? FindNode(IEnumerable<TagTreeNode> nodes, string? id) {
-		if (id.IsBlank()) {
-			return null;
-		}
-
-		foreach (TagTreeNode node in nodes) {
-			if (node.Id == id) {
-				return node;
-			}
-
-			TagTreeNode? child = FindNode(node.Children, id);
-			if (child != null) {
-				return child;
-			}
-		}
-
-		return null;
-	}
-
-	private DelegateCommand? addGroupCommand;
-	public IDelegateCommand AddGroupCommand => addGroupCommand ??= new(AddGroup, CanAddGroup);
-	private void AddGroup() {
+	private void RebuildAll(string? selectBlockGroupId = null, string? selectHighlightGroupId = null, string? selectHighlightRuleId = null) {
 		if (service == null) {
 			return;
 		}
 
-		TagTreeNode? node = SelectedNode;
-		if (node == null || node.Kind is TagTreeKind.BlockSection or TagTreeKind.BlockGroup) {
-			TagBlockGroupState group = service.AddBlockGroup("Collection");
-			RebuildTree();
-			SelectedNode = FindNode(Roots, group.Id);
-			return;
+		string? targetBlockId = selectBlockGroupId ?? SelectedBlockGroup?.Id;
+		string? targetHighlightGroupId = selectHighlightGroupId ?? SelectedHighlightGroup?.Id;
+		string? targetHighlightRuleId = selectHighlightRuleId ?? SelectedHighlightRule?.Id;
+
+		ModuleTagListsState state = service.EnsureLoaded();
+
+		BlockGroups.Clear();
+		foreach (TagBlockGroupState group in state.BlockGroups) {
+			BlockGroups.Add(new BlockGroupItem(group, uploadAccount => NotifyService(uploadAccount: uploadAccount)));
 		}
 
-		if (node.Kind is TagTreeKind.HighlightSection or TagTreeKind.HighlightGroup or TagTreeKind.HighlightRule) {
-			HighlightGroupState group = service.AddHighlightGroup("Collection");
-			RebuildTree();
-			SelectedNode = FindNode(Roots, group.Id);
-			return;
+		HighlightGroups.Clear();
+		foreach (HighlightGroupState group in state.HighlightGroups) {
+			HighlightGroups.Add(new HighlightGroupItem(group, uploadFollow => NotifyService(uploadFollow: uploadFollow)));
 		}
 
-		TagBookmarkNodeState folder = service.AddBookmarkFolder(GetBookmarkParent(node), "New Folder");
-		RebuildTree();
-		SelectedNode = FindNode(Roots, folder.Id);
+		SelectedBlockGroup = BlockGroups.FirstOrDefault(g => g.Id == targetBlockId) ?? BlockGroups.FirstOrDefault();
+
+		HighlightGroupItem? nextHighlightGroup = HighlightGroups.FirstOrDefault(g => g.Id == targetHighlightGroupId)
+			?? HighlightGroups.FirstOrDefault();
+		SetProperty(() => SelectedHighlightGroup, nextHighlightGroup);
+		RaisePropertyChanged(() => HasSelectedHighlightGroup);
+		SelectedHighlightRule = nextHighlightGroup?.Rules.FirstOrDefault(r => r.Id == targetHighlightRuleId)
+			?? nextHighlightGroup?.Rules.FirstOrDefault();
+		RaisePropertyChanged(() => HasSelectedHighlightRule);
+
+		SyncPickerSelections();
+		RaisePropertyChanged(() => IsLoggedIn);
+		RaisePropertyChanged(() => BlacklistSyncError);
+		RaisePropertyChanged(() => FollowSyncError);
+		RaisePropertyChanged(() => TotalBlockRuleCount);
+		RaisePropertyChanged(() => TotalHighlightRuleCount);
+		RaiseCommandStates();
 	}
-	private bool CanAddGroup() => service != null;
 
-	private DelegateCommand? addItemCommand;
-	public IDelegateCommand AddItemCommand => addItemCommand ??= new(AddItem, CanAddItem);
-	private void AddItem() {
-		if (service == null || SelectedNode == null) {
-			return;
+	private void SyncPickerSelections() {
+		string? activeColor = SelectedHighlightRule?.Color;
+		foreach (ColorSwatchItem swatch in ColorSwatches) {
+			swatch.IsSelected = activeColor != null && string.Equals(swatch.Hex, activeColor, StringComparison.OrdinalIgnoreCase);
 		}
 
-		if (SelectedNode.Kind is TagTreeKind.HighlightSection or TagTreeKind.HighlightGroup or TagTreeKind.HighlightRule) {
-			HighlightGroupState group = SelectedNode.HighlightGroup
-				?? SelectedNode.Parent?.HighlightGroup
-				?? service.GetDefaultHighlightGroup();
-			HighlightRuleState rule = service.AddHighlightRule(group);
-			RebuildTree();
-			SelectedNode = FindNode(Roots, rule.Id);
-			return;
-		}
-
-		if (SelectedNode.Kind is TagTreeKind.BookmarkSection or TagTreeKind.BookmarkFolder or TagTreeKind.BookmarkItem) {
-			TagBookmarkNodeState bookmark = service.AddBookmark(GetBookmarkParent(SelectedNode), []);
-			RebuildTree();
-			SelectedNode = FindNode(Roots, bookmark.Id);
+		string? activeGlyph = SelectedHighlightRule?.Glyph;
+		foreach (GlyphChoiceItem glyph in GlyphChoices) {
+			glyph.IsSelected = activeGlyph != null && string.Equals(glyph.Glyph, activeGlyph, StringComparison.Ordinal);
 		}
 	}
-	private bool CanAddItem() => SelectedNode?.Kind is TagTreeKind.HighlightSection or TagTreeKind.HighlightGroup
-		or TagTreeKind.HighlightRule or TagTreeKind.BookmarkSection or TagTreeKind.BookmarkFolder or TagTreeKind.BookmarkItem;
 
-	private DelegateCommand? deleteNodeCommand;
-	public IDelegateCommand DeleteNodeCommand => deleteNodeCommand ??= new(DeleteNode, CanDeleteNode);
-	private void DeleteNode() {
-		if (service == null || SelectedNode == null || !SelectedNode.CanDelete) {
+	private void RaiseCommandStates() {
+		addBlockGroupCommand?.RaiseCanExecuteChanged();
+		deleteBlockGroupCommand?.RaiseCanExecuteChanged();
+		duplicateBlockGroupCommand?.RaiseCanExecuteChanged();
+		addBlockRuleCommand?.RaiseCanExecuteChanged();
+		pullAccountCommand?.RaiseCanExecuteChanged();
+		pushAccountCommand?.RaiseCanExecuteChanged();
+		addHighlightGroupCommand?.RaiseCanExecuteChanged();
+		deleteHighlightGroupCommand?.RaiseCanExecuteChanged();
+		addHighlightRuleCommand?.RaiseCanExecuteChanged();
+		deleteHighlightRuleCommand?.RaiseCanExecuteChanged();
+		duplicateHighlightRuleCommand?.RaiseCanExecuteChanged();
+		pullFollowCommand?.RaiseCanExecuteChanged();
+		pushFollowCommand?.RaiseCanExecuteChanged();
+	}
+
+	// Block commands
+
+	private DelegateCommand? addBlockGroupCommand;
+	public IDelegateCommand AddBlockGroupCommand => addBlockGroupCommand ??= new(AddBlockGroup, () => service != null);
+	private void AddBlockGroup() {
+		if (service == null) {
 			return;
 		}
 
-		switch (SelectedNode.Kind) {
-			case TagTreeKind.BlockGroup when SelectedNode.BlockGroup != null:
-				service.DeleteBlockGroup(SelectedNode.BlockGroup);
-				break;
-			case TagTreeKind.HighlightGroup when SelectedNode.HighlightGroup != null:
-				service.DeleteHighlightGroup(SelectedNode.HighlightGroup);
-				break;
-			case TagTreeKind.HighlightRule when SelectedNode.HighlightRule != null && SelectedNode.Parent?.HighlightGroup != null:
-				service.DeleteHighlightRule(SelectedNode.Parent.HighlightGroup, SelectedNode.HighlightRule);
-				break;
-			case TagTreeKind.BookmarkFolder or TagTreeKind.BookmarkItem when SelectedNode.Bookmark != null:
-				service.DeleteBookmark(SelectedNode.Bookmark);
-				break;
-			default:
-				return;
+		TagBlockGroupState group;
+		suppressServiceRebuild++;
+		try {
+			group = service.AddBlockGroup("Group");
+		} finally {
+			suppressServiceRebuild--;
 		}
 
-		selectedId = SelectedNode.Parent?.Id;
-		RebuildTree();
+		RebuildAll(selectBlockGroupId: group.Id);
 	}
-	private bool CanDeleteNode() => SelectedNode?.CanDelete == true;
 
-	private DelegateCommand? searchBookmarkCommand;
-	public IDelegateCommand SearchBookmarkCommand => searchBookmarkCommand ??= new(SearchBookmark, CanSearchBookmark);
-	private void SearchBookmark() {
-		if (SelectedNode?.Bookmark?.Tags is not { Length: > 0 } tags) {
+	private DelegateCommand<BlockGroupItem?>? deleteBlockGroupCommand;
+	public IDelegateCommand DeleteBlockGroupCommand => deleteBlockGroupCommand ??= new(DeleteBlockGroup, CanDeleteBlockGroup);
+	private void DeleteBlockGroup(BlockGroupItem? group) {
+		BlockGroupItem? target = group ?? SelectedBlockGroup;
+		if (service == null || target == null || !target.CanDelete) {
 			return;
 		}
 
-		MainViewModel.SearchSubmit(tags);
+		int index = BlockGroups.IndexOf(target);
+		suppressServiceRebuild++;
+		try {
+			service.DeleteBlockGroup(target.State);
+		} finally {
+			suppressServiceRebuild--;
+		}
+
+		string? fallbackId = BlockGroups.Count > 1
+			? BlockGroups[Math.Max(0, index - 1)].Id
+			: null;
+		RebuildAll(selectBlockGroupId: fallbackId);
 	}
-	private bool CanSearchBookmark() => SelectedNode?.IsBookmark == true && SelectedNode.Bookmark?.Tags is { Length: > 0 };
+	private bool CanDeleteBlockGroup(BlockGroupItem? group) => (group ?? SelectedBlockGroup)?.CanDelete == true;
+
+	private DelegateCommand<BlockGroupItem?>? duplicateBlockGroupCommand;
+	public IDelegateCommand DuplicateBlockGroupCommand => duplicateBlockGroupCommand ??= new(DuplicateBlockGroup, g => (g ?? SelectedBlockGroup) != null);
+	private void DuplicateBlockGroup(BlockGroupItem? group) {
+		BlockGroupItem? source = group ?? SelectedBlockGroup;
+		if (service == null || source == null) {
+			return;
+		}
+
+		TagBlockGroupState copy;
+		suppressServiceRebuild++;
+		try {
+			copy = service.AddBlockGroup($"{source.Name} Copy");
+			copy.Rules = [.. source.State.Rules];
+			service.NotifyChanged();
+		} finally {
+			suppressServiceRebuild--;
+		}
+
+		RebuildAll(selectBlockGroupId: copy.Id);
+	}
+
+	private DelegateCommand? addBlockRuleCommand;
+	public IDelegateCommand AddBlockRuleCommand => addBlockRuleCommand ??= new(AddBlockRule, CanAddBlockRule);
+	private void AddBlockRule() {
+		if (SelectedBlockGroup == null || string.IsNullOrWhiteSpace(NewBlockRuleText)) {
+			return;
+		}
+
+		SelectedBlockGroup.AddRule(NewBlockRuleText);
+		NewBlockRuleText = string.Empty;
+	}
+	private bool CanAddBlockRule() => SelectedBlockGroup != null && !string.IsNullOrWhiteSpace(NewBlockRuleText);
+
+	private DelegateCommand<BlockRuleItem?>? removeBlockRuleCommand;
+	public IDelegateCommand RemoveBlockRuleCommand => removeBlockRuleCommand ??= new(item => {
+		if (item != null && SelectedBlockGroup != null) {
+			SelectedBlockGroup.RemoveRule(item);
+		}
+	});
+
+	private DelegateCommand<BlockRuleItem?>? beginEditBlockRuleCommand;
+	public IDelegateCommand BeginEditBlockRuleCommand => beginEditBlockRuleCommand ??= new(BeginEditBlockRule);
+	public void BeginEditBlockRule(BlockRuleItem? item) {
+		if (item == null || SelectedBlockGroup == null) {
+			return;
+		}
+
+		foreach (BlockRuleItem other in SelectedBlockGroup.Rules) {
+			if (!ReferenceEquals(other, item) && other.IsEditing) {
+				SelectedBlockGroup.CommitRuleEdit(other);
+			}
+		}
+
+		item.DraftText = item.Text;
+		item.IsEditing = true;
+	}
+
+	public void CommitEditBlockRule(BlockRuleItem item) => SelectedBlockGroup?.CommitRuleEdit(item);
+
+	public void CancelEditBlockRule(BlockRuleItem item) {
+		item.DraftText = item.Text;
+		item.IsEditing = false;
+	}
+
+	private DelegateCommand<BlockRuleItem?>? copyBlockRuleCommand;
+	public IDelegateCommand CopyBlockRuleCommand => copyBlockRuleCommand ??= new(item => {
+		if (item?.Text is { Length: > 0 } text) {
+			text.CopyToClipboard();
+		}
+	});
 
 	private AsyncCommand? pullAccountCommand;
-	public IDelegateCommand PullAccountCommand => pullAccountCommand ??= new(PullAccount, () => service?.IsLoggedIn == true);
-	private async Task PullAccount() {
+	public IDelegateCommand PullAccountCommand => pullAccountCommand ??= new(PullAccountAsync, () => service?.IsLoggedIn == true);
+	private async Task PullAccountAsync() {
 		if (service != null) {
 			await service.PullAccountAsync();
-			RebuildTree();
+			RebuildAll();
 		}
 	}
 
 	private AsyncCommand? pushAccountCommand;
-	public IDelegateCommand PushAccountCommand => pushAccountCommand ??= new(PushAccount, () => service?.IsLoggedIn == true);
-	private async Task PushAccount() {
+	public IDelegateCommand PushAccountCommand => pushAccountCommand ??= new(PushAccountAsync, () => service?.IsLoggedIn == true);
+	private async Task PushAccountAsync() {
 		if (service != null) {
 			await service.UploadAccountAsync();
 		}
 	}
 
-	private DelegateCommand<string>? setHighlightColorCommand;
-	public IDelegateCommand SetHighlightColorCommand => setHighlightColorCommand ??= new(SetHighlightColor);
-	private void SetHighlightColor(string color) {
-		if (SelectedNode?.Kind == TagTreeKind.HighlightRule && color.IsNotBlank()) {
-			SelectedNode.Color = color;
+	// Highlight commands
+
+	private DelegateCommand? addHighlightGroupCommand;
+	public IDelegateCommand AddHighlightGroupCommand => addHighlightGroupCommand ??= new(AddHighlightGroup, () => service != null);
+	private void AddHighlightGroup() {
+		if (service == null) {
+			return;
 		}
+
+		HighlightGroupState group;
+		suppressServiceRebuild++;
+		try {
+			group = service.AddHighlightGroup("Group");
+		} finally {
+			suppressServiceRebuild--;
+		}
+
+		RebuildAll(selectHighlightGroupId: group.Id);
 	}
 
-	private DelegateCommand<string>? setHighlightGlyphCommand;
-	public IDelegateCommand SetHighlightGlyphCommand => setHighlightGlyphCommand ??= new(glyph => {
-		if (SelectedNode?.Kind == TagTreeKind.HighlightRule && glyph.IsNotBlank()) {
-			SelectedNode.Glyph = glyph;
+	private DelegateCommand<HighlightGroupItem?>? deleteHighlightGroupCommand;
+	public IDelegateCommand DeleteHighlightGroupCommand => deleteHighlightGroupCommand ??= new(DeleteHighlightGroup, CanDeleteHighlightGroup);
+	private void DeleteHighlightGroup(HighlightGroupItem? group) {
+		HighlightGroupItem? target = group ?? SelectedHighlightGroup;
+		if (service == null || target == null || !target.CanDelete) {
+			return;
+		}
+
+		int index = HighlightGroups.IndexOf(target);
+		suppressServiceRebuild++;
+		try {
+			service.DeleteHighlightGroup(target.State);
+		} finally {
+			suppressServiceRebuild--;
+		}
+
+		string? fallbackId = HighlightGroups.Count > 1
+			? HighlightGroups[Math.Max(0, index - 1)].Id
+			: null;
+		RebuildAll(selectHighlightGroupId: fallbackId);
+	}
+	private bool CanDeleteHighlightGroup(HighlightGroupItem? group) => (group ?? SelectedHighlightGroup)?.CanDelete == true;
+
+	private DelegateCommand? addHighlightRuleCommand;
+	public IDelegateCommand AddHighlightRuleCommand => addHighlightRuleCommand ??= new(AddHighlightRule, () => service != null && SelectedHighlightGroup != null);
+	private void AddHighlightRule() {
+		if (service == null || SelectedHighlightGroup == null) {
+			return;
+		}
+
+		HighlightRuleState rule;
+		suppressServiceRebuild++;
+		try {
+			rule = service.AddHighlightRule(SelectedHighlightGroup.State, name: string.Empty);
+		} finally {
+			suppressServiceRebuild--;
+		}
+
+		HighlightRuleItem item = new(SelectedHighlightGroup.State, rule, uploadFollow => NotifyService(uploadFollow: uploadFollow));
+		SelectedHighlightGroup.Rules.Add(item);
+		SelectedHighlightGroup.RaiseRuleCount();
+		SelectedHighlightRule = item;
+		RaisePropertyChanged(() => TotalHighlightRuleCount);
+	}
+
+	private DelegateCommand<HighlightRuleItem?>? deleteHighlightRuleCommand;
+	public IDelegateCommand DeleteHighlightRuleCommand => deleteHighlightRuleCommand ??= new(DeleteHighlightRule, r => (r ?? SelectedHighlightRule) != null);
+	private void DeleteHighlightRule(HighlightRuleItem? rule) {
+		HighlightRuleItem? target = rule ?? SelectedHighlightRule;
+		HighlightGroupItem? group = SelectedHighlightGroup;
+		if (service == null || target == null || group == null) {
+			return;
+		}
+
+		int index = group.Rules.IndexOf(target);
+		suppressServiceRebuild++;
+		try {
+			service.DeleteHighlightRule(group.State, target.State);
+		} finally {
+			suppressServiceRebuild--;
+		}
+
+		group.Rules.Remove(target);
+		group.RaiseRuleCount();
+		if (ReferenceEquals(SelectedHighlightRule, target)) {
+			SelectedHighlightRule = group.Rules.Count > 0
+				? group.Rules[Math.Min(index, group.Rules.Count - 1)]
+				: null;
+		}
+
+		RaisePropertyChanged(() => TotalHighlightRuleCount);
+	}
+
+	private DelegateCommand<HighlightRuleItem?>? duplicateHighlightRuleCommand;
+	public IDelegateCommand DuplicateHighlightRuleCommand => duplicateHighlightRuleCommand ??= new(DuplicateHighlightRule, r => (r ?? SelectedHighlightRule) != null);
+	private void DuplicateHighlightRule(HighlightRuleItem? rule) {
+		HighlightRuleItem? source = rule ?? SelectedHighlightRule;
+		HighlightGroupItem? group = SelectedHighlightGroup;
+		if (service == null || source == null || group == null) {
+			return;
+		}
+
+		HighlightRuleState copy;
+		suppressServiceRebuild++;
+		try {
+			copy = service.AddHighlightRule(group.State, source.State.Name, source.State.Tags);
+			copy.Color = source.State.Color;
+			copy.Glyph = source.State.Glyph;
+			service.NotifyChanged(uploadFollow: group.IsFollow);
+		} finally {
+			suppressServiceRebuild--;
+		}
+
+		HighlightRuleItem item = new(group.State, copy, uploadFollow => NotifyService(uploadFollow: uploadFollow));
+		group.Rules.Add(item);
+		group.RaiseRuleCount();
+		SelectedHighlightRule = item;
+		RaisePropertyChanged(() => TotalHighlightRuleCount);
+	}
+
+	private DelegateCommand<string>? setHighlightColorCommand;
+	public IDelegateCommand SetHighlightColorCommand => setHighlightColorCommand ??= new(color => {
+		if (SelectedHighlightRule != null && color.IsNotBlank()) {
+			SelectedHighlightRule.Color = color;
+			SyncPickerSelections();
 		}
 	});
 
-	public bool CanDrop(TagTreeNode moving, TagTreeNode? target, RelativeInsertPosition insertPosition) {
-		_ = insertPosition;
-		if (target == null || moving.IsSection || ReferenceEquals(moving, target)) {
-			return false;
+	private DelegateCommand<string>? setHighlightGlyphCommand;
+	public IDelegateCommand SetHighlightGlyphCommand => setHighlightGlyphCommand ??= new(glyph => {
+		if (SelectedHighlightRule != null && glyph.IsNotBlank()) {
+			SelectedHighlightRule.Glyph = glyph;
+			SyncPickerSelections();
 		}
+	});
 
-		return moving.Kind switch {
-			TagTreeKind.BlockGroup => target.Kind is TagTreeKind.BlockSection or TagTreeKind.BlockGroup,
-			TagTreeKind.HighlightGroup => target.Kind is TagTreeKind.HighlightSection or TagTreeKind.HighlightGroup,
-			TagTreeKind.HighlightRule => target.Kind is TagTreeKind.HighlightSection or TagTreeKind.HighlightGroup or TagTreeKind.HighlightRule,
-			TagTreeKind.BookmarkFolder => !IsDescendant(moving, target)
-				&& target.Kind is TagTreeKind.BookmarkSection or TagTreeKind.BookmarkFolder or TagTreeKind.BookmarkItem,
-			TagTreeKind.BookmarkItem => target.Kind is TagTreeKind.BookmarkSection or TagTreeKind.BookmarkFolder or TagTreeKind.BookmarkItem,
-			_ => false,
-		};
+	private AsyncCommand? pullFollowCommand;
+	public IDelegateCommand PullFollowCommand => pullFollowCommand ??= new(PullAccountAsync, () => service?.IsLoggedIn == true);
+
+	private AsyncCommand? pushFollowCommand;
+	public IDelegateCommand PushFollowCommand => pushFollowCommand ??= new(PushFollowAsync, () => service?.IsLoggedIn == true);
+	private async Task PushFollowAsync() {
+		if (service != null) {
+			await service.UploadFollowAsync();
+		}
 	}
 
-	public bool AcceptsChild(TagTreeNode moving, TagTreeNode? target) {
-		if (target == null) {
-			return false;
-		}
+	// Drag-and-drop operations
 
-		return moving.Kind switch {
-			TagTreeKind.BlockGroup => target.Kind == TagTreeKind.BlockSection,
-			TagTreeKind.HighlightGroup => target.Kind == TagTreeKind.HighlightSection,
-			TagTreeKind.HighlightRule => target.Kind is TagTreeKind.HighlightGroup or TagTreeKind.HighlightSection,
-			TagTreeKind.BookmarkFolder or TagTreeKind.BookmarkItem =>
-				target.Kind is TagTreeKind.BookmarkSection or TagTreeKind.BookmarkFolder,
-			_ => false,
-		};
-	}
-
-	public void MoveNode(TagTreeNode moving, TagTreeNode? target, RelativeInsertPosition insertPosition) {
-		if (service == null || !CanDrop(moving, target, insertPosition) || target == null) {
+	public void MoveBlockGroup(BlockGroupItem moving, BlockGroupItem target, bool before) {
+		if (service == null || ReferenceEquals(moving, target)) {
 			return;
 		}
 
-		bool into = insertPosition.HasFlag(RelativeInsertPosition.TargetItemCenter);
-		bool before = insertPosition.HasFlag(RelativeInsertPosition.BeforeTargetItem);
 		ModuleTagListsState state = service.EnsureLoaded();
-		bool followTouched = moving.Kind == TagTreeKind.HighlightRule && (moving.IsFollow || target.IsFollow);
-
-		switch (moving.Kind) {
-			case TagTreeKind.BlockGroup when moving.BlockGroup != null:
-				MoveInList(state.BlockGroups, moving.BlockGroup, target.Kind == TagTreeKind.BlockGroup ? target.BlockGroup : null, into, before);
-				break;
-			case TagTreeKind.HighlightGroup when moving.HighlightGroup != null:
-				MoveInList(state.HighlightGroups, moving.HighlightGroup, target.Kind == TagTreeKind.HighlightGroup ? target.HighlightGroup : null, into, before);
-				break;
-			case TagTreeKind.HighlightRule when moving.HighlightRule != null:
-				MoveHighlightRule(moving, target, into, before);
-				break;
-			case TagTreeKind.BookmarkFolder or TagTreeKind.BookmarkItem when moving.Bookmark != null:
-				MoveBookmark(state, moving, target, into, before);
-				break;
-			default:
-				return;
-		}
-
-		selectedId = moving.Id;
-		service.NotifyChanged(uploadAccount: moving.IsAccount, uploadFollow: followTouched);
-		RebuildTree();
+		MoveInList(state.BlockGroups, moving.State, target.State, before);
+		NotifyService();
+		RebuildAll(selectBlockGroupId: moving.Id);
 	}
 
-	private void MoveHighlightRule(TagTreeNode moving, TagTreeNode target, bool into, bool before) {
-		HighlightGroupState? from = moving.Parent?.HighlightGroup;
-		HighlightGroupState? to = target.Kind switch {
-			TagTreeKind.HighlightGroup => target.HighlightGroup,
-			TagTreeKind.HighlightRule => target.Parent?.HighlightGroup,
-			TagTreeKind.HighlightSection => service?.GetDefaultHighlightGroup(),
-			_ => null,
-		};
-		if (from == null || to == null || moving.HighlightRule == null) {
+	public void MoveHighlightGroup(HighlightGroupItem moving, HighlightGroupItem target, bool before) {
+		if (service == null || ReferenceEquals(moving, target)) {
 			return;
 		}
 
-		from.Rules.Remove(moving.HighlightRule);
-		HighlightRuleState? targetRule = target.Kind == TagTreeKind.HighlightRule ? target.HighlightRule : null;
-		if (targetRule == null || into) {
-			to.Rules.Add(moving.HighlightRule);
+		ModuleTagListsState state = service.EnsureLoaded();
+		MoveInList(state.HighlightGroups, moving.State, target.State, before);
+		NotifyService();
+		RebuildAll(selectHighlightGroupId: moving.Id, selectHighlightRuleId: SelectedHighlightRule?.Id);
+	}
+
+	public void ReorderHighlightRule(HighlightRuleItem moving, HighlightRuleItem target, bool before) {
+		if (service == null || SelectedHighlightGroup == null || ReferenceEquals(moving, target)) {
 			return;
 		}
 
-		int index = to.Rules.IndexOf(targetRule);
-		if (index < 0) {
-			to.Rules.Add(moving.HighlightRule);
-		} else {
-			to.Rules.Insert(before ? index : index + 1, moving.HighlightRule);
-		}
+		MoveInList(SelectedHighlightGroup.State.Rules, moving.State, target.State, before);
+		NotifyService(uploadFollow: SelectedHighlightGroup.IsFollow);
+		RebuildAll(selectHighlightGroupId: SelectedHighlightGroup.Id, selectHighlightRuleId: moving.Id);
 	}
 
-	private static void MoveBookmark(ModuleTagListsState state, TagTreeNode moving, TagTreeNode target, bool into, bool before) {
-		TagBookmarkNodeState node = moving.Bookmark!;
-		RemoveBookmarkFromParent(state, node);
-
-		List<TagBookmarkNodeState> dest;
-		TagBookmarkNodeState? targetItem = null;
-		if (target.Kind == TagTreeKind.BookmarkSection || (target.Kind == TagTreeKind.BookmarkFolder && into)) {
-			dest = target.Kind == TagTreeKind.BookmarkSection ? state.BookmarkRoots : target.Bookmark!.Children;
-		} else {
-			dest = BookmarkSiblingList(state, target);
-			targetItem = target.Bookmark;
-		}
-
-		if (targetItem == null) {
-			dest.Add(node);
+	public void MoveHighlightRuleToGroup(HighlightRuleItem moving, HighlightGroupItem destination) {
+		if (service == null || ReferenceEquals(moving.Group, destination.State)) {
 			return;
 		}
 
-		int index = dest.IndexOf(targetItem);
-		if (index < 0) {
-			dest.Add(node);
-		} else {
-			dest.Insert(before ? index : index + 1, node);
-		}
+		bool followTouched = moving.Group.IsFollow || destination.IsFollow;
+		moving.Group.Rules.Remove(moving.State);
+		destination.State.Rules.Add(moving.State);
+		moving.Group = destination.State;
+
+		NotifyService(uploadFollow: followTouched);
+		RebuildAll(selectHighlightGroupId: destination.Id, selectHighlightRuleId: moving.Id);
 	}
 
-	private static void RemoveBookmarkFromParent(ModuleTagListsState state, TagBookmarkNodeState node) {
-		if (state.BookmarkRoots.Remove(node)) {
-			return;
-		}
-
-		foreach (TagBookmarkNodeState root in state.BookmarkRoots) {
-			if (RemoveBookmarkRecursive(root, node)) {
-				return;
-			}
-		}
-	}
-
-	private static bool RemoveBookmarkRecursive(TagBookmarkNodeState parent, TagBookmarkNodeState node) {
-		if (parent.Children.Remove(node)) {
-			return true;
-		}
-
-		foreach (TagBookmarkNodeState child in parent.Children) {
-			if (RemoveBookmarkRecursive(child, node)) {
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	private static List<TagBookmarkNodeState> BookmarkSiblingList(ModuleTagListsState state, TagTreeNode node) {
-		if (node.Parent?.Kind == TagTreeKind.BookmarkFolder && node.Parent.Bookmark != null) {
-			return node.Parent.Bookmark.Children;
-		}
-
-		return state.BookmarkRoots;
-	}
-
-	private static void MoveInList<T>(List<T> list, T item, T? target, bool into, bool before) where T : class {
-		list.Remove(item);
-		if (target == null) {
-			list.Add(item);
+	private static void MoveInList<T>(List<T> list, T item, T target, bool before) where T : class {
+		if (!list.Remove(item)) {
 			return;
 		}
 
@@ -431,35 +662,10 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 			return;
 		}
 
-		if (into || !before) {
+		if (!before) {
 			index++;
 		}
 
 		list.Insert(Math.Min(index, list.Count), item);
-	}
-
-	private static bool IsDescendant(TagTreeNode ancestor, TagTreeNode node) {
-		TagTreeNode? current = node;
-		while (current != null) {
-			if (ReferenceEquals(current, ancestor)) {
-				return true;
-			}
-
-			current = current.Parent;
-		}
-
-		return false;
-	}
-
-	private static TagBookmarkNodeState? GetBookmarkParent(TagTreeNode node) {
-		if (node.Kind == TagTreeKind.BookmarkFolder) {
-			return node.Bookmark;
-		}
-
-		if (node.Kind == TagTreeKind.BookmarkItem) {
-			return node.Parent?.Kind == TagTreeKind.BookmarkFolder ? node.Parent.Bookmark : null;
-		}
-
-		return null;
 	}
 }

@@ -11,18 +11,50 @@ public sealed class PostTagAppearance {
 }
 
 public sealed class HighlightBadge {
+	private static readonly SolidColorBrush DarkInk = CreateFrozenBrush(System.Windows.Media.Color.FromRgb(0x1E, 0x1E, 0x22));
+
 	public string Name { get; init; } = string.Empty;
+	public string TagsSummary { get; init; } = string.Empty;
 	public string Glyph { get; init; } = "\uE753";
 	public string Color { get; init; } = "#FF9800";
 
-	public Brush Brush {
-		get {
+	public string ToolTipText => string.IsNullOrWhiteSpace(TagsSummary)
+		|| string.Equals(Name, TagsSummary, StringComparison.OrdinalIgnoreCase)
+		? Name
+		: $"{Name} ({TagsSummary})";
+
+	public Brush Brush => field ??= CreateBrush(Color);
+
+	public Brush ForegroundBrush => field ??= CreateContrastForeground(Color);
+
+	public static Brush CreateBrush(string? colorString) {
+		System.Windows.Media.Color color = ParseColor(colorString);
+		return CreateFrozenBrush(color);
+	}
+
+	public static Brush CreateContrastForeground(string? colorString) {
+		System.Windows.Media.Color color = ParseColor(colorString);
+		double luminance = (0.299 * color.R) + (0.587 * color.G) + (0.114 * color.B);
+		return luminance > 175 ? DarkInk : Brushes.White;
+	}
+
+	public static System.Windows.Media.Color ParseColor(string? colorString) {
+		if (!string.IsNullOrWhiteSpace(colorString)) {
 			try {
-				return (Brush)new BrushConverter().ConvertFromString(Color)!;
+				if (ColorConverter.ConvertFromString(colorString) is System.Windows.Media.Color parsed) {
+					return parsed;
+				}
 			} catch {
-				return Brushes.Orange;
 			}
 		}
+
+		return Colors.Orange;
+	}
+
+	private static SolidColorBrush CreateFrozenBrush(System.Windows.Media.Color color) {
+		SolidColorBrush brush = new(color);
+		brush.Freeze();
+		return brush;
 	}
 }
 

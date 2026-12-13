@@ -174,6 +174,18 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		new PropertyMetadata(0)
 	);
 
+	public string ExtraHighlightToolTip {
+		get => (string)GetValue(ExtraHighlightToolTipProperty);
+		set => SetValue(ExtraHighlightToolTipProperty, value);
+	}
+
+	public static readonly DependencyProperty ExtraHighlightToolTipProperty = DependencyProperty.Register(
+		nameof(ExtraHighlightToolTip),
+		typeof(string),
+		typeof(PostCardControl),
+		new PropertyMetadata(string.Empty)
+	);
+
 	public ObservableCollection<HighlightBadge> HighlightBadges { get; } = [];
 
 	public ModuleType ModuleType {
@@ -424,7 +436,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 			for (int i = 0; i < take; i++) {
 				HighlightBadge current = HighlightBadges[i];
 				HighlightBadge next = highlights[i];
-				if (current.Name != next.Name || current.Glyph != next.Glyph || current.Color != next.Color) {
+				if (current.Name != next.Name || current.TagsSummary != next.TagsSummary || current.Glyph != next.Glyph || current.Color != next.Color) {
 					badgesSame = false;
 					break;
 				}
@@ -439,6 +451,9 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		}
 
 		ExtraHighlightCount = Math.Max(0, highlights.Count - take);
+		ExtraHighlightToolTip = ExtraHighlightCount > 0
+			? string.Join(", ", highlights.Skip(take).Select(h => h.Name))
+			: string.Empty;
 	}
 
 	private void ImageLoader_Progress(BitmapCacheItem sender, CacheLoadingModel args) {
