@@ -307,7 +307,9 @@
 							Margin="0,0,0,12"
 							HorizontalAlignment="Left"
 							Click="OpenRelationsGraph_Click"
-							Content="Open relationship graph"/>
+							Visibility="{Binding HasRelations, Converter={StaticResource Boolean2VisibilityConverter}}">
+							<bf:HorizontalIconText IconName="Organization" Spacing="6" Text="Open relationship graph"/>
+						</Button>
 
 						<TextBlock
 							Margin="0,0,0,8"

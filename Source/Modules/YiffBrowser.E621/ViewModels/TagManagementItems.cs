@@ -68,7 +68,7 @@ internal sealed class BlockGroupItem : BindableBase {
 	}
 
 	public string DisplayName {
-		get => IsAccount ? $"{Name} (cloud)" : Name;
+		get => IsAccount ? $"{Name} (Cloud)" : Name;
 		set {
 			if (!IsAccount) {
 				Name = value;
