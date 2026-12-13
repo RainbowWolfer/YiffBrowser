@@ -53,7 +53,7 @@ public static class MediaMemoryCache {
 	/// Views subscribe and read cache items on the UI thread, so eviction runs there too; checking
 	/// "unused" and dropping the payload can then never interleave with a view picking it up.
 	/// </summary>
-	private static void ScheduleTrim() {
+	internal static void ScheduleTrim() {
 		Dispatcher? dispatcher = Application.Current?.Dispatcher;
 		if (dispatcher == null) {
 			Trim();

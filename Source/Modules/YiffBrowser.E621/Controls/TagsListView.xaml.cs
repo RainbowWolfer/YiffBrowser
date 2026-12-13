@@ -66,9 +66,14 @@ public partial class TagsListView : UserControl {
 	private void TagsListView_Loaded(object sender, RoutedEventArgs e) => subscriptionToken ??= IoC.EventAggregator.GetEvent<ThemeChangedEvent>().Subscribe(OnThemeChanged);
 
 	private void TagsListView_Unloaded(object sender, RoutedEventArgs e) {
-		wikiCts?.Cancel();
+		if (wikiCts is { } oldCts) {
+			wikiCts = null;
+			oldCts.Cancel();
+			oldCts.Dispose();
+		}
 		if (subscriptionToken != null) {
 			IoC.EventAggregator.GetEvent<ThemeChangedEvent>().Unsubscribe(subscriptionToken);
+			subscriptionToken = null;
 		}
 	}
 

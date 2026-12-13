@@ -35,6 +35,7 @@ internal class SearchPanelItem : DockPanelItemBase<SearchPanel> {
 }
 
 internal class SearchPanelViewModel(IEventAggregator eventAggregator) : DockPanelViewModelBase<SearchPanelItem> {
+	private SubscriptionToken? themeToken;
 
 	public IDispatcherServiceEx DispatcherService => GetService<IDispatcherServiceEx>();
 
@@ -59,7 +60,16 @@ internal class SearchPanelViewModel(IEventAggregator eventAggregator) : DockPane
 		base.OnInitialized();
 		Api = E621API.GetAPI(ViewParameter.ModuleType);
 		TagsSearchService.Api = Api;
-		eventAggregator.GetEvent<ThemeChangedEvent>().Subscribe(OnThemeChanged);
+		themeToken ??= eventAggregator.GetEvent<ThemeChangedEvent>().Subscribe(OnThemeChanged);
+	}
+
+	public override void Dispose() {
+		base.Dispose();
+		TagsSearchService.CancelLoading();
+		if (themeToken != null) {
+			eventAggregator.GetEvent<ThemeChangedEvent>().Unsubscribe(themeToken);
+			themeToken = null;
+		}
 	}
 
 	private void OnThemeChanged(ThemeChangedEventArgs args) {
@@ -113,7 +123,7 @@ internal class SearchPanelViewModel(IEventAggregator eventAggregator) : DockPane
 	}
 
 
-	public ICommand HandleItemCommand => new DelegateCommand<SearchTagItem?>(HandleItem);
+	public ICommand HandleItemCommand => field ??= new DelegateCommand<SearchTagItem?>(HandleItem);
 	private async void HandleItem(SearchTagItem? item) {
 		if (item is null) {
 			return;
@@ -121,12 +131,18 @@ internal class SearchPanelViewModel(IEventAggregator eventAggregator) : DockPane
 
 		string tag = item.AutoComplete.Name ?? string.Empty;
 		TagsSearchService.ReplaceCurrentWord(tag);
+		string snapshotText = TagsSearchService.SearchText;
 
 		FocusSearchBox();
 
-		//strange issue: if dont wait a little, double clicking will cause popup to lose focus and auto close
-		await Task.Delay(100);
-		TagsSearchService.AutoCompletes.Clear();
+		try {
+			// Delay slightly so double-clicking does not immediately collapse the list while processing click events.
+			await Task.Delay(100);
+			if (TagsSearchService.SearchText == snapshotText) {
+				TagsSearchService.AutoCompletes.Clear();
+			}
+		} catch {
+		}
 	}
 
 	public ICommand OnSearchTextBoxLoadedCommand => new DelegateCommand(OnSearchTextBoxLoaded);

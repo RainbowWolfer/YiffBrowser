@@ -59,9 +59,12 @@ internal class DownloadService(
 	}
 
 	private static HttpClient CreateHttpClient(AppSettingsModel model) {
-		HttpClientHandler handler = new() {
+		SocketsHttpHandler handler = new() {
 			AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate,
 			UseCookies = true,
+			PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+			PooledConnectionIdleTimeout = TimeSpan.FromMinutes(1),
+			ConnectTimeout = TimeSpan.FromSeconds(15),
 		};
 		ProxySettingsHelper.Configure(handler, model);
 
@@ -75,9 +78,13 @@ internal class DownloadService(
 	private HttpClient httpClient = CreateHttpClient(appSettingsService.Model);
 	private readonly DownloadConcurrencyLimiter concurrencyLimiter = new(GetMaxConcurrentDownloads(appSettingsService));
 	private int overallStatusQueued;
+	private int persistQueued;
+	private long lastProgressPersistTick;
+
+	private HttpClient GetHttpClient() => Volatile.Read(ref httpClient);
 
 	public void RecreateHttpClient() {
-		httpClient = CreateHttpClient(appSettingsService.Model);
+		Volatile.Write(ref httpClient, CreateHttpClient(appSettingsService.Model));
 		ApplyConcurrencyLimit();
 	}
 
@@ -126,7 +133,7 @@ internal class DownloadService(
 				DownloadItem item = new(
 					snapshot.FileUrl,
 					snapshot.DestinationPath,
-					httpClient,
+					GetHttpClient,
 					concurrencyLimiter,
 					snapshot.PreviewUrl,
 					snapshot.CollisionBehavior,
@@ -160,6 +167,26 @@ internal class DownloadService(
 			return;
 		}
 
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher != null && !dispatcher.CheckAccess()) {
+			if (Interlocked.Exchange(ref persistQueued, 1) == 1) {
+				return;
+			}
+			_ = dispatcher.BeginInvoke(() => {
+				Interlocked.Exchange(ref persistQueued, 0);
+				PersistDownloadsCore();
+			}, DispatcherPriority.Background);
+			return;
+		}
+
+		PersistDownloadsCore();
+	}
+
+	private void PersistDownloadsCore() {
+		if (isRestoring) {
+			return;
+		}
+
 		downloadPersistenceService.Model.Items = DownloadItems.Select(i => i.ToSnapshot()).ToList();
 		downloadPersistenceService.ScheduleSave();
 	}
@@ -169,7 +196,10 @@ internal class DownloadService(
 			return;
 		}
 
-		downloadPersistenceService.Model.Items = DownloadItems.Select(i => i.ToSnapshot()).ToList();
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			downloadPersistenceService.Model.Items = DownloadItems.Select(i => i.ToSnapshot()).ToList();
+		}
 		downloadPersistenceService.FlushSave();
 	}
 
@@ -253,7 +283,7 @@ internal class DownloadService(
 				DownloadItem item = new(
 					i.DownloadUrl,
 					destPath,
-					httpClient,
+					GetHttpClient,
 					concurrencyLimiter,
 					i.PreviewUrl,
 					appSettingsService.Model.FileCollisionBehavior,
@@ -346,9 +376,13 @@ internal class DownloadService(
 			UpdateOverallStatus();
 		}
 
-		// Persist progress occasionally so crash restore keeps approximate progress.
+		// Persist progress occasionally (at most every 5s) so crash restore keeps approximate progress without thrashing JSON serialization.
 		if (e.PropertyName is nameof(LoadingStatus.Progress)) {
-			PersistDownloads();
+			long now = Environment.TickCount64;
+			long last = Volatile.Read(ref lastProgressPersistTick);
+			if (now - last >= 5000 && Interlocked.CompareExchange(ref lastProgressPersistTick, now, last) == last) {
+				PersistDownloads();
+			}
 		}
 	}
 

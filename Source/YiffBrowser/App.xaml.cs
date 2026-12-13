@@ -22,6 +22,7 @@ using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModelServices;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Parameters;
+using YiffBrowser.E621.Services;
 using YiffBrowser.E621.Views;
 using YiffBrowser.Services;
 #if WPF_INSPECTOR
@@ -35,8 +36,6 @@ namespace YiffBrowser;
 
 public partial class App : ApplicationBase {
 	public static App Instance { get => field!; private set; }
-
-	private static Window[] MainWindows { get; set; } = [];
 
 	private static readonly Stopwatch startupStopWatch = Stopwatch.StartNew();
 
@@ -73,7 +72,6 @@ public partial class App : ApplicationBase {
 		Instance = this;
 
 		string appDirectory = AppDomain.CurrentDomain.BaseDirectory;
-		string _ = Directory.GetCurrentDirectory();
 		Directory.SetCurrentDirectory(appDirectory);
 
 		ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -147,6 +145,21 @@ public partial class App : ApplicationBase {
 #endif
 		AppLog.For<App>().Info("Shutting down");
 		FlushSessionState();
+		try {
+			IoC.Resolve<IThemeManager>()?.Dispose();
+		} catch (Exception ex) {
+			AppLog.For<App>().Warn(ex, "Failed to dispose theme manager");
+		}
+		try {
+			IoC.Resolve<IDownloadIndexService>()?.Dispose();
+		} catch (Exception ex) {
+			AppLog.For<App>().Warn(ex, "Failed to dispose download index database");
+		}
+		try {
+			IoC.Resolve<IDatabaseService>()?.Dispose();
+		} catch (Exception ex) {
+			AppLog.For<App>().Warn(ex, "Failed to dispose app database");
+		}
 		base.BeforeTotalShutdown();
 		SystemTrayIconService.Disable();
 		AppLog.Shutdown();
@@ -154,7 +167,10 @@ public partial class App : ApplicationBase {
 
 	private void FlushSessionState() {
 		try {
-			CaptureAllWindowStates();
+			if (Dispatcher.CheckAccess()) {
+				CaptureAllWindowStates();
+			}
+			E621SessionFlush.FlushAll();
 			AppProfileService.FlushSave();
 		} catch (Exception ex) {
 			AppLog.For<App>().Error(ex, "Failed to flush window session state");
@@ -178,8 +194,16 @@ public partial class App : ApplicationBase {
 		StartWpfBuddyProbe();
 #endif
 
-		Resources.MergedDictionaries.RemoveAt(2);
-		Resources.MergedDictionaries.RemoveAt(2);
+		// Remove design-time-only HandyControl static dictionaries by URI so runtime ThemeResources governs theming.
+		for (int i = Resources.MergedDictionaries.Count - 1; i >= 0; i--) {
+			string? src = Resources.MergedDictionaries[i].Source?.OriginalString;
+			if (src != null && (
+				src.Contains("HandyControl;component/Themes/Theme.xaml", StringComparison.OrdinalIgnoreCase)
+				|| src.Contains("HandyControl;component/Themes/Basic/Colors/Dark.xaml", StringComparison.OrdinalIgnoreCase)
+			)) {
+				Resources.MergedDictionaries.RemoveAt(i);
+			}
+		}
 	}
 
 #if WPF_INSPECTOR
@@ -243,57 +267,6 @@ public partial class App : ApplicationBase {
 		AppLog.For<App>().Info("Startup completed in {ElapsedMs} ms", startupStopWatch.ElapsedMilliseconds);
 	}
 
-	//protected override void OnStartup(StartupEventArgs e) {
-	//	if (FatalError) {
-	//		return;
-	//	}
-	//	try {
-	//		const string APP_NAME = "RainbowWolfer.YiffBrowser";
-
-	//		mutex = new Mutex(true, APP_NAME, out bool createdNew);
-
-	//		if (!createdNew) {
-	//			try {
-	//				Process currentProcess = Process.GetCurrentProcess();
-	//				Process[] possibleProcesses = Process.GetProcessesByName(currentProcess.ProcessName);
-
-	//				//LoggingService.Log($"{currentProcess.Id} ----- {string.Join(", ", possibleProcesses.Select(x => x.Id))}");
-
-	//				foreach (Process process in possibleProcesses) {
-	//					if (process.Id != currentProcess.Id) {
-	//						IntPtr hWnd = process.MainWindowHandle;
-	//						if (WindowExtension.IsIconic(hWnd)) {
-	//							WindowExtension.ShowWindow(hWnd, WindowExtension.SW_RESTORE);
-	//						}
-	//						WindowExtension.SetForegroundWindow(hWnd);
-	//						break;
-	//					}
-	//				}
-
-	//				//app is already running! Exiting the application  
-	//				TotalShutdown();
-	//				return;
-
-	//			} catch (Exception ex) {
-	//				Debug.WriteLine(ex);
-	//			}
-
-	//		}
-
-	//		base.OnStartup(e);
-
-	//		AppProfile.Load();
-
-	//		ShowE621();
-
-	//	} catch (Exception ex) {
-	//		FatalError = true;
-	//		MessageBox.Show(ex.ToString(), "App Startup Error", MessageBoxButton.OK, MessageBoxImage.Error);
-	//		TotalShutdown();
-	//	}
-	//}
-
-
 	protected override void ShowFatalDialog(Exception exception) => MessageBox.Show(exception.ToString(), "Fatal Error");
 
 	private void ShowE621() => EnsureWindow(ModuleType.E621).ActivateWindow();
@@ -355,7 +328,6 @@ public partial class App : ApplicationBase {
 		SetCreatedWindow(type, window);
 		window.Closing += Window_Closing;
 		HookWindowStateEvents(window);
-		MainWindows = [.. EnumerateCreatedWindows()];
 		AppLog.For<App>().Info("Opened {Module} window", type);
 		return window;
 	}
@@ -467,11 +439,16 @@ public partial class App : ApplicationBase {
 					? parsed
 					: ModuleType.E621;
 				E621MainWindow fallback = EnsureWindow(fallbackType);
+				ModuleWindowState? fallbackState = null;
 				if (savedByModule.TryGetValue(fallback.ModuleType.ToString(), out ModuleWindowState? state)) {
+					fallbackState = state;
 					ApplyWindowGeometry(fallback, state);
 				}
 
 				fallback.ActivateWindow();
+				if (fallbackState != null) {
+					ApplyWindowState(fallback, fallbackState.WindowState);
+				}
 				focusWindow = fallback;
 			} else {
 				focusWindow.Activate();
@@ -576,9 +553,9 @@ public partial class App : ApplicationBase {
 			base.InitializeDependencies();
 
 			builder.RegisterInstance(application.AppLog).As<IAppLog>().AsSelf();
-			builder.RegisterInstance(application.AppSettingsService).As<IAppSettingsService>();
-			builder.RegisterInstance(application.AppProfileService).As<IAppProfileService>();
-			builder.RegisterInstance(application.SystemTrayIconService).As<ISystemTrayIconService>();
+			builder.RegisterInstance(application.AppSettingsService).As<IAppSettingsService>().AsSelf().AsImplementedInterfaces();
+			builder.RegisterInstance(application.AppProfileService).As<IAppProfileService>().AsSelf().AsImplementedInterfaces();
+			builder.RegisterInstance(application.SystemTrayIconService).As<ISystemTrayIconService>().AsSelf();
 		}
 	}
 

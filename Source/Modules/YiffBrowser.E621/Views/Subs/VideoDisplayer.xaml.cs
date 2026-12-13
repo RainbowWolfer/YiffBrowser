@@ -10,6 +10,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Helpers;
@@ -40,7 +41,21 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		new PropertyMetadata(null, OnPostChanged)
 	);
 
-	private static void OnPostChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((VideoDisplayer)d).Update();
+	private static void OnPostChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((VideoDisplayer)d).OnPostOrModuleChanged();
+
+	public ModuleType? ModuleType {
+		get => (ModuleType?)GetValue(ModuleTypeProperty);
+		set => SetValue(ModuleTypeProperty, value);
+	}
+
+	public static readonly DependencyProperty ModuleTypeProperty = DependencyProperty.Register(
+		nameof(ModuleType),
+		typeof(ModuleType?),
+		typeof(VideoDisplayer),
+		new PropertyMetadata(null, OnModuleTypeChanged)
+	);
+
+	private static void OnModuleTypeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((VideoDisplayer)d).OnPostOrModuleChanged();
 
 
 
@@ -80,7 +95,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		nameof(LoadingStatus),
 		typeof(BaseFramework.ViewModels.LoadingStatus),
 		typeof(VideoDisplayer),
-		new PropertyMetadata(new BaseFramework.ViewModels.LoadingStatus())
+		new PropertyMetadata(null)
 	);
 
 	public static readonly DependencyProperty LoadingStatusProperty = LoadingStatusPropertyKey.DependencyProperty;
@@ -117,6 +132,9 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 
 	private VideoCacheItem? videoCacheItem;
 	private IDisposable? videoPin;
+	private BitmapCacheItem? previewCacheItem;
+	private TagListsService? subscribedTagLists;
+	private bool isBlockedByBlacklist;
 
 	/// <summary>Every video this page opened; their RAM copies are dropped when the page closes.</summary>
 	private readonly HashSet<VideoCacheItem> openedVideos = [];
@@ -125,7 +143,24 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	public Player? Player { get; private set; }
 	public Config? Config { get; private set; }
 
+	public BitmapImage? PreviewBitmap {
+		get;
+		private set {
+			if (!ReferenceEquals(field, value)) {
+				field = value;
+				Raise(nameof(PreviewBitmap));
+			}
+		}
+	}
+
+	internal bool IsBlockedByBlacklist => isBlockedByBlacklist;
+
+	public bool IsVideoHostVisible => !AppConfig.SafeMode && !isBlockedByBlacklist;
+
+	public bool ShowPosterImage => !AppConfig.SafeMode && (isBlockedByBlacklist || !IsFileReady);
+
 	public VideoDisplayer() {
+		LoadingStatus = new BaseFramework.ViewModels.LoadingStatus();
 		FlyleafEngine.EnsureStarted();
 		InitializeComponent();
 
@@ -139,22 +174,159 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	}
 
 	private void VideoDisplayer_Loaded(object sender, RoutedEventArgs e) {
-		if (IsVisible) {
+		SubscribeTagLists();
+		RefreshBlacklistState();
+		LoadPreviewPoster(Post);
+		if (IsVisible && !isBlockedByBlacklist) {
 			ShowPlayback();
 		}
 	}
 
-	private void VideoDisplayer_Unloaded(object sender, RoutedEventArgs e) => HidePlayback();
+	private void VideoDisplayer_Unloaded(object sender, RoutedEventArgs e) {
+		UnsubscribeTagLists();
+		UnbindPreviewPoster();
+		ReleasePlayer();
+	}
 
 	private void VideoDisplayer_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) {
-		if (IsVisible) {
-			ShowPlayback();
+		if (IsVisible && IsLoaded) {
+			RefreshBlacklistState();
+			if (!isBlockedByBlacklist) {
+				ShowPlayback();
+			}
 		} else {
 			HidePlayback();
 		}
 	}
 
+	private void OnPostOrModuleChanged() {
+		if (IsLoaded) {
+			SubscribeTagLists();
+		}
+		RefreshBlacklistState();
+		LoadPreviewPoster(Post);
+		if (isBlockedByBlacklist) {
+			HidePlayback();
+			return;
+		}
+		Update();
+	}
+
+	private void SubscribeTagLists() {
+		TagListsService? service = ModuleType is { } module ? TagListsService.Get(module) : null;
+		if (ReferenceEquals(subscribedTagLists, service)) {
+			return;
+		}
+		UnsubscribeTagLists();
+		subscribedTagLists = service;
+		if (subscribedTagLists != null) {
+			subscribedTagLists.Changed += OnTagListsChanged;
+		}
+	}
+
+	private void UnsubscribeTagLists() {
+		if (subscribedTagLists != null) {
+			subscribedTagLists.Changed -= OnTagListsChanged;
+			subscribedTagLists = null;
+		}
+	}
+
+	private void OnTagListsChanged(object? sender, EventArgs e) {
+		bool wasBlocked = isBlockedByBlacklist;
+		RefreshBlacklistState();
+		if (isBlockedByBlacklist) {
+			if (!wasBlocked) {
+				HidePlayback();
+				WindowsMediaSession.Close(this);
+			}
+		} else if (wasBlocked && IsLoaded && IsVisible) {
+			ShowPlayback();
+			if (IsFileReady) {
+				PlayExclusive();
+			} else if (!LoadingStatus.ShowLoading) {
+				Update(Post);
+			}
+		}
+	}
+
+	private void RefreshBlacklistState() {
+		bool blocked = false;
+		if (Post != null && ModuleType is { } module) {
+			TagListsService service = TagListsService.Get(module);
+			blocked = service.Evaluate(Post).IsBlacklisted && !service.IsRevealed(Post.ID);
+		}
+		if (isBlockedByBlacklist != blocked) {
+			isBlockedByBlacklist = blocked;
+			Raise(nameof(IsVideoHostVisible));
+			Raise(nameof(ShowPosterImage));
+			if (blocked) {
+				WindowsMediaSession.Close(this);
+			}
+		}
+	}
+
+	private void LoadPreviewPoster(E621Post? post) {
+		UnbindPreviewPoster();
+		if (post is null) {
+			PreviewBitmap = null;
+			return;
+		}
+
+		string? url = post.Sample?.URL.IsNotBlank() == true ? post.Sample.URL : post.Preview?.URL;
+		string variant = post.Sample?.URL.IsNotBlank() == true ? E621MediaCacheKeys.Sample : E621MediaCacheKeys.Preview;
+		if (url.IsBlank()) {
+			PreviewBitmap = null;
+			return;
+		}
+
+		BitmapCacheItem item = BitmapCacheService.Get(url, E621MediaCacheKeys.For(post, variant, url));
+		if (item.IsNull) {
+			PreviewBitmap = null;
+			return;
+		}
+
+		previewCacheItem = item;
+		BitmapImage? existing = item.Image ?? item.GifImage?.GetPreviewBitmap();
+		if (existing != null) {
+			PreviewBitmap = existing;
+			return;
+		}
+
+		PreviewBitmap = null;
+		item.Updated += PreviewPoster_Updated;
+		if (!item.HasCompleted && !item.HasError) {
+			item.Initialize(MediaDownloadPriority.Visible);
+		}
+	}
+
+	private void PreviewPoster_Updated(BitmapCacheItem sender, CacheLoadingModel args) {
+		if (!args.HasCompleted) {
+			return;
+		}
+		if (!CheckAccess()) {
+			Dispatcher.BeginInvoke(() => PreviewPoster_Updated(sender, args));
+			return;
+		}
+		if (!ReferenceEquals(sender, previewCacheItem)) {
+			return;
+		}
+		PreviewBitmap = sender.Image ?? sender.GifImage?.GetPreviewBitmap();
+	}
+
+	private void UnbindPreviewPoster() {
+		previewCacheItem?.Updated -= PreviewPoster_Updated;
+		previewCacheItem = null;
+	}
+
+	private void SetFileReady(bool ready) {
+		IsFileReady = ready;
+		Raise(nameof(ShowPosterImage));
+	}
+
 	private void ShowPlayback() {
+		if (isBlockedByBlacklist) {
+			return;
+		}
 		if (playbackShown && Player != null) {
 			return;
 		}
@@ -203,7 +375,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	}
 
 	private void PlayExclusive() {
-		if (Player == null || !IsVisible) {
+		if (Player == null || !IsVisible || !IsLoaded || isBlockedByBlacklist) {
 			resumeWhenVisible = false;
 			return;
 		}
@@ -311,10 +483,12 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		sawPlaying = false;
 		dispatcherTimer.Stop();
 		videoCacheItem?.Updated -= Item_Updated;
+		DetachSurfaceHooks();
 		PublishPlaying(false);
 		DisposePlayer();
 		ReleaseVideoPin();
 		videoCacheItem = null;
+		SetFileReady(false);
 		foreach (VideoCacheItem item in openedVideos) {
 			item.ReleaseIfUnused();
 		}
@@ -344,6 +518,18 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		FlyleafHost.Surface.ContextMenu = CreateContextMenu();
 	}
 
+	private void DetachSurfaceHooks() {
+		if (!surfaceHooksReady) {
+			return;
+		}
+		surfaceHooksReady = false;
+		if (FlyleafHost.Surface != null) {
+			FlyleafHost.Surface.MouseDown -= Surface_MouseDown;
+			FlyleafHost.Surface.MouseDoubleClick -= Surface_MouseDoubleClick;
+			FlyleafHost.Surface.ContextMenu = null;
+		}
+	}
+
 	private void HideSurface() {
 		try {
 			FlyleafHost.Overlay?.Hide();
@@ -353,14 +539,24 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		}
 	}
 
+	private void PlaybackControl_PlaybackToggled(object? sender, EventArgs e) {
+		if (Player != null && !isBlockedByBlacklist) {
+			WindowsMediaSession.Update(this, claim: true);
+		}
+	}
+
 	private void Surface_MouseDoubleClick(object sender, MouseButtonEventArgs e) {
-		if (Player is null) {
+		if (Player is null || isBlockedByBlacklist) {
 			return;
 		}
 
 		Player.TogglePlayPauseEx();
+		WindowsMediaSession.Update(this, claim: true);
 
 		Dispatcher.BeginInvoke(() => {
+			if (Player is null) {
+				return;
+			}
 			if (Player.Status is Status.Playing) {
 				ShowControls = false;
 			} else {
@@ -405,7 +601,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	internal E621Post? MediaPost => Post;
 
 	internal void PlayFromSystem() {
-		if (Player == null) {
+		if (Player == null || !IsLoaded || !IsVisible || isBlockedByBlacklist) {
 			return;
 		}
 		if (Player.Status == Status.Ended) {
@@ -452,21 +648,24 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 
 	private void Update() => Update(Post);
 
-	private async void Update(E621Post? post) {
-		if (Player is null) {
+	private void Update(E621Post? post) {
+		if (Player is null || isBlockedByBlacklist) {
 			return;
 		}
 
 		videoCacheItem?.Updated -= Item_Updated;
+		videoCacheItem = null;
 
 		ClearVideo();
 		ReleaseVideoPin();
 
 		if (post is null || !post.GetFileType().IsVideo()) {
+			SetFileReady(false);
+			LoadingStatus.Done();
 			return;
 		}
 
-		IsFileReady = false;
+		SetFileReady(false);
 		fileSize = post.File?.Size ?? 0;
 		if (openedPostId != post.ID) {
 			openedPostId = post.ID;
@@ -484,34 +683,36 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			}
 			openedVideos.Add(videoCacheItem);
 
+			// Subscribe BEFORE Initialize so fast synchronous/background completion cannot slip between calls.
+			videoCacheItem.Updated += Item_Updated;
 			videoCacheItem.Initialize(MediaDownloadPriority.Critical);
 
 			if (videoCacheItem.HasCompleted) {
+				videoCacheItem.Updated -= Item_Updated;
 				OpenCached(videoCacheItem);
 				LoadingStatus.Done();
-				IsFileReady = true;
-			} else {
-				videoCacheItem.Updated += Item_Updated;
+				SetFileReady(true);
 			}
-
+		} else {
+			LoadingStatus.ErrorClose("No video URL available");
 		}
-
 	}
 
 	private void Item_Updated(VideoCacheItem sender, CacheLoadingModel args) {
 		if (!CheckAccess()) {
-			Dispatcher.Invoke(Item_Updated, DispatcherPriority.Loaded, sender, args);
+			Dispatcher.BeginInvoke(() => Item_Updated(sender, args), DispatcherPriority.Loaded);
 			return;
 		}
 
-		if (Player == null) {
+		if (Player == null || !ReferenceEquals(sender, videoCacheItem)) {
 			return;
 		}
 
 		if (args.HasCompleted) {
+			sender.Updated -= Item_Updated;
 			LoadingStatus.Done();
 			OpenCached(sender);
-			IsFileReady = true;
+			SetFileReady(true);
 		} else if (args.HasError) {
 			LoadingStatus.Error($"Loading Error : {args.Exception?.Message}");
 		} else {
@@ -527,7 +728,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		VideoCacheItem? item = videoCacheItem;
 		if (item?.LocalPath.IsNotBlank() != true || videoOpenRetried) {
 			LoadingStatus.Error(error);
-			IsFileReady = false;
+			SetFileReady(false);
 			return;
 		}
 
@@ -537,7 +738,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	}
 
 	private void OpenCached(VideoCacheItem item) {
-		if (Player == null) {
+		if (Player == null || isBlockedByBlacklist) {
 			return;
 		}
 		if (item.LocalPath.IsNotBlank()) {
@@ -546,12 +747,12 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			return;
 		}
 
-		if (item.MemoryStream != null) {
+		MemoryStream? stream = item.CreateReadStream();
+		if (stream != null) {
 			ReleaseVideoPin();
 			videoPin = item.Pin();
+			SetVideo(stream);
 		}
-
-		SetVideo(item.MemoryStream);
 	}
 
 	private void ReleaseVideoPin() {

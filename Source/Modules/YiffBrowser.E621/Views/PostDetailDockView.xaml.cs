@@ -35,6 +35,10 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 	private static void OnModuleTypeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
 		if (d is PostDetailDockView view) {
+			if (view.IsLoaded) {
+				view.SubscribeUserService();
+			}
+			view.RaiseCommentUi();
 			view.LoadCommentsIfVisible();
 		}
 	}
@@ -174,10 +178,40 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 	private CancellationTokenSource? comment_cts;
 	private CancellationTokenSource? relations_cts;
+	private E621UserService? subscribedUserService;
 	private int commentsPage;
 	private bool isPostingComment;
 	private const int CommentPageSize = 75;
 	private static IAppLog Log => field ??= AppLogService.Instance.For(nameof(PostDetailDockView));
+
+	private void SubscribeUserService() {
+		E621UserService? target = ModuleType is ModuleType moduleType ? E621UserService.GetUserService(moduleType) : null;
+		if (ReferenceEquals(subscribedUserService, target)) {
+			return;
+		}
+		UnsubscribeUserService();
+		subscribedUserService = target;
+		if (subscribedUserService != null) {
+			subscribedUserService.LoginChanged += OnUserLoginChanged;
+		}
+	}
+
+	private void UnsubscribeUserService() {
+		if (subscribedUserService != null) {
+			subscribedUserService.LoginChanged -= OnUserLoginChanged;
+			subscribedUserService = null;
+		}
+	}
+
+	private void OnUserLoginChanged(E621User? user, E621Post? avatar) => RaiseCommentUi();
+
+	private static void CancelAndDisposeCts(ref CancellationTokenSource? cts) {
+		if (cts is { } oldCts) {
+			cts = null;
+			oldCts.Cancel();
+			oldCts.Dispose();
+		}
+	}
 
 	private void DockTabs_SelectionChanged(object sender, SelectionChangedEventArgs e) {
 		if (selectCommentsPending && CommentsTab is { IsSelected: false }) {
@@ -195,7 +229,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	}
 
 	private void ClearComments() {
-		comment_cts?.Cancel();
+		CancelAndDisposeCts(ref comment_cts);
 		foreach (E621CommentViewModel item in Comments) {
 			item.Dispose();
 		}
@@ -239,11 +273,12 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	private bool isLoadingComments;
 
 	private async Task LoadCommentsPageAsync(bool replace) {
-		if (ModuleType is null || Post is null) {
+		E621Post? targetPost = Post;
+		if (ModuleType is not ModuleType moduleType || targetPost is null) {
 			return;
 		}
 
-		comment_cts?.Cancel();
+		CancelAndDisposeCts(ref comment_cts);
 		CancellationTokenSource newCts = new();
 		comment_cts = newCts;
 		CancellationToken token = newCts.Token;
@@ -263,33 +298,36 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				HasMoreComments = false;
 			}
 
-			E621Comment[] comments = await E621API.GetAPI(ModuleType.Value)
-				.GetCommentsAsync(Post.ID, requestedPage, CommentPageSize, token);
+			E621Comment[] comments = await E621API.GetAPI(moduleType)
+				.GetCommentsAsync(targetPost.ID, requestedPage, CommentPageSize, token);
 
 			token.ThrowIfCancellationRequested();
+			if (!ReferenceEquals(Post, targetPost) || ModuleType != moduleType) {
+				return;
+			}
 
 			// Comments posted meanwhile shift page offsets, so the next page can repeat entries.
 			HashSet<int> known = [.. Comments.Select(c => c.Comment.Id)];
 			foreach (E621Comment item in comments) {
 				if (known.Add(item.Id)) {
-					Comments.Add(new E621CommentViewModel(item, ModuleType.Value));
+					Comments.Add(new E621CommentViewModel(item, moduleType));
 				}
 			}
 
 			commentsPage = requestedPage;
 			HasMoreComments = comments.Length >= CommentPageSize;
-			if (Post.CommentCount < Comments.Count) {
-				Post.CommentCount = Comments.Count;
+			if (targetPost.CommentCount < Comments.Count) {
+				targetPost.CommentCount = Comments.Count;
 			}
 
 			if (!token.IsCancellationRequested) {
-				commentsLoadedForPostId = Post.ID;
+				commentsLoadedForPostId = targetPost.ID;
 				LoadingStatus.Done();
 				RaiseCommentUi();
 			}
 		} catch (OperationCanceledException) {
 		} catch (Exception ex) {
-			if (!token.IsCancellationRequested) {
+			if (!token.IsCancellationRequested && ReferenceEquals(Post, targetPost)) {
 				LoadingStatus.ErrorClose(ex.Message);
 				Log.Error(ex, "Failed to load comments");
 				RaiseCommentUi();
@@ -302,27 +340,35 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	}
 
 	private async void PostComment_Click(object sender, RoutedEventArgs e) {
-		if (!CanPostComment || ModuleType is null || Post is null) {
+		E621Post? targetPost = Post;
+		if (!CanPostComment || ModuleType is not ModuleType moduleType || targetPost is null) {
 			return;
 		}
 
+		string body = DraftComment.Trim();
 		isPostingComment = true;
 		CommentPostError = null;
 		Raise(nameof(CanPostComment));
 		try {
-			E621Comment? created = await E621API.GetAPI(ModuleType.Value)
-				.PostCommentAsync(Post.ID, DraftComment.Trim());
+			E621Comment? created = await E621API.GetAPI(moduleType)
+				.PostCommentAsync(targetPost.ID, body);
 			if (created == null) {
-				CommentPostError = "Failed to post comment.";
+				if (ReferenceEquals(Post, targetPost)) {
+					CommentPostError = "Failed to post comment.";
+				}
 				return;
 			}
 
-			Comments.Insert(0, new E621CommentViewModel(created, ModuleType.Value));
-			Post.CommentCount = Math.Max(Post.CommentCount + 1, Comments.Count);
-			DraftComment = string.Empty;
-			RaiseCommentUi();
+			targetPost.CommentCount = Math.Max(targetPost.CommentCount + 1, ReferenceEquals(Post, targetPost) ? Comments.Count + 1 : targetPost.CommentCount + 1);
+			if (ReferenceEquals(Post, targetPost)) {
+				Comments.Insert(0, new E621CommentViewModel(created, moduleType));
+				DraftComment = string.Empty;
+				RaiseCommentUi();
+			}
 		} catch (Exception ex) {
-			CommentPostError = ex.Message;
+			if (ReferenceEquals(Post, targetPost)) {
+				CommentPostError = ex.Message;
+			}
 			Log.Error(ex, "Failed to post comment");
 		} finally {
 			isPostingComment = false;
@@ -349,7 +395,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		}
 		Raise(nameof(HasPools));
 
-		relations_cts?.Cancel();
+		CancelAndDisposeCts(ref relations_cts);
 		CancellationTokenSource cts = new();
 		relations_cts = cts;
 		CancellationToken token = cts.Token;
@@ -444,7 +490,16 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 	public PostDetailDockView() {
 		InitializeComponent();
-		Loaded += (_, _) => TrySelectCommentsTab();
+		Loaded += (_, _) => {
+			SubscribeUserService();
+			RaiseCommentUi();
+			TrySelectCommentsTab();
+		};
+		Unloaded += (_, _) => {
+			UnsubscribeUserService();
+			ClearComments();
+			CancelAndDisposeCts(ref relations_cts);
+		};
 		IsVisibleChanged += (_, e) => {
 			if (e.NewValue is true) {
 				TrySelectCommentsTab();

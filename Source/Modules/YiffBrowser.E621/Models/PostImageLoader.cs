@@ -57,7 +57,9 @@ public class PostImageLoader : IDisposable {
 	private void Preview_Updated(BitmapCacheItem sender, CacheLoadingModel args) {
 		Progress?.Invoke(sender, args);
 		if (args.HasCompleted) {
-			RaiseImageChanged(sender);
+			if (!(LoadSample && Sample.HasCompleted)) {
+				RaiseImageChanged(sender);
+			}
 			if (LoadSample) {
 				Sample.Initialize(lastPriority);
 			}
@@ -92,8 +94,8 @@ public class PostImageLoader : IDisposable {
 	}
 
 	public void Pause() {
-		Preview.CancelIfLoading();
-		Sample.CancelIfLoading();
+		Preview.CancelIfLoading(onlyIfSingleSubscriber: true);
+		Sample.CancelIfLoading(onlyIfSingleSubscriber: true);
 	}
 
 	private void RaiseImageChanged(BitmapCacheItem item) {

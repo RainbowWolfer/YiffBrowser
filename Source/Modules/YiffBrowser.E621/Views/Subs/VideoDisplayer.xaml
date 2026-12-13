@@ -60,10 +60,19 @@
 		<Border Style="{StaticResource ControlBarContainer}" DataContext="{Binding RelativeSource={RelativeSource AncestorType=local:VideoDisplayer}}" Visibility="{Binding VideoControlsParameters.AlwaysShowControls, Converter={StaticResource Boolean2VisibilityConverter}}">
 			<bf:PlaybackControl
 				Style="{StaticResource ControlBar}"
+				PlaybackToggled="PlaybackControl_PlaybackToggled"
 				Player="{Binding Player}"
 				VideoControlsParameters="{Binding VideoControlsParameters}"
 				Visibility="{Binding IsFileReady, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 		</Border>
+
+		<!-- WPF poster image shown while loading or while video is hidden behind a blacklist cover (blur-friendly, avoids Win32 HWND airspace). -->
+		<Image
+			Grid.Row="1"
+			DataContext="{Binding RelativeSource={RelativeSource AncestorType=local:VideoDisplayer}}"
+			Source="{Binding PreviewBitmap, Converter={StaticResource NullImageSourceConverter}}"
+			Stretch="Uniform"
+			Visibility="{Binding ShowPosterImage, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 		<fl:FlyleafHost x:Name="FlyleafHost"
 			DataContext="{Binding RelativeSource={RelativeSource AncestorType=local:VideoDisplayer}}"
@@ -72,7 +81,7 @@
 			DetachedDragMove="None"
 			KeyBindings="None"
 			ToggleFullScreenOnDoubleClick="None"
-			Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
+			Visibility="{Binding IsVideoHostVisible, Converter={StaticResource Boolean2VisibilityConverter}}">
 
 			<Border DataContext="{Binding HostDataContext}" Background="Transparent">
 
@@ -87,20 +96,10 @@
 						<RowDefinition Height="auto"/>
 					</Grid.RowDefinitions>
 
-					<Image Grid.RowSpan="3">
-						<Image.Style>
-							<Style TargetType="Image">
-								<Setter Property="Source" Value="{Binding Post.Sample.URL}"/>
-								<Setter Property="Visibility" Value="Visible"/>
-								<Style.Triggers>
-									<DataTrigger Binding="{Binding IsFileReady}" Value="True">
-										<Setter Property="Source" Value="{x:Null}"/>
-										<Setter Property="Visibility" Value="Collapsed"/>
-									</DataTrigger>
-								</Style.Triggers>
-							</Style>
-						</Image.Style>
-					</Image>
+					<Image
+						Grid.RowSpan="3"
+						Source="{Binding PreviewBitmap, Converter={StaticResource NullImageSourceConverter}}"
+						Visibility="{Binding IsFileReady, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 
 					<Border Style="{StaticResource ControlBarContainer}">
 
@@ -113,6 +112,7 @@
 
 						<bf:PlaybackControl
 							Style="{StaticResource ControlBar}"
+							PlaybackToggled="PlaybackControl_PlaybackToggled"
 							Player="{Binding Player}"
 							VideoControlsParameters="{Binding VideoControlsParameters}"
 							Visibility="{Binding IsFileReady, Converter={StaticResource Boolean2VisibilityConverter}}"/>

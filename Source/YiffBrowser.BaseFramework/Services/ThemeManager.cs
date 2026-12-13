@@ -11,7 +11,7 @@ using YiffBrowser.BaseFramework.Events;
 
 namespace YiffBrowser.BaseFramework.Services;
 
-public interface IThemeManager : ISingletonDependency {
+public interface IThemeManager : ISingletonDependency, IDisposable {
 	event TypedEventHandler<IThemeManager, ThemeChangedEventArgs>? ThemeChanged;
 
 	bool IsDarkTheme();
@@ -25,6 +25,7 @@ internal class ThemeManager(IEventAggregator eventAggregator, IAppSettingsServic
 	private AppThemeMode lastAppliedMode;
 	private bool lastAppliedDark;
 	private bool applied;
+	private bool systemEventsSubscribed;
 
 	string IAppInitialize.Description => "";
 	int IPriority.Priority => IntPriority.Higher;
@@ -32,7 +33,17 @@ internal class ThemeManager(IEventAggregator eventAggregator, IAppSettingsServic
 	void IAppInitialize.AppInitialize(IStatusReport statusReport) {
 		ApplyTheme(appSettingsService.Model.ThemeMode, persist: false);
 		eventAggregator.GetEvent<AppSettingsChangedEvent>().Subscribe(args => ApplyTheme(args.Model.ThemeMode, persist: false));
-		SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
+		if (!systemEventsSubscribed) {
+			systemEventsSubscribed = true;
+			SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
+		}
+	}
+
+	public void Dispose() {
+		if (systemEventsSubscribed) {
+			systemEventsSubscribed = false;
+			SystemEvents.UserPreferenceChanged -= SystemEvents_UserPreferenceChanged;
+		}
 	}
 
 	private void SystemEvents_UserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e) {
@@ -99,6 +110,7 @@ internal class ThemeManager(IEventAggregator eventAggregator, IAppSettingsServic
 		lastAppliedDark = isDark;
 		applied = true;
 
+		HandyControl.Themes.ThemeManager.Current.UsingSystemTheme = mode == AppThemeMode.FollowSystem;
 		HandyControl.Themes.ThemeManager.Current.ApplicationTheme = isDark
 			? ApplicationTheme.Dark
 			: ApplicationTheme.Light;

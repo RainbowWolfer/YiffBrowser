@@ -39,9 +39,7 @@
 				<ColumnDefinition Width="*"/>
 			</Grid.ColumnDefinitions>
 
-			<Border Grid.Column="0">
-				<TextBlock Text="Hint Info"/>
-			</Border>
+			<Border Grid.Column="0"/>
 
 			<Border Grid.Column="2" HorizontalAlignment="Right">
 				<StackPanel VerticalAlignment="Center" Orientation="Horizontal">

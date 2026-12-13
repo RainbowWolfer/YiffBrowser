@@ -154,15 +154,20 @@ internal class TagsSearchService : BindableBase {
 	private bool updatingMeta = false;
 
 	public TagsSearchService() {
-		SortBy = SortBy.Default;
-		FileType = null;
-		Rating = SearchRating.All;
-		ScoreCompare = MetaCompare.None;
-		FavCompare = MetaCompare.None;
-		ScoreFrom = 20;
-		ScoreTo = 100;
-		FavFrom = 20;
-		FavTo = 100;
+		updatingMeta = true;
+		try {
+			SortBy = SortBy.Default;
+			FileType = null;
+			Rating = SearchRating.All;
+			ScoreCompare = MetaCompare.None;
+			FavCompare = MetaCompare.None;
+			ScoreFrom = 20;
+			ScoreTo = 100;
+			FavFrom = 20;
+			FavTo = 100;
+		} finally {
+			updatingMeta = false;
+		}
 	}
 
 	private void SetFlag<T>(System.Linq.Expressions.Expression<Func<T>> expression, T value, string root, string token) {
@@ -214,7 +219,8 @@ internal class TagsSearchService : BindableBase {
 	}
 
 
-	public ICommand ClearCommand => new DelegateCommand(Clear);
+	private DelegateCommand? clearCommand;
+	public ICommand ClearCommand => clearCommand ??= new DelegateCommand(Clear);
 	public void Clear() => SearchText = string.Empty;
 
 	public void OnSearchTextSelectionChanged() {
@@ -242,14 +248,17 @@ internal class TagsSearchService : BindableBase {
 	}
 
 	public void CancelLoading() {
-		cts?.Cancel();
-		cts = null;
+		if (cts is { } oldCts) {
+			cts = null;
+			oldCts.Cancel();
+			oldCts.Dispose();
+		}
 		IsLoading = false;
 	}
 
 	private void Suggest(string word) {
 		if (QueriesTags(word)) {
-			LoadAutoSuggestionAsync(word);
+			_ = LoadAutoSuggestionAsync(word);
 			return;
 		}
 
@@ -269,13 +278,13 @@ internal class TagsSearchService : BindableBase {
 		}
 	}
 
-	private async void LoadAutoSuggestionAsync(string tag) {
+	private async Task LoadAutoSuggestionAsync(string tag) {
 		if (Api is null) {
 			ShowCompletes(E621MetaCompletions.Match(tag));
 			return;
 		}
 
-		cts?.Cancel();
+		CancelLoading();
 		CancellationTokenSource _cts = new();
 		cts = _cts;
 
@@ -284,27 +293,44 @@ internal class TagsSearchService : BindableBase {
 
 		try {
 			await Task.Delay(500, _cts.Token);
-		} catch (TaskCanceledException) {
-			IsLoading = false;
+		} catch (OperationCanceledException) {
+			if (ReferenceEquals(cts, _cts)) {
+				IsLoading = false;
+			}
 			return;
 		}
 
 		IsLoading = true;
 
+		string trimmed = tag.Trim();
+		bool negated = trimmed.StartsWith('-');
+		string query = negated ? trimmed.TrimStart('-') : trimmed;
+
 		E621AutoComplete[] completes;
 		try {
-			completes = await Api.GetE621AutoCompleteAsync(tag, _cts.Token);
+			completes = await Api.GetE621AutoCompleteAsync(query, _cts.Token);
 		} catch (OperationCanceledException) {
-			IsLoading = false;
+			if (ReferenceEquals(cts, _cts)) {
+				IsLoading = false;
+			}
 			return;
 		} catch (Exception ex) {
 			Log.Warn(ex, "Tag autocomplete failed for {Tag}", tag);
 			completes = [];
 		}
 
-		if (_cts.IsCancellationRequested) {
-			IsLoading = false;
+		if (_cts.IsCancellationRequested || !ReferenceEquals(cts, _cts)) {
 			return;
+		}
+
+		if (negated) {
+			completes = [.. completes.Select(c => new E621AutoComplete {
+				Id = c.Id,
+				Name = c.Name.IsNotBlank() ? "-" + c.Name : c.Name,
+				PostCount = c.PostCount,
+				Category = c.Category,
+				AntecedentName = c.AntecedentName,
+			})];
 		}
 
 		ShowCompletes(meta.Concat(completes));
@@ -324,36 +350,28 @@ internal class TagsSearchService : BindableBase {
 
 	public string GetCurrentWord(out int index) {
 		index = 0;
-		int start = SearchTextSelectionStart;
-		string text = SearchText;
-		int spaceInStart = 0;
-		foreach (char item in text) {
-			if (char.IsWhiteSpace(item)) {
-				spaceInStart++;
-			} else {
-				break;
-			}
+		string text = SearchText ?? string.Empty;
+		int caret = SearchTextSelectionStart;
+		if (caret < 0 || caret > text.Length) {
+			return string.Empty;
 		}
 
-		if (start > text.Length || ((start >= text.Length || text[start] == ' ') && start > 0 && text[start - 1] == ' ')) {
-			return "";
-		} else {
-			string[] tags = text.Trim().Split(' ').Where(t => t.IsNotBlank()).ToArray();
-			string word = "";
-
-			int length = spaceInStart;
-			for (int i = 0; i < tags.Length; i++) {
-				length += tags[i].Length + 1;
-				if (length > start) {
-					word = tags[i];
-					index = length;
-					break;
-				}
-			}
-
-			return word;
+		if ((caret >= text.Length || char.IsWhiteSpace(text[caret])) && (caret == 0 || char.IsWhiteSpace(text[caret - 1]))) {
+			return string.Empty;
 		}
 
+		int wordStart = caret;
+		while (wordStart > 0 && !char.IsWhiteSpace(text[wordStart - 1])) {
+			wordStart--;
+		}
+
+		int wordEnd = caret;
+		while (wordEnd < text.Length && !char.IsWhiteSpace(text[wordEnd])) {
+			wordEnd++;
+		}
+
+		index = wordEnd;
+		return text[wordStart..wordEnd];
 	}
 
 
@@ -432,11 +450,15 @@ internal class TagsSearchService : BindableBase {
 		string text = tags is { Length: > 0 }
 			? string.Join(" ", tags.Where(tag => tag.IsNotBlank()))
 			: string.Empty;
-		InternalChange = true;
-		SearchText = text;
-		PutSelectionAtTheEnd();
-		CalculateCurrentTags();
-		UpdateMetaProperties();
+		ignoreTextCallbacks = true;
+		try {
+			SearchText = text;
+			PutSelectionAtTheEnd();
+			CalculateCurrentTags();
+			UpdateMetaProperties();
+		} finally {
+			ignoreTextCallbacks = false;
+		}
 	}
 
 	public void PutSelectionAtTheEnd() => SearchTextSelectionStart = SearchText.Length;
@@ -471,50 +493,43 @@ internal class TagsSearchService : BindableBase {
 		Word = tag;
 	}
 
-	private string? FindMeta(string root) {//order:score
-		string text = " " + SearchText + " ";
-		string textLower = text.ToLower();
-		int startIndex = textLower.IndexOf(root);
-		if (startIndex == -1) {
-			return null;
-		}
-		int endIndex = -1;
-		for (int i = startIndex; i < textLower.Length; i++) {
-			if (textLower[i] == ' ') {
-				endIndex = i;
-				break;
-			}
-		}
-		if (endIndex == -1) {
-			return null;
-		}
-		return text[startIndex..endIndex];
+	private string? FindMeta(string root) {
+		string[] parts = (SearchText ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		return parts.FirstOrDefault(part => part.StartsWith(root, StringComparison.OrdinalIgnoreCase));
 	}
 
 	private void ReplaceMeta(string root, string target) {
 		if (updatingMeta) {
 			return;
 		}
-		InternalChange = true;
-		string? found = FindMeta(root);
-		if (target.IsBlank()) {
-			if (found.IsNotBlank()) {
-				SearchText = RemoveToken(SearchText, found);
+
+		ignoreTextCallbacks = true;
+		try {
+			string[] parts = (SearchText ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+			int matchIndex = Array.FindIndex(parts, part => part.StartsWith(root, StringComparison.OrdinalIgnoreCase));
+
+			string updated;
+			if (target.IsBlank()) {
+				if (matchIndex < 0) {
+					return;
+				}
+				updated = string.Join(' ', parts.Where((_, idx) => idx != matchIndex));
+			} else if (matchIndex >= 0) {
+				parts[matchIndex] = target;
+				updated = string.Join(' ', parts);
+			} else {
+				updated = parts.Length == 0 ? target : string.Join(' ', parts) + " " + target;
 			}
-		} else if (found.IsNotBlank()) {
-			SearchText = SearchText.Replace(found, target).Trim();
-		} else {
-			SearchText = (SearchText.Trim() + " " + target).Trim();
+
+			SearchText = updated;
+			PutSelectionAtTheEnd();
+			CalculateCurrentTags();
+		} finally {
+			ignoreTextCallbacks = false;
 		}
-		PutSelectionAtTheEnd();
 	}
 
 	private void RemoveMeta(string root) => ReplaceMeta(root, "");
-
-	private static string RemoveToken(string text, string token) {
-		string[] parts = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-		return string.Join(' ', parts.Where(part => !part.Equals(token, StringComparison.OrdinalIgnoreCase)));
-	}
 
 	private void UpdateMetaProperties() {
 		updatingMeta = true;

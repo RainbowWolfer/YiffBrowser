@@ -1,4 +1,5 @@
 using Xunit;
+using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.Views.Subs;
 
@@ -101,5 +102,50 @@ public class TagsSearchServiceTests {
 
 		Assert.Equal("male cumshot type:webm", service.SearchText);
 		Assert.Equal("male".Length, service.SearchTextSelectionStart);
+	}
+
+	[Fact]
+	public void First_search_text_change_after_construction_is_not_swallowed() {
+		TagsSearchService service = new() {
+			SearchText = "12345"
+		};
+
+		Assert.Equal("Press Enter to open post 12345", service.AlternativeHintText);
+	}
+
+	[Fact]
+	public void Meta_replacement_does_not_corrupt_similar_non_meta_tokens() {
+		TagsSearchService service = new() {
+			SearchText = "border:black -order:score wolf"
+		};
+
+		service.SortBy = SortBy.Score;
+
+		Assert.Equal("border:black -order:score wolf order:score", service.SearchText);
+	}
+
+	[Fact]
+	public void GetCurrentWord_handles_multiple_spaces() {
+		TagsSearchService service = new() {
+			SearchText = "wolf   fox   cat",
+			SearchTextSelectionStart = "wolf   f".Length
+		};
+
+		Assert.Equal("fox", service.GetCurrentWord());
+	}
+
+	[Theory]
+	[InlineData("score:>10", MetaCompare.Greater, 10, 0)]
+	[InlineData("score:>=10", MetaCompare.GreaterOrEqual, 10, 0)]
+	[InlineData("score:<5", MetaCompare.Less, 5, 0)]
+	[InlineData("score:<=5", MetaCompare.LessOrEqual, 5, 0)]
+	[InlineData("score:10..50", MetaCompare.Range, 10, 50)]
+	[InlineData("score:42", MetaCompare.Equal, 42, 0)]
+	public void CountTag_TryParse_preserves_strict_and_inclusive_operators(string token, MetaCompare expectedCompare, int expectedFrom, int expectedTo) {
+		Assert.True(CountTag.TryParse(token, "score:", out MetaCompare compare, out int from, out int to));
+		Assert.Equal(expectedCompare, compare);
+		Assert.Equal(expectedFrom, from);
+		Assert.Equal(expectedTo, to);
+		Assert.Equal(token, CountTag.Format("score:", compare, from, to));
 	}
 }

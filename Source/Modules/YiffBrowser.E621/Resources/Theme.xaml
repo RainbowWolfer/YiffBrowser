@@ -437,6 +437,7 @@
 										</Border.RenderTransform>
 										<bf:ImageExtend
 											bf:ImageExtension.GifAutoPlayType="{TemplateBinding GifAutoPlayType}"
+											bf:ImageExtension.SuppressGifPlayback="{Binding IsCovered, ElementName=CardBlacklistCover}"
 											BitmapImage="{TemplateBinding BitmapImage}"
 											GifImage="{TemplateBinding GifImage}"
 											Stretch="UniformToFill"
@@ -746,7 +747,6 @@
 
 
 	<Style x:Key="TabItem.Custom.Main" TargetType="{x:Type TabItem}">
-		<Setter Property="MinHeight" Value="0"/>
 		<Setter Property="hc:InfoElement.ContentHeight" Value="0"/>
 		<Setter Property="hc:InfoElement.MinContentHeight" Value="0"/>
 		<Setter Property="FrameworkElement.FocusVisualStyle" Value="{x:Null}"/>
@@ -1398,7 +1398,7 @@
 		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
 		<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
 		<Setter Property="BorderThickness" Value="1"/>
-		<Setter Property="Foreground" Value="White"/>
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 		<Setter Property="ItemContainerStyle" Value="{StaticResource TabItem.Custom.DockPanel}"/>
 		<Setter Property="Template">
 			<Setter.Value>
@@ -1515,8 +1515,10 @@
 								<DockPanel Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ErrorMessage, Converter={StaticResource String2VisibilityConverter}}">
 									<Border
 										Margin="4,0,0,0"
-										Padding="4,0"
-										Background="#f7c9ba"
+										Padding="6,2"
+										BorderThickness="1"
+										BorderBrush="{DynamicResource DangerBrush}"
+										Background="{DynamicResource RegionBrush}"
 										CornerRadius="4"
 										DockPanel.Dock="Right">
 										<TextBlock

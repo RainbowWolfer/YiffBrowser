@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System.Runtime.CompilerServices;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -9,7 +10,27 @@ namespace YiffBrowser.BaseFramework.Extensions;
 
 public static class ImageExtension {
 
-	private static readonly Dictionary<ScrollViewer, List<WeakReference<Image>>> TrackedImages = [];
+	private static readonly ConditionalWeakTable<ScrollViewer, List<WeakReference<Image>>> TrackedImages = [];
+
+	/// <summary>
+	/// When <see langword="true"/>, suppresses GIF animation (e.g. while a blacklist cover/blur is active).
+	/// </summary>
+	public static bool GetSuppressGifPlayback(DependencyObject obj) => (bool)obj.GetValue(SuppressGifPlaybackProperty);
+
+	public static void SetSuppressGifPlayback(DependencyObject obj, bool value) => obj.SetValue(SuppressGifPlaybackProperty, value);
+
+	public static readonly DependencyProperty SuppressGifPlaybackProperty = DependencyProperty.RegisterAttached(
+		"SuppressGifPlayback",
+		typeof(bool),
+		typeof(ImageExtension),
+		new PropertyMetadata(false, OnSuppressGifPlaybackChanged)
+	);
+
+	private static void OnSuppressGifPlaybackChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is Image image) {
+			SyncPlayback(image);
+		}
+	}
 
 	/// <summary>
 	/// <see langword="null"/> (default) means the image is not governed by the list auto-play preference
@@ -29,13 +50,18 @@ public static class ImageExtension {
 	);
 
 	/// <summary>Whether the GIF on <paramref name="image"/> should currently be animating.</summary>
-	public static bool ShouldPlay(Image image) => GetGifAutoPlayType(image) switch {
-		null => image.IsVisible,
-		GifAutoPlayType.Never => false,
-		GifAutoPlayType.WhenMouseOver => image.IsVisible && image.IsMouseOver,
-		GifAutoPlayType.Always => IsInViewport(image),
-		_ => false,
-	};
+	public static bool ShouldPlay(Image image) {
+		if (GetSuppressGifPlayback(image)) {
+			return false;
+		}
+		return GetGifAutoPlayType(image) switch {
+			null => image.IsVisible,
+			GifAutoPlayType.Never => false,
+			GifAutoPlayType.WhenMouseOver => image.IsVisible && image.IsMouseOver,
+			GifAutoPlayType.Always => IsInViewport(image),
+			_ => false,
+		};
+	}
 
 	/// <summary>Plays or pauses the current animator to match <see cref="ShouldPlay"/>.</summary>
 	public static void SyncPlayback(Image image) {
@@ -100,14 +126,8 @@ public static class ImageExtension {
 	}
 
 	private static void Image_HoverVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e) {
-		if (sender is not Image image) {
-			return;
-		}
-
-		if (!image.IsVisible) {
-			AnimationBehavior.GetAnimator(image)?.Pause();
-		} else if (image.IsMouseOver) {
-			AnimationBehavior.GetAnimator(image)?.Play();
+		if (sender is Image image) {
+			SyncPlayback(image);
 		}
 	}
 
@@ -118,8 +138,8 @@ public static class ImageExtension {
 	}
 
 	private static void Image_MouseEnter(object sender, MouseEventArgs e) {
-		if (sender is Image image && image.IsVisible) {
-			AnimationBehavior.GetAnimator(image)?.Play();
+		if (sender is Image image) {
+			SyncPlayback(image);
 		}
 	}
 
@@ -202,7 +222,7 @@ public static class ImageExtension {
 
 		if (!TrackedImages.TryGetValue(found, out List<WeakReference<Image>>? list)) {
 			list = [];
-			TrackedImages[found] = list;
+			TrackedImages.Add(found, list);
 			found.ScrollChanged += ScrollViewer_ScrollChanged;
 		}
 
@@ -248,15 +268,15 @@ public static class ImageExtension {
 			return;
 		}
 
-		bool inViewport = IsInViewport(image);
-		AnimationBehavior.SetAutoStart(image, inViewport);
+		bool shouldPlay = !GetSuppressGifPlayback(image) && IsInViewport(image);
+		AnimationBehavior.SetAutoStart(image, shouldPlay);
 
 		Animator? animator = AnimationBehavior.GetAnimator(image);
 		if (animator is null) {
 			return;
 		}
 
-		if (inViewport) {
+		if (shouldPlay) {
 			animator.Play();
 		} else {
 			animator.Pause();

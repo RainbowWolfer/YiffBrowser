@@ -247,7 +247,7 @@
 									BitmapImage="{Binding BitmapImage, RelativeSource={RelativeSource TemplatedParent}}"
 									Focusable="False"
 									GifImage="{Binding GifImage, RelativeSource={RelativeSource TemplatedParent}}"
-									RenderOptions.BitmapScalingMode="NearestNeighbor"
+									RenderOptions.BitmapScalingMode="Fant"
 									RenderTransformOrigin="0.5,0.5"/>
 							</Border>
 						</Grid>

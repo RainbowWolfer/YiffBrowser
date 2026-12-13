@@ -46,28 +46,41 @@ public class E621UserService(ModuleType moduleType) : BindableBase {
 	public E621User? LoggedInUser => CurrentUser.User;
 	public E621Post? AvatarPost => CurrentUser.AvatarPost;
 
+	private readonly SemaphoreSlim loginGate = new(1, 1);
 	private Task? initializeTask;
 
 	private UserModel CurrentUser {
 		get => GetProperty(() => CurrentUser);
 		set {
 			SetProperty(() => CurrentUser, value);
+			RaisePropertyChanged(() => LoggedInUser);
+			RaisePropertyChanged(() => AvatarPost);
 			LoginChanged?.Invoke(CurrentUser.User, CurrentUser.AvatarPost);
 		}
 	}
 
-	public Task Initialize() => initializeTask ??= InitializeCore();
+	public Task Initialize() {
+		Task? existing = initializeTask;
+		if (existing != null && !existing.IsFaulted && !existing.IsCanceled && LastLoginError == null) {
+			return existing;
+		}
+		return initializeTask = InitializeCore();
+	}
 
 	private async Task InitializeCore() {
 		(string? username, string? apiKey) = profileService.GetUser(ModuleType);
 		if (username.IsNotBlank() && apiKey.IsNotBlank()) {
-			await TryLogin(username, apiKey);
+			Exception? error = await TryLogin(username, apiKey);
+			if (error != null) {
+				initializeTask = null;
+			}
 		}
 	}
 
 	private readonly record struct UserModel(E621User User, E621Post? AvatarPost);
 
 	public async ValueTask<Exception?> TryLogin(string username, string apiKey) {
+		await loginGate.WaitAsync();
 		IsUserLoading = true;
 		LastLoginError = null;
 		try {
@@ -97,15 +110,15 @@ public class E621UserService(ModuleType moduleType) : BindableBase {
 
 			E621Post? avatarPost = null;
 			try {
-				avatarPost = await Api.GetPostAsync(user.AvatarId);
+				avatarPost = await Api.GetPostAsync(user.AvatarId, username: username, apiKey: apiKey);
 			} catch (Exception ex) {
 				Log.Warn(ex, "Failed to load avatar for {Module} user {User}", ModuleType, username);
 				Debug.WriteLine(ex);
 			}
 
-			CurrentUser = new UserModel(user, avatarPost);
 			profileService.SetUser(ModuleType, username, apiKey);
 			profileService.SaveSettings();
+			CurrentUser = new UserModel(user, avatarPost);
 			LastLoginError = null;
 			Log.Info("Logged in to {Module} as {User}", ModuleType, username);
 			return null;
@@ -114,6 +127,7 @@ public class E621UserService(ModuleType moduleType) : BindableBase {
 			return Fail(ex.Message);
 		} finally {
 			IsUserLoading = false;
+			loginGate.Release();
 		}
 	}
 

@@ -46,6 +46,7 @@
 						Width="250"
 						hc:InfoElement.Placeholder="Search Content"
 						hc:InfoElement.ShowClearButton="True"
+						Command="{Binding SearchCommand}"
 						Text="{Binding SearchCondition, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"/>
 
 				</wpf:SpacingStackPanel>

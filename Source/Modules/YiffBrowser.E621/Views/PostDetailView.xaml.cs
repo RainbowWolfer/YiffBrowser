@@ -18,6 +18,17 @@ namespace YiffBrowser.E621.Views;
 
 public partial class PostDetailView : UserControl {
 	public PostDetailView() => InitializeComponent();
+
+	internal static void DisposeIn(DependencyObject root) {
+		int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+		for (int i = 0; i < count; i++) {
+			DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+			if (child is PostDetailView detailView && detailView.DataContext is PostDetailViewModel vm) {
+				vm.Dispose();
+			}
+			DisposeIn(child);
+		}
+	}
 }
 
 public enum PostDisplayType {
@@ -27,9 +38,10 @@ public enum PostDisplayType {
 	Video,
 }
 
-internal class PostDetailViewModel(IVideoControlsService videoControlsService) : ViewModelBase {
+internal class PostDetailViewModel(IVideoControlsService videoControlsService) : ViewModelBase, IDisposable {
 	private E621UserService? userService;
 	private bool interactionBusy;
+	private bool showNotesSubscribed;
 
 	public IDispatcherServiceEx DispatcherService => GetService<IDispatcherServiceEx>();
 	public IUIObjectService<UserControl> UserControlService => GetService<ITypedUIObjectService>(nameof(UserControlService)).As<UserControl>();
@@ -131,7 +143,36 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 		ParentViewModel.SelectionChanged += PostsViewModel_SelectionChanged;
 		ParentViewModel.PropertyChanged += ParentViewModel_PropertyChanged;
 		AttachUserService();
+		AttachShowNotesPreference();
 		RaiseInteractionCommands();
+	}
+
+	private void AttachShowNotesPreference() {
+		if (!showNotesSubscribed) {
+			showNotesSubscribed = true;
+			ImageDisplayer.ShowNotesPreferenceChanged += OnShowNotesPreferenceChanged;
+		}
+	}
+
+	private void DetachShowNotesPreference() {
+		if (showNotesSubscribed) {
+			showNotesSubscribed = false;
+			ImageDisplayer.ShowNotesPreferenceChanged -= OnShowNotesPreferenceChanged;
+		}
+	}
+
+	private void OnShowNotesPreferenceChanged() => RaisePropertyChanged(() => ShowNotes);
+
+	public void Dispose() {
+		if (ParentViewModel is not null) {
+			ParentViewModel.CurrentPostChanged -= PostsViewModel_CurrentPostChanged;
+			ParentViewModel.SelectionChanged -= PostsViewModel_SelectionChanged;
+			ParentViewModel.PropertyChanged -= ParentViewModel_PropertyChanged;
+			ParentViewModel = null;
+		}
+		DetachUserService();
+		DetachShowNotesPreference();
+		Post = null;
 	}
 
 	private void AttachUserService() {

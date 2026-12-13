@@ -16,7 +16,28 @@ internal class PersistentTabContentHost : Grid {
 	private readonly Dictionary<object, ContentPresenter> presenters = [];
 	private INotifyCollectionChanged? subscribed;
 
-	public PersistentTabContentHost() => Unloaded += (_, _) => Unsubscribe();
+	public PersistentTabContentHost() {
+		Loaded += (_, _) => ResubscribeAndSync();
+		Unloaded += (_, _) => Unsubscribe();
+	}
+
+	private void ResubscribeAndSync() {
+		if (subscribed == null && ItemsSource is INotifyCollectionChanged ncc) {
+			ncc.CollectionChanged += OnCollectionChanged;
+			subscribed = ncc;
+		}
+		PruneRemovedPresenters(ItemsSource);
+		ShowSelected();
+	}
+
+	private void PruneRemovedPresenters(IEnumerable? source) {
+		HashSet<object> live = ToSet(source);
+		foreach (object key in presenters.Keys.ToArray()) {
+			if (!live.Contains(key)) {
+				RemovePresenter(key);
+			}
+		}
+	}
 
 	public IEnumerable? ItemsSource {
 		get => (IEnumerable?)GetValue(ItemsSourceProperty);
@@ -67,12 +88,7 @@ internal class PersistentTabContentHost : Grid {
 			subscribed = ncc;
 		}
 
-		HashSet<object> live = ToSet(newValue);
-		foreach (object key in presenters.Keys.ToArray()) {
-			if (!live.Contains(key)) {
-				RemovePresenter(key);
-			}
-		}
+		PruneRemovedPresenters(newValue);
 
 		ShowSelected();
 	}

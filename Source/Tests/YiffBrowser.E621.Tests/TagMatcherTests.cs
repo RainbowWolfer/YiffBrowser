@@ -113,4 +113,58 @@ public class TagMatcherTests {
 		Assert.False(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "wolf -user:alice", post));
 		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "wolf -user:bob", post));
 	}
+
+	[Fact]
+	public void Bare_Dash_Does_Not_Match_Everything() {
+		HashSet<string> tags = Tags("wolf");
+		Assert.False(TagMatcher.MatchesBlacklistLine(tags, E621Rating.Safe, "-"));
+		Assert.False(TagMatcher.MatchesBlacklistLine(tags, E621Rating.Safe, "wolf -"));
+	}
+
+	[Fact]
+	public void Negated_Meta_Without_Post_Returns_False() {
+		HashSet<string> tags = Tags("wolf");
+		Assert.False(TagMatcher.MatchesBlacklistLine(tags, E621Rating.Safe, "-score:>=10"));
+	}
+
+	[Fact]
+	public void Numeric_Range_Syntax_Matches_Inclusive_And_Open_Bounds() {
+		E621Post post = new() {
+			Rating = E621Rating.Safe,
+			Score = new Score { Total = 25 },
+			FavCount = 10,
+			Tags = new Tags { General = ["wolf"] },
+		};
+		HashSet<string> tags = post.Tags.GetAllTags();
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "score:10..50", post));
+		Assert.False(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "score:30..50", post));
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "score:20..", post));
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "score:..30", post));
+		Assert.False(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "score:..20", post));
+	}
+
+	[Fact]
+	public void Extended_Metatags_Match_Status_Pool_Parent_Duration_Filesize_And_Tagcount() {
+		E621Post post = new() {
+			ID = 100,
+			Rating = E621Rating.Safe,
+			Flags = new Flags { pending = true },
+			Pools = [42, 99],
+			Relationships = new Relationships { ParentId = 55 },
+			Duration = "12.5",
+			File = new YiffBrowser.E621.Models.E621.File { Size = 2 * 1024 * 1024, Ext = "webm" },
+			Tags = new Tags { General = ["wolf", "forest", "solo"] },
+		};
+		HashSet<string> tags = post.Tags.GetAllTags();
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "status:pending", post));
+		Assert.False(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "status:flagged", post));
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "pool:42", post));
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "pool:any", post));
+		Assert.False(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "pool:none", post));
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "parent:55", post));
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "parent:any", post));
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "duration:10..20", post));
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "filesize:>=1mb", post));
+		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "tagcount:3", post));
+	}
 }

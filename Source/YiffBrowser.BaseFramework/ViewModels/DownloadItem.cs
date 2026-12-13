@@ -6,6 +6,8 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Windows;
+using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Models;
@@ -14,7 +16,7 @@ using YiffBrowser.BaseFramework.Services;
 namespace YiffBrowser.BaseFramework.ViewModels;
 
 public class DownloadItem : BindableBase {
-	private readonly HttpClient httpClient;
+	private readonly Func<HttpClient> httpClientProvider;
 	private readonly DownloadConcurrencyLimiter semaphore;
 	private static IAppLog Log => field ??= AppLogService.Instance.For(nameof(DownloadItem));
 	private CancellationTokenSource? cts;
@@ -23,6 +25,28 @@ public class DownloadItem : BindableBase {
 
 	// Distinguishes a hard cancel from a pause-triggered cancel.
 	private bool isCanceling = false;
+	// Tracks whether this DownloadItem created or wrote to DestinationPath so Cancel never deletes pre-existing untouched files.
+	private bool hasWrittenToDestination = false;
+
+	private HttpClient CurrentHttpClient => httpClientProvider();
+
+	private static void RunOnUi(Action action) {
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			action();
+		} else {
+			dispatcher.Invoke(action);
+		}
+	}
+
+	private static void PostToUi(Action action) {
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			action();
+		} else {
+			_ = dispatcher.BeginInvoke(action);
+		}
+	}
 
 	public string FileUrl { get; }
 	public string DestinationPath { get; private set; }
@@ -120,7 +144,7 @@ public class DownloadItem : BindableBase {
 	internal DownloadItem(
 		string fileUrl,
 		string destinationPath,
-		HttpClient httpClient,
+		Func<HttpClient> httpClientProvider,
 		DownloadConcurrencyLimiter semaphore,
 		string? previewUrl = null,
 		FileCollisionBehaviorType collisionBehavior = FileCollisionBehaviorType.SkipIfSameSize,
@@ -137,7 +161,7 @@ public class DownloadItem : BindableBase {
 		IndexSite = indexSite;
 		IndexItemId = indexItemId;
 		IndexMd5 = indexMd5;
-		this.httpClient = httpClient;
+		this.httpClientProvider = httpClientProvider;
 		this.semaphore = semaphore;
 		CollisionBehavior = collisionBehavior;
 
@@ -238,7 +262,9 @@ public class DownloadItem : BindableBase {
 	};
 
 	public async Task StartDownloadAsync() {
+		CancellationTokenSource? oldCts = cts;
 		cts = new CancellationTokenSource();
+		oldCts?.Dispose();
 		CancellationToken token = cts.Token;
 		bool isSemaphoreAcquired = false;
 
@@ -249,21 +275,26 @@ public class DownloadItem : BindableBase {
 		string? preservedInfo = Status.DownloadInfo;
 		long existingLength = GetExistingFileLength();
 		bool isResume = existingLength > 0 && preservedProgress is > 0;
+		if (isResume) {
+			hasWrittenToDestination = true;
+		}
 
 		try {
 			// Stay Pending while queued for a slot; only flip to Downloading once transfer starts.
-			State = DownloadItemState.Pending;
-			Status.Initialize("Waiting for available slot");
-			ApplyPreservedProgress(preservedProgress, preservedInfo, existingLength);
+			RunOnUi(() => {
+				State = DownloadItemState.Pending;
+				Status.Initialize("Waiting for available slot");
+				ApplyPreservedProgress(preservedProgress, preservedInfo, existingLength);
+			});
 
-			await semaphore.WaitAsync(token);
+			await semaphore.WaitAsync(token).ConfigureAwait(false);
 			isSemaphoreAcquired = true;
 
 			existingLength = GetExistingFileLength();
 			isResume = existingLength > 0 && preservedProgress is > 0;
 
 			if (!isResume && File.Exists(DestinationPath)) {
-				bool handled = await TryHandleExistingFileAsync(token);
+				bool handled = await TryHandleExistingFileAsync(token).ConfigureAwait(false);
 				if (handled) {
 					return;
 				}
@@ -271,9 +302,11 @@ public class DownloadItem : BindableBase {
 				existingLength = GetExistingFileLength();
 			}
 
-			State = DownloadItemState.Downloading;
-			Status.Initialize(isResume && existingLength > 0 ? "Resuming" : "Downloading");
-			ApplyPreservedProgress(preservedProgress, preservedInfo, existingLength);
+			RunOnUi(() => {
+				State = DownloadItemState.Downloading;
+				Status.Initialize(isResume && existingLength > 0 ? "Resuming" : "Downloading");
+				ApplyPreservedProgress(preservedProgress, preservedInfo, existingLength);
+			});
 			downloadStopwatch.Restart();
 			lastUiUpdateMs = 0;
 
@@ -285,7 +318,9 @@ public class DownloadItem : BindableBase {
 				request.Headers.Range = new RangeHeaderValue(existingLength, null);
 			}
 
-			using HttpResponseMessage response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+			using HttpResponseMessage response = await CurrentHttpClient
+				.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
+				.ConfigureAwait(false);
 
 			long startOffset = 0;
 			long? totalBytes = null;
@@ -299,9 +334,9 @@ public class DownloadItem : BindableBase {
 					totalBytes = existingLength + contentLength;
 				}
 			} else if (requestRange && response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable) {
-				// 416: local file may already be complete.
-				if ( response.Content.Headers.ContentRange?.Length is long completeLength && existingLength >= completeLength) {
-					MarkCompleted("Skipped: local file already complete");
+				// 416: only treat as complete when sizes match exactly; an oversized file is corrupt/mismatched.
+				if (response.Content.Headers.ContentRange?.Length is long completeLength && existingLength == completeLength) {
+					RunOnUi(() => MarkCompleted("Skipped: local file already complete"));
 					return;
 				}
 
@@ -318,15 +353,16 @@ public class DownloadItem : BindableBase {
 					&& existingLength > 0
 					&& totalBytes is long remoteSize
 					&& existingLength == remoteSize) {
-					MarkCompleted("Skipped: file already exists with the same size");
+					RunOnUi(() => MarkCompleted("Skipped: file already exists with the same size"));
 					return;
 				}
 			}
 
-			using Stream contentStream = await response.Content.ReadAsStreamAsync(token);
+			using Stream contentStream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
 			await using FileStream fileStream = CreateDestinationStream(startOffset);
+			hasWrittenToDestination = true;
 
-			byte[] buffer = new byte[8192];
+			byte[] buffer = new byte[65536];
 			long totalRead = startOffset;
 			int readBytes;
 
@@ -336,44 +372,51 @@ public class DownloadItem : BindableBase {
 			// Sync bar to resumed offset as soon as total size is known.
 			if (startOffset > 0) {
 				UpdateProgress(totalRead, totalBytes, sessionStartOffset);
-				if (Status.Progress is null && preservedProgress is > 0) {
-					Status.Progress = preservedProgress;
+				if (preservedProgress is > 0) {
+					PostToUi(() => Status.Progress ??= preservedProgress);
 				}
 			}
 
-			while ((readBytes = await contentStream.ReadAsync(buffer, token)) > 0) {
-				await fileStream.WriteAsync(buffer.AsMemory(0, readBytes), token);
+			while ((readBytes = await contentStream.ReadAsync(buffer, token).ConfigureAwait(false)) > 0) {
+				await fileStream.WriteAsync(buffer.AsMemory(0, readBytes), token).ConfigureAwait(false);
 				totalRead += readBytes;
 				UpdateProgress(totalRead, totalBytes, sessionStartOffset);
 			}
 
-			MarkCompleted(startOffset > 0 ? "Downloaded (resumed)" : "Downloaded");
+			hasWrittenToDestination = false;
+			RunOnUi(() => MarkCompleted(startOffset > 0 ? "Downloaded (resumed)" : "Downloaded"));
 		} catch (OperationCanceledException) {
 			if (isCanceling) {
-				State = DownloadItemState.Canceled;
+				DeleteIncompleteFile();
+				RunOnUi(() => {
+					State = DownloadItemState.Canceled;
+					CompletionSummary = string.Empty;
+					CompletionReason = string.Empty;
+					FinishedAt = DateTime.Now;
+					Status.ErrorClose("Canceled", "Canceled");
+				});
+			} else {
+				RunOnUi(() => {
+					State = DownloadItemState.Paused;
+					Status.SpeedText = "—";
+					Status.EtaText = "—";
+					Status.BytesPerSecond = 0;
+					Status.ShowLoading = false;
+					// Keep determinate progress (0 if nothing transferred yet) — never leave indeterminate after pause.
+					Status.Progress ??= 0;
+					if (string.IsNullOrWhiteSpace(Status.DownloadInfo) || Status.DownloadInfo is "Downloading" or "Resuming" or "Waiting for available slot" or "Pending in Queue") {
+						Status.DownloadInfo = "Paused";
+					}
+				});
+			}
+		} catch (Exception ex) {
+			RunOnUi(() => {
+				State = DownloadItemState.Error;
 				CompletionSummary = string.Empty;
 				CompletionReason = string.Empty;
 				FinishedAt = DateTime.Now;
-				Status.ErrorClose("Canceled", "Canceled");
-				DeleteIncompleteFile();
-			} else {
-				State = DownloadItemState.Paused;
-				Status.SpeedText = "—";
-				Status.EtaText = "—";
-				Status.BytesPerSecond = 0;
-				Status.ShowLoading = false;
-				// Keep determinate progress (0 if nothing transferred yet) — never leave indeterminate after pause.
-				Status.Progress ??= 0;
-				if (string.IsNullOrWhiteSpace(Status.DownloadInfo) || Status.DownloadInfo is "Downloading" or "Resuming" or "Waiting for available slot" or "Pending in Queue") {
-					Status.DownloadInfo = "Paused";
-				}
-			}
-		} catch (Exception ex) {
-			State = DownloadItemState.Error;
-			CompletionSummary = string.Empty;
-			CompletionReason = string.Empty;
-			FinishedAt = DateTime.Now;
-			Status.ErrorClose(ex.Message, ex.ToString());
+				Status.ErrorClose(ex.Message, ex.ToString());
+			});
 		} finally {
 			downloadStopwatch.Stop();
 			if (isSemaphoreAcquired) {
@@ -391,14 +434,14 @@ public class DownloadItem : BindableBase {
 
 		switch (CollisionBehavior) {
 			case FileCollisionBehaviorType.Skip:
-				MarkCompleted("Skipped: file already exists");
+				RunOnUi(() => MarkCompleted("Skipped: file already exists"));
 				return true;
 
 			case FileCollisionBehaviorType.SkipIfSameSize: {
-				long? remoteSize = await TryGetRemoteContentLengthAsync(token);
+				long? remoteSize = await TryGetRemoteContentLengthAsync(token).ConfigureAwait(false);
 				if (remoteSize is long size) {
 					if (localLength == size) {
-						MarkCompleted("Skipped: file already exists with the same size");
+						RunOnUi(() => MarkCompleted("Skipped: file already exists with the same size"));
 						return true;
 					}
 
@@ -415,7 +458,7 @@ public class DownloadItem : BindableBase {
 				return false;
 
 			case FileCollisionBehaviorType.AutoRename:
-				ApplyUniqueDestinationPath();
+				RunOnUi(ApplyUniqueDestinationPath);
 				return false;
 
 			default:
@@ -427,10 +470,14 @@ public class DownloadItem : BindableBase {
 		try {
 			using HttpRequestMessage request = new(HttpMethod.Head, FileUrl);
 			ApplyUserAgent(request);
-			using HttpResponseMessage response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+			using HttpResponseMessage response = await CurrentHttpClient
+				.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
+				.ConfigureAwait(false);
 			if (response.IsSuccessStatusCode && response.Content.Headers.ContentLength is long length) {
 				return length;
 			}
+		} catch (OperationCanceledException) when (token.IsCancellationRequested) {
+			throw;
 		} catch (Exception ex) {
 			Log.Warn(ex, "HEAD request failed for collision check: {Url}", FileUrl);
 			Debug.WriteLine($"HEAD request failed for collision check: {ex.Message}");
@@ -565,12 +612,13 @@ public class DownloadItem : BindableBase {
 
 		if (totalBytes.HasValue) {
 			long remaining = Math.Max(0, totalBytes.Value - totalRead);
-			double progress = (double)totalRead / totalBytes.Value * 100;
+			double progress = Math.Clamp((double)totalRead / totalBytes.Value * 100, 0, 100);
 			string info = $"{totalRead.FileSizeToKB()} / {totalBytes.Value.FileSizeToKB()}";
 			string etaText = LoadingStatus.FormatEtaText(remaining, bytesPerSecond);
-			Status.SetProgress(progress, info, speedText, etaText, bytesPerSecond, remaining);
+			PostToUi(() => Status.SetProgress(progress, info, speedText, etaText, bytesPerSecond, remaining));
 		} else {
-			Status.SetProgress(null, $"{totalRead.FileSizeToKB()} downloaded", speedText, "—", bytesPerSecond, 0);
+			string info = $"{totalRead.FileSizeToKB()} downloaded";
+			PostToUi(() => Status.SetProgress(null, info, speedText, "—", bytesPerSecond, 0));
 		}
 	}
 
@@ -612,6 +660,10 @@ public class DownloadItem : BindableBase {
 	private bool CanCancel() => State is not DownloadItemState.Completed and not DownloadItemState.Canceled;
 
 	private void DeleteIncompleteFile() {
+		if (!hasWrittenToDestination) {
+			return;
+		}
+		hasWrittenToDestination = false;
 		try {
 			if (File.Exists(DestinationPath)) {
 				File.Delete(DestinationPath);

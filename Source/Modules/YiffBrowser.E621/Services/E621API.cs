@@ -1,4 +1,5 @@
 ﻿using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Serialization;
 using RW.Base.WPF.Extensions;
 using RW.Common.Helpers;
@@ -73,10 +74,9 @@ public class E621API(ModuleType moduleType) {
 
 	#region Posts
 	public async ValueTask<E621Post[]> GetPostsByTagsAsync(E621PostParameters parameters, CancellationToken? token = null) {
-		if (parameters.Page <= 0) {
-			parameters.Page = 1;
-		}
-		string url = $"https://{GetHost()}/posts.json?page={parameters.Page}&limit={parameters.PageLimit}&mode=extended";
+		int page = parameters.Page <= 0 ? 1 : parameters.Page;
+		int limit = Math.Clamp(parameters.PageLimit <= 0 ? DefaultPageLimit : parameters.PageLimit, 1, 320);
+		string url = $"https://{GetHost()}/posts.json?page={page}&limit={limit}&mode=extended";
 
 		string tags = JoinTags(parameters.Tags);
 		if (tags.Length > 0) {
@@ -88,12 +88,14 @@ public class E621API(ModuleType moduleType) {
 		return E621PostJson.ReadMany(result.Content);
 	}
 
-	public async ValueTask<E621Post?> GetPostAsync(int? postID, CancellationToken? token = null) {
+	public async ValueTask<E621Post?> GetPostAsync(int? postID, CancellationToken? token = null, string? username = null, string? apiKey = null) {
 		if (postID == null) {
 			return null;
 		}
 		string url = $"https://{GetHost()}/posts/{postID.Value}.json?mode=extended";
-		HttpResult<string> result = await ReadURLAsync(url, token: token);
+		HttpResult<string> result = username.IsNotBlank() && apiKey.IsNotBlank()
+			? await ReadURLAsync(url, username, apiKey, token: token)
+			: await ReadURLAsync(url, token: token);
 		if (result.Result == HttpResultType.Canceled) {
 			throw new OperationCanceledException();
 		}
@@ -160,7 +162,8 @@ public class E621API(ModuleType moduleType) {
 		}
 
 		E621Post rootPost = seed;
-		while (rootPost.Relationships?.ParentId is int parentId and > 0) {
+		HashSet<int> parentVisited = [rootPost.ID];
+		while (rootPost.Relationships?.ParentId is int parentId and > 0 && parentVisited.Add(parentId)) {
 			token?.ThrowIfCancellationRequested();
 			E621Post? parent = await EnsurePost(parentId);
 			if (parent == null) {
@@ -200,7 +203,9 @@ public class E621API(ModuleType moduleType) {
 			}
 		}
 
+		HashSet<int> treeVisited = [];
 		RelationTreeNode BuildNode(E621Post post, int depth) {
+			treeVisited.Add(post.ID);
 			RelationTreeNode node = new() {
 				Post = post,
 				Depth = depth,
@@ -210,7 +215,7 @@ public class E621API(ModuleType moduleType) {
 				.Where(id => id is int and > 0)
 				.Select(id => id!.Value);
 			foreach (int childId in childIds) {
-				if (cache.TryGetValue(childId, out E621Post? childPost)) {
+				if (treeVisited.Add(childId) && cache.TryGetValue(childId, out E621Post? childPost)) {
 					node.Children.Add(BuildNode(childPost, depth + 1));
 				}
 			}
@@ -244,27 +249,35 @@ public class E621API(ModuleType moduleType) {
 		if (tag.IsBlank()) {
 			return null;
 		}
-		tag = tag.ToLower().Trim();
+		tag = tag.ToLowerInvariant().Trim();
+		(ModuleType, string) cacheKey = (ModuleType, tag);
 
-		if (E621Tag.Pool.TryGetValue(tag, out E621Tag? e621Tag)) {
+		if (E621Tag.Pool.TryGetValue(cacheKey, out E621Tag? e621Tag)) {
 			return e621Tag;
 		}
 
 		string url = $"https://{GetHost()}/tags.json?search[name_matches]={Uri.EscapeDataString(tag)}";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
-		if (result.Result == HttpResultType.Success && result.Content != "{\"tags\":[]}") {
-			E621Tag? t = JsonDeserialize<E621Tag[]>(result.Content)?.FirstOrDefault();
-			if (t != null) {
-				E621Tag.Pool.TryAdd(tag, t);
+		if (result.Result == HttpResultType.Success) {
+			E621Tag[] tags = DeserializeArray<E621Tag>(result.Content, "tags");
+			E621Tag? exact = tags.FirstOrDefault(x => string.Equals(x.Name, tag, StringComparison.OrdinalIgnoreCase));
+			if (exact != null) {
+				if (E621Tag.Pool.Count > 4096) {
+					E621Tag.Pool.Clear();
+				}
+				E621Tag.Pool.TryAdd(cacheKey, exact);
 			}
-			return t;
+			return exact;
 		} else {
 			return null;
 		}
 	}
 
 	public async ValueTask<E621Wiki?> GetE621WikiAsync(string tag, CancellationToken? token = null) {
-		tag = tag.ToLower().Trim();
+		if (tag.IsBlank()) {
+			return null;
+		}
+		tag = tag.ToLowerInvariant().Trim();
 
 		if (E621Wiki.wikiDictionary.TryGetValue(tag, out string? value)) {
 			return new E621Wiki() {
@@ -276,17 +289,23 @@ public class E621API(ModuleType moduleType) {
 			};
 		}
 
-		if (E621Wiki.Pool.TryGetValue(tag, out E621Wiki? e621Wiki)) {
+		(ModuleType, string) cacheKey = (ModuleType, tag);
+		if (E621Wiki.Pool.TryGetValue(cacheKey, out E621Wiki? e621Wiki)) {
 			return e621Wiki;
 		}
 
 		string url = $"https://{GetHost()}/wiki_pages.json?search[title]={Uri.EscapeDataString(tag)}";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		if (result.Result == HttpResultType.Success) {
-			if (result.Content == "[]") {
-				return new E621Wiki();
+			E621Wiki[] wikis = DeserializeArray<E621Wiki>(result.Content, "wiki_pages");
+			E621Wiki? wiki = wikis.FirstOrDefault(x => string.Equals(x.Title, tag, StringComparison.OrdinalIgnoreCase))
+				?? wikis.FirstOrDefault()
+				?? new E621Wiki();
+			if (E621Wiki.Pool.Count > 2048) {
+				E621Wiki.Pool.Clear();
 			}
-			return JsonDeserialize<E621Wiki[]>(result.Content)?.FirstOrDefault();
+			E621Wiki.Pool.TryAdd(cacheKey, wiki);
+			return wiki;
 		} else {
 			return null;
 		}
@@ -294,7 +313,7 @@ public class E621API(ModuleType moduleType) {
 
 	public async ValueTask<bool> UploadBlacklistTags(string username, string[] tags) {
 		HttpResult<string> result = await PutRequestAsync(
-			$"https://{GetHost()}/users/{username}.json",
+			$"https://{GetHost()}/users/{Uri.EscapeDataString(username)}.json",
 			new KeyValuePair<string, string>("user[blacklisted_tags]", string.Join("\n", tags))
 		);
 		return result.Result == HttpResultType.Success;
@@ -302,7 +321,7 @@ public class E621API(ModuleType moduleType) {
 
 	public async ValueTask<bool> UploadFavoriteTags(string username, string[] tags) {
 		HttpResult<string> result = await PutRequestAsync(
-			$"https://{GetHost()}/users/{username}.json",
+			$"https://{GetHost()}/users/{Uri.EscapeDataString(username)}.json",
 			new KeyValuePair<string, string>("user[favorite_tags]", string.Join(" ", tags))
 		);
 		return result.Result == HttpResultType.Success;
@@ -315,11 +334,7 @@ public class E621API(ModuleType moduleType) {
 		string url = $"https://{GetHost()}/comments.json?group_by=comment&search[post_id]={postID}&page={Math.Max(1, page)}&limit={Math.Clamp(limit, 1, 320)}";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		result.EnsureSuccess();
-		if (result.Content == "{\"comments\":[]}") {
-			return [];
-		}
-
-		return JsonDeserialize<E621Comment[]>(result.Content) ?? [];
+		return DeserializeArray<E621Comment>(result.Content, "comments");
 	}
 
 	public async ValueTask<E621Comment?> PostCommentAsync(int postID, string body, CancellationToken? token = null) {
@@ -339,11 +354,7 @@ public class E621API(ModuleType moduleType) {
 		string url = $"https://{GetHost()}/notes.json?search[post_id]={postID}&limit=320";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		result.EnsureSuccess();
-		if (result.Content == "{\"notes\":[]}" || result.Content == "[]") {
-			return [];
-		}
-
-		return JsonDeserialize<E621Note[]>(result.Content) ?? [];
+		return DeserializeArray<E621Note>(result.Content, "notes");
 	}
 
 	#endregion
@@ -365,7 +376,7 @@ public class E621API(ModuleType moduleType) {
 
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		result.EnsureSuccess();
-		return JsonDeserialize<E621Pool[]>(result.Content) ?? [];
+		return DeserializeArray<E621Pool>(result.Content, "pools");
 	}
 
 	#endregion
@@ -380,7 +391,7 @@ public class E621API(ModuleType moduleType) {
 
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		result.EnsureSuccess();
-		return JsonDeserialize<E621PostSet[]>(result.Content) ?? [];
+		return DeserializeArray<E621PostSet>(result.Content, "post_sets");
 	}
 
 	public async ValueTask<E621PostSet?> GetPostSetAsync(int id, CancellationToken? token = null) {
@@ -394,17 +405,19 @@ public class E621API(ModuleType moduleType) {
 	#region Users
 
 	public async ValueTask<E621User?> GetUserAsync(string username, string apiKey, CancellationToken? token = null) {
-		string url = $"https://{GetHost()}/users.json?search[name_matches]={Uri.EscapeDataString(username)}";
-		HttpResult<string> result = await ReadURLAsync(url, username, apiKey, token);
+		string trimmed = username.Trim();
+		string url = $"https://{GetHost()}/users.json?search[name_matches]={Uri.EscapeDataString(trimmed)}";
+		HttpResult<string> result = await ReadURLAsync(url, trimmed, apiKey, token);
 		result.EnsureSuccess();
-		return JsonDeserialize<E621User[]>(result.Content)?.FirstOrDefault();
+		E621User[] users = DeserializeArray<E621User>(result.Content, "users");
+		return users.FirstOrDefault(u => string.Equals(u.Name, trimmed, StringComparison.OrdinalIgnoreCase));
 	}
 
 	public async ValueTask<E621User?> GetUserAsync(int id, CancellationToken? token = null) {
 		string url = $"https://{GetHost()}/users.json?search[id]={id}";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		result.EnsureSuccess();
-		return JsonDeserialize<E621User[]>(result.Content)?.FirstOrDefault();
+		return DeserializeArray<E621User>(result.Content, "users").FirstOrDefault();
 	}
 
 	public async ValueTask<E621User[]> GetUsersAsync(IReadOnlyCollection<int> ids, CancellationToken? token = null) {
@@ -417,7 +430,7 @@ public class E621API(ModuleType moduleType) {
 			string url = $"https://{GetHost()}/users.json?search[id]={string.Join(",", chunk)}&limit={chunk.Length}";
 			HttpResult<string> result = await ReadURLAsync(url, token: token);
 			result.EnsureSuccess();
-			users.AddRange(JsonDeserialize<E621User[]>(result.Content) ?? []);
+			users.AddRange(DeserializeArray<E621User>(result.Content, "users"));
 		}
 		return [.. users];
 	}
@@ -465,9 +478,19 @@ public class E621API(ModuleType moduleType) {
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		result.EnsureSuccess();
 
-		E621PostCountResponse? body = JsonDeserialize<E621PostCountResponse>(result.Content);
+		if (string.IsNullOrWhiteSpace(result.Content)) {
+			throw new InvalidOperationException("Empty response from /posts/count.json");
+		}
+
+		JObject obj = JObject.Parse(result.Content);
+		if (obj["count"] is not JToken countToken || !int.TryParse(countToken.ToString(), out int count)) {
+			throw new InvalidOperationException("Unexpected /posts/count.json payload (missing count)");
+		}
+
 		return new E621Paginator {
-			MaxPage = ToMaxPage(body?.Count ?? 0, pageLimit),
+			MaxPage = ToMaxPage(count, pageLimit),
+			IsKnown = true,
+			TotalCount = Math.Max(0, count),
 		};
 	}
 
@@ -480,17 +503,41 @@ public class E621API(ModuleType moduleType) {
 		return Math.Min(pages, MaxNumberedPages);
 	}
 
-	private sealed class E621PostCountResponse {
-		[JsonProperty("count")]
-		public int Count { get; set; }
-	}
-
 	#endregion
 
 
 	/// <summary>Space-separated query; callers escape it once, so tags with + &amp; # % survive.</summary>
 	internal static string JoinTags(IEnumerable<string>? tags) =>
 		tags == null ? string.Empty : string.Join(" ", tags.Select(t => t.Trim()).Where(t => t.Length > 0));
+
+	/// <summary>
+	/// Handles both bare JSON arrays and e621ng's object-wrapped empty index responses (e.g. <c>{"comments":[]}</c>).
+	/// </summary>
+	internal T[] DeserializeArray<T>(string? json, string wrapperPropertyName) {
+		if (string.IsNullOrWhiteSpace(json)) {
+			return [];
+		}
+
+		try {
+			JToken token = JToken.Parse(json);
+			JArray? array = token as JArray;
+			if (array == null && token is JObject obj && obj[wrapperPropertyName] is JArray wrapped) {
+				array = wrapped;
+			}
+			if (array == null) {
+				return [];
+			}
+
+			JsonSerializer serializer = JsonSerializer.Create(new JsonSerializerSettings {
+				NullValueHandling = NullValueHandling.Ignore,
+				Error = JsonDeserializeErrorHandler,
+			});
+			return array.ToObject<T[]>(serializer) ?? [];
+		} catch (JsonException ex) {
+			Log.Warn(ex, "JSON array parse error for {Wrapper}", wrapperPropertyName);
+			return [];
+		}
+	}
 
 	private T? JsonDeserialize<T>(string? json) {
 		if (json is null) {

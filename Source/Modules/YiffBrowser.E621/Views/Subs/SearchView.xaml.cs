@@ -21,7 +21,8 @@ public partial class SearchView : UserControl {
 	public SearchView() => InitializeComponent();
 }
 
-internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModelBase {
+internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModelBase, IDisposable {
+	private SubscriptionToken? themeToken;
 	public IDispatcherServiceEx DispatcherService => GetService<IDispatcherServiceEx>();
 
 	public IUIObjectService<ListBox> MainListBoxService => GetService<ITypedUIObjectService>(nameof(MainListBoxService)).As<ListBox>();
@@ -38,11 +39,19 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 	protected override void OnInitialize() {
 		Api = E621API.GetAPI(ViewParameter.ModuleType);
 		TagsSearchService.Api = Api;
-		eventAggregator.GetEvent<ThemeChangedEvent>().Subscribe(OnThemeChanged);
+		themeToken ??= eventAggregator.GetEvent<ThemeChangedEvent>().Subscribe(OnThemeChanged);
 
 		QuickTagsItems.Add(new QuickTagsItem() { Tags = "order:rank", });
 		QuickTagsItems.Add(new QuickTagsItem() { Tags = "order:random", });
 		QuickTagsItems.Add(new QuickTagsItem() { Tags = "type:webm", });
+	}
+
+	public void Dispose() {
+		TagsSearchService.CancelLoading();
+		if (themeToken != null) {
+			eventAggregator.GetEvent<ThemeChangedEvent>().Unsubscribe(themeToken);
+			themeToken = null;
+		}
 	}
 
 	private void OnThemeChanged(ThemeChangedEventArgs args) {
@@ -101,7 +110,7 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 
 
 
-	public ICommand HandleItemCommand => new DelegateCommand<SearchTagItem?>(HandleItem);
+	public ICommand HandleItemCommand => field ??= new DelegateCommand<SearchTagItem?>(HandleItem);
 	private async void HandleItem(SearchTagItem? item) {
 		if (item is null) {
 			return;
@@ -109,12 +118,18 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 
 		string tag = item.AutoComplete.Name ?? string.Empty;
 		TagsSearchService.ReplaceCurrentWord(tag);
+		string snapshotText = TagsSearchService.SearchText;
 
 		FocusSearchBox();
 
-		//strange issue: if dont wait a little, double clicking will cause popup to lose focus and auto close
-		await Task.Delay(100);
-		TagsSearchService.AutoCompletes.Clear();
+		try {
+			// Delay slightly so double-clicking does not cause popup to lose focus and auto close prematurely.
+			await Task.Delay(100);
+			if (TagsSearchService.SearchText == snapshotText) {
+				TagsSearchService.AutoCompletes.Clear();
+			}
+		} catch {
+		}
 	}
 
 	public void Prefill(string[]? tags) {

@@ -67,17 +67,20 @@ internal class TabControlEx : TabControl {
 	private bool _isHandlingInternalSelection; // 逻辑锁
 
 	private ScrollViewerEx? scrollViewer;
+	private FrameworkElement? headerPanelBorder;
 
 	public override void OnApplyTemplate() {
+		if (headerPanelBorder != null) {
+			headerPanelBorder.MouseDown -= HeaderPanelBorder_MouseDown;
+			headerPanelBorder = null;
+		}
+
 		base.OnApplyTemplate();
 
 		scrollViewer = GetTemplateChild("tabHeaderScrollViewer") as ScrollViewerEx;
 
-		if (GetTemplateChild("tabItemsList") is ListBox listBox) {
-
-		}
-
-		if (GetTemplateChild("headerPanel") is FrameworkElement headerPanelBorder) {
+		headerPanelBorder = GetTemplateChild("headerPanel") as FrameworkElement;
+		if (headerPanelBorder != null) {
 			headerPanelBorder.MouseDown += HeaderPanelBorder_MouseDown;
 		}
 	}
@@ -100,11 +103,11 @@ internal class TabControlEx : TabControl {
 		SelectedItems = currentSelected;
 	}
 
-	internal void HandleMultiSelect(TabItemEx currentItem, MultiSelectMode mode) {
-		// 在开始处理多选逻辑前，加上锁
-		_isHandlingInternalSelection = true;
+	internal void HandleMultiSelect(TabItemEx currentItem, MultiSelectMode mode, bool willChangeSelection) {
+		if (willChangeSelection) {
+			_isHandlingInternalSelection = true;
+		}
 		try {
-			ReadOnlyCollection<object> items = ItemContainerGenerator.Items;
 			int currentIndex = ItemContainerGenerator.IndexFromContainer(currentItem);
 
 			if (mode == MultiSelectMode.None) {
@@ -115,11 +118,11 @@ internal class TabControlEx : TabControl {
 				currentItem.IsSelected2 = !currentItem.IsSelected2;
 				_lastClickedItem = currentItem;
 			} else if (mode == MultiSelectMode.Shift) {
-				if (_lastClickedItem == null) {
+				int anchorIndex = _lastClickedItem != null ? ItemContainerGenerator.IndexFromContainer(_lastClickedItem) : -1;
+				if (anchorIndex < 0) {
 					currentItem.IsSelected2 = true;
 					_lastClickedItem = currentItem;
-				} else {
-					int anchorIndex = ItemContainerGenerator.IndexFromContainer(_lastClickedItem);
+				} else if (currentIndex >= 0) {
 					int start = Math.Min(anchorIndex, currentIndex);
 					int end = Math.Max(anchorIndex, currentIndex);
 
@@ -132,11 +135,11 @@ internal class TabControlEx : TabControl {
 				}
 			}
 		} finally {
-			// 这里不解锁，因为接下来的 base.OnMouseLeftButtonDown 
-			// 引起的 SelectionChanged 还需要用到这个锁
 			UpdateSelectedItems();
 		}
 	}
+
+	internal void EndInternalSelection() => _isHandlingInternalSelection = false;
 
 	private void ClearAllSecondarySelection() {
 		foreach (object? item in Items) {
@@ -174,6 +177,9 @@ internal class TabControlEx : TabControl {
 
 	protected override void OnItemsChanged(NotifyCollectionChangedEventArgs e) {
 		base.OnItemsChanged(e);
+		if (_lastClickedItem != null && ItemContainerGenerator.IndexFromContainer(_lastClickedItem) < 0) {
+			_lastClickedItem = null;
+		}
 		// 当标签页被关闭/删除时，同步更新多选列表
 		UpdateSelectedItems();
 	}
@@ -229,20 +235,21 @@ public class TabItemEx : TabItem {
 	}
 
 	protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) {
-
-		if (ItemsControl.ItemsControlFromItemContainer(this) is TabControlEx tabControl) {
-			if (KeyboardHelper.ShiftPressed) {
-				tabControl.HandleMultiSelect(this, MultiSelectMode.Shift);
-			} else if (KeyboardHelper.ControlPressed) {
-				tabControl.HandleMultiSelect(this, MultiSelectMode.Ctrl);
-			} else {
-				// 普通点击时，不需要锁，直接让 OnSelectionChanged 处理即可
-				// 或者也走 HandleMultiSelect 以保持逻辑统一
-				tabControl.HandleMultiSelect(this, MultiSelectMode.None);
-			}
+		TabControlEx? tabControl = ItemsControl.ItemsControlFromItemContainer(this) as TabControlEx;
+		if (tabControl != null) {
+			MultiSelectMode mode = KeyboardHelper.ShiftPressed
+				? MultiSelectMode.Shift
+				: KeyboardHelper.ControlPressed
+					? MultiSelectMode.Ctrl
+					: MultiSelectMode.None;
+			tabControl.HandleMultiSelect(this, mode, willChangeSelection: true);
 		}
 
-		base.OnMouseLeftButtonDown(e);
+		try {
+			base.OnMouseLeftButtonDown(e);
+		} finally {
+			tabControl?.EndInternalSelection();
+		}
 	}
 
 	protected override void OnMouseRightButtonDown(MouseButtonEventArgs e) {
@@ -250,7 +257,7 @@ public class TabItemEx : TabItem {
 			// 逻辑：如果当前项已经是 IsSelected2，则保持多选状态不变
 			// 如果当前项不是 IsSelected2，则清空其他，只选自己
 			if (!IsSelected2) {
-				tabControl.HandleMultiSelect(this, MultiSelectMode.None);
+				tabControl.HandleMultiSelect(this, MultiSelectMode.None, willChangeSelection: false);
 			}
 		}
 

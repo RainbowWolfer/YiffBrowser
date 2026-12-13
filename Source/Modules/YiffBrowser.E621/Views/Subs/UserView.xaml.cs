@@ -12,9 +12,15 @@ public partial class UserView : UserControl {
 	public UserView() => InitializeComponent();
 }
 
-internal class UserViewModel : E621ViewModelBase {
+internal class UserViewModel : E621ViewModelBase, IDisposable {
 
 	private E621MainViewModel? parentViewModel;
+
+	public void Dispose() {
+		if (UserService != null) {
+			UserService.LoginChanged -= UserService_LoginChanged;
+		}
+	}
 
 	public E621User? User {
 		get => GetProperty(() => User);
@@ -57,7 +63,8 @@ internal class UserViewModel : E621ViewModelBase {
 		openVotedCommand?.RaiseCanExecuteChanged();
 	}
 
-	public ICommand LogoutCommand => new DelegateCommand(Logout);
+	private DelegateCommand? logoutCommand;
+	public ICommand LogoutCommand => logoutCommand ??= new DelegateCommand(Logout);
 	private void Logout() => UserService.Logout();
 
 	private DelegateCommand? openFavoritesCommand;

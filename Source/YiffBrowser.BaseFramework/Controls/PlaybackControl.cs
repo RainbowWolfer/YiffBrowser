@@ -48,8 +48,12 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 		set => Player?.CurTime = value;
 	}
 
+	public event EventHandler? PlaybackToggled;
+
+	private SliderEx? positionSlider;
+	private Border? playTimeBorder;
+	private ButtonBase? playButton;
 	private bool wasPlayingBeforeDrag = false;
-	private bool isHandingDragStarted = false;
 	private bool isScrubbing = false;
 	private bool? publishedPlaying;
 
@@ -81,29 +85,48 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 	}
 
 	public override void OnApplyTemplate() {
-		base.OnApplyTemplate();
-
-		if (GetTemplateChild("PositionSlider") is SliderEx slider) {
-			slider.PreviewMouseLeftButtonDown2 += Slider_DragStarted;
-			slider.PreviewMouseLeftButtonDown += Slider_DragStarted;
-			slider.PreviewMouseLeftButtonUp += Slider_DragCompleted;
-			slider.LostMouseCapture += Slider_LostMouseCapture;
+		if (positionSlider != null) {
+			positionSlider.PreviewMouseLeftButtonDown2 -= Slider_DragStarted;
+			positionSlider.PreviewMouseLeftButtonUp -= Slider_DragCompleted;
+			positionSlider.LostMouseCapture -= Slider_LostMouseCapture;
+		}
+		if (playTimeBorder != null) {
+			playTimeBorder.PreviewMouseDown -= PlayTimeBorder_PreviewMouseDown;
+		}
+		if (playButton != null) {
+			playButton.Click -= PlayButton_Click;
 		}
 
-		if (GetTemplateChild("PlayTimeBorder") is Border playTimeBorder) {
+		base.OnApplyTemplate();
+
+		positionSlider = GetTemplateChild("PositionSlider") as SliderEx;
+		if (positionSlider != null) {
+			positionSlider.PreviewMouseLeftButtonDown2 += Slider_DragStarted;
+			positionSlider.PreviewMouseLeftButtonUp += Slider_DragCompleted;
+			positionSlider.LostMouseCapture += Slider_LostMouseCapture;
+		}
+
+		playTimeBorder = GetTemplateChild("PlayTimeBorder") as Border;
+		if (playTimeBorder != null) {
 			playTimeBorder.PreviewMouseDown += PlayTimeBorder_PreviewMouseDown;
 		}
 
 		playTimeText = GetTemplateChild("PlayTimeText") as TextBlock;
 		UpdatePlayTimeText();
 
-		if (GetTemplateChild("PlayButton") is ButtonBase playButton) {
+		playButton = GetTemplateChild("PlayButton") as ButtonBase;
+		if (playButton != null) {
 			playButton.Click += PlayButton_Click;
 		}
-
 	}
 
-	private void PlayButton_Click(object sender, RoutedEventArgs e) => Player?.TogglePlayPauseEx();
+	private void PlayButton_Click(object sender, RoutedEventArgs e) {
+		if (Player == null) {
+			return;
+		}
+		Player.TogglePlayPauseEx();
+		PlaybackToggled?.Invoke(this, EventArgs.Empty);
+	}
 
 	private void PlayTimeBorder_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
 		if (e.ChangedButton is MouseButton.Left && VideoControlsParameters != null) {
@@ -147,16 +170,14 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 	}
 
 	private void Slider_DragStarted(object sender, MouseButtonEventArgs e) {
-		if (Player is null || isHandingDragStarted) {
+		if (Player is null || isScrubbing) {
 			return;
 		}
-		isHandingDragStarted = true;
 		isScrubbing = true;
 		wasPlayingBeforeDrag = Player.IsPlaying;
-		Dispatcher.BeginInvoke(() => {
-			Player?.Pause();
-			isHandingDragStarted = false;
-		}, DispatcherPriority.Normal);
+		if (wasPlayingBeforeDrag) {
+			Player.Pause();
+		}
 	}
 
 	private void Slider_DragCompleted(object sender, MouseButtonEventArgs e) => FinishScrub();
@@ -174,6 +195,7 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 		}
 		if (wasPlayingBeforeDrag) {
 			Player.Play();
+			PlaybackToggled?.Invoke(this, EventArgs.Empty);
 		}
 	}
 

@@ -30,9 +30,11 @@ public sealed class DebouncedAction(TimeSpan delay, Action action) {
 	}
 
 	public void Flush() {
-		Dispatcher dispatcher = UIDispatcher;
-		if (!dispatcher.CheckAccess()) {
-			dispatcher.Invoke(Flush);
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher != null && !dispatcher.CheckAccess()) {
+			// Avoid blocking dispatcher.Invoke (which can deadlock during UnhandledException on a background thread).
+			_ = dispatcher.BeginInvoke(() => timer?.Stop());
+			action();
 			return;
 		}
 

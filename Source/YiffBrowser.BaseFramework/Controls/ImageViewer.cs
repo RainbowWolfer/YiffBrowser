@@ -60,7 +60,10 @@ public class ImageViewer : Control, IDisposable {
 			TryLayoutAfterSize();
 		};
 		Unloaded += (_, _) => {
+			_isLoaded = false;
 			_needsFit = true;
+			EndPan();
+			CancelViewAnimation();
 		};
 		IsVisibleChanged += (_, e) => {
 			if (e.NewValue is true) {
@@ -184,6 +187,15 @@ public class ImageViewer : Control, IDisposable {
 			return Rect.Empty;
 		}
 
+		if (_imageMain != null && _panelMain != null && _imageMain.ActualWidth >= 1 && _imageMain.ActualHeight >= 1) {
+			try {
+				GeneralTransform transform = _imageMain.TransformToAncestor(_panelMain);
+				return transform.TransformBounds(new Rect(0, 0, _imageMain.ActualWidth, _imageMain.ActualHeight));
+			} catch {
+				// Fall back to logical rect if not yet in visual tree.
+			}
+		}
+
 		return new Rect(ImageMargin.Left, ImageMargin.Top, ImageWidth, ImageHeight);
 	}
 
@@ -215,6 +227,9 @@ public class ImageViewer : Control, IDisposable {
 		BitmapImage = null;
 		GifImage = null;
 		CancelViewAnimation();
+		BeginAnimation(ImageRotateProperty, null);
+		ImageRotate = 0;
+		_imgActualRotate = 0;
 		ImageScale = 1;
 		ImageMargin = default;
 		_imgActualScale = 1;
@@ -241,10 +256,20 @@ public class ImageViewer : Control, IDisposable {
 
 	private static void OnImageScaleChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
 		if (d is ImageViewer imageViewer && e.NewValue is double newValue) {
-			imageViewer.ImageWidth = imageViewer.ImageOriginalWidth * newValue;
-			imageViewer.ImageHeight = imageViewer.ImageOriginalHeight * newValue;
+			(double w, double h) = imageViewer.GetOrientedDimensions();
+			imageViewer.ImageWidth = w * newValue;
+			imageViewer.ImageHeight = h * newValue;
 		}
 	}
+
+	private bool IsQuarterTurnRotated() {
+		double angle = Math.Abs(_imgActualRotate % 180);
+		return Math.Abs(angle - 90) < 0.01;
+	}
+
+	private (double Width, double Height) GetOrientedDimensions() => IsQuarterTurnRotated()
+		? (ImageOriginalHeight, ImageOriginalWidth)
+		: (ImageOriginalWidth, ImageOriginalHeight);
 
 	public void Initialize() {
 		if (!_isLoaded) {
@@ -276,11 +301,12 @@ public class ImageViewer : Control, IDisposable {
 
 		CancelViewAnimation();
 		_imgActualScale = 1;
+		(double orientedW, double orientedH) = GetOrientedDimensions();
 		Thickness thickness = new(
-			(ActualWidth - ImageOriginalWidth) / 2,
-			(ActualHeight - ImageOriginalHeight) / 2,
+			(ActualWidth - orientedW) / 2,
+			(ActualHeight - orientedH) / 2,
 			0, 0);
-		thickness = ClampMargin(thickness, ImageOriginalWidth, ImageOriginalHeight);
+		thickness = ClampMargin(thickness, orientedW, orientedH);
 		_imgActualMargin = thickness;
 
 		DoubleAnimation scaleAnimation = AnimationHelper.CreateAnimation(1);
@@ -358,6 +384,7 @@ public class ImageViewer : Control, IDisposable {
 			return;
 		}
 
+		CancelViewAnimation();
 		_imgMouseDownPoint = Mouse.GetPosition(_panelMain);
 		_imgMouseDownMargin = ImageMargin;
 		_imgIsMouseDown = true;
@@ -437,8 +464,9 @@ public class ImageViewer : Control, IDisposable {
 			return;
 		}
 
-		double oldWidth = ImageOriginalWidth * oldScale;
-		double oldHeight = ImageOriginalHeight * oldScale;
+		(double orientedW, double orientedH) = GetOrientedDimensions();
+		double oldWidth = orientedW * oldScale;
+		double oldHeight = orientedH * oldScale;
 		double u = oldWidth > 0.001 ? (canvasPoint.X - _imgActualMargin.Left) / oldWidth : 0.5;
 		double v = oldHeight > 0.001 ? (canvasPoint.Y - _imgActualMargin.Top) / oldHeight : 0.5;
 
@@ -455,7 +483,8 @@ public class ImageViewer : Control, IDisposable {
 			return 1;
 		}
 
-		return Math.Min(ActualWidth / ImageOriginalWidth, ActualHeight / ImageOriginalHeight);
+		(double orientedW, double orientedH) = GetOrientedDimensions();
+		return Math.Min(ActualWidth / orientedW, ActualHeight / orientedH);
 	}
 
 	private double ClampScale(double scale) {

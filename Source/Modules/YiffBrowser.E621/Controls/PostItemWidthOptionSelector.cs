@@ -65,6 +65,9 @@ internal class PostItemWidthOptionSelector : Control {
 			return;
 		}
 
+		foreach (RadioButton existing in buttonGroup.Items.OfType<RadioButton>()) {
+			existing.Click -= Button_Click;
+		}
 		buttonGroup.Items.Clear();
 
 		if (PostItemWidthOptions != null) {

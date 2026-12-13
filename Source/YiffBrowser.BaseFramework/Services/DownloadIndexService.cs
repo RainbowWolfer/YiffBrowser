@@ -11,7 +11,7 @@ using YiffBrowser.BaseFramework.Models;
 
 namespace YiffBrowser.BaseFramework.Services;
 
-public interface IDownloadIndexService {
+public interface IDownloadIndexService : IDisposable {
 	/// <summary>Raised after the in-memory index changes (upsert, root switch, prune).</summary>
 	event EventHandler? IndexChanged;
 
@@ -105,7 +105,75 @@ public class DownloadIndexService : IDownloadIndexService, ISingletonDependency,
 		}
 	}
 
-	public bool IsDownloaded(string site, string itemId) => IsDownloaded(site, itemId, out _);
+	public bool IsDownloaded(string site, string itemId) {
+		if (site.IsBlank() || itemId.IsBlank()) {
+			return false;
+		}
+
+		string key = DownloadedFileRecord.MakeId(site, itemId);
+		string? verifyPath = null;
+		lock (gate) {
+			if (currentRootFolder.IsBlank() || !downloadedKeys.Contains(key)) {
+				return false;
+			}
+			if (relativePaths.TryGetValue(key, out string? relative) && relative.IsNotBlank()) {
+				string fullPath = Path.GetFullPath(Path.Combine(currentRootFolder, relative));
+				if (IsPathUnderRoot(currentRootFolder, fullPath)) {
+					verifyPath = fullPath;
+				}
+			}
+		}
+
+		if (verifyPath != null) {
+			QueueBackgroundVerify(key, verifyPath);
+		}
+		return true;
+	}
+
+	private readonly HashSet<string> verifyingKeys = new(StringComparer.OrdinalIgnoreCase);
+
+	private void QueueBackgroundVerify(string key, string fullPath) {
+		lock (verifyingKeys) {
+			if (!verifyingKeys.Add(key)) {
+				return;
+			}
+		}
+
+		_ = Task.Run(() => {
+			try {
+				if (File.Exists(fullPath)) {
+					return;
+				}
+
+				bool pruned = false;
+				lock (gate) {
+					if (downloadedKeys.Remove(key)) {
+						relativePaths.Remove(key);
+						pruned = true;
+						try {
+							collection?.Delete(key);
+						} catch (Exception ex) {
+							Log.Warn(ex, "Failed to prune missing download index entry {Key}", key);
+						}
+					}
+				}
+
+				if (pruned) {
+					RaiseIndexChanged();
+				}
+			} finally {
+				lock (verifyingKeys) {
+					verifyingKeys.Remove(key);
+				}
+			}
+		});
+	}
+
+	public void Dispose() {
+		lock (gate) {
+			CloseDatabase_NoLock();
+		}
+	}
 
 	public bool IsDownloaded(string site, string itemId, out string? absolutePath) {
 		absolutePath = null;
@@ -345,7 +413,14 @@ public class DownloadIndexService : IDownloadIndexService, ISingletonDependency,
 		collection = null;
 	}
 
-	private void RaiseIndexChanged() => IndexChanged?.Invoke(this, EventArgs.Empty);
+	private void RaiseIndexChanged() {
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher != null && !dispatcher.CheckAccess()) {
+			_ = dispatcher.BeginInvoke(() => IndexChanged?.Invoke(this, EventArgs.Empty));
+		} else {
+			IndexChanged?.Invoke(this, EventArgs.Empty);
+		}
+	}
 
 	private static string? NormalizeRoot(string? path) {
 		if (path.IsBlank()) {

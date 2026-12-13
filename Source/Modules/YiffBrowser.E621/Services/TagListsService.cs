@@ -11,6 +11,10 @@ using YiffBrowser.E621.Models.E621;
 
 namespace YiffBrowser.E621.Services;
 
+public static class E621SessionFlush {
+	public static void FlushAll() => TagListsService.FlushAllPendingSaves();
+}
+
 internal sealed class TagListsService {
 	private static readonly TagListsService e621 = new(ModuleType.E621);
 	private static readonly TagListsService e6ai = new(ModuleType.E6AI);
@@ -23,13 +27,23 @@ internal sealed class TagListsService {
 		_ => throw new NotImplementedException(),
 	};
 
+	public static void FlushAllPendingSaves() {
+		e621.FlushPendingSave();
+		e6ai.FlushPendingSave();
+		e926.FlushPendingSave();
+	}
+
 	private readonly IAppProfileService profileService = IoC.GetService<IAppProfileService>();
 	private readonly E621UserService userService;
 	private readonly DebouncedAction saveDebounce;
 	private readonly DebouncedAction uploadDebounce;
 	private readonly DebouncedAction followUploadDebounce;
+	private readonly SemaphoreSlim accountUploadGate = new(1, 1);
+	private readonly SemaphoreSlim followUploadGate = new(1, 1);
 	private readonly HashSet<int> revealedPostIds = [];
 	private bool loaded;
+	private string? blacklistSyncError;
+	private string? followSyncError;
 
 	private TagListsService(ModuleType moduleType) {
 		ModuleType = moduleType;
@@ -44,9 +58,17 @@ internal sealed class TagListsService {
 
 	public ModuleTagListsState State { get; private set; } = new();
 
-	public string? AccountSyncError { get; private set; }
+	public string? AccountSyncError => blacklistSyncError ?? followSyncError;
 
 	public bool IsAccountUploading { get; private set; }
+
+	public void FlushPendingSave() {
+		if (!loaded) {
+			return;
+		}
+		saveDebounce.Cancel();
+		PersistNow();
+	}
 
 	public bool IsLoggedIn => userService.LoggedInUser != null;
 
@@ -227,6 +249,10 @@ internal sealed class TagListsService {
 	public HighlightRuleState AddHighlightTag(string tag) {
 		string normalized = tag.Trim().ToLowerInvariant();
 		HighlightGroupState group = GetDefaultHighlightGroup();
+		if (normalized.Length == 0) {
+			return group.Rules.FirstOrDefault()
+				?? AddHighlightRule(group, "New highlight");
+		}
 		HighlightRuleState? existing = group.Rules.FirstOrDefault(r =>
 			r.Tags.Count == 1 && string.Equals(r.Tags[0], normalized, StringComparison.OrdinalIgnoreCase));
 		if (existing != null) {
@@ -294,14 +320,14 @@ internal sealed class TagListsService {
 	public async Task PullAccountAsync() {
 		EnsureLoaded();
 		if (userService.LoggedInUser is null) {
-			AccountSyncError = "Sign in to sync the account blacklist.";
+			blacklistSyncError = "Sign in to sync the account blacklist.";
 			RaiseChanged();
 			return;
 		}
 
 		(string? username, string? apiKey) = IoC.GetService<IE621ProfileService>().GetUser(ModuleType);
 		if (username.IsBlank() || apiKey.IsBlank()) {
-			AccountSyncError = "Missing login credentials.";
+			blacklistSyncError = "Missing login credentials.";
 			RaiseChanged();
 			return;
 		}
@@ -309,64 +335,77 @@ internal sealed class TagListsService {
 		try {
 			E621User? user = await userService.Api.GetUserAsync(username, apiKey);
 			if (user == null) {
-				AccountSyncError = "Unable to load account blacklist.";
+				blacklistSyncError = "Unable to load account blacklist.";
 				RaiseChanged();
 				return;
 			}
 
 			ReplaceAccountRules(user);
+			ReplaceFollowRules(user);
 			State.AccountPendingUpload = false;
+			State.FollowPendingUpload = false;
 			State.SyncedUser = user.Name;
-			AccountSyncError = null;
+			blacklistSyncError = null;
+			followSyncError = null;
 			saveDebounce.Schedule();
 			RaiseChanged();
 		} catch (Exception ex) {
-			AccountSyncError = ex.Message;
+			blacklistSyncError = ex.Message;
 			RaiseChanged();
 		}
 	}
 
 	public async Task UploadAccountAsync() {
 		EnsureLoaded();
-		if (userService.LoggedInUser?.Name is not string username || username.IsBlank()) {
-			return;
-		}
-
-		int version = accountEditVersion;
-		IsAccountUploading = true;
-		RaiseChanged();
+		await accountUploadGate.WaitAsync();
 		try {
-			string[] lines = [.. AccountGroup().Rules];
-			bool ok = await userService.Api.UploadBlacklistTags(username, lines);
-			AccountSyncError = ok ? null : "Failed to upload account blacklist.";
-			if (ok) {
-				MarkUploaded(username, version == accountEditVersion, follow: false);
+			if (userService.LoggedInUser?.Name is not string username || username.IsBlank()) {
+				return;
 			}
-		} catch (Exception ex) {
-			AccountSyncError = ex.Message;
-		} finally {
-			IsAccountUploading = false;
+
+			int version = accountEditVersion;
+			IsAccountUploading = true;
 			RaiseChanged();
+			try {
+				string[] lines = [.. AccountGroup().Rules];
+				bool ok = await userService.Api.UploadBlacklistTags(username, lines);
+				blacklistSyncError = ok ? null : "Failed to upload account blacklist.";
+				if (ok) {
+					MarkUploaded(username, version == accountEditVersion, follow: false);
+				}
+			} catch (Exception ex) {
+				blacklistSyncError = ex.Message;
+			} finally {
+				IsAccountUploading = false;
+				RaiseChanged();
+			}
+		} finally {
+			accountUploadGate.Release();
 		}
 	}
 
 	public async Task UploadFollowAsync() {
 		EnsureLoaded();
-		if (userService.LoggedInUser?.Name is not string username || username.IsBlank()) {
-			return;
-		}
-
-		int version = followEditVersion;
+		await followUploadGate.WaitAsync();
 		try {
-			bool ok = await userService.Api.UploadFavoriteTags(username, FollowedTags());
-			AccountSyncError = ok ? null : "Failed to upload followed tags.";
-			if (ok) {
-				MarkUploaded(username, version == followEditVersion, follow: true);
+			if (userService.LoggedInUser?.Name is not string username || username.IsBlank()) {
+				return;
 			}
-		} catch (Exception ex) {
-			AccountSyncError = ex.Message;
+
+			int version = followEditVersion;
+			try {
+				bool ok = await userService.Api.UploadFavoriteTags(username, FollowedTags());
+				followSyncError = ok ? null : "Failed to upload followed tags.";
+				if (ok) {
+					MarkUploaded(username, version == followEditVersion, follow: true);
+				}
+			} catch (Exception ex) {
+				followSyncError = ex.Message;
+			} finally {
+				RaiseChanged();
+			}
 		} finally {
-			RaiseChanged();
+			followUploadGate.Release();
 		}
 	}
 
@@ -404,6 +443,10 @@ internal sealed class TagListsService {
 	/// </summary>
 	private void SyncWithServer(E621User? user, bool notify) {
 		if (user == null) {
+			uploadDebounce.Cancel();
+			followUploadDebounce.Cancel();
+			blacklistSyncError = null;
+			followSyncError = null;
 			if (notify) {
 				RaiseChanged();
 			}
@@ -430,7 +473,8 @@ internal sealed class TagListsService {
 		}
 
 		State.SyncedUser = user.Name;
-		AccountSyncError = null;
+		blacklistSyncError = null;
+		followSyncError = null;
 		saveDebounce.Schedule();
 		if (notify) {
 			RaiseChanged();

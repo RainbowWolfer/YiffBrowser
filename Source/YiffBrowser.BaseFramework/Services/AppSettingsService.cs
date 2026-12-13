@@ -10,7 +10,7 @@ public interface IAppSettingsService : ISettingsServiceBase<AppSettingsModel> {
 
 }
 
-public class AppSettingsService : JsonSettingsServiceBase<AppSettingsModel>, ISingletonDependency, IAppSettingsService {
+public class AppSettingsService : JsonSettingsServiceBase<AppSettingsModel>, INoDependency, IAppSettingsService {
 	public static AppSettingsService Instance { get => field!; private set; }
 
 	private readonly AppFolderConfig appFolderConfig;

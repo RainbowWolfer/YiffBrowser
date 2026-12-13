@@ -72,7 +72,15 @@ public class E621Post : INotifyPropertyChanged {
 	public string? Description { get; set; }
 
 	[JsonProperty("comment_count")]
-	public int CommentCount { get; set; }
+	public int CommentCount {
+		get;
+		set {
+			if (field != value) {
+				field = value;
+				Raise(nameof(CommentCount));
+			}
+		}
+	}
 
 	[JsonProperty("is_favorited")]
 	public bool IsFavorited { get; set; }

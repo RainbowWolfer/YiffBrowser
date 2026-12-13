@@ -77,7 +77,57 @@ public static class BitmapCacheService {
 }
 
 public class BitmapCacheItem(string? url) {
-	public event TypedEventHandler<BitmapCacheItem, CacheLoadingModel>? Updated;
+	private TypedEventHandler<BitmapCacheItem, CacheLoadingModel>? updated;
+	private int subscriberCount;
+	private int pinCount;
+	private readonly object stateLock = new();
+
+	public event TypedEventHandler<BitmapCacheItem, CacheLoadingModel>? Updated {
+		add {
+			if (value == null) {
+				return;
+			}
+			lock (stateLock) {
+				updated += value;
+				subscriberCount++;
+			}
+		}
+		remove {
+			if (value == null) {
+				return;
+			}
+			bool becameUnused;
+			lock (stateLock) {
+				updated -= value;
+				subscriberCount = Math.Max(0, subscriberCount - 1);
+				becameUnused = IsUnused_NoLock;
+			}
+			if (becameUnused) {
+				MediaMemoryCache.ScheduleTrim();
+			}
+		}
+	}
+
+	/// <summary>
+	/// Keeps the decoded bitmap/gif pinned in memory even if the caller unsubscribes from <see cref="Updated"/>.
+	/// Dispose the lease when the view stops displaying the image.
+	/// </summary>
+	public IDisposable Pin() {
+		Interlocked.Increment(ref pinCount);
+		return new PinLease(this);
+	}
+
+	private sealed class PinLease(BitmapCacheItem item) : IDisposable {
+		private int disposed;
+
+		public void Dispose() {
+			if (Interlocked.Exchange(ref disposed, 1) == 0) {
+				if (Interlocked.Decrement(ref item.pinCount) == 0 && item.IsUnused) {
+					MediaMemoryCache.ScheduleTrim();
+				}
+			}
+		}
+	}
 
 	public bool IsNull => UrlString is null;
 	public string? UrlString { get; } = url;
@@ -92,7 +142,19 @@ public class BitmapCacheItem(string? url) {
 		return Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) ? uri : null;
 	}
 
-	public bool IsGif { get; } = url != null && url.EndsWith(".gif");
+	public bool IsGif { get; } = IsGifUrl(url);
+
+	private static bool IsGifUrl(string? url) {
+		if (url.IsBlank()) {
+			return false;
+		}
+		if (Uri.TryCreate(url, UriKind.Absolute, out Uri? uri)) {
+			return uri.AbsolutePath.EndsWith(".gif", StringComparison.OrdinalIgnoreCase);
+		}
+		int queryIndex = url.IndexOf('?');
+		ReadOnlySpan<char> path = queryIndex >= 0 ? url.AsSpan(0, queryIndex) : url.AsSpan();
+		return path.EndsWith(".gif", StringComparison.OrdinalIgnoreCase);
+	}
 
 	public BitmapImage? Image { get; private set; }
 	public GifImage? GifImage { get; private set; }
@@ -148,45 +210,58 @@ public class BitmapCacheItem(string? url) {
 			return;
 		}
 
-		if (HasCompleted) {
-			RaiseUpdated(new CacheLoadingModel(true, false, true, 100));
-			return;
+		int startedGeneration;
+		CancellationToken token;
+		lock (stateLock) {
+			if (HasCompleted) {
+				RaiseUpdated(new CacheLoadingModel(true, false, true, 100));
+				return;
+			}
+
+			if (IsLoading) {
+				MediaDownloadService.RaisePriority(Uri, priority);
+				RaiseUpdated(new CacheLoadingModel(true, false, false, lastProgress));
+				return;
+			}
+
+			// A failed item is reset here so that reopening a post retries it.
+			if (HasError) {
+				Clear_NoLock();
+			}
+
+			IsLoading = true;
+			lastProgress = 0;
+			DisposeLoadCts_NoLock();
+			loadCts = new CancellationTokenSource();
+			token = loadCts.Token;
+			startedGeneration = generation;
 		}
 
-		if (IsLoading) {
-			MediaDownloadService.RaisePriority(Uri, priority);
-			RaiseUpdated(new CacheLoadingModel(true, false, false, lastProgress));
-			return;
-		}
-
-		// A failed item is reset here so that reopening a post retries it.
-		if (HasError) {
-			Clear();
-		}
-
-		IsLoading = true;
-		lastProgress = 0;
-		loadCts = new CancellationTokenSource();
 		RaiseUpdated(new CacheLoadingModel(false, false, false, 0));
-
-		_ = LoadAsync(Uri, generation, priority, loadCts.Token);
+		_ = LoadAsync(Uri, startedGeneration, priority, token);
 	}
 
 	/// <summary>
 	/// Abandons an in-flight download so a higher-priority request can take the slot.
 	/// Completed cache entries are left alone.
 	/// </summary>
-	public void CancelIfLoading() {
-		if (!IsLoading || HasCompleted) {
-			return;
+	public void CancelIfLoading(bool onlyIfSingleSubscriber = false) {
+		CancellationTokenSource? ctsToCancel;
+		lock (stateLock) {
+			if (!IsLoading || HasCompleted) {
+				return;
+			}
+			if (onlyIfSingleSubscriber && (subscriberCount > 1 || Volatile.Read(ref pinCount) > 0)) {
+				return;
+			}
+
+			generation++;
+			IsLoading = false;
+			ctsToCancel = loadCts;
+			loadCts = null;
 		}
 
-		generation++;
-		IsLoading = false;
-		try {
-			loadCts?.Cancel();
-		} catch (ObjectDisposedException) {
-		}
+		CancelAndDisposeCts(ctsToCancel);
 	}
 
 	private async Task LoadAsync(Uri uri, int startedGeneration, MediaDownloadPriority priority, CancellationToken token) {
@@ -206,23 +281,49 @@ public class BitmapCacheItem(string? url) {
 					}
 				}
 
-				if (startedGeneration != generation) {
+				if (Volatile.Read(ref generation) != startedGeneration) {
 					return;
 				}
 
+				BitmapImage? decodedImage = null;
+				GifImage? decodedGif = null;
 				if (IsGif) {
-					GifImage gifImage = new(uri);
-					gifImage.Load(data);
-					GifImage = gifImage;
+					decodedGif = new GifImage(uri);
+					decodedGif.Load(data);
 				} else {
-					Image = CreateFrozenImage(data);
+					decodedImage = CreateFrozenImage(data);
 				}
 
-				Complete();
-				return;
-			} catch (OperationCanceledException) {
-				if (startedGeneration == generation) {
+				lock (stateLock) {
+					if (startedGeneration != generation) {
+						if (decodedGif is IDisposable d) {
+							d.Dispose();
+						}
+						return;
+					}
+
+					Image = decodedImage;
+					GifImage = decodedGif;
 					IsLoading = false;
+					HasError = false;
+					Error = null;
+					HasCompleted = true;
+					lastProgress = 100;
+					DisposeLoadCts_NoLock();
+				}
+
+				if (UrlString != null) {
+					MediaMemoryCache.NotifyBitmapDecoded(UrlString, EstimatedBytes);
+				}
+
+				RaiseUpdated(new CacheLoadingModel(true, false, true, 100));
+				return;
+			} catch (OperationCanceledException) when (token.IsCancellationRequested) {
+				lock (stateLock) {
+					if (startedGeneration == generation) {
+						IsLoading = false;
+						DisposeLoadCts_NoLock();
+					}
 				}
 				return;
 			} catch (Exception ex) {
@@ -233,8 +334,18 @@ public class BitmapCacheItem(string? url) {
 					continue;
 				}
 
-				if (startedGeneration == generation) {
-					Fail(ex);
+				bool shouldNotify;
+				lock (stateLock) {
+					shouldNotify = startedGeneration == generation;
+					if (shouldNotify) {
+						IsLoading = false;
+						HasError = true;
+						Error = ex;
+						DisposeLoadCts_NoLock();
+					}
+				}
+				if (shouldNotify) {
+					RaiseUpdated(new CacheLoadingModel(true, true, false, 0, ex));
 				}
 				return;
 			}
@@ -269,53 +380,50 @@ public class BitmapCacheItem(string? url) {
 		RaiseUpdated(new CacheLoadingModel(true, false, false, percent));
 	}
 
-	private void Complete() {
-		IsLoading = false;
-		HasError = false;
-		Error = null;
-		HasCompleted = true;
-		lastProgress = 100;
-
-		if (UrlString != null) {
-			MediaMemoryCache.NotifyBitmapDecoded(UrlString, EstimatedBytes);
-		}
-
-		RaiseUpdated(new CacheLoadingModel(true, false, true, 100));
-	}
-
-	private void Fail(Exception exception) {
-		IsLoading = false;
-		HasError = true;
-		Error = exception;
-
-		RaiseUpdated(new CacheLoadingModel(true, true, false, 0, exception));
-	}
-
 	/// <summary>
 	/// Downloads run on background threads while every consumer updates WPF state, so events are
 	/// always delivered on the UI thread. State is set before raising, so handlers see it either
 	/// way.
 	/// </summary>
 	private void RaiseUpdated(CacheLoadingModel model) {
-		if (Updated is null) {
+		TypedEventHandler<BitmapCacheItem, CacheLoadingModel>? handlers;
+		lock (stateLock) {
+			handlers = updated;
+		}
+		if (handlers is null) {
 			return;
 		}
 
 		Dispatcher? dispatcher = Application.Current?.Dispatcher;
 		if (dispatcher is null || dispatcher.CheckAccess()) {
-			Updated?.Invoke(this, model);
+			handlers.Invoke(this, model);
 		} else {
-			_ = dispatcher.BeginInvoke(() => Updated?.Invoke(this, model));
+			_ = dispatcher.BeginInvoke(() => {
+				TypedEventHandler<BitmapCacheItem, CacheLoadingModel>? current;
+				lock (stateLock) {
+					current = updated;
+				}
+				current?.Invoke(this, model);
+			});
 		}
 	}
 
-	/// <summary>Views stay subscribed for as long as they show the item, so no listener means nothing shows it.</summary>
-	internal bool IsUnused => !IsNull && HasCompleted && !IsLoading && Updated == null;
+	private bool IsUnused_NoLock => !IsNull && HasCompleted && !IsLoading && updated == null && Volatile.Read(ref pinCount) == 0;
+
+	/// <summary>Views stay subscribed or hold a pin lease while displaying the item.</summary>
+	internal bool IsUnused {
+		get {
+			lock (stateLock) {
+				return IsUnused_NoLock;
+			}
+		}
+	}
 
 	internal long EstimatedBytes {
 		get {
 			if (GifImage != null) {
-				return GifImage.ByteLength;
+				long frameEstimate = (long)GifImage.Width * GifImage.Height * 4;
+				return Math.Max(GifImage.ByteLength, GifImage.ByteLength + frameEstimate);
 			}
 
 			if (Image != null) {
@@ -331,25 +439,52 @@ public class BitmapCacheItem(string? url) {
 	/// reload from disk.
 	/// </summary>
 	internal void ReleaseDecoded() {
-		DropDecodedPayload();
+		lock (stateLock) {
+			if (!IsUnused_NoLock) {
+				return;
+			}
+			DropDecodedPayload_NoLock();
+		}
 		MediaMemoryCache.RemoveBitmap(UrlString);
 	}
 
 	public void Clear() {
-		generation++;
-		try {
-			loadCts?.Cancel();
-		} catch (ObjectDisposedException) {
+		CancellationTokenSource? ctsToCancel;
+		lock (stateLock) {
+			ctsToCancel = Clear_NoLock();
 		}
-
-		DropDecodedPayload();
-		HasError = false;
-		IsLoading = false;
-		Error = null;
+		CancelAndDisposeCts(ctsToCancel);
 		MediaMemoryCache.RemoveBitmap(UrlString);
 	}
 
-	private void DropDecodedPayload() {
+	private CancellationTokenSource? Clear_NoLock() {
+		generation++;
+		CancellationTokenSource? oldCts = loadCts;
+		loadCts = null;
+		DropDecodedPayload_NoLock();
+		HasError = false;
+		IsLoading = false;
+		Error = null;
+		return oldCts;
+	}
+
+	private void DisposeLoadCts_NoLock() {
+		loadCts?.Dispose();
+		loadCts = null;
+	}
+
+	private static void CancelAndDisposeCts(CancellationTokenSource? cts) {
+		if (cts == null) {
+			return;
+		}
+		try {
+			cts.Cancel();
+		} catch (ObjectDisposedException) {
+		}
+		cts.Dispose();
+	}
+
+	private void DropDecodedPayload_NoLock() {
 		Image = null;
 		if (GifImage is IDisposable gif) {
 			gif.Dispose();

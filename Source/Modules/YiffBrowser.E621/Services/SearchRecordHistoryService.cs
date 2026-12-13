@@ -28,39 +28,73 @@ internal class SearchRecordHistoryService(IDatabaseService databaseService) : IS
 		string tableName = GetTableName(moduleType);
 		ILiteCollection<SearchTagsRecord> collection = databaseService.Database.GetCollection<SearchTagsRecord>(tableName);
 
-		if (!_ensuredTables.Contains(tableName)) {
-			lock (_ensuredTables) {
-				if (_ensuredTables.Add(tableName)) {
-					collection.EnsureIndex(x => x.Tags);
-				}
+		lock (_ensuredTables) {
+			if (_ensuredTables.Add(tableName)) {
+				collection.EnsureIndex(x => x.Tags);
 			}
 		}
 
 		return collection;
 	}
 
+	private static bool MatchesSearchCondition(SearchTagsRecord record, string[] terms) {
+		if (terms.Length == 0) {
+			return true;
+		}
+		if (record.Tags == null || record.Tags.Length == 0) {
+			return false;
+		}
+		string joined = string.Join(' ', record.Tags);
+		return terms.All(term => joined.Contains(term, StringComparison.OrdinalIgnoreCase));
+	}
+
+	private static string[] SplitTerms(string? searchCondition) =>
+		string.IsNullOrWhiteSpace(searchCondition)
+			? []
+			: searchCondition.Split([' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
 	public int GetPageCount(int pageSize, ModuleType moduleType, string? searchCondition = null) {
+		if (pageSize <= 0) {
+			return 0;
+		}
+
 		ILiteCollection<SearchTagsRecord> collection = GetCollection(moduleType);
-		int totalCount = collection.Count();
+		string[] terms = SplitTerms(searchCondition);
+		int totalCount = terms.Length == 0
+			? collection.Count()
+			: collection.FindAll().Count(r => MatchesSearchCondition(r, terms));
 
 		if (totalCount <= 0) {
 			return 0;
 		}
 
-		int pageCount = (int)Math.Ceiling((double)totalCount / pageSize);
-		return pageCount;
+		return (int)Math.Ceiling((double)totalCount / pageSize);
 	}
 
 	public IEnumerable<SearchTagsRecord> GetPagedRecords(int page, int pageSize, ModuleType moduleType, string? searchCondition = null) {
-		ILiteCollection<SearchTagsRecord> collection = GetCollection(moduleType);
+		if (pageSize <= 0) {
+			return [];
+		}
 
+		ILiteCollection<SearchTagsRecord> collection = GetCollection(moduleType);
 		int currentPage = Math.Max(1, page);
+		string[] terms = SplitTerms(searchCondition);
+
+		if (terms.Length == 0) {
+			return collection.Query()
+				.OrderByDescending(x => x.ID)
+				.Skip((currentPage - 1) * pageSize)
+				.Limit(pageSize)
+				.ToList();
+		}
 
 		return collection.Query()
 			.OrderByDescending(x => x.ID)
+			.ToEnumerable()
+			.Where(r => MatchesSearchCondition(r, terms))
 			.Skip((currentPage - 1) * pageSize)
-			.Limit(pageSize)
-			.ToEnumerable();
+			.Take(pageSize)
+			.ToList();
 	}
 
 	public void AddRecord(SearchTagsRecord record, ModuleType moduleType) {

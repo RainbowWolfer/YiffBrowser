@@ -33,7 +33,7 @@ internal partial class E621MainViewModel(
 	IDownloadService downloadService,
 	IAppProfileService appProfileService,
 	IAppLog appLog
-) : ViewModelBase {
+) : ViewModelBase, IDisposable {
 	public IDownloadService DownloadService { get; } = downloadService;
 
 	public IDispatcherServiceEx DispatcherService => GetService<IDispatcherServiceEx>();
@@ -418,18 +418,21 @@ internal partial class E621MainViewModel(
 		appProfileService.ScheduleSave();
 	}
 
+	private bool tabsRestored;
+
 	private DelegateCommand? loadedCommand;
 	public IDelegateCommand LoadedCommand => loadedCommand ??= new(Loaded);
 	private void Loaded() => DispatcherService.Dispatcher.BeginInvoke(async () => {
 		RestoreDockLayout();
-		await InitializeLoginAsync();
 		RestoreOrCreateTabs();
+		await InitializeLoginAsync();
 	}, DispatcherPriority.Background);
 
 	private void RestoreOrCreateTabs() {
-		if (ViewParameter == null) {
+		if (tabsRestored || ViewParameter == null) {
 			return;
 		}
+		tabsRestored = true;
 
 		isRestoringSession = true;
 		try {
@@ -437,7 +440,9 @@ internal partial class E621MainViewModel(
 			ModuleSessionState? saved = appProfileService.Model.Modules
 				.FirstOrDefault(m => string.Equals(m.Module, module, StringComparison.OrdinalIgnoreCase));
 
-			if (saved?.Tabs is { Count: > 0 }) {
+			if (Tabs.Count > 0) {
+				// User already opened tabs before restore ran; keep them.
+			} else if (saved?.Tabs is { Count: > 0 }) {
 				foreach (TabSessionState tab in saved.Tabs) {
 					Tabs.Add(CreateTabFromSession(tab));
 				}
@@ -485,17 +490,20 @@ internal partial class E621MainViewModel(
 
 	private void UserService_LoginChanged(E621User? sender, E621Post? args) => IsLoggedIn = sender != null;
 
-	public ICommand ShowE621Command => new DelegateCommand(() => {
+	private DelegateCommand? showE621Command;
+	public ICommand ShowE621Command => showE621Command ??= new DelegateCommand(() => {
 		SitePopupService.Object.Hide();
 		ViewParameter?.ModuleNavigationActions?.ShowE621?.Invoke();
 	});
 
-	public ICommand ShowE6AICommand => new DelegateCommand(() => {
+	private DelegateCommand? showE6AICommand;
+	public ICommand ShowE6AICommand => showE6AICommand ??= new DelegateCommand(() => {
 		SitePopupService.Object.Hide();
 		ViewParameter?.ModuleNavigationActions?.ShowE6AI?.Invoke();
 	});
 
-	public ICommand ShowE926Command => new DelegateCommand(() => {
+	private DelegateCommand? showE926Command;
+	public ICommand ShowE926Command => showE926Command ??= new DelegateCommand(() => {
 		SitePopupService.Object.Hide();
 		ViewParameter?.ModuleNavigationActions?.ShowE926?.Invoke();
 	});
@@ -521,4 +529,23 @@ internal partial class E621MainViewModel(
 	private DelegateCommand? openDownloadCommand;
 	public IDelegateCommand OpenDownloadCommand => openDownloadCommand ??= new(OpenDownload);
 	private void OpenDownload() => DownloadDialog.ShowDialog(this, null);
+
+	public void Dispose() {
+		Tabs.CollectionChanged -= Tabs_CollectionChanged;
+		if (UserService != null) {
+			UserService.LoginChanged -= UserService_LoginChanged;
+		}
+		if (downloadFeedbackSubscribed) {
+			downloadFeedbackSubscribed = false;
+			DownloadService.DownloadsQueued -= OnDownloadsQueued;
+		}
+		downloadIconFeedbackTimer?.Stop();
+		downloadToastTimer?.Stop();
+		SearchPopupViewModel?.Dispose();
+		DockPanelManager.DisposeAll();
+		foreach (PostTabItem tab in Tabs.ToArray()) {
+			tab.Dispose();
+		}
+		Tabs.Clear();
+	}
 }

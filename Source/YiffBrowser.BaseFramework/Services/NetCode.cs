@@ -18,6 +18,7 @@ public static class NetCode {
 	/// </summary>
 	private static readonly TimeSpan MinRequestInterval = TimeSpan.FromMilliseconds(1000);
 	private static readonly TimeSpan RateLimitBackoffBase = TimeSpan.FromSeconds(2);
+	private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(30);
 	private const int MaxAttempts = 3;
 
 	private static readonly ConcurrentDictionary<string, HostThrottle> hostThrottles = new(StringComparer.OrdinalIgnoreCase);
@@ -50,7 +51,7 @@ public static class NetCode {
 	private sealed class HostThrottle {
 		public SemaphoreSlim Gate { get; } = new(1, 1);
 		public int PendingHighPriority;
-		public DateTime LastRequestUtc = DateTime.MinValue;
+		public long LastRequestTicks;
 	}
 
 	private static HostThrottle GetThrottle(string? host) {
@@ -67,15 +68,30 @@ public static class NetCode {
 	static NetCode() => currentClientWrapper = new HttpClientWrapper(CreateClient());
 
 	public static void CreateNewClient() {
+		HttpClientWrapper previous;
 		lock (@lock) {
-			currentClientWrapper.MarkAsDeprecated();
+			previous = currentClientWrapper;
 			currentClientWrapper = new HttpClientWrapper(CreateClient());
 		}
+		previous.MarkAsDeprecated();
 	}
 
 	public static HttpClientWrapper GetClient() {
 		lock (@lock) {
 			return currentClientWrapper;
+		}
+	}
+
+	private static (HttpClientWrapper Client, IDisposable Lease) AcquireClient(HttpMethod method, string url) {
+		while (true) {
+			HttpClientWrapper wrapper;
+			lock (@lock) {
+				wrapper = currentClientWrapper;
+				if (wrapper.TryAcquire(out IDisposable? lease)) {
+					return (wrapper, lease!);
+				}
+				currentClientWrapper = new HttpClientWrapper(CreateClient());
+			}
 		}
 	}
 
@@ -165,8 +181,8 @@ public static class NetCode {
 
 				HttpResponseMessage? response = null;
 				try {
-					HttpClientWrapper client = GetClient();
-					using (client.Use(method, url)) {
+					(HttpClientWrapper client, IDisposable lease) = AcquireClient(method, url);
+					using (lease) {
 						response = await client.HttpClient.SendAsync(request, token).ConfigureAwait(false);
 						responseContent = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
 						code = response.StatusCode;
@@ -204,9 +220,14 @@ public static class NetCode {
 					response?.Dispose();
 				}
 			}
-		} catch (OperationCanceledException) {
+		} catch (OperationCanceledException) when (token.IsCancellationRequested) {
 			resultType = HttpResultType.Canceled;
-		} catch (HttpRequestException e) {
+		} catch (OperationCanceledException) {
+			resultType = HttpResultType.Error;
+			code = HttpStatusCode.RequestTimeout;
+			helper = "Request timed out";
+			responseContent = helper;
+		} catch (Exception e) when (e is HttpRequestException or UriFormatException or System.IO.IOException or InvalidOperationException) {
 			resultType = HttpResultType.Error;
 			responseContent = e.Message;
 			helper = e.Message;
@@ -243,9 +264,15 @@ public static class NetCode {
 				if (!highPriorityCaller && Volatile.Read(ref throttle.PendingHighPriority) > 0) {
 					wait = TimeSpan.FromMilliseconds(20);
 				} else {
-					wait = MinRequestInterval - (DateTime.UtcNow - throttle.LastRequestUtc);
+					long now = Stopwatch.GetTimestamp();
+					if (throttle.LastRequestTicks == 0) {
+						throttle.LastRequestTicks = now;
+						return;
+					}
+					TimeSpan elapsed = Stopwatch.GetElapsedTime(throttle.LastRequestTicks, now);
+					wait = MinRequestInterval - elapsed;
 					if (wait <= TimeSpan.Zero) {
-						throttle.LastRequestUtc = DateTime.UtcNow;
+						throttle.LastRequestTicks = now;
 						return;
 					}
 				}
@@ -259,10 +286,17 @@ public static class NetCode {
 
 	private static TimeSpan GetRetryDelay(HttpResponseMessage response, int attempt) {
 		if (response.Headers.RetryAfter?.Delta is TimeSpan retryAfter && retryAfter > TimeSpan.Zero) {
-			return retryAfter;
+			return retryAfter > MaxRetryDelay ? MaxRetryDelay : retryAfter;
+		}
+		if (response.Headers.RetryAfter?.Date is DateTimeOffset retryDate) {
+			TimeSpan delta = retryDate - DateTimeOffset.UtcNow;
+			if (delta > TimeSpan.Zero) {
+				return delta > MaxRetryDelay ? MaxRetryDelay : delta;
+			}
 		}
 		// 2s, 4s, ...
-		return TimeSpan.FromTicks(RateLimitBackoffBase.Ticks * (1L << (attempt - 1)));
+		TimeSpan fallback = TimeSpan.FromTicks(RateLimitBackoffBase.Ticks * (1L << (attempt - 1)));
+		return fallback > MaxRetryDelay ? MaxRetryDelay : fallback;
 	}
 
 	private static void ApplyRequestHeaders(HttpRequestMessage request, string? username, string? api) {
@@ -270,7 +304,7 @@ public static class NetCode {
 
 		if (username.IsNotBlank() && api.IsNotBlank()) {
 			string authRaw = $"{username}:{api}";
-			string encoded = Convert.ToBase64String(Encoding.GetEncoding("ISO-8859-1").GetBytes(authRaw));
+			string encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(authRaw));
 			request.Headers.Authorization = new AuthenticationHeaderValue("Basic", encoded);
 		}
 	}
@@ -280,30 +314,67 @@ public static class NetCode {
 
 public class HttpClientWrapper(HttpClient httpClient) {
 	public HttpClient HttpClient { get; } = httpClient;
+	private readonly object gate = new();
 	private int referenceCount;
-	private int isDeprecated;
+	private bool isDeprecated;
+	private bool isDisposed;
 
 	public void MarkAsDeprecated() {
-		Interlocked.Exchange(ref isDeprecated, 1);
-		CheckAndDispose();
-	}
-
-	public IDisposable Use(HttpMethod method, string url) {
-		Interlocked.Increment(ref referenceCount);
-		return new ReleaseHelper(this);
-	}
-
-	private void CheckAndDispose() {
-		if (Volatile.Read(ref isDeprecated) == 1 && Volatile.Read(ref referenceCount) <= 0) {
+		bool shouldDispose;
+		lock (gate) {
+			isDeprecated = true;
+			shouldDispose = !isDisposed && referenceCount <= 0;
+			if (shouldDispose) {
+				isDisposed = true;
+			}
+		}
+		if (shouldDispose) {
 			HttpClient.Dispose();
 			Debug.WriteLine("HttpClient disposed after all tasks finished.");
 		}
 	}
 
-	private class ReleaseHelper(HttpClientWrapper wrapper) : IDisposable {
+	internal bool TryAcquire(out IDisposable? lease) {
+		lock (gate) {
+			if (isDeprecated || isDisposed) {
+				lease = null;
+				return false;
+			}
+			referenceCount++;
+			lease = new ReleaseHelper(this);
+			return true;
+		}
+	}
+
+	public IDisposable Use(HttpMethod method, string url) {
+		lock (gate) {
+			referenceCount++;
+		}
+		return new ReleaseHelper(this);
+	}
+
+	private void Release() {
+		bool shouldDispose;
+		lock (gate) {
+			referenceCount--;
+			shouldDispose = isDeprecated && !isDisposed && referenceCount <= 0;
+			if (shouldDispose) {
+				isDisposed = true;
+			}
+		}
+		if (shouldDispose) {
+			HttpClient.Dispose();
+			Debug.WriteLine("HttpClient disposed after all tasks finished.");
+		}
+	}
+
+	private sealed class ReleaseHelper(HttpClientWrapper wrapper) : IDisposable {
+		private int disposed;
+
 		public void Dispose() {
-			Interlocked.Decrement(ref wrapper.referenceCount);
-			wrapper.CheckAndDispose();
+			if (Interlocked.Exchange(ref disposed, 1) == 0) {
+				wrapper.Release();
+			}
 		}
 	}
 }

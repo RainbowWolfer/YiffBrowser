@@ -98,6 +98,20 @@ public partial class BlacklistCover : UserControl {
 
 	public static readonly DependencyProperty IsBlurActiveProperty = IsBlurActivePropertyKey.DependencyProperty;
 
+	public bool IsCovered {
+		get => (bool)GetValue(IsCoveredProperty);
+		private set => SetValue(IsCoveredPropertyKey, value);
+	}
+
+	private static readonly DependencyPropertyKey IsCoveredPropertyKey = DependencyProperty.RegisterReadOnly(
+		nameof(IsCovered),
+		typeof(bool),
+		typeof(BlacklistCover),
+		new PropertyMetadata(false)
+	);
+
+	public static readonly DependencyProperty IsCoveredProperty = IsCoveredPropertyKey.DependencyProperty;
+
 	public string Hint {
 		get => (string)GetValue(HintProperty);
 		private set => SetValue(HintPropertyKey, value);
@@ -188,6 +202,9 @@ public partial class BlacklistCover : UserControl {
 	}
 
 	private void SubscribeService() {
+		if (!eventsHooked) {
+			return;
+		}
 		TagListsService service = TagListsService.Get(ModuleType);
 		if (ReferenceEquals(subscribedService, service)) {
 			return;
@@ -208,11 +225,14 @@ public partial class BlacklistCover : UserControl {
 			return;
 		}
 
-		SubscribeService();
+		if (eventsHooked) {
+			SubscribeService();
+		}
 		if (Post == null) {
 			ShowOverlay = false;
 			ShowBlurCaption = false;
 			IsBlurActive = false;
+			IsCovered = false;
 			Hint = string.Empty;
 			Visibility = Visibility.Collapsed;
 			IsHitTestVisible = false;
@@ -235,6 +255,7 @@ public partial class BlacklistCover : UserControl {
 		if (ShowOverlay == overlay
 			&& ShowBlurCaption == blur
 			&& IsBlurActive == blur
+			&& IsCovered == covered
 			&& Hint == hint
 			&& Caption == caption
 			&& Visibility == visibility
@@ -249,6 +270,7 @@ public partial class BlacklistCover : UserControl {
 		ShowOverlay = overlay;
 		ShowBlurCaption = blur;
 		IsBlurActive = blur;
+		IsCovered = covered;
 		Visibility = visibility;
 		IsHitTestVisible = hitTest;
 	}

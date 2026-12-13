@@ -226,7 +226,7 @@ public class AppSettingsDialogViewModel(
 				if (move == MessageResult.Yes) {
 					System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
 					try {
-						Task.Run(() => MediaDiskCache.Migrate(oldRoot, newRoot)).GetAwaiter().GetResult();
+						RunWithResponsiveUi(() => MediaDiskCache.Migrate(oldRoot, newRoot));
 					} finally {
 						System.Windows.Input.Mouse.OverrideCursor = null;
 					}
@@ -266,12 +266,43 @@ public class AppSettingsDialogViewModel(
 
 
 
+	private static void RunWithResponsiveUi(Action work) {
+		System.Windows.Threading.DispatcherFrame frame = new();
+		Exception? error = null;
+		_ = Task.Run(() => {
+			try {
+				work();
+			} catch (Exception ex) {
+				error = ex;
+			} finally {
+				frame.Continue = false;
+			}
+		});
+		System.Windows.Threading.Dispatcher.PushFrame(frame);
+		if (error != null) {
+			System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
+		}
+	}
+
 	private DelegateCommand? openMediaCacheFolderCommand;
 	public IDelegateCommand OpenMediaCacheFolderCommand => openMediaCacheFolderCommand ??= new(OpenMediaCacheFolder);
 	private void OpenMediaCacheFolder() {
 		try {
 			string root = MediaDiskCache.ResolveRoot(Model);
-			Directory.CreateDirectory(root);
+			string savedRoot = MediaDiskCache.ResolveRoot(appSettingsService.Model);
+			if (!Directory.Exists(root)) {
+				if (string.Equals(root, savedRoot, StringComparison.OrdinalIgnoreCase)) {
+					Directory.CreateDirectory(root);
+				} else {
+					MessageBoxService.Show(
+						$"The folder does not exist yet:\n{root}\n\nSave settings first to create and use it.",
+						"Media cache folder",
+						MessageButton.OK,
+						MessageIcon.Information,
+						MessageResult.OK);
+					return;
+				}
+			}
 			root.OpenPathInSystemDefault();
 		} catch (Exception ex) {
 			MessageBoxService.ShowError("Could not open the cache folder", ex);
@@ -335,6 +366,7 @@ public class AppSettingsDialogViewModel(
 			string filePath = SaveFileDialogService.GetFullFileName();
 
 			IsGeneratingDiagnosticsFile = true;
+			generateDiagnosticsFileCommand?.RaiseCanExecuteChanged();
 			Stopwatch stopwatch = Stopwatch.StartNew();
 			try {
 				await Task.Run(() => {
@@ -358,6 +390,7 @@ public class AppSettingsDialogViewModel(
 			} finally {
 				stopwatch.Stop();
 				IsGeneratingDiagnosticsFile = false;
+				generateDiagnosticsFileCommand?.RaiseCanExecuteChanged();
 			}
 		}
 	}

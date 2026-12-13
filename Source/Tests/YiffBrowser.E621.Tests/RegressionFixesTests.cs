@@ -1,0 +1,82 @@
+using System.Windows;
+using Xunit;
+using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Interfaces;
+using YiffBrowser.BaseFramework.Models;
+using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.BaseFramework.Utilities;
+using YiffBrowser.E621.Models.E621;
+
+namespace YiffBrowser.E621.Tests;
+
+public class RegressionFixesTests {
+
+	[Theory]
+	[InlineData((byte)'7', 320, 240)]
+	[InlineData((byte)'9', 1920, 1080)]
+	public void GifImage_TryReadHeaderDimensions_parses_header_without_decoding_frames(byte versionByte, int width, int height) {
+		byte[] header = [
+			(byte)'G', (byte)'I', (byte)'F', (byte)'8', versionByte, (byte)'a',
+			(byte)(width & 0xFF), (byte)((width >> 8) & 0xFF),
+			(byte)(height & 0xFF), (byte)((height >> 8) & 0xFF),
+		];
+
+		Assert.True(GifImage.TryReadHeaderDimensions(header, out int parsedWidth, out int parsedHeight));
+		Assert.Equal(width, parsedWidth);
+		Assert.Equal(height, parsedHeight);
+	}
+
+	[Fact]
+	public void GifImage_TryReadHeaderDimensions_rejects_invalid_data() {
+		byte[] invalid = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00];
+		Assert.False(GifImage.TryReadHeaderDimensions(invalid, out int w, out int h));
+		Assert.Equal(0, w);
+		Assert.Equal(0, h);
+	}
+
+	[Theory]
+	[InlineData("https://static1.e621.net/data/ab/cd/test.GIF", true)]
+	[InlineData("https://static1.e621.net/data/ab/cd/test.gif?v=123", true)]
+	[InlineData("https://static1.e621.net/data/ab/cd/test.png", false)]
+	public void BitmapCacheItem_IsGif_is_case_insensitive_and_ignores_query(string url, bool expected) {
+		BitmapCacheItem item = new(url);
+		Assert.Equal(expected, item.IsGif);
+	}
+
+	[Fact]
+	public void E621Post_CommentCount_raises_PropertyChanged() {
+		E621Post post = new() { CommentCount = 2 };
+		List<string?> raised = [];
+		post.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+		post.CommentCount = 3;
+		post.CommentCount = 3;
+
+		Assert.Equal([nameof(E621Post.CommentCount)], raised);
+	}
+
+	[Fact]
+	public void NameTemplateHandler_validates_and_generates_sanitized_filename() {
+		Assert.True(NameTemplateHandler.ValidateTemplate("<id>_<authors>", out _));
+		Assert.False(NameTemplateHandler.ValidateTemplate("<id>_<unknown>", out _));
+		Assert.False(NameTemplateHandler.ValidateTemplate("   ", out _));
+
+		TestTemplateItem item = new("e621.net", "42", "abcdef", ["art:ist/1"], "png");
+		string name = NameTemplateHandler.GenerateFilename(item, "<id>_<authors>");
+		Assert.EndsWith(".png", name);
+		Assert.Contains("42", name);
+		Assert.DoesNotContain("/", name);
+		Assert.DoesNotContain(":", name);
+	}
+
+	[Fact]
+	public void WindowBoundsHelper_clamps_offscreen_window_into_work_area() {
+		Rect result = WindowBoundsHelper.ClampToVirtualScreen(-99999, -99999, 800, 600);
+		Assert.True(result.Width > 0);
+		Assert.True(result.Height > 0);
+		Assert.True(result.Left >= SystemParameters.VirtualScreenLeft);
+		Assert.True(result.Top >= SystemParameters.VirtualScreenTop);
+	}
+
+	private sealed record TestTemplateItem(string Site, string Id, string Md5, IEnumerable<string> Authors, string Extension) : INameTemplateItem;
+}

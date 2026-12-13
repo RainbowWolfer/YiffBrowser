@@ -94,7 +94,8 @@ public static class MediaDownloadService {
 
 		long length = response.Content.Headers.ContentLength ?? 0;
 		using Stream stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
-		using MemoryStream buffer = length > 0 ? new((int)length) : new MemoryStream();
+		int initialCapacity = length is > 0 and <= 16 * 1024 * 1024 ? (int)length : 0;
+		using MemoryStream buffer = initialCapacity > 0 ? new(initialCapacity) : new MemoryStream();
 
 		byte[] chunk = ArrayPool<byte>.Shared.Rent(81920);
 		try {
@@ -105,13 +106,16 @@ public static class MediaDownloadService {
 				total += read;
 
 				if (progress != null && length > 0) {
-					progress((int)(total * 100 / length));
+					progress(Math.Clamp((int)(total * 100 / length), 0, 100));
 				}
 			}
 		} finally {
 			ArrayPool<byte>.Shared.Return(chunk);
 		}
 
+		if (buffer.TryGetBuffer(out ArraySegment<byte> seg) && seg.Offset == 0 && seg.Array != null && seg.Count == seg.Array.Length) {
+			return seg.Array;
+		}
 		return buffer.ToArray();
 	}
 
@@ -138,7 +142,7 @@ public static class MediaDownloadService {
 				total += read;
 
 				if (progress != null && length > 0) {
-					progress((int)(total * 100 / length));
+					progress(Math.Clamp((int)(total * 100 / length), 0, 100));
 				}
 			}
 		} finally {
@@ -169,14 +173,26 @@ public static class MediaDownloadService {
 			}
 
 			if (token.CanBeCanceled) {
-				waiter.Registration = token.Register(static state => {
+				CancellationTokenRegistration registration = token.Register(static state => {
 					Waiter w = (Waiter)state!;
 					lock (Sync) {
 						if (Waiters.Remove(w)) {
+							w.Dequeued = true;
 							w.Tcs.TrySetCanceled(w.Token);
 						}
 					}
 				}, waiter);
+
+				bool disposeNow;
+				lock (Sync) {
+					disposeNow = waiter.Dequeued;
+					if (!disposeNow) {
+						waiter.Registration = registration;
+					}
+				}
+				if (disposeNow) {
+					registration.Dispose();
+				}
 			}
 
 			return waiter.Tcs.Task;
@@ -210,6 +226,7 @@ public static class MediaDownloadService {
 
 					next = Waiters[best];
 					Waiters.RemoveAt(best);
+					next.Dequeued = true;
 					running++;
 				}
 
@@ -227,6 +244,7 @@ public static class MediaDownloadService {
 			public CancellationToken Token { get; } = token;
 			public TaskCompletionSource<IDisposable> Tcs { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 			public CancellationTokenRegistration Registration;
+			public bool Dequeued;
 
 			public int CompareTo(Waiter? other) {
 				if (other is null) {

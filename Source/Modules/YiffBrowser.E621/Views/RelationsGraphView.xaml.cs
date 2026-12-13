@@ -68,6 +68,7 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 
 	public void Dispose() {
 		VideoDisplayer.ReleaseIn(this);
+		PostDetailView.DisposeIn(this);
 		viewModel.LayoutReady -= OnLayoutReady;
 		viewModel.Dispose();
 	}
@@ -270,61 +271,45 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	}
 
 	/// <summary>
-	/// Dot grid in world space (lives under <see cref="World"/>). Enough tiles to cover the
-	/// visible viewport plus a margin so panning does not flash empty edges.
+	/// Lightweight tiled dot grid rendered via a frozen <see cref="DrawingBrush"/> on the viewport
+	/// background — avoids allocating thousands of Ellipse UIElements on every pan/zoom frame.
 	/// </summary>
 	private void RedrawGrid() {
-		if (GridCanvas == null || Viewport == null || WorldScale == null || WorldTranslate == null) {
+		if (Viewport == null || WorldScale == null || WorldTranslate == null) {
 			return;
 		}
-
-		GridCanvas.Children.Clear();
 
 		double scale = WorldScale.ScaleX;
 		if (scale <= 0 || Viewport.ActualWidth <= 0 || Viewport.ActualHeight <= 0) {
 			return;
 		}
 
-		Brush brush = TryBrush("BorderBrush", Brushes.Gray).Clone();
-		brush.Opacity = 0.22;
-		if (brush.CanFreeze) {
-			brush.Freeze();
+		double spacing = GridSpacing * scale;
+		while (spacing < 16) {
+			spacing *= 2;
 		}
 
-		double worldLeft = -WorldTranslate.X / scale;
-		double worldTop = -WorldTranslate.Y / scale;
-		double worldRight = worldLeft + (Viewport.ActualWidth / scale);
-		double worldBottom = worldTop + (Viewport.ActualHeight / scale);
-
-		double pad = GridSpacing * 2;
-		int startX = (int)Math.Floor((worldLeft - pad) / GridSpacing);
-		int endX = (int)Math.Ceiling((worldRight + pad) / GridSpacing);
-		int startY = (int)Math.Floor((worldTop - pad) / GridSpacing);
-		int endY = (int)Math.Ceiling((worldBottom + pad) / GridSpacing);
-
-		int countX = Math.Max(0, endX - startX + 1);
-		int countY = Math.Max(0, endY - startY + 1);
-		int step = 1;
-		const int maxDots = 2500;
-		if (countX * countY > maxDots) {
-			step = (int)Math.Ceiling(Math.Sqrt((double)countX * countY / maxDots));
+		Brush dotBrush = TryBrush("BorderBrush", Brushes.Gray).Clone();
+		dotBrush.Opacity = 0.25;
+		if (dotBrush.CanFreeze) {
+			dotBrush.Freeze();
 		}
 
-		double radius = Math.Max(0.8, 1.2 / scale);
+		double radius = Math.Clamp(1.2, 0.8, 2.0);
+		DrawingGroup group = new();
+		group.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, spacing, spacing))));
+		group.Children.Add(new GeometryDrawing(dotBrush, null, new EllipseGeometry(new Point(radius, radius), radius, radius)));
+		group.Freeze();
 
-		for (int ix = startX; ix <= endX; ix += step) {
-			for (int iy = startY; iy <= endY; iy += step) {
-				Ellipse dot = new() {
-					Width = radius * 2,
-					Height = radius * 2,
-					Fill = brush,
-					IsHitTestVisible = false,
-				};
-				Canvas.SetLeft(dot, (ix * GridSpacing) - radius);
-				Canvas.SetTop(dot, (iy * GridSpacing) - radius);
-				GridCanvas.Children.Add(dot);
-			}
-		}
+		DrawingBrush tileBrush = new(group) {
+			TileMode = TileMode.Tile,
+			ViewportUnits = BrushMappingMode.Absolute,
+			ViewboxUnits = BrushMappingMode.Absolute,
+			Viewbox = new Rect(0, 0, spacing, spacing),
+			Viewport = new Rect(WorldTranslate.X - radius, WorldTranslate.Y - radius, spacing, spacing),
+		};
+		tileBrush.Freeze();
+		Viewport.Background = tileBrush;
 	}
 
 	private static Brush TryBrush(string key, Brush fallback) {
@@ -434,14 +419,18 @@ internal class RelationsGraphViewModel : ViewModelBase, IDisposable {
 		EmptyVisibility = Visibility.Collapsed;
 
 		PostsHost = IoC.Resolve<PostsViewModel>()!;
-		PostsHost.Initialize(postTabItem, autoRefresh: false);
+		PostsHost.Initialize(postTabItem, autoRefresh: false, headless: true);
 		PostsHost.CurrentPostChanged += OnCurrentPostChanged;
 
 		Refresh();
 	}
 
 	public void Dispose() {
-		loadCts?.Cancel();
+		if (loadCts is { } oldCts) {
+			loadCts = null;
+			oldCts.Cancel();
+			oldCts.Dispose();
+		}
 		ClearGraph();
 		if (PostsHost != null) {
 			PostsHost.CurrentPostChanged -= OnCurrentPostChanged;
@@ -467,7 +456,11 @@ internal class RelationsGraphViewModel : ViewModelBase, IDisposable {
 			return;
 		}
 
-		loadCts?.Cancel();
+		if (loadCts is { } oldCts) {
+			loadCts = null;
+			oldCts.Cancel();
+			oldCts.Dispose();
+		}
 		loadCts = new CancellationTokenSource();
 		CancellationToken token = loadCts.Token;
 
@@ -487,6 +480,7 @@ internal class RelationsGraphViewModel : ViewModelBase, IDisposable {
 			foreach (E621Post post in result.AllPosts) {
 				TabItem.Posts.Add(post);
 			}
+			PostsHost?.SyncVisiblePostsForHeadless();
 
 			BuildLayout(result.Root, seedId);
 
@@ -581,6 +575,7 @@ internal class RelationsGraphViewModel : ViewModelBase, IDisposable {
 internal sealed class RelationGraphNodeVm : INotifyPropertyChanged, IDisposable {
 	public event PropertyChangedEventHandler? PropertyChanged;
 	private BitmapCacheItem? previewItem;
+	private IDisposable? previewPin;
 	private bool disposed;
 
 	public RelationGraphNodeVm(RelationTreeNode node, int seedId, ModuleType moduleType) {
@@ -609,9 +604,8 @@ internal sealed class RelationGraphNodeVm : INotifyPropertyChanged, IDisposable 
 
 		previewItem.Updated += PreviewUpdated;
 		previewItem.Initialize(MediaDownloadPriority.Background);
-		if (previewItem.HasCompleted && previewItem.Image != null) {
-			previewItem.Updated -= PreviewUpdated;
-			PreviewImage = previewItem.Image;
+		if (previewItem.HasCompleted) {
+			ApplyPreview(previewItem);
 		}
 	}
 
@@ -621,8 +615,18 @@ internal sealed class RelationGraphNodeVm : INotifyPropertyChanged, IDisposable 
 		}
 
 		sender.Updated -= PreviewUpdated;
-		if (args.HasCompleted && sender.Image != null) {
-			PreviewImage = sender.Image;
+		if (!disposed && args.HasCompleted) {
+			ApplyPreview(sender);
+		}
+	}
+
+	private void ApplyPreview(BitmapCacheItem item) {
+		item.Updated -= PreviewUpdated;
+		BitmapImage? bitmap = item.Image ?? item.GifImage?.GetPreviewBitmap();
+		if (bitmap != null) {
+			previewPin?.Dispose();
+			previewPin = item.Pin();
+			PreviewImage = bitmap;
 		}
 	}
 
@@ -662,6 +666,8 @@ internal sealed class RelationGraphNodeVm : INotifyPropertyChanged, IDisposable 
 		IoC.EventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
 		previewItem?.Updated -= PreviewUpdated;
 		previewItem = null;
+		previewPin?.Dispose();
+		previewPin = null;
 	}
 
 	public double X { get; set; }

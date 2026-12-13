@@ -67,6 +67,7 @@ public class E621CommentViewModel : BindableBase, IDisposable {
 
 	public LoadingStatus LoadingStatus { get; } = new();
 	private BitmapCacheItem? bitmapCacheItem;
+	private IDisposable? avatarPin;
 	private bool loadRequested;
 
 	public void RequestLoad() {
@@ -126,13 +127,17 @@ public class E621CommentViewModel : BindableBase, IDisposable {
 
 	private void ApplyAvatar(BitmapCacheItem item) {
 		item.Updated -= AvatarUpdated;
-		BitmapImage = item.Image;
+		avatarPin?.Dispose();
+		avatarPin = item.Pin();
+		BitmapImage = item.Image ?? item.GifImage?.GetPreviewBitmap();
 		LoadingStatus.Done();
 	}
 
 	private void UnbindAvatar() {
 		bitmapCacheItem?.Updated -= AvatarUpdated;
 		bitmapCacheItem = null;
+		avatarPin?.Dispose();
+		avatarPin = null;
 	}
 
 	private AsyncCommand? voteUpCommand;

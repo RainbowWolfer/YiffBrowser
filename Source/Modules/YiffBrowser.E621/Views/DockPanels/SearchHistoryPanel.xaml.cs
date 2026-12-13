@@ -81,6 +81,15 @@ internal class SearchHistoryPanelViewModel(
 	private void RecordListToBeDeleted_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => ConfirmDeleteCommand.RaiseCanExecuteChanged();
 
 
+	private AsyncCommand? searchCommand;
+	public IDelegateCommand SearchCommand => searchCommand ??= new(SearchAsync);
+	private async Task SearchAsync() {
+		if (PageIndex != 1) {
+			SetProperty(() => PageIndex, 1);
+		}
+		await Refresh();
+	}
+
 	private AsyncCommand? refreshCommand;
 	public IDelegateCommand RefreshCommand => refreshCommand ??= new(Refresh, CanRefresh);
 	private async Task Refresh() {
@@ -90,23 +99,20 @@ internal class SearchHistoryPanelViewModel(
 			LoadingStatus.Initialize();
 			try {
 				ModuleType moduleType = ViewParameter.ModuleType;
+				string? condition = SearchCondition;
+				int pageIndex = Math.Max(1, PageIndex);
 
-
-				IEnumerable<SearchTagsRecord> records;
-				(MaxPageCount, records) = await Task.Run(() => {
-					return (
-						searchRecordHistoryService.GetPageCount(PageSize, moduleType, SearchCondition),
-						searchRecordHistoryService.GetPagedRecords(PageIndex, PageSize, moduleType, SearchCondition)
-					);
-				});
+				IList<SearchTagsRecord> records;
+				(MaxPageCount, records) = await Task.Run(() => (
+					searchRecordHistoryService.GetPageCount(PageSize, moduleType, condition),
+					searchRecordHistoryService.GetPagedRecords(pageIndex, PageSize, moduleType, condition).ToList()
+				));
 
 				RecordList.AddRange(records);
 
 				LoadingStatus.Done();
 			} catch (Exception ex) {
 				LoadingStatus.Error(ex.Message);
-			} finally {
-
 			}
 		}
 	}

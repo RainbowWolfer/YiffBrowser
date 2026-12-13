@@ -49,6 +49,7 @@ internal partial class PostsView : UserControl, IPostTabContent {
 
 	public void Dispose() {
 		VideoDisplayer.ReleaseIn(this);
+		PostDetailView.DisposeIn(this);
 		viewModel.Dispose();
 	}
 
@@ -105,6 +106,10 @@ internal class PostsViewModel(
 
 	public ObservableCollection<PostCardControl> Items { get; } = [];
 	public ObservableCollection<PostCardControl> SelectedItems { get; } = [];
+	/// <summary>Posts currently visible after applying <see cref="BlacklistDisplayMode.Hide"/>.</summary>
+	public ObservableCollection<E621Post> VisiblePosts { get; } = [];
+	private bool isHeadlessHost;
+	private bool disposed;
 
 	public PostTabItem TabItem {
 		get => GetProperty(() => TabItem);
@@ -125,24 +130,44 @@ internal class PostsViewModel(
 		}
 	}
 
+	/// <summary>True once the page count was resolved authoritatively (including 0 results).</summary>
+	public bool IsMaxPageKnown {
+		get => GetProperty(() => IsMaxPageKnown);
+		private set {
+			SetProperty(() => IsMaxPageKnown, value);
+			RaisePropertyChanged(() => PaginationMaxPage);
+		}
+	}
+
 	/// <summary>e621 refuses numbered pages past this.</summary>
 	public const int SiteMaxPage = E621API.MaxNumberedPages;
 	public static double SiteMaxPageDouble = SiteMaxPage;
 
 	private bool lastPageWasFull;
 
+	private bool UsesLocalOrderedPagination => IsPoolTab || IsSetTab;
+
 	/// <summary>
 	/// Upper bound for the pagination control. HandyControl clamps <c>PageIndex</c> to it, so an
 	/// unknown count must never collapse to 1; allow one page past a full page instead.
 	/// </summary>
-	public int PaginationMaxPage => MaxPage > 0
-		? MaxPage
-		: Math.Clamp(CurrentPage + (lastPageWasFull ? 1 : 0), 1, SiteMaxPage);
+	public int PaginationMaxPage {
+		get {
+			if (MaxPage > 0) {
+				return MaxPage;
+			}
+			if (IsMaxPageKnown) {
+				return 1;
+			}
+			return Math.Clamp(CurrentPage + (lastPageWasFull ? 1 : 0), 1, SiteMaxPage);
+		}
+	}
 
 	public int CurrentPage {
 		get => GetProperty(() => CurrentPage);
 		set {
-			int clamped = NumberHelper.Clamp(value, 1, SiteMaxPage);
+			int upperBound = UsesLocalOrderedPagination ? Math.Max(1, MaxPage > 0 ? MaxPage : int.MaxValue) : SiteMaxPage;
+			int clamped = NumberHelper.Clamp(value, 1, upperBound);
 			int previous = GetProperty(() => CurrentPage);
 			SetProperty(() => CurrentPage, clamped);
 			RaisePropertyChanged(() => CanGoLeft);
@@ -248,9 +273,10 @@ internal class PostsViewModel(
 		DownloadIndexService.IndexChanged += OnDownloadIndexChanged;
 	}
 
-	public void Initialize(PostTabItem postTabItem) => Initialize(postTabItem, autoRefresh: true);
+	public void Initialize(PostTabItem postTabItem) => Initialize(postTabItem, autoRefresh: true, headless: false);
 
-	public void Initialize(PostTabItem postTabItem, bool autoRefresh) {
+	public void Initialize(PostTabItem postTabItem, bool autoRefresh, bool headless = false) {
+		isHeadlessHost = headless;
 		TabItem = postTabItem;
 
 		ModuleType = postTabItem.ViewParameter.ModuleType;
@@ -263,6 +289,23 @@ internal class PostsViewModel(
 
 		if (autoRefresh) {
 			Refresh();
+		} else {
+			SyncVisiblePostsForHeadless();
+		}
+	}
+
+	internal void SyncVisiblePostsForHeadless() {
+		if (!isHeadlessHost || TabItem?.Posts == null) {
+			return;
+		}
+		TagListsService lists = TagListsService.Get(ModuleType);
+		BlacklistDisplayMode mode = AppSettingsService.Instance.Model.BlacklistDisplayMode;
+		VisiblePosts.Clear();
+		foreach (E621Post post in TabItem.Posts) {
+			if (lists.Evaluate(post).IsBlacklisted && mode == BlacklistDisplayMode.Hide) {
+				continue;
+			}
+			VisiblePosts.Add(post);
 		}
 	}
 
@@ -306,11 +349,25 @@ internal class PostsViewModel(
 	}
 
 	public void Dispose() {
+		if (disposed) {
+			return;
+		}
+		disposed = true;
 		eventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
 		DownloadIndexService.IndexChanged -= OnDownloadIndexChanged;
 		UnsubscribeTagLists();
-		paginationLoadingCts?.Cancel();
-		pageCountCts?.Cancel();
+		if (paginationLoadingCts is { } pCts) {
+			paginationLoadingCts = null;
+			pCts.Cancel();
+			pCts.Dispose();
+		}
+		if (pageCountCts is { } cCts) {
+			pageCountCts = null;
+			cCts.Cancel();
+			cCts.Dispose();
+		}
+		DownloadConfig = null;
+		CurrentPost = null;
 
 		// Cards stay subscribed to the static image cache, so a closed tab would never be collected.
 		foreach (PostCardControl item in Items) {
@@ -318,6 +375,7 @@ internal class PostsViewModel(
 		}
 		Items.Clear();
 		SelectedItems.Clear();
+		VisiblePosts.Clear();
 	}
 
 	private void SubscribeTagLists() {
@@ -337,7 +395,7 @@ internal class PostsViewModel(
 	private void OnTagListsChanged(object? sender, EventArgs e) => QueueTagListSync();
 
 	private void QueueTagListSync() {
-		if (tagListSyncQueued) {
+		if (disposed || tagListSyncQueued) {
 			return;
 		}
 
@@ -351,12 +409,19 @@ internal class PostsViewModel(
 
 		dispatcher.BeginInvoke(() => {
 			tagListSyncQueued = false;
-			SyncCardsWithTagLists();
+			if (!disposed) {
+				SyncCardsWithTagLists();
+			}
 		}, DispatcherPriority.Background);
 	}
 
 	private void SyncCardsWithTagLists() {
-		if (TabItem?.Posts == null) {
+		if (disposed || TabItem?.Posts == null) {
+			return;
+		}
+
+		if (isHeadlessHost) {
+			SyncVisiblePostsForHeadless();
 			return;
 		}
 
@@ -371,6 +436,8 @@ internal class PostsViewModel(
 
 			wanted.Add((post, appearance));
 		}
+
+		SyncVisiblePosts(wanted);
 
 		bool sameCards = Items.Count == wanted.Count;
 		if (sameCards) {
@@ -430,6 +497,25 @@ internal class PostsViewModel(
 			} catch (Exception ex) {
 				Debug.WriteLine(ex);
 			}
+		}
+	}
+
+	private void SyncVisiblePosts(List<(E621Post Post, PostTagAppearance Appearance)> wanted) {
+		bool same = VisiblePosts.Count == wanted.Count;
+		if (same) {
+			for (int i = 0; i < wanted.Count; i++) {
+				if (VisiblePosts[i].ID != wanted[i].Post.ID) {
+					same = false;
+					break;
+				}
+			}
+		}
+		if (same) {
+			return;
+		}
+		VisiblePosts.Clear();
+		foreach ((E621Post post, _) in wanted) {
+			VisiblePosts.Add(post);
 		}
 	}
 
@@ -518,8 +604,10 @@ internal class PostsViewModel(
 
 	//}
 
-	public ICommand PreviousPageCommand => new DelegateCommand(PreviousPage);
-	public ICommand NextPageCommand => new DelegateCommand(NextPage);
+	private DelegateCommand? previousPageCommand;
+	public ICommand PreviousPageCommand => previousPageCommand ??= new DelegateCommand(PreviousPage);
+	private DelegateCommand? nextPageCommand;
+	public ICommand NextPageCommand => nextPageCommand ??= new DelegateCommand(NextPage);
 
 	private void PreviousPage() {
 		CurrentPage -= 1;
@@ -527,7 +615,8 @@ internal class PostsViewModel(
 	}
 
 	private void NextPage() {
-		if (CurrentPage >= (MaxPage > 0 ? MaxPage : SiteMaxPage)) {
+		int maxAllowed = MaxPage > 0 ? MaxPage : (IsMaxPageKnown ? 1 : SiteMaxPage);
+		if (CurrentPage >= maxAllowed) {
 			return;
 		}
 
@@ -696,7 +785,8 @@ internal class PostsViewModel(
 
 	private PostCardControl? FindCard(E621Post? post) => post == null ? null : Items.FirstOrDefault(x => x.Post.ID == post.ID);
 
-	public ICommand RefreshCommand => new DelegateCommand(() => Refresh(reloadPageCount: true));
+	private DelegateCommand? refreshCommand;
+	public ICommand RefreshCommand => refreshCommand ??= new DelegateCommand(() => Refresh(reloadPageCount: true));
 
 	/// <summary>Tags the current <see cref="MaxPage"/> was fetched for; null when not attempted.</summary>
 	private string? pageCountTagsKey;
@@ -706,7 +796,11 @@ internal class PostsViewModel(
 	private void Refresh() => Refresh(reloadPageCount: false);
 
 	private async Task LoadPageCountAsync(int pageLimit) {
-		pageCountCts?.Cancel();
+		if (pageCountCts is { } oldCts) {
+			pageCountCts = null;
+			oldCts.Cancel();
+			oldCts.Dispose();
+		}
 		CancellationTokenSource cts = new();
 		pageCountCts = cts;
 		string[] tags = TabItem.Tags;
@@ -716,12 +810,14 @@ internal class PostsViewModel(
 			E621Paginator? r = await TabItem.Api.GetPaginatorAsync(tags, pageLimit, cts.Token);
 			if (!cts.IsCancellationRequested) {
 				MaxPage = r?.MaxPage ?? 0;
+				IsMaxPageKnown = r?.IsKnown == true;
 			}
 		} catch (OperationCanceledException) {
 		} catch (Exception ex) {
 			Log.Warn(ex, "Failed to load page count");
 			if (!cts.IsCancellationRequested) {
 				// Unknown count; the next refresh on this search retries.
+				IsMaxPageKnown = false;
 				pageCountTagsKey = null;
 			}
 		} finally {
@@ -732,7 +828,14 @@ internal class PostsViewModel(
 	}
 
 	private async void Refresh(bool reloadPageCount) {
-		paginationLoadingCts?.Cancel();
+		if (disposed) {
+			return;
+		}
+		if (paginationLoadingCts is { } oldCts) {
+			paginationLoadingCts = null;
+			oldCts.Cancel();
+			oldCts.Dispose();
+		}
 		paginationLoadingCts = new CancellationTokenSource();
 		CancellationToken token = paginationLoadingCts.Token;
 
@@ -745,14 +848,15 @@ internal class PostsViewModel(
 			}
 			Items.Clear();
 			TabItem.Posts.Clear();
+			VisiblePosts.Clear();
 
 			int pageLimit = 75;
 			E621Post[] posts;
 
 			if (TabItem.Kind == PostTabKind.Pool && TabItem.PoolId is int poolId) {
-				posts = await LoadPoolPageAsync(poolId, pageLimit, token);
+				posts = await LoadPoolPageAsync(poolId, pageLimit, forceReload: reloadPageCount, token);
 			} else if (TabItem.Kind == PostTabKind.Set && TabItem.SetId is int setId) {
-				posts = await LoadSetPageAsync(setId, pageLimit, token);
+				posts = await LoadSetPageAsync(setId, pageLimit, forceReload: reloadPageCount, token);
 			} else {
 				posts = await TabItem.Api.GetPostsByTagsAsync(new E621PostParameters() {
 					Tags = TabItem.Tags,
@@ -804,12 +908,13 @@ internal class PostsViewModel(
 		}
 	}
 
-	private async Task<E621Post[]> LoadPoolPageAsync(int poolId, int pageLimit, CancellationToken token) {
+	private async Task<E621Post[]> LoadPoolPageAsync(int poolId, int pageLimit, bool forceReload, CancellationToken token) {
 		E621Pool? pool = TabItem.Pool;
-		if (pool == null || pool.ID != poolId) {
+		if (forceReload || pool == null || pool.ID != poolId) {
 			pool = await TabItem.Api.GetPoolAsync(poolId.ToString(), token);
 			if (pool == null) {
 				MaxPage = 1;
+				IsMaxPageKnown = true;
 				return [];
 			}
 			TabItem.Pool = pool;
@@ -818,12 +923,13 @@ internal class PostsViewModel(
 		return await LoadOrderedIdsPageAsync(pool.PostIDs?.ToArray() ?? [], pageLimit, token);
 	}
 
-	private async Task<E621Post[]> LoadSetPageAsync(int setId, int pageLimit, CancellationToken token) {
+	private async Task<E621Post[]> LoadSetPageAsync(int setId, int pageLimit, bool forceReload, CancellationToken token) {
 		E621PostSet? set = TabItem.PostSet;
-		if (set == null || set.ID != setId) {
+		if (forceReload || set == null || set.ID != setId) {
 			set = await TabItem.Api.GetPostSetAsync(setId, token);
 			if (set == null) {
 				MaxPage = 1;
+				IsMaxPageKnown = true;
 				return [];
 			}
 
@@ -836,6 +942,7 @@ internal class PostsViewModel(
 	private async Task<E621Post[]> LoadOrderedIdsPageAsync(int[] ids, int pageLimit, CancellationToken token) {
 		int maxPage = Math.Max(1, (int)Math.Ceiling(ids.Length / (double)pageLimit));
 		MaxPage = maxPage;
+		IsMaxPageKnown = true;
 		if (CurrentPage > maxPage) {
 			CurrentPage = maxPage;
 		}
@@ -849,8 +956,10 @@ internal class PostsViewModel(
 		return await TabItem.Api.GetPostsByIdsAsync(pageIds, token);
 	}
 
-	public ICommand ViewPostDetailCommand => new DelegateCommand<E621Post?>(ViewPostDetail);
-	public ICommand ViewPostDetailCommandDirect => new DelegateCommand<E621Post?>(ViewPostDetailDirect);
+	private DelegateCommand<E621Post?>? viewPostDetailCommand;
+	public ICommand ViewPostDetailCommand => viewPostDetailCommand ??= new DelegateCommand<E621Post?>(ViewPostDetail);
+	private DelegateCommand<E621Post?>? viewPostDetailCommandDirect;
+	public ICommand ViewPostDetailCommandDirect => viewPostDetailCommandDirect ??= new DelegateCommand<E621Post?>(ViewPostDetailDirect);
 
 	private void ViewPostDetail(E621Post? post) {
 		if (IsMultiSelecting) {
@@ -872,55 +981,77 @@ internal class PostsViewModel(
 		ViewPostDetailDirect(post);
 	}
 
-	public ICommand QuitPostDetailViewCommand => new DelegateCommand(QuitPostDetailView);
+	private DelegateCommand? quitPostDetailViewCommand;
+	public ICommand QuitPostDetailViewCommand => quitPostDetailViewCommand ??= new DelegateCommand(QuitPostDetailView);
 	public void QuitPostDetailView() {
 		if (CurrentPost != null) {
-			int index = TabItem.Posts.IndexOf(x => x.ID == CurrentPost.ID);
-			PostCardControl? item = Items.ElementAtOrDefault(index);
-			if (item != null) {
-				PostsListBoxService.Object.ScrollIntoView(item);
+			PostCardControl? item = FindCard(CurrentPost);
+			if (item != null && PostsListBoxService?.Object is { } listBox) {
+				listBox.ScrollIntoView(item);
 			}
 		}
 		CurrentPost = null;
 	}
 
 
+	private IList<E621Post> NavigationPosts => VisiblePosts.Count > 0 ? VisiblePosts : TabItem.Posts;
+
 	private DelegateCommand? nextPostCommand;
 	public IDelegateCommand NextPostCommand => nextPostCommand ??= new(NextPost, CanNextPost);
 	public void NextPost() {
-		if (CanNextPost()) {
-			int index = TabItem.Posts.IndexOf(x => x.ID == CurrentPost.ID);
-			int targetIndex = index + 1;
-
-			if (targetIndex >= TabItem.Posts.Count) {
-				targetIndex = 0;
-			}
-
-			E621Post post = TabItem.Posts[targetIndex];
-			ViewPostDetailDirect(post);
+		if (!CanNextPost()) {
+			return;
 		}
+		IList<E621Post> list = NavigationPosts;
+		if (list.Count == 0) {
+			return;
+		}
+
+		int index = -1;
+		for (int i = 0; i < list.Count; i++) {
+			if (list[i].ID == CurrentPost.ID) {
+				index = i;
+				break;
+			}
+		}
+		int targetIndex = index + 1;
+		if (targetIndex >= list.Count) {
+			targetIndex = 0;
+		}
+
+		ViewPostDetailDirect(list[targetIndex]);
 	}
 	[MemberNotNullWhen(true, nameof(CurrentPost))]
-	private bool CanNextPost() => CurrentPost != null;
+	private bool CanNextPost() => CurrentPost != null && NavigationPosts.Count > 0;
 
 
 	private DelegateCommand? previousPostCommand;
 	public IDelegateCommand PreviousPostCommand => previousPostCommand ??= new(PreviousPost, CanPreviousPost);
 	public void PreviousPost() {
-		if (CanPreviousPost()) {
-			int index = TabItem.Posts.IndexOf(x => x.ID == CurrentPost.ID);
-			int targetIndex = index - 1;
-
-			if (targetIndex < 0) {
-				targetIndex = TabItem.Posts.Count - 1;
-			}
-
-			E621Post post = TabItem.Posts[targetIndex];
-			ViewPostDetailDirect(post);
+		if (!CanPreviousPost()) {
+			return;
 		}
+		IList<E621Post> list = NavigationPosts;
+		if (list.Count == 0) {
+			return;
+		}
+
+		int index = -1;
+		for (int i = 0; i < list.Count; i++) {
+			if (list[i].ID == CurrentPost.ID) {
+				index = i;
+				break;
+			}
+		}
+		int targetIndex = index - 1;
+		if (targetIndex < 0) {
+			targetIndex = list.Count - 1;
+		}
+
+		ViewPostDetailDirect(list[targetIndex]);
 	}
 	[MemberNotNullWhen(true, nameof(CurrentPost))]
-	private bool CanPreviousPost() => CurrentPost != null;
+	private bool CanPreviousPost() => CurrentPost != null && NavigationPosts.Count > 0;
 
 
 
@@ -987,7 +1118,7 @@ internal class PostsViewModel(
 			PaginationButtonPopupService.Object.Hide();
 		}
 	}
-	private bool CanJump() => PaginationInputPage >= 1 && PaginationInputPage <= (MaxPage > 0 ? MaxPage : SiteMaxPage);
+	private bool CanJump() => PaginationInputPage >= 1 && PaginationInputPage <= (MaxPage > 0 ? MaxPage : (IsMaxPageKnown ? 1 : SiteMaxPage));
 
 	private DelegateCommand? downloadSelectedCommand;
 	public IDelegateCommand DownloadSelectedCommand => downloadSelectedCommand ??= new(DownloadSelected, CanDownloadSelected);
@@ -1030,6 +1161,7 @@ internal class PostsViewModel(
 				AppSettingsDownloadFolder = appSettingsService.Model.DownloadFolderPath,
 				CurrentPage = CurrentPage,
 				MaxPage = MaxPage,
+				IsMaxPageKnown = IsMaxPageKnown,
 				PoolId = TabItem.PoolId,
 				SetId = TabItem.SetId,
 				OrderedPostIds = TabItem.Pool?.PostIDs?.ToArray() ?? TabItem.PostSet?.PostIds?.ToArray(),
@@ -1040,315 +1172,14 @@ internal class PostsViewModel(
 
 	private DelegateCommand? dismissDownloadCommand;
 	public IDelegateCommand DismissDownloadCommand => dismissDownloadCommand ??= new(DismissDownload);
-	public void DismissDownload() => DownloadMode = DownloadMode.None;
+	public void DismissDownload() {
+		DownloadMode = DownloadMode.None;
+		DownloadConfig = null;
+	}
 
 
 	private DelegateCommand? openSettingsCommand;
 	public IDelegateCommand OpenSettingsCommand => openSettingsCommand ??= new(OpenSettings);
 	private void OpenSettings() => AppSettingsDialog.ShowOKCancel(this, null);
 
-}
-
-internal abstract class DownloadConfigViewModel : BindableBase, IDisposable {
-	private readonly IE621ProfileService profileService = IoC.GetService<IE621ProfileService>();
-
-	public required PostsViewModel ParentViewModel { get; init; }
-
-	public LoadingStatus LoadingStatus_GetPosts { get; } = new();
-
-
-	private CancellationTokenSource? cts;
-
-	public required string[] Tags { get; init; }
-
-	public required string AppSettingsDownloadFolder {
-		get => GetProperty(() => AppSettingsDownloadFolder);
-		set {
-			if (SetProperty(() => AppSettingsDownloadFolder, value)) {
-				RaiseDestinationFolder();
-			}
-		}
-	}
-
-	public bool UseCustomPath {
-		get => GetProperty(() => UseCustomPath);
-		set {
-			SetProperty(() => UseCustomPath, value);
-			RaiseDestinationFolder();
-		}
-	}
-
-	public string CustomPath {
-		get => GetProperty(() => CustomPath);
-		set {
-			SetProperty(() => CustomPath, value);
-			RaiseDestinationFolder();
-
-			profileService.Model.LastCustomDownloadPath = value;
-			profileService.SaveSettings();
-		}
-	}
-
-	public string DestinationFolder => UseCustomPath ? CustomPath : AppSettingsDownloadFolder;
-
-	public void RaiseDestinationFolder() => RaisePropertyChanged(() => DestinationFolder);
-
-	public DownloadConfigViewModel() {
-		UseCustomPath = false;
-
-		CustomPath = profileService.Model.LastCustomDownloadPath.SafeString();
-	}
-
-	private AsyncCommand? confirmCommand;
-	public IDelegateCommand ConfirmCommand => confirmCommand ??= new(Confirm, CanConfirm);
-	protected async Task Confirm() {
-		try {
-			cts = new CancellationTokenSource();
-			CancellationToken token = cts.Token;
-
-			LoadingStatus_GetPosts.Initialize("Loading Posts");
-
-			//await Task.Delay(4000, token);
-			IEnumerable<E621Post> posts = await GetPostsAsync(token);
-			AppSettingsModel settings = AppSettingsService.Instance.Model;
-			string site = E621API.GetHost(ParentViewModel.ModuleType);
-			IEnumerable<E621PostDownloadable> postsDownloadable = posts
-				.Select(x => new E621PostDownloadable(
-					x,
-					site,
-					DownloadGroupingHelper.ResolveSubDirectory(settings, Tags, x)))
-				.Where(x => x.CanDownload);
-
-			ParentViewModel.DownloadService.StartDownloads(postsDownloadable, DestinationFolder);
-
-			ParentViewModel.DismissDownload();
-
-			LoadingStatus_GetPosts.Done();
-		} catch (Exception ex) {
-			Debug.WriteLine(ex);
-			LoadingStatus_GetPosts.ErrorClose(ex.Message);
-		}
-	}
-
-	protected virtual bool CanConfirm() => DestinationFolder.IsNotBlank();
-
-
-
-	public IDelegateCommand CancelLoadingCommand => field ??= new DelegateCommand(CancelLoading, CanCancelLoading);
-	private void CancelLoading() {
-		if (CanCancelLoading()) {
-			cts?.Cancel();
-			cts?.Dispose();
-			cts = null;
-		}
-	}
-	private bool CanCancelLoading() => true;
-
-	public virtual void Dispose() {
-
-	}
-
-	public virtual void Initialize() {
-
-	}
-
-
-	public abstract Task<IEnumerable<E621Post>> GetPostsAsync(CancellationToken token);
-}
-
-internal class DownloadSelectedViewModel : DownloadConfigViewModel {
-	public required IReadOnlyList<E621Post> Posts { get; init; }
-
-	public override async Task<IEnumerable<E621Post>> GetPostsAsync(CancellationToken token) => Posts;
-
-	protected override bool CanConfirm() => base.CanConfirm() && Posts.IsNotEmpty();
-}
-
-internal class DownloadCurrentPageViewModel : DownloadConfigViewModel {
-	public required IReadOnlyList<E621Post> Posts { get; init; }
-
-	public override async Task<IEnumerable<E621Post>> GetPostsAsync(CancellationToken token) => Posts;
-
-
-	protected override bool CanConfirm() => base.CanConfirm() && Posts.IsNotEmpty();
-}
-
-internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadConfigViewModel {
-
-	public required int CurrentPage { get; init; }
-
-	public int? PoolId { get; init; }
-
-	public int? SetId { get; init; }
-
-	public int[]? OrderedPostIds { get; init; }
-
-	public int FromPage {
-		get => GetProperty(() => FromPage);
-		set => SetProperty(() => FromPage, value);
-	}
-
-	public int ToPage {
-		get => GetProperty(() => ToPage);
-		set => SetProperty(() => ToPage, value);
-	}
-
-	/// <summary>Known page count, or 0 while unknown.</summary>
-	public int MaxPage {
-		get => GetProperty(() => MaxPage);
-		set {
-			SetProperty(() => MaxPage, value);
-			RaisePropertyChanged(() => PageRangeMax);
-			RaisePropertyChanged(() => MaxPageText);
-		}
-	}
-
-	public int PageRangeMax => MaxPage > 0 ? MaxPage : PostsViewModel.SiteMaxPage;
-
-	public string MaxPageText => MaxPage > 0 ? MaxPage.ToString() : "?";
-
-	public LoadingStatus LoadingStatus { get; } = new();
-
-	private readonly CancellationTokenSource cts = new();
-	private AsyncCommand? refreshMaxPageCommand;
-
-	public override void Initialize() {
-		base.Initialize();
-
-		FromPage = 1;
-		ToPage = 1;
-
-		if (MaxPage <= 0 || UsesOrderedIds) {
-			_ = RefreshMaxPage();
-		}
-	}
-
-	private bool UsesOrderedIds => PoolId is > 0 || SetId is > 0;
-
-	public IDelegateCommand RefreshMaxPageCommand => refreshMaxPageCommand ??= new(RefreshMaxPage);
-	private async Task RefreshMaxPage() {
-		try {
-			CancellationToken token = cts.Token;
-			LoadingStatus.Initialize();
-
-			if (UsesOrderedIds) {
-				int[] ids = await ResolveOrderedIdsAsync(token);
-				MaxPage = Math.Max(1, (int)Math.Ceiling(ids.Length / (double)pageLimit));
-			} else {
-				E621Paginator? r = await api.GetPaginatorAsync(Tags, pageLimit, token);
-				MaxPage = r != null && !token.IsCancellationRequested ? r.MaxPage : 0;
-			}
-
-			LoadingStatus.Done();
-		} catch (OperationCanceledException) {
-
-		} catch (Exception ex) {
-			Debug.WriteLine(ex);
-			LoadingStatus.ErrorClose(ex.Message);
-		}
-	}
-
-	private async Task<int[]> ResolveOrderedIdsAsync(CancellationToken token) {
-		if (OrderedPostIds is { Length: > 0 }) {
-			return OrderedPostIds;
-		}
-
-		if (PoolId is int poolId and > 0) {
-			E621Pool? pool = await api.GetPoolAsync(poolId.ToString(), token);
-			return pool?.PostIDs?.ToArray() ?? [];
-		}
-
-		if (SetId is int setId and > 0) {
-			E621PostSet? set = await api.GetPostSetAsync(setId, token);
-			return set?.PostIds?.ToArray() ?? [];
-		}
-
-		return [];
-	}
-
-
-	private DelegateCommand? selectCurrentPageCommand;
-	public IDelegateCommand SelectCurrentPageCommand => selectCurrentPageCommand ??= new(SelectCurrentPage);
-	private void SelectCurrentPage() {
-		FromPage = CurrentPage;
-		ToPage = CurrentPage;
-	}
-
-
-	private DelegateCommand? selectAllPageCommand;
-	public IDelegateCommand SelectAllPageCommand => selectAllPageCommand ??= new(SelectAllPage);
-	private void SelectAllPage() {
-		FromPage = 1;
-		ToPage = MaxPage > 0 ? MaxPage : Math.Max(1, CurrentPage);
-	}
-
-	public override async Task<IEnumerable<E621Post>> GetPostsAsync(CancellationToken token) {
-		List<E621Post> posts = [];
-
-		int from = Math.Max(1, FromPage);
-		int to = Math.Min(Math.Max(from, ToPage), PageRangeMax);
-
-		int index = 0;
-		int count = to - from + 1;
-
-		if (UsesOrderedIds) {
-			int[] ids = await ResolveOrderedIdsAsync(token);
-			for (int i = from; i <= to; i++) {
-				LoadingStatus_GetPosts.DownloadInfo = $"Loading Posts: Page {i} ({++index}/{count})";
-				int[] pageIds = ids.Skip((i - 1) * pageLimit).Take(pageLimit).ToArray();
-				if (pageIds.Length == 0) {
-					continue;
-				}
-
-				posts.AddRange(await api.GetPostsByIdsAsync(pageIds, token));
-			}
-
-			return posts;
-		}
-
-		for (int i = from; i <= to; i++) {
-			LoadingStatus_GetPosts.DownloadInfo = $"Loading Posts: Page {i} ({++index}/{count})";
-			E621Post[] r = await api.GetPostsByTagsAsync(new E621PostParameters() {
-				Tags = Tags,
-				PageLimit = pageLimit,
-				Page = i,
-			}, token);
-			posts.AddRange(r);
-			if (r.Length < pageLimit) {
-				// Short page: there is nothing further, whatever the requested range says.
-				break;
-			}
-		}
-
-		return posts;
-	}
-
-	protected override bool CanConfirm() => base.CanConfirm() && FromPage <= ToPage;
-
-	public override void Dispose() {
-		base.Dispose();
-
-		cts.Cancel();
-	}
-
-}
-
-sealed file class E621PostDownloadable(E621Post post, string site, string? subDirectory = null) : IDownloadable, INameTemplateItem {
-	public string DownloadUrl => post.File!.URL!;
-	public string TargetFileName => NameTemplateHandler.GenerateFilename(
-		this,
-		AppSettingsService.Instance.Model.FileNameTemplate);
-	public string? PreviewUrl => post.Preview?.URL;
-	public string? SubDirectory => subDirectory;
-	public bool CanDownload => post.File != null && post.File.URL.IsNotBlank();
-
-	public string? IndexSite => site;
-	public string? IndexItemId => post.ID.ToString();
-	public string? IndexMd5 => post.File?.Md5;
-
-	public string Site => site;
-	public string Id => post.ID.ToString();
-	public string Md5 => post.File?.Md5 ?? string.Empty;
-	public IEnumerable<string> Authors => DownloadGroupingHelper.GetAuthorsForFileName(post);
-	public string Extension => post.File?.Ext ?? string.Empty;
 }

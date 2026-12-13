@@ -4,7 +4,7 @@ using System.Diagnostics;
 
 namespace YiffBrowser.BaseFramework.Services;
 
-public interface IDatabaseService {
+public interface IDatabaseService : IDisposable {
 	ILiteDatabase Database { get; }
 }
 
@@ -36,6 +36,13 @@ internal class DatabaseService(AppFolderConfig appFolderConfig) : IDatabaseServi
 	}
 
 	async Task IAppInitializeAsync.AppInitializeAsync(IStatusReport statusReport) => await Task.CompletedTask;
+
+	public void Dispose() {
+		lock (gate) {
+			database?.Dispose();
+			database = null;
+		}
+	}
 
 	private class _BsonMapper : BsonMapper {
 

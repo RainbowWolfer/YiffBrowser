@@ -30,7 +30,10 @@
 				Post="{Binding Post}"/>
 		</DataTemplate>
 		<DataTemplate x:Key="PostDisplayVideoTemplate">
-			<subs:VideoDisplayer Post="{Binding Post}" VideoControlsParameters="{Binding VideoControlsService.Parameters}"/>
+			<subs:VideoDisplayer
+				ModuleType="{Binding ParentViewModel.ModuleType}"
+				Post="{Binding Post}"
+				VideoControlsParameters="{Binding VideoControlsService.Parameters}"/>
 		</DataTemplate>
 		<DataTemplate x:Key="PostDisplayNotSupportedTemplate">
 			<Border>
@@ -94,7 +97,7 @@
 								Height="30"
 								Padding="0"
 								IsChecked="{Binding RightSideGrid.IsExpanded, Mode=TwoWay}"
-								ToolTip="Toggle tags side panel">
+								ToolTip="Toggle details side panel">
 								<bf:BoolContent Bool="{Binding RightSideGrid.IsExpanded}">
 									<bf:BoolContent.TrueContent>
 										<bf:IconText Icon="PanelLeft"/>
@@ -369,7 +372,7 @@
 					SelectedItem="{Binding ParentViewModel.CurrentPost}"
 					VirtualizingStackPanel.IsVirtualizing="True"
 					VirtualizingStackPanel.VirtualizationMode="Recycling"
-					ItemsSource="{Binding ParentViewModel.TabItem.Posts}"
+					ItemsSource="{Binding ParentViewModel.VisiblePosts}"
 					d:ItemsSource="{d:SampleData ItemCount=15}">
 
 					<bf:ListBoxEx.ItemsPanel>
@@ -395,7 +398,7 @@
 											</Style.Triggers>
 										</Style>
 									</Border.Style>
-									<c:SlidePanelImageControl wpf:ToolTipExtension.FastToolTip="True" wpf:ToolTipExtension.FastToolTipDelay="500" Url="{Binding Preview.URL}">
+									<c:SlidePanelImageControl wpf:ToolTipExtension.FastToolTip="True" wpf:ToolTipExtension.FastToolTipDelay="500" Post="{Binding}" Url="{Binding Preview.URL}">
 										<c:SlidePanelImageControl.IsDownloaded>
 											<MultiBinding Converter="{StaticResource PostIsDownloadedMultiConverter}">
 												<Binding/>
@@ -446,9 +449,9 @@
 						<c:TagsListView Tags="{Binding Post.Tags}"/>
 					</Border>
 
-					<Border Grid.Column="1">
+					<Border Grid.Column="1" ClipToBounds="True">
 						<Grid>
-							<Border>
+							<Border ClipToBounds="True">
 								<Border.Style>
 									<Style TargetType="Border">
 										<Style.Triggers>

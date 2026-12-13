@@ -28,6 +28,7 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 
 	private const int PageSize = 25;
 	private int loadVersion;
+	private CancellationTokenSource? loadCts;
 
 	public ObservableCollection<E621Pool> Pools { get; } = [];
 	public ObservableCollection<E621PostSet> Sets { get; } = [];
@@ -84,8 +85,7 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 
 	private void ResetToFirstPageAndLoad() {
 		if (PageIndex != 1) {
-			PageIndex = 1;
-			return;
+			SetProperty(() => PageIndex, 1);
 		}
 
 		_ = LoadAsync();
@@ -96,16 +96,26 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 			return;
 		}
 
+		if (loadCts is { } oldCts) {
+			loadCts = null;
+			oldCts.Cancel();
+			oldCts.Dispose();
+		}
+		CancellationTokenSource cts = new();
+		loadCts = cts;
+		CancellationToken token = cts.Token;
+
 		int version = Interlocked.Increment(ref loadVersion);
 		int page = Math.Max(1, PageIndex);
 		string query = SearchCondition.Trim();
+		int catalog = SelectedCatalog;
 		E621API api = E621API.GetAPI(ViewParameter.ModuleType);
 
 		LoadingStatus.Initialize("Loading");
 		try {
-			if (SelectedCatalog == 0) {
-				E621Pool[] items = await api.GetPoolsAsync(query, page, PageSize);
-				if (version != loadVersion) {
+			if (catalog == 0) {
+				E621Pool[] items = await api.GetPoolsAsync(query, page, PageSize, token);
+				if (version != loadVersion || token.IsCancellationRequested) {
 					return;
 				}
 
@@ -113,8 +123,8 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 				Pools.AddRange(items);
 				MaxPageCount = items.Length < PageSize ? Math.Max(1, page) : page + 1;
 			} else {
-				E621PostSet[] items = await api.GetPostSetsAsync(query, page, PageSize);
-				if (version != loadVersion) {
+				E621PostSet[] items = await api.GetPostSetsAsync(query, page, PageSize, token);
+				if (version != loadVersion || token.IsCancellationRequested) {
 					return;
 				}
 
@@ -124,10 +134,20 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 			}
 
 			LoadingStatus.Done();
+		} catch (OperationCanceledException) {
 		} catch (Exception ex) {
-			if (version == loadVersion) {
+			if (version == loadVersion && !token.IsCancellationRequested) {
 				LoadingStatus.ErrorClose(ex.Message);
 			}
+		}
+	}
+
+	public override void Dispose() {
+		base.Dispose();
+		if (loadCts is { } oldCts) {
+			loadCts = null;
+			oldCts.Cancel();
+			oldCts.Dispose();
 		}
 	}
 

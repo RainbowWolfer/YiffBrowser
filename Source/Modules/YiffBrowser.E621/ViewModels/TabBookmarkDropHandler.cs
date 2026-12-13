@@ -63,11 +63,11 @@ internal sealed class TabBookmarkDropHandler(E621MainViewModel owner) : IDropTar
 
 	private static List<PostTabItem> GetDraggedTabs(object? data) {
 		if (data is PostTabItem tab) {
-			return [tab];
+			return tab.Kind == Enums.PostTabKind.Search ? [tab] : [];
 		}
 
 		if (data is IEnumerable items and not string) {
-			return items.OfType<PostTabItem>().ToList();
+			return items.OfType<PostTabItem>().Where(t => t.Kind == Enums.PostTabKind.Search).ToList();
 		}
 
 		return [];

@@ -12,7 +12,9 @@ public enum SearchRating {
 public enum MetaCompare {
 	[Description("Any")] None,
 	[Description("=")] Equal,
+	[Description(">")] Greater,
 	[Description("≥")] GreaterOrEqual,
+	[Description("<")] Less,
 	[Description("≤")] LessOrEqual,
 	[Description("[ ... ]")] Range,
 }
@@ -46,7 +48,9 @@ public static class SearchRatingExtension {
 public static class CountTag {
 	public static string Format(string root, MetaCompare compare, int from, int to) => compare switch {
 		MetaCompare.Equal => $"{root}{from}",
+		MetaCompare.Greater => $"{root}>{from}",
 		MetaCompare.GreaterOrEqual => $"{root}>={from}",
+		MetaCompare.Less => $"{root}<{from}",
 		MetaCompare.LessOrEqual => $"{root}<={from}",
 		MetaCompare.Range => $"{root}{Math.Min(from, to)}..{Math.Max(from, to)}",
 		_ => "",
@@ -56,7 +60,7 @@ public static class CountTag {
 		compare = MetaCompare.None;
 		from = 0;
 		to = 0;
-		if (!token.StartsWith(root, StringComparison.Ordinal)) {
+		if (!token.StartsWith(root, StringComparison.OrdinalIgnoreCase)) {
 			return false;
 		}
 
@@ -71,7 +75,7 @@ public static class CountTag {
 			return true;
 		}
 		if (rest.StartsWith('>') && int.TryParse(rest[1..], out from)) {
-			compare = MetaCompare.GreaterOrEqual;
+			compare = MetaCompare.Greater;
 			return true;
 		}
 		if (rest.StartsWith("<=") && int.TryParse(rest[2..], out from)) {
@@ -79,7 +83,7 @@ public static class CountTag {
 			return true;
 		}
 		if (rest.StartsWith('<') && int.TryParse(rest[1..], out from)) {
-			compare = MetaCompare.LessOrEqual;
+			compare = MetaCompare.Less;
 			return true;
 		}
 		if (int.TryParse(rest, out from)) {

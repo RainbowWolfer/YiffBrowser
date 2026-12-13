@@ -68,5 +68,59 @@ namespace YiffBrowser.Strings {
                 return ResourceManager.GetString("OK", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to .
+        /// </summary>
+        public static string SortBy_Default {
+            get {
+                return ResourceManager.GetString("SortBy_Default", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to .
+        /// </summary>
+        public static string SortBy_Favorites {
+            get {
+                return ResourceManager.GetString("SortBy_Favorites", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to .
+        /// </summary>
+        public static string SortBy_New {
+            get {
+                return ResourceManager.GetString("SortBy_New", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to .
+        /// </summary>
+        public static string SortBy_Random {
+            get {
+                return ResourceManager.GetString("SortBy_Random", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to .
+        /// </summary>
+        public static string SortBy_Rank {
+            get {
+                return ResourceManager.GetString("SortBy_Rank", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to .
+        /// </summary>
+        public static string SortBy_Score {
+            get {
+                return ResourceManager.GetString("SortBy_Score", resourceCulture);
+            }
+        }
     }
 }

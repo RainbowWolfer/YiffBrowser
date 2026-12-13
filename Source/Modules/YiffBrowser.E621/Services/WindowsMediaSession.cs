@@ -21,6 +21,11 @@ internal static class WindowsMediaSession {
 
 	public static void Update(VideoDisplayer source, bool claim) {
 		try {
+			if (source.IsBlockedByBlacklist || AppConfig.SafeMode) {
+				Close(source);
+				return;
+			}
+
 			if (claim) {
 				current = source;
 			}
@@ -116,7 +121,7 @@ internal static class WindowsMediaSession {
 			updater.VideoProperties.Subtitle = AppConfig.DisplayAppName;
 		}
 
-		if (Uri.TryCreate(post?.Preview?.URL, UriKind.Absolute, out Uri? preview)) {
+		if (!AppConfig.SafeMode && Uri.TryCreate(post?.Preview?.URL, UriKind.Absolute, out Uri? preview)) {
 			updater.Thumbnail = RandomAccessStreamReference.CreateFromUri(preview);
 		}
 		updater.Update();

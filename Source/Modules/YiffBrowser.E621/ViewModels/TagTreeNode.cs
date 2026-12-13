@@ -92,7 +92,7 @@ internal class TagTreeNode : BindableBase {
 			}
 
 			RaiseNode();
-			Service.NotifyChanged(uploadAccount: IsAccount, uploadFollow: IsFollow);
+			Service.NotifyChanged();
 		}
 	}
 
@@ -157,8 +157,11 @@ internal class TagTreeNode : BindableBase {
 					HighlightRule.Tags = [.. tags];
 					break;
 				case TagTreeKind.BookmarkItem when Bookmark != null:
+					string previousTags = string.Join(" ", Bookmark.Tags ?? []);
 					Bookmark.Tags = tags;
-					if (string.IsNullOrWhiteSpace(Bookmark.Name) || Bookmark.Name == string.Join(" ", Bookmark.Tags ?? [])) {
+					if (string.IsNullOrWhiteSpace(Bookmark.Name)
+						|| Bookmark.Name == previousTags
+						|| Bookmark.Name == "Saved search") {
 						Bookmark.Name = tags.Length > 0 ? string.Join(" ", tags) : "Saved search";
 					}
 

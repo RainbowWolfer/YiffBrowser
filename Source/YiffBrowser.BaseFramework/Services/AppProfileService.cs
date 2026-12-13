@@ -11,7 +11,7 @@ public interface IAppProfileService : ISettingsServiceBase<AppProfileModel> {
 	void FlushSave();
 }
 
-public class AppProfileService : JsonSettingsServiceBase<AppProfileModel>, ISingletonDependency, IAppProfileService {
+public class AppProfileService : JsonSettingsServiceBase<AppProfileModel>, INoDependency, IAppProfileService {
 	private readonly AppFolderConfig appFolderConfig;
 	private readonly DebouncedAction debouncedSave;
 

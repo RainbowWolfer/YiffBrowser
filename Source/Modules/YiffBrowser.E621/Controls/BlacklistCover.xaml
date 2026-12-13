@@ -6,8 +6,8 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	mc:Ignorable="d">
-	<Grid Background="Transparent">
-		<Border Background="#F7000000" Cursor="{Binding ElementName=Root, Path=RevealCursor}" Visibility="{Binding ElementName=Root, Path=ShowOverlay, Converter={StaticResource Boolean2VisibilityConverter}}">
+	<Grid Background="Transparent" Cursor="{Binding ElementName=Root, Path=RevealCursor}">
+		<Border Background="#F7000000" Visibility="{Binding ElementName=Root, Path=ShowOverlay, Converter={StaticResource Boolean2VisibilityConverter}}">
 			<StackPanel
 				MaxWidth="420"
 				Margin="16"

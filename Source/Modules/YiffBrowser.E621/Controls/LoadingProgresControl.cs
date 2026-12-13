@@ -61,10 +61,18 @@ public class LoadingProgresControl : Control {
 
 
 
+	private ButtonBase? reloadButton;
+
 	public override void OnApplyTemplate() {
+		if (reloadButton != null) {
+			reloadButton.Click -= ReloadButton_Click;
+			reloadButton = null;
+		}
+
 		base.OnApplyTemplate();
 
-		if (GetTemplateChild("ReloadButton") is ButtonBase reloadButton) {
+		reloadButton = GetTemplateChild("ReloadButton") as ButtonBase;
+		if (reloadButton != null) {
 			reloadButton.Click += ReloadButton_Click;
 		}
 	}

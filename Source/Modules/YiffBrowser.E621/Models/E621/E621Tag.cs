@@ -29,7 +29,7 @@ public class E621Tag {
 
 	public string PostCountInK => PostCount.NumberToK();
 
-	public static ConcurrentDictionary<string, E621Tag> Pool { get; } = [];
+	public static ConcurrentDictionary<(Enums.ModuleType Module, string Tag), E621Tag> Pool { get; } = [];
 
 	public override string ToString() => $"E621Tags:({ID})({Name})({RelatedTags})({PostCount})({Category})";
 

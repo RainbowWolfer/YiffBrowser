@@ -25,8 +25,8 @@
 		<wpf:CommandProxy x:Key="CloseTabCommand" Command="{Binding CloseTabCommand}"/>
 		<wpf:CommandProxy x:Key="PromptCloseTabCommand" Command="{Binding PromptCloseTabCommand}"/>
 		<wpf:CommandProxy x:Key="CloneTabCommand" Command="{Binding CloneTabCommand}"/>
-		<wpf:CommandProxy x:Key="RefresgTabCommand" Command="{Binding RefreshTabCommand}"/>
-		<wpf:CommandProxy x:Key="AppenSearchCommand" Command="{Binding AppendSearchCommand}"/>
+		<wpf:CommandProxy x:Key="RefreshTabCommand" Command="{Binding RefreshTabCommand}"/>
+		<wpf:CommandProxy x:Key="AppendSearchCommand" Command="{Binding AppendSearchCommand}"/>
 		<wpf:CommandProxy x:Key="EditTagsCommand" Command="{Binding EditTagsCommand}"/>
 		<wpf:CommandProxy x:Key="NewTabCommand" Command="{Binding NewTabCommand}"/>
 		<wpf:CommandProxy x:Key="CloseAllTabsCommand" Command="{Binding CloseAllTabsCommand}"/>
@@ -127,7 +127,7 @@
 
 								<MenuItem
 									bf:IconExtension.Icon="ArrowClockwise"
-									Command="{StaticResource RefresgTabCommand}"
+									Command="{StaticResource RefreshTabCommand}"
 									CommandParameter="{Binding}"
 									Header="Refresh"/>
 								<MenuItem
@@ -137,7 +137,7 @@
 									Header="Edit Tags"/>
 								<MenuItem
 									bf:IconExtension.Icon="Search"
-									Command="{StaticResource AppenSearchCommand}"
+									Command="{StaticResource AppendSearchCommand}"
 									CommandParameter="{Binding}"
 									Header="Append Search"/>
 

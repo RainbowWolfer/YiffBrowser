@@ -38,12 +38,23 @@ public static class ProxySettingsHelper {
 				break;
 
 			case ProxyMode.Custom:
-				useProxy = true;
-				WebProxy webProxy = new(model.ProxyHost.Trim(), model.ProxyPort);
-				if (!string.IsNullOrWhiteSpace(model.ProxyUsername)) {
-					webProxy.Credentials = new NetworkCredential(model.ProxyUsername, model.ProxyPassword);
+				string host = model.ProxyHost?.Trim() ?? string.Empty;
+				if (host.Length == 0 || model.ProxyPort is <= 0 or > 65535) {
+					useProxy = false;
+					proxy = null;
+					break;
 				}
-				proxy = webProxy;
+				try {
+					useProxy = true;
+					WebProxy webProxy = new(host, model.ProxyPort);
+					if (!string.IsNullOrWhiteSpace(model.ProxyUsername)) {
+						webProxy.Credentials = new NetworkCredential(model.ProxyUsername, model.ProxyPassword);
+					}
+					proxy = webProxy;
+				} catch {
+					useProxy = false;
+					proxy = null;
+				}
 				break;
 
 			case ProxyMode.System:

@@ -14,7 +14,9 @@ internal partial class E621MainViewModel {
 	public IDelegateCommand TabsManageCommand => tabsManageCommand ??= new(TabsManage);
 	private void TabsManage() {
 		ShowTabsManage = true;
-		LoadBookmarks();
+		if (!bookmarksLoaded) {
+			LoadBookmarks();
+		}
 	}
 
 
@@ -287,7 +289,8 @@ internal partial class E621MainViewModel {
 		RequestCloseTabs([item], confirmSingle: true);
 	}
 
-	public ICommand CloseTabCommand => new DelegateCommand<PostTabItem>(CloseTab, CanCloseTab);
+	private DelegateCommand<PostTabItem>? closeTabCommand;
+	public ICommand CloseTabCommand => closeTabCommand ??= new DelegateCommand<PostTabItem>(CloseTab, CanCloseTab);
 	private void CloseTab(PostTabItem item) {
 		if (!CanCloseTab(item)) {
 			return;
@@ -452,7 +455,7 @@ internal partial class E621MainViewModel {
 			tabActivationHistory.Forget(closing);
 
 			if (Tabs.Count == 0) {
-				TabSelectedIndex = 0;
+				TabSelectedIndex = -1;
 				return;
 			}
 

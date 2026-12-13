@@ -138,14 +138,6 @@
 						</Grid>
 					</Button>
 
-					<Button
-						Style="{DynamicResource Button.Custom.Icon.Vertical}"
-						Width="32"
-						Height="32"
-						ToolTip="Open Subscription Panel">
-						<bf:IconText Icon="FavoriteList"/>
-					</Button>
-
 				</wpf:SpacingStackPanel>
 
 				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}" Grid.Row="1">

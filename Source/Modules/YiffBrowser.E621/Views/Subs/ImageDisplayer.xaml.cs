@@ -82,7 +82,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		nameof(LoadingStatus),
 		typeof(LoadingStatus),
 		typeof(ImageDisplayer),
-		new PropertyMetadata(new LoadingStatus())
+		new PropertyMetadata(null)
 	);
 
 	public static readonly DependencyProperty LoadingStatusProperty = LoadingStatusPropertyKey.DependencyProperty;
@@ -136,20 +136,27 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 
 	private CancellationTokenSource? notesCts;
 	private E621Note[] noteSource = [];
+	private string[] notePlainTexts = [];
+	private bool notesLoadedForPost;
 	private int noteOriginalWidth;
 	private int noteOriginalHeight;
 	private Rect lastNoteImageRect = Rect.Empty;
 	private int noteFront;
+	private int currentPostId;
 
 	private static void OnNotesHintChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((ImageDisplayer)d).RaiseNotesUi();
 
 	public ImageDisplayer() {
+		LoadingStatus = new LoadingStatus();
 		InitializeComponent();
 		Loaded += (_, _) => {
 			HookShowNotesPreference(true);
 			RestoreAfterLoad();
 		};
-		Unloaded += (_, _) => HookShowNotesPreference(false);
+		Unloaded += (_, _) => {
+			HookShowNotesPreference(false);
+			CleanupOnUnload();
+		};
 		IsVisibleChanged += (_, e) => {
 			if (e.NewValue is true) {
 				RestoreAfterLoad();
@@ -159,9 +166,15 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		PreviewMouseLeftButtonDown += ImageDisplayer_PreviewMouseLeftButtonDown;
 	}
 
+	private void CleanupOnUnload() {
+		Unbind();
+		ClearNotes();
+		DisposeNotesCts();
+		ImageViewer.Clear();
+	}
+
 	private void ImageDisplayer_PreviewKeyDown(object sender, KeyEventArgs e) {
-		if (e.Key == Key.Escape) {
-			EndReading();
+		if (e.Key == Key.Escape && EndReading()) {
 			e.Handled = true;
 		}
 	}
@@ -195,6 +208,11 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 
 	private void OnShowNotesPreferenceChanged() {
 		lastNoteImageRect = Rect.Empty;
+		if (ShowNotes && !notesLoadedForPost && !IsLoadingNotes && Post is { HasNotes: true } post) {
+			_ = LoadNotesAsync(post);
+			return;
+		}
+
 		SetNotesLayoutHook(ShowNotes && noteSource.Length > 0);
 		if (!ShowNotes) {
 			EndReading();
@@ -209,7 +227,9 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 			return;
 		}
 
-		if (ImageViewer.BitmapImage == null && ImageViewer.GifImage == null) {
+		if (preview == null && sample == null && file == null) {
+			Update();
+		} else if (ImageViewer.BitmapImage == null && ImageViewer.GifImage == null) {
 			Update();
 		}
 	}
@@ -230,12 +250,26 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		ClearNotes();
 
 		if (post is null || !post.GetFileType().IsImage()) {
+			currentPostId = 0;
 			preview = sample = file = null;
+			LoadingStatus.Done();
+			IsFileReady = false;
 			ImageViewer.Clear();
 			return;
 		}
 
-		_ = LoadNotesAsync(post);
+		bool postChanged = currentPostId != post.ID;
+		currentPostId = post.ID;
+		if (postChanged) {
+			ImageViewer.Clear();
+		}
+
+		if (ShowNotes) {
+			_ = LoadNotesAsync(post);
+		} else {
+			RaiseNotesUi();
+		}
+
 		LoadingStatus.Initialize();
 
 		IsFileReady = false;
@@ -252,14 +286,23 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 			ImageViewer.Clear();
 		}
 
+		if (file == null) {
+			if (HasDecodedImage(sample) || HasDecodedImage(preview)) {
+				LoadingStatus.Done();
+			} else {
+				LoadingStatus.ErrorClose("No image URL available");
+			}
+			return;
+		}
+
 		// HasDecodedImage only means the BitmapImage object exists; it may still be downloading.
-		if (file?.HasCompleted == true) {
+		if (file.HasCompleted) {
 			LoadingStatus.Done();
 			IsFileReady = true;
 			return;
 		}
 
-		if (preview != null && !preview.HasCompleted) {
+		if (preview != null && !preview.HasCompleted && !preview.HasError) {
 			preview.Initialize(MediaDownloadPriority.Critical);
 			return;
 		}
@@ -281,6 +324,9 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		preview?.Updated -= Preview_Updated;
 		sample?.Updated -= Sample_Updated;
 		file?.Updated -= File_Updated;
+		preview = null;
+		sample = null;
+		file = null;
 	}
 
 	private void Bind() {
@@ -306,24 +352,45 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 	}
 
 	private void ContinueAfterPreview() {
-		if (sample != null && !sample.HasCompleted) {
+		if (sample != null && !sample.HasCompleted && !sample.HasError) {
 			sample.Initialize(MediaDownloadPriority.Critical);
 			return;
 		}
 
-		file?.Initialize(MediaDownloadPriority.Critical);
+		StartFullFile();
+	}
+
+	private void StartFullFile() {
+		if (file == null) {
+			LoadingStatus.Done();
+			return;
+		}
+
+		if (file.HasCompleted) {
+			if (HasDecodedImage(file)) {
+				SetImageContent(file);
+			}
+			LoadingStatus.Done();
+			IsFileReady = true;
+			return;
+		}
+
+		file.Initialize(MediaDownloadPriority.Critical);
 	}
 
 	private void Preview_Updated(BitmapCacheItem sender, CacheLoadingModel args) {
 		if (!CheckAccess()) {
-			Dispatcher.Invoke(Preview_Updated, DispatcherPriority.Normal, sender, args);
+			Dispatcher.BeginInvoke(() => Preview_Updated(sender, args), DispatcherPriority.Normal);
 			return;
 		}
-		if (!args.HasCompleted) {
+		if (!ReferenceEquals(sender, preview)) {
+			return;
+		}
+		if (!args.HasCompleted && !args.HasError) {
 			return;
 		}
 
-		if (!HasDecodedImage(sample) && !HasDecodedImage(file)) {
+		if (args.HasCompleted && !HasDecodedImage(sample) && !HasDecodedImage(file)) {
 			SetImageContent(sender);
 		}
 
@@ -332,29 +399,29 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 
 	private void Sample_Updated(BitmapCacheItem sender, CacheLoadingModel args) {
 		if (!CheckAccess()) {
-			Dispatcher.Invoke(Sample_Updated, DispatcherPriority.Normal, sender, args);
+			Dispatcher.BeginInvoke(() => Sample_Updated(sender, args), DispatcherPriority.Normal);
 			return;
 		}
-		if (!args.HasCompleted) {
+		if (!ReferenceEquals(sender, sample)) {
+			return;
+		}
+		if (!args.HasCompleted && !args.HasError) {
 			return;
 		}
 
-		if (!HasDecodedImage(file)) {
+		if (args.HasCompleted && !HasDecodedImage(file)) {
 			SetImageContent(sender);
 		}
 
-		file?.Initialize(MediaDownloadPriority.Critical);
-
-		if (file?.HasCompleted == true) {
-			SetImageContent(file);
-			LoadingStatus.Done();
-			IsFileReady = true;
-		}
+		StartFullFile();
 	}
 
 	private void File_Updated(BitmapCacheItem sender, CacheLoadingModel args) {
 		if (!CheckAccess()) {
-			Dispatcher.Invoke(File_Updated, DispatcherPriority.Normal, sender, args);
+			Dispatcher.BeginInvoke(() => File_Updated(sender, args), DispatcherPriority.Normal);
+			return;
+		}
+		if (!ReferenceEquals(sender, file)) {
 			return;
 		}
 		if (args.HasCompleted) {
@@ -429,8 +496,10 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 	}
 
 	private void ClearNotes() {
-		notesCts?.Cancel();
+		DisposeNotesCts();
 		noteSource = [];
+		notePlainTexts = [];
+		notesLoadedForPost = false;
 		noteOriginalWidth = 0;
 		noteOriginalHeight = 0;
 		lastNoteImageRect = Rect.Empty;
@@ -440,6 +509,14 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		Notes.Clear();
 		SetNotesLayoutHook(false);
 		RaiseNotesUi();
+	}
+
+	private void DisposeNotesCts() {
+		if (notesCts is { } oldCts) {
+			notesCts = null;
+			oldCts.Cancel();
+			oldCts.Dispose();
+		}
 	}
 
 	private bool notesLayoutHooked;
@@ -468,7 +545,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 			return;
 		}
 
-		notesCts?.Cancel();
+		DisposeNotesCts();
 		CancellationTokenSource cts = new();
 		notesCts = cts;
 
@@ -485,6 +562,8 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 			}
 
 			noteSource = [.. notes.Where(n => n.IsActive && n.Width > 0 && n.Height > 0)];
+			notePlainTexts = [.. noteSource.Select(n => NoteText.ToPlainText(n.Body))];
+			notesLoadedForPost = true;
 			IsLoadingNotes = false;
 			SetNotesLayoutHook(ShowNotes && noteSource.Length > 0);
 			RaiseNotesUi();
@@ -493,6 +572,8 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		} catch (Exception) {
 			if (!cts.IsCancellationRequested) {
 				noteSource = [];
+				notePlainTexts = [];
+				notesLoadedForPost = false;
 				Notes.Clear();
 				IsLoadingNotes = false;
 				NotesLoadFailed = true;
@@ -523,6 +604,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		note.ZIndex = ++noteFront;
 		if (read) {
 			note.IsReading = true;
+			note.ClampReadingPosition(ActualWidth, ActualHeight);
 			_ = Dispatcher.BeginInvoke(() => FocusNoteReader(this, note), DispatcherPriority.Input);
 		}
 	}
@@ -540,10 +622,15 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		}
 	}
 
-	private void EndReading() {
+	private bool EndReading() {
+		bool hadReading = false;
 		foreach (ImageNoteOverlay note in Notes) {
-			note.IsReading = false;
+			if (note.IsReading) {
+				note.IsReading = false;
+				hadReading = true;
+			}
 		}
+		return hadReading;
 	}
 
 	private void RelayoutNotes() {
@@ -580,12 +667,12 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 			double top = image.Y + (note.Y * sy);
 			double width = Math.Max(8, note.Width * sx);
 			double height = Math.Max(8, note.Height * sy);
-			string body = NoteText.ToPlainText(note.Body);
+			string body = i < notePlainTexts.Length ? notePlainTexts[i] : NoteText.ToPlainText(note.Body);
 
 			if (i < Notes.Count) {
-				Notes[i].Update(left, top, width, height, body);
+				Notes[i].Update(left, top, width, height, body, ActualWidth, ActualHeight);
 			} else {
-				Notes.Add(new ImageNoteOverlay(left, top, width, height, body));
+				Notes.Add(new ImageNoteOverlay(left, top, width, height, body, ActualWidth, ActualHeight));
 			}
 		}
 
@@ -628,8 +715,13 @@ internal static partial class NoteText {
 }
 
 public sealed class ImageNoteOverlay : BindableBase {
-	public ImageNoteOverlay(double left, double top, double width, double height, string body) {
-		Update(left, top, width, height, body);
+	private double rawLeft;
+	private double rawTop;
+	private double viewportWidth;
+	private double viewportHeight;
+
+	public ImageNoteOverlay(double left, double top, double width, double height, string body, double viewportWidth = 0, double viewportHeight = 0) {
+		Update(left, top, width, height, body, viewportWidth, viewportHeight);
 	}
 
 	public double Left {
@@ -668,6 +760,7 @@ public sealed class ImageNoteOverlay : BindableBase {
 			if (SetProperty(() => IsReading, value)) {
 				RaisePropertyChanged(() => DisplayWidth);
 				RaisePropertyChanged(() => DisplayHeight);
+				ApplyClampedPosition();
 			}
 		}
 	}
@@ -676,13 +769,40 @@ public sealed class ImageNoteOverlay : BindableBase {
 
 	public double DisplayHeight => IsReading ? Math.Max(Height, 100) : Height;
 
-	public void Update(double left, double top, double width, double height, string body) {
-		Left = left;
-		Top = top;
+	public void ClampReadingPosition(double currentViewportWidth, double currentViewportHeight) {
+		viewportWidth = currentViewportWidth;
+		viewportHeight = currentViewportHeight;
+		ApplyClampedPosition();
+	}
+
+	public void Update(double left, double top, double width, double height, string body, double currentViewportWidth = 0, double currentViewportHeight = 0) {
+		rawLeft = left;
+		rawTop = top;
+		viewportWidth = currentViewportWidth;
+		viewportHeight = currentViewportHeight;
+		bool sizeChanged = Math.Abs(Width - width) > 0.01 || Math.Abs(Height - height) > 0.01;
 		Width = width;
 		Height = height;
-		Body = body;
-		RaisePropertyChanged(() => DisplayWidth);
-		RaisePropertyChanged(() => DisplayHeight);
+		if (Body != body) {
+			Body = body;
+		}
+		if (sizeChanged) {
+			RaisePropertyChanged(() => DisplayWidth);
+			RaisePropertyChanged(() => DisplayHeight);
+		}
+		ApplyClampedPosition();
+	}
+
+	private void ApplyClampedPosition() {
+		double targetLeft = rawLeft;
+		double targetTop = rawTop;
+		if (IsReading && viewportWidth > 0 && viewportHeight > 0) {
+			double maxLeft = Math.Max(4, viewportWidth - DisplayWidth - 4);
+			double maxTop = Math.Max(4, viewportHeight - DisplayHeight - 4);
+			targetLeft = Math.Clamp(rawLeft, 4, maxLeft);
+			targetTop = Math.Clamp(rawTop, 4, maxTop);
+		}
+		Left = targetLeft;
+		Top = targetTop;
 	}
 }

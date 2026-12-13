@@ -1,6 +1,8 @@
 ﻿using Newtonsoft.Json;
 using RW.Common.Helpers;
+using System.Collections.Concurrent;
 using System.Collections.Frozen;
+using YiffBrowser.E621.Enums;
 
 namespace YiffBrowser.E621.Models.E621;
 
@@ -30,7 +32,7 @@ public class E621Wiki {
 	[JsonProperty("category_name")]
 	public int CategoryName { get; set; }
 
-	public static Dictionary<string, E621Wiki> Pool { get; } = [];
+	public static ConcurrentDictionary<(ModuleType Module, string Title), E621Wiki> Pool { get; } = [];
 
 
 	public static readonly FrozenDictionary<string, string> wikiDictionary = new Dictionary<string, string>() {

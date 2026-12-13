@@ -336,6 +336,8 @@ public static class MediaDiskCache {
 
 	private const long FreeSpaceReserve = 512L * 1024 * 1024;
 
+	private static readonly Lock trimLock = new();
+
 	private static void EnsureRoom(long incoming) {
 		string root = ResolveRoot();
 		if (!IsFreeSpaceLow(root, incoming)) {
@@ -433,43 +435,51 @@ public static class MediaDiskCache {
 			return;
 		}
 
-		List<FileInfo> files = [];
-		long total = 0;
-		foreach (string path in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).ToArray()) {
-			if (path.EndsWith(".part", StringComparison.OrdinalIgnoreCase)) {
-				try {
-					FileInfo partial = new(path);
-					if (partial.Exists && partial.LastWriteTimeUtc < DateTime.UtcNow.AddHours(-1)) {
-						partial.Delete();
+		lock (trimLock) {
+			List<FileInfo> files = [];
+			long total = 0;
+			foreach (string path in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).ToArray()) {
+				if (path.EndsWith(".part", StringComparison.OrdinalIgnoreCase)) {
+					try {
+						FileInfo partial = new(path);
+						if (partial.Exists && partial.LastWriteTimeUtc < DateTime.UtcNow.AddHours(-1)) {
+							partial.Delete();
+						}
+					} catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
 					}
+					continue;
+				}
+
+				FileInfo info = new(path);
+				if (!info.Exists) {
+					continue;
+				}
+
+				files.Add(info);
+				total += info.Length;
+			}
+
+			if (total <= maxBytes) {
+				return;
+			}
+
+			int deleted = 0;
+			foreach (FileInfo info in files.OrderBy(file => file.LastWriteTimeUtc)) {
+				if (total <= maxBytes) {
+					break;
+				}
+
+				try {
+					long length = info.Length;
+					info.Delete();
+					total -= length;
+					deleted++;
 				} catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
 				}
-				continue;
 			}
 
-			FileInfo info = new(path);
-			if (!info.Exists) {
-				continue;
-			}
-
-			files.Add(info);
-			total += info.Length;
-		}
-
-		if (total <= maxBytes) {
-			return;
-		}
-
-		foreach (FileInfo info in files.OrderBy(file => file.LastWriteTimeUtc)) {
-			if (total <= maxBytes) {
-				break;
-			}
-
-			try {
-				long length = info.Length;
-				info.Delete();
-				total -= length;
-			} catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+			if (deleted > 0) {
+				TryDeleteEmptyDirectories(root);
 			}
 		}
 	}

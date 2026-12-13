@@ -33,7 +33,7 @@ internal class DockPanelManager : BindableBase {
 		RaisePropertyChanged(() => HasDockPanels);
 	}
 
-	public async void Initialize(IApplication application, E621MainViewModel mainViewModel) {
+	public void Initialize(IApplication application, E621MainViewModel mainViewModel) {
 		this.mainViewModel = mainViewModel;
 		viewParameter = mainViewModel.ViewParameter;
 
@@ -97,7 +97,9 @@ internal class DockPanelManager : BindableBase {
 
 	public void Close(IDockPanel dockPanel) {
 		DockPanels.Remove(dockPanel);
-		DisposeItem(dockPanel);
+		if (!ShouldRemainInstance(dockPanel)) {
+			DisposeItem(dockPanel);
+		}
 		dockPanel.Closed();
 		DockPanelClosed?.Invoke(this, dockPanel);
 	}
@@ -112,12 +114,28 @@ internal class DockPanelManager : BindableBase {
 	public void CloseAll() {
 		IDockPanel[] temp = DockPanels.ToArray();
 		foreach (IDockPanel item in temp) {
-			DisposeItem(item);
+			if (!ShouldRemainInstance(item)) {
+				DisposeItem(item);
+			}
 			item.Closed();
 			DockPanelClosed?.Invoke(this, item);
 		}
 		DockPanels.Clear();
 	}
+
+	public void DisposeAll() {
+		foreach (IDockPanel item in DockPanels.ToArray()) {
+			DisposeItem(item);
+		}
+		DockPanels.Clear();
+		foreach (IDockPanel cached in dockPanelInstances.Values) {
+			DisposeItem(cached);
+		}
+		dockPanelInstances.Clear();
+	}
+
+	private bool ShouldRemainInstance(IDockPanel item) =>
+		attributesPool.TryGetValue(item.GetType(), out DockPanelIDAttribute? attribute) && attribute.RemainInstance;
 
 	private void DisposeItem(IDockPanel item) {
 		if (item is null) {

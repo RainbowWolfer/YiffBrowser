@@ -149,9 +149,12 @@ internal partial class E621MainViewModel {
 	}
 
 	public void AddBookmarkFromTab(PostTabItem tab, BookmarkNode? target) {
+		if (tab.Kind != Enums.PostTabKind.Search) {
+			return;
+		}
 		BookmarkNode? folder = ResolveFolderTarget(target);
 		ObservableCollection<BookmarkNode> siblings = folder?.Children ?? BookmarkRoots;
-		BookmarkNode bookmark = BookmarkNode.CreateBookmark(tab.Tags, tab.CurrentPage, parent: folder);
+		BookmarkNode bookmark = BookmarkNode.CreateBookmark(tab.Tags, tab.GetContentPage(), parent: folder);
 		siblings.Add(bookmark);
 		SelectedBookmark = bookmark;
 		ScheduleBookmarksSave();
@@ -338,6 +341,7 @@ internal partial class E621MainViewModel {
 		}
 
 		string module = ViewParameter.ModuleType.ToString();
+		SelectedBookmark = null;
 		BookmarkRoots.Clear();
 
 		ModuleBookmarksState? saved = appProfileService.Model.ModuleBookmarks

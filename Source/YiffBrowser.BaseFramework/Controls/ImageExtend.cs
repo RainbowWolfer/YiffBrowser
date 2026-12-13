@@ -20,8 +20,26 @@ public class ImageExtend : Image {
 
 	private static object CoerceVisibility(DependencyObject d, object baseValue) => AppConfig.SafeMode ? Visibility.Hidden : baseValue;
 
+	private GifImage? loadedGif;
+	private bool wasUnloaded;
+
 	public ImageExtend() {
-		Loaded += (_, _) => RestoreSource();
+		Loaded += (_, _) => {
+			if (wasUnloaded) {
+				wasUnloaded = false;
+				RestoreSource();
+			} else if (GifImage != null && !ReferenceEquals(loadedGif, GifImage)) {
+				LoadGif(GifImage);
+			} else if (BitmapImage != null && !ReferenceEquals(Source, BitmapImage)) {
+				LoadBitmap(BitmapImage);
+			} else {
+				ImageExtension.SyncPlayback(this);
+			}
+		};
+		Unloaded += (_, _) => {
+			wasUnloaded = true;
+			AnimationBehavior.GetAnimator(this)?.Pause();
+		};
 		IsVisibleChanged += (_, _) => ImageExtension.SyncPlayback(this);
 		// The animator is created asynchronously after SourceStream is set; sync once it exists.
 		AnimationBehavior.AddLoadedHandler(this, (_, _) => ImageExtension.SyncPlayback(this));
@@ -86,12 +104,14 @@ public class ImageExtend : Image {
 
 
 	private void LoadGif(GifImage gifImage) {
-		ClearValue(AnimationBehavior.SourceStreamProperty);
-		Source = null;
 		MemoryStream? stream = gifImage.GetMemoryStream();
 		if (stream == null) {
 			return;
 		}
+
+		loadedGif = gifImage;
+		ClearValue(AnimationBehavior.SourceStreamProperty);
+		Source = null;
 
 		// Unset (null) = full preview etc.: always auto-start. List modes are resolved by ShouldPlay.
 		GifAutoPlayType? type = ImageExtension.GetGifAutoPlayType(this);
@@ -100,6 +120,7 @@ public class ImageExtend : Image {
 	}
 
 	private void LoadBitmap(BitmapImage bitmapImage) {
+		loadedGif = null;
 		ClearValue(AnimationBehavior.SourceStreamProperty);
 		// Same BitmapImage instance is a no-op after visual-tree detach; MIL drops the composition
 		// and the Image stays blank until Source is cleared and set again.
@@ -108,6 +129,7 @@ public class ImageExtend : Image {
 	}
 
 	public void Clear() {
+		loadedGif = null;
 		ClearValue(AnimationBehavior.SourceStreamProperty);
 		Source = null;
 	}

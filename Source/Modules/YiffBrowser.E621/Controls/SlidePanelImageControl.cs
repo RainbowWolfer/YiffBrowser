@@ -4,11 +4,25 @@ using System.Windows.Controls;
 using System.Windows.Media.Imaging;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.E621.Helpers;
+using YiffBrowser.E621.Models.E621;
 
 namespace YiffBrowser.E621.Controls;
 
 internal class SlidePanelImageControl : Control {
 	static SlidePanelImageControl() => DefaultStyleKeyProperty.OverrideMetadata(typeof(SlidePanelImageControl), new FrameworkPropertyMetadata(typeof(SlidePanelImageControl)));
+
+	public E621Post? Post {
+		get => (E621Post?)GetValue(PostProperty);
+		set => SetValue(PostProperty, value);
+	}
+
+	public static readonly DependencyProperty PostProperty = DependencyProperty.Register(
+		nameof(Post),
+		typeof(E621Post),
+		typeof(SlidePanelImageControl),
+		new PropertyMetadata(null, OnUrlChanged)
+	);
 
 	public string Url {
 		get => (string)GetValue(UrlProperty);
@@ -100,7 +114,8 @@ internal class SlidePanelImageControl : Control {
 			return;
 		}
 
-		cacheItem = BitmapCacheService.Get(Url);
+		MediaCacheKey? cacheKey = Post != null ? E621MediaCacheKeys.For(Post, E621MediaCacheKeys.Preview, Url) : null;
+		cacheItem = BitmapCacheService.Get(Url, cacheKey);
 		if (cacheItem.IsNull) {
 			IsImageLoading = false;
 			HasImageError = true;
@@ -123,7 +138,11 @@ internal class SlidePanelImageControl : Control {
 		}
 
 		if (!CheckAccess()) {
-			Dispatcher.Invoke(() => Item_Updated(sender, args));
+			Dispatcher.BeginInvoke(() => Item_Updated(sender, args));
+			return;
+		}
+
+		if (!ReferenceEquals(sender, cacheItem)) {
 			return;
 		}
 
@@ -137,9 +156,10 @@ internal class SlidePanelImageControl : Control {
 	}
 
 	private void Apply(BitmapCacheItem item) {
-		ImageSource = item.Image;
+		BitmapImage? bitmap = item.Image ?? item.GifImage?.GetPreviewBitmap();
+		ImageSource = bitmap;
 		IsImageLoading = false;
-		HasImageError = item.Image == null;
+		HasImageError = bitmap == null;
 	}
 
 	private void Unbind() {
