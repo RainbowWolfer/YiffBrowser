@@ -354,7 +354,7 @@
 	<Style TargetType="ResizeGrip" BasedOn="{StaticResource ResizeGrip.Custom}"/>
 
 	<Style x:Key="WindowBaseStyle" TargetType="c:WindowBase">
-		<Setter Property="Icon" Value="{DynamicResource YiffBrowserIcon_PNG}"/>
+		<Setter Property="Icon" Value="{DynamicResource App_AppIcon_PNG}"/>
 		<Setter Property="WindowStyle" Value="SingleBorderWindow"/>
 		<Setter Property="ResizeMode" Value="CanResizeWithGrip"/>
 		<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>

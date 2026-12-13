@@ -70,12 +70,12 @@ public class AppSettingsDialogViewModel(
 	public ISaveFileDialogService SaveFileDialogService => GetService<ISaveFileDialogService>();
 
 	public IReadOnlyList<ServiceProviderInfo> ServiceProviders { get; } = [
-		new("e621", "e621.net", "https://e621.net", IconResources.E621_PNG, true),
-		new("e926", "e926.net", "https://e926.net", IconResources.E621_PNG, true),
-		new("e6AI", "e6ai.net", "https://e6ai.net", IconResources.E6AI2_PNG, true),
-		new("FurAffinity", "furaffinity.net", "https://www.furaffinity.net", IconResources.Furaffinity_PNG, false),
-		new("Inkbunny", "inkbunny.net", "https://inkbunny.net", IconResources.InkBunny_PNG, false),
-		new("Weasyl", "weasyl.com", "https://www.weasyl.com", IconResources.weasyl_PNG, false),
+		new("e621", "e621.net", "https://e621.net", IconResources.Sites.E621_PNG, true),
+		new("e926", "e926.net", "https://e926.net", IconResources.Sites.E621_PNG, true),
+		new("e6AI", "e6ai.net", "https://e6ai.net", IconResources.Sites.E6AI2_PNG, true),
+		new("FurAffinity", "furaffinity.net", "https://www.furaffinity.net", IconResources.Sites.Furaffinity_PNG, false),
+		new("Inkbunny", "inkbunny.net", "https://inkbunny.net", IconResources.Sites.InkBunny_PNG, false),
+		new("Weasyl", "weasyl.com", "https://www.weasyl.com", IconResources.Sites.weasyl_PNG, false),
 	];
 
 	private DelegateCommand<ServiceProviderInfo>? openServiceProviderCommand;

@@ -2,24 +2,45 @@
 ; SEE THE DOCUMENTATION FOR DETAILS ON CREATING INNO SETUP SCRIPT FILES!
 ; Non-commercial use only
 
-#define MyAppName "Yiff Browser"
-#define MyAppVersion "1.1.0"
+; ==================== 应用基本信息 ====================
+#define MyAppName "YiffBrowser"
+#define MyAppDisplayName "Yiff Browser"
 #define MyAppPublisher "RainbowWolfer"
 #define MyAppURL "https://github.com/RainbowWolfer/YiffBrowser"
 #define MyAppExeName "YiffBrowser.exe"
+#define MyAppId "{{FE88B393-6164-408F-9776-956A33177993}"
+#define CopyrightYear GetDateTimeString('yyyy', '', '')
+
+; ==================== 构建产物路径 ====================
+#define BuildOutputDir "..\bin\Publish\win-x64"
+#define MainExePath BuildOutputDir + "\" + MyAppExeName
+#define MyAppVersion GetVersionNumbersString(MainExePath)
+
+; ==================== 安装包输出 ====================
+#define SetupOutputDir ".\Output"
+#define SetupOutputBaseFilename MyAppName + "_V" + MyAppVersion + "_Win64_Installer"
 
 [Setup]
 ; NOTE: The value of AppId uniquely identifies this application. Do not use the same AppId value in installers for other applications.
 ; (To generate a new GUID, click Tools | Generate GUID inside the IDE.)
-AppId={{FE88B393-6164-408F-9776-956A33177993}
-AppName={#MyAppName}
+AppId={#MyAppId}
+AppName={#MyAppDisplayName}
 AppVersion={#MyAppVersion}
-;AppVerName={#MyAppName} {#MyAppVersion}
+AppVerName={#MyAppDisplayName} {#MyAppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-DefaultDirName={autopf}\{#MyAppName}
+
+VersionInfoVersion={#MyAppVersion}
+VersionInfoProductName={#MyAppDisplayName}
+VersionInfoProductVersion={#MyAppVersion}
+VersionInfoCompany={#MyAppPublisher}
+VersionInfoDescription={#MyAppDisplayName} Installer
+VersionInfoCopyright=Copyright (C) {#CopyrightYear} {#MyAppPublisher}
+
+SetupIconFile=..\Source\YiffBrowser.Resources\Icons\App\AppIcon.ico
+DefaultDirName={autopf}\{#MyAppDisplayName}
 UninstallDisplayIcon={app}\{#MyAppExeName}
 ; "ArchitecturesAllowed=x64compatible" specifies that Setup cannot run
 ; on anything but x64 and Windows 11 on Arm.
@@ -34,7 +55,8 @@ LicenseFile=..\LICENSE
 ; Uncomment the following line to run in non administrative install mode (install for current user only).
 ;PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
-OutputBaseFilename=Yiff Browser Installer
+OutputDir={#SetupOutputDir}
+OutputBaseFilename={#SetupOutputBaseFilename}
 SolidCompression=yes
 WizardStyle=modern
 
@@ -49,14 +71,12 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
 [Files]
-Source: "..\bin\Publish\win-x64\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\bin\Publish\win-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#BuildOutputDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; NOTE: Don't use "Flags: ignoreversion" on any shared system files
 
 [Icons]
-Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{autoprograms}\{#MyAppDisplayName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{autodesktop}\{#MyAppDisplayName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
-
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppDisplayName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent

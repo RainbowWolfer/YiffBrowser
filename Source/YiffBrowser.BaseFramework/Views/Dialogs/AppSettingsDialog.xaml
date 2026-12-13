@@ -606,7 +606,7 @@
 					<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel}" Margin="20">
 
 						<DockPanel>
-							<Image Height="80" VerticalAlignment="Top" Source="{DynamicResource YiffBrowserIcon_PNG}"/>
+							<Image Height="80" VerticalAlignment="Top" Source="{DynamicResource App_AppIcon_PNG}"/>
 							<Border>
 								<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel}">
 									<TextBlock Margin="10,4" FontSize="32" Text="{x:Static bf:AppConfig.DisplayAppName}"/>

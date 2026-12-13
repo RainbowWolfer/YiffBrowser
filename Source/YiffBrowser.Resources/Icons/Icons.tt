@@ -1,4 +1,4 @@
-﻿<#@ template language="C#" debug="false" hostspecific="true"  #>
+﻿<#@ template language="C#" debug="false" hostspecific="true" #>
 <#@ output extension=".xaml" #>
 <#@ assembly name="System.Core" #>
 <#@ assembly name="WindowsBase" #>
@@ -7,7 +7,6 @@
 <#@ import namespace="System.Linq" #>
 <#@ import namespace="System.Collections.Generic" #>
 <#@ import namespace="System.Text.RegularExpressions" #>
-
 <ResourceDictionary
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -15,22 +14,22 @@
 	xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
 <#
-    string imageDirectory = Path.GetDirectoryName(Host.TemplateFile);
-	string[] imageFiles = 
-		Directory.GetFiles(imageDirectory, "*.png")
-		.Concat(Directory.GetFiles(imageDirectory, "*.jpg"))
-		.Concat(Directory.GetFiles(imageDirectory, "*.gif"))
-		.Concat(Directory.GetFiles(imageDirectory, "*.ico"))
-	.ToArray();
+    string rootDir = Path.GetFullPath(Path.GetDirectoryName(Host.TemplateFile)).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+    HashSet<string> extensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".gif", ".ico" };
 
-	foreach (string file in imageFiles)
+    var files = Directory.GetFiles(rootDir, "*.*", SearchOption.AllDirectories)
+        .Where(f => extensions.Contains(Path.GetExtension(f)))
+        .Select(f => f.Substring(rootDir.Length + 1).Replace('\\', '/'))
+        .OrderBy(rel => rel, StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    foreach (string relPath in files)
     {
-        string extension = Path.GetExtension(file);
-        string fileName = Path.GetFileNameWithoutExtension(file) + "_" + extension.Substring(1).ToUpper();
-		string relativePath = Path.GetFileName(file);
-
+        string ext = Path.GetExtension(relPath).Substring(1).ToUpperInvariant();
+        string withoutExt = relPath.Substring(0, relPath.Length - ext.Length - 1);
+        string key = Regex.Replace(withoutExt, @"[^A-Za-z0-9]+", "_") + "_" + ext;
 #>
-    <BitmapImage x:Key="<#= fileName #>" UriSource="<#= relativePath #>"/>
+    <BitmapImage x:Key="<#= key #>" UriSource="<#= relPath #>"/>
 <#
     }
 #>

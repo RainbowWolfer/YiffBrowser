@@ -24,34 +24,34 @@ public class UrlIconConverter : IValueConverter {
 
 			string path = string.Empty;
 			if (_url.Contains("tumblr")) {//something.tumblr.com
-				path = IconResources.tumblr_PNG;
+				path = IconResources.Sites.tumblr_PNG;
 			}
 			if (_url.StartsWith("twitter") || _url.StartsWith("www.twitter") || _url.StartsWith("pbs.twimg")) {
-				path = IconResources.Twitter_PNG;
+				path = IconResources.Sites.Twitter_PNG;
 			} else if (_url.StartsWith("www.furaffinity") || _url.StartsWith("furaffinity") || _url.StartsWith("d.furaffinity")) {
-				path = IconResources.Furaffinity_PNG;
+				path = IconResources.Sites.Furaffinity_PNG;
 			} else if (_url.StartsWith("www.deviantart") || _url.StartsWith("deviantart")) {
-				path = IconResources.DeviantArt_PNG;
+				path = IconResources.Sites.DeviantArt_PNG;
 			} else if (_url.StartsWith("www.inkbunny") || _url.StartsWith("inkbunny")) {
-				path = IconResources.InkBunny_PNG;
+				path = IconResources.Sites.InkBunny_PNG;
 			} else if (_url.StartsWith("www.weasyl.com") || _url.StartsWith("weasyl.com")) {
-				path = IconResources.weasyl_PNG;
+				path = IconResources.Sites.weasyl_PNG;
 			} else if (_url.StartsWith("www.pixiv") || _url.StartsWith("pixiv")) {
-				path = IconResources.Pixiv_PNG;
+				path = IconResources.Sites.Pixiv_PNG;
 			} else if (_url.StartsWith("www.instagram") || _url.StartsWith("instagram")) {
-				path = IconResources.Instagram_PNG;
+				path = IconResources.Sites.Instagram_PNG;
 			} else if (_url.StartsWith("www.patreon") || _url.StartsWith("patreon")) {
-				path = IconResources.Patreon_PNG;
+				path = IconResources.Sites.Patreon_PNG;
 			} else if (_url.StartsWith("www.subscribestar") || _url.StartsWith("subscribestar")) {
-				path = IconResources.SubscribeStar_PNG;
+				path = IconResources.Sites.SubscribeStar_PNG;
 			} else if (_url.StartsWith("mega")) {
-				path = IconResources.Mega_PNG;
+				path = IconResources.Sites.Mega_PNG;
 			} else if (_url.StartsWith("furrynetwork")) {
-				path = IconResources.FurryNetwork_PNG;
+				path = IconResources.Sites.FurryNetwork_PNG;
 			} else if (_url.StartsWith("t.me")) {
-				path = IconResources.Telegram_PNG;
+				path = IconResources.Sites.Telegram_PNG;
 			} else if (_url.StartsWith("newgrounds") || _url.StartsWith("www.newgrounds")) {
-				path = IconResources.NewGrounds_PNG;
+				path = IconResources.Sites.NewGrounds_PNG;
 			}
 
 			return string.IsNullOrEmpty(path) ? DependencyProperty.UnsetValue : path;

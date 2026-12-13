@@ -4,7 +4,9 @@
 <#@ import namespace="System" #>
 <#@ import namespace="System.IO" #>
 <#@ import namespace="System.Linq" #>
-
+<#@ import namespace="System.Text" #>
+<#@ import namespace="System.Collections.Generic" #>
+<#@ import namespace="System.Text.RegularExpressions" #>
 namespace YiffBrowser.Resources.Icons;
 
 public static class IconResources
@@ -12,23 +14,58 @@ public static class IconResources
     public const string AssemblyName = "YiffBrowser.Resources";
 
 <#
-string iconDirectory = Path.GetDirectoryName(Host.TemplateFile);
-string[] extensions = { ".png", ".jpg", ".gif", ".ico" };
-    
-var iconFiles = Directory.GetFiles(iconDirectory)
-    .Where(f => extensions.Contains(Path.GetExtension(f).ToLower()))
-    .ToArray();
+    string rootDir = Path.GetFullPath(Path.GetDirectoryName(Host.TemplateFile)).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+    HashSet<string> extensions = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".gif", ".ico" };
+    StringBuilder sb = new StringBuilder();
 
-foreach (string file in iconFiles)
-{
-    string fileName = Path.GetFileName(file);
-    string extension = Path.GetExtension(file).Substring(1).ToUpper();
-    string propertyName = Path.GetFileNameWithoutExtension(file).Replace("-", "_").Replace(" ", "_") + "_" + extension;
-#>
-    /// <summary> <#= fileName #> </summary>
-    public static string <#= propertyName #> { get; } = $"pack://application:,,,/{AssemblyName};component/Icons/<#= fileName #>";
+    Func<string, string> sanitize = raw =>
+    {
+        string cleaned = Regex.Replace(raw, @"[^A-Za-z0-9_]+", "_");
+        if (cleaned.Length == 0 || char.IsDigit(cleaned[0]))
+        {
+            cleaned = "_" + cleaned;
+        }
+        return cleaned;
+    };
 
-<#
-}
+    Func<string, bool> hasAnyIcons = dir =>
+        Directory.GetFiles(dir, "*.*", SearchOption.AllDirectories)
+            .Any(f => extensions.Contains(Path.GetExtension(f)));
+
+    Action<string, string> appendDirectory = null;
+    appendDirectory = (currentDir, indent) =>
+    {
+        var files = Directory.GetFiles(currentDir)
+            .Where(f => extensions.Contains(Path.GetExtension(f)))
+            .OrderBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        foreach (string file in files)
+        {
+            string relPath = file.Substring(rootDir.Length + 1).Replace('\\', '/');
+            string ext = Path.GetExtension(file).Substring(1).ToUpperInvariant();
+            string propName = sanitize(Path.GetFileNameWithoutExtension(file)) + "_" + ext;
+            sb.AppendLine(indent + "/// <summary> " + relPath + " </summary>");
+            sb.AppendLine(indent + "public static string " + propName + " { get; } = $\"pack://application:,,,/{AssemblyName};component/Icons/" + relPath + "\";");
+            sb.AppendLine();
+        }
+
+        var subDirs = Directory.GetDirectories(currentDir)
+            .Where(hasAnyIcons)
+            .OrderBy(d => Path.GetFileName(d), StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        foreach (string subDir in subDirs)
+        {
+            string className = sanitize(Path.GetFileName(subDir));
+            sb.AppendLine(indent + "public static class " + className);
+            sb.AppendLine(indent + "{");
+            appendDirectory(subDir, indent + "    ");
+            sb.AppendLine(indent + "}");
+            sb.AppendLine();
+        }
+    };
+
+    appendDirectory(rootDir, "    ");
 #>
-}
+<#= sb.ToString() #>}

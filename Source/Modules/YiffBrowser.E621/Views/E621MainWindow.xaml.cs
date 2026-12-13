@@ -23,9 +23,9 @@ public partial class E621MainWindow : WindowBase, IMainWindow {
 		Root.Child = new E621MainView(viewParameter);
 
 		string url = viewParameter.ModuleType switch {
-			ModuleType.E621 => IconResources.E621Icon_ICO,
-			ModuleType.E6AI => IconResources.E6AI_ICO,
-			ModuleType.E926 => IconResources.E621Icon_ICO,
+			ModuleType.E621 => IconResources.Sites.E621Icon_PNG,
+			ModuleType.E6AI => IconResources.Sites.E6AI_PNG,
+			ModuleType.E926 => IconResources.Sites.E621Icon_PNG,
 			_ => "",
 		};
 		if (url.IsNotBlank()) {

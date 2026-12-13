@@ -4,7 +4,7 @@
 		<OutputType>WinExe</OutputType>
 		<ApplicationManifest>Properties\app.manifest</ApplicationManifest>
 		<StartupObject>YiffBrowser.App</StartupObject>
-		<ApplicationIcon>..\YiffBrowser.Resources\Icons\YiffBrowserIcon.ico</ApplicationIcon>
+		<ApplicationIcon>..\YiffBrowser.Resources\Icons\App\AppIcon.ico</ApplicationIcon>
 
 		<OutputPath>$(SolutionDir)bin/$(Configuration)/</OutputPath>
 

@@ -41,7 +41,7 @@ internal class SystemTrayIconService : ISystemTrayIconService {
 			Text = AppConfig.DisplayAppName,
 			IsBlink = false,
 			Visibility = Visibility.Visible,
-			Icon = new BitmapImage(new Uri(IconResources.YiffBrowserIcon_PNG)),
+			Icon = new BitmapImage(new Uri(IconResources.App.AppIcon_PNG)),
 			ContextMenu = new SystemTrayContextMenu(this),
 		};
 		notifyIcon.MouseDoubleClick += NotifyIcon_MouseDoubleClick;

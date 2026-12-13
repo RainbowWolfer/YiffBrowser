@@ -49,7 +49,7 @@
 						Padding="0"
 						ToolTip="Click to switch site">
 						<Button.Background>
-							<ImageBrush d:ImageSource="{StaticResource E621_PNG}" ImageSource="{Binding ViewParameter.ModuleType, Converter={StaticResource ModuleTypeIconConverter}}"/>
+							<ImageBrush d:ImageSource="{StaticResource Sites_E621_PNG}" ImageSource="{Binding ViewParameter.ModuleType, Converter={StaticResource ModuleTypeIconConverter}}"/>
 						</Button.Background>
 					</Button>
 

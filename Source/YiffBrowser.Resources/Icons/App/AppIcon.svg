@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#31244E"/>
+      <stop offset="65%" stop-color="#1E1C2B"/>
+      <stop offset="100%" stop-color="#14141D"/>
+    </radialGradient>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32"/>
+      <stop offset="50%" stop-color="#A78BFA" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#67E8F9" stop-opacity="0.28"/>
+    </linearGradient>
+    <linearGradient id="pawGrad" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#E9D5FF" stop-opacity="0.9"/>
+      <stop offset="45%" stop-color="#C084FC" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#67E8F9" stop-opacity="0.82"/>
+    </linearGradient>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+  </defs>
+
+  <!-- Squircle Tile (no outer border stroke) -->
+  <rect x="20" y="20" width="472" height="472" rx="108" fill="url(#bgGlow)"/>
+
+  <!-- Subtle Glass Ring -->
+  <circle cx="256" cy="256" r="168" fill="none" stroke="url(#ringGrad)" stroke-width="14"/>
+
+  <!-- Frosted Prism Paw -->
+  <g fill="url(#pawGrad)" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="2.5" filter="url(#softShadow)">
+    <ellipse cx="172" cy="240" rx="24" ry="34" transform="rotate(-24 172 240)"/>
+    <ellipse cx="222" cy="186" rx="25" ry="36" transform="rotate(-8 222 186)"/>
+    <ellipse cx="290" cy="186" rx="25" ry="36" transform="rotate(8 290 186)"/>
+    <ellipse cx="340" cy="240" rx="24" ry="34" transform="rotate(24 340 240)"/>
+    <path d="M 256 238 C 224 238 190 278 190 310 C 190 338 214 352 238 346 C 248 344 264 344 274 346 C 298 352 322 338 322 310 C 322 278 288 238 256 238 Z"/>
+  </g>
+</svg>
