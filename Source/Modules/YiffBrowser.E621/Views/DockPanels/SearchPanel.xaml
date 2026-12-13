@@ -311,10 +311,10 @@
 			<DockPanel>
 
 				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel3}" DockPanel.Dock="Top">
-					<Button Command="{Binding OpenHotCommand}" Content="Hot"/>
+					<!--<Button Command="{Binding OpenHotCommand}" Content="Hot"/>
 					<Button Command="{Binding OpenPopularCommand}" Content="Popular"/>
 					<Button Command="{Binding OpenRandomCommand}" Content="Random"/>
-					<Separator/>
+					<Separator/>-->
 					<Button Command="{Binding OpenPoolsPanelCommand}" Content="Pools"/>
 					<Button Command="{Binding OpenSetsPanelCommand}" Content="Sets"/>
 					<Button Command="{Binding OpenSearchHistoryPanelCommand}" Content="Search History"/>

@@ -4,6 +4,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:b="RW.Base.WPF"
 	xmlns:bf="YiffBrowser.BaseFramework"
+	xmlns:c="clr-namespace:YiffBrowser.E621.Controls"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:dd="urn:gong-wpf-dragdrop"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
@@ -158,21 +159,17 @@
 				Background="{DynamicResource SecondaryRegionBrush}"
 				CornerRadius="4">
 				<StackPanel Orientation="Horizontal">
-					<Border
-						Width="16"
-						Height="16"
+					<c:HighlightBadgeControl
+						Style="{StaticResource HighlightBadge.Adorner}"
 						Margin="0,0,6,0"
-						VerticalAlignment="Center"
 						Background="{Binding Brush}"
-						CornerRadius="8">
-						<bf:IconText
-							HorizontalAlignment="Center"
-							VerticalAlignment="Center"
-							FontSize="9"
-							Foreground="{Binding ForegroundBrush}"
-							Icon="{Binding Icon}"/>
-					</Border>
-					<TextBlock VerticalAlignment="Center" Foreground="{DynamicResource PrimaryTextBrush}" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
+						Foreground="{Binding ForegroundBrush}"
+						Icon="{Binding Icon}"/>
+					<TextBlock
+						VerticalAlignment="Center"
+						Foreground="{DynamicResource PrimaryTextBrush}"
+						Text="{Binding DisplayName}"
+						TextTrimming="CharacterEllipsis"/>
 				</StackPanel>
 			</Border>
 		</DataTemplate>
@@ -184,7 +181,11 @@
 		<TabItem>
 			<TabItem.Header>
 				<StackPanel Orientation="Horizontal">
-					<bf:HorizontalIconText IconName="Block" IconSize="13" Spacing="6" Text="Block"/>
+					<bf:HorizontalIconText
+						IconName="Block"
+						IconSize="13"
+						Spacing="6"
+						Text="Block"/>
 					<TextBlock
 						Margin="5,0,0,0"
 						VerticalAlignment="Center"
@@ -286,10 +287,7 @@
 										Icon="{Binding Icon}"
 										Opacity="0.75"/>
 
-									<TextBlock
-										VerticalAlignment="Center"
-										Text="{Binding Name}"
-										TextTrimming="CharacterEllipsis"/>
+									<TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
 								</DockPanel>
 							</DataTemplate>
 						</ListBox.ItemTemplate>
@@ -347,10 +345,7 @@
 										ToolTip="Pull blacklist from account">
 										<bf:IconText FontSize="12" Icon="ArrowDownload"/>
 									</Button>
-									<Button
-										Style="{StaticResource CompactIconButton}"
-										Command="{Binding PushAccountCommand}"
-										ToolTip="Upload blacklist to account">
+									<Button Style="{StaticResource CompactIconButton}" Command="{Binding PushAccountCommand}" ToolTip="Upload blacklist to account">
 										<bf:IconText FontSize="12" Icon="ArrowUpload"/>
 									</Button>
 								</StackPanel>
@@ -430,7 +425,10 @@
 													</ContextMenu>
 												</DockPanel.ContextMenu>
 
-												<StackPanel x:Name="RowActions" DockPanel.Dock="Right" Opacity="0" Orientation="Horizontal">
+												<StackPanel x:Name="RowActions"
+													DockPanel.Dock="Right"
+													Opacity="0"
+													Orientation="Horizontal">
 													<Button
 														Style="{StaticResource RowActionButton}"
 														Command="{StaticResource BeginEditBlockRuleCommand}"
@@ -508,7 +506,11 @@
 		<TabItem>
 			<TabItem.Header>
 				<StackPanel Orientation="Horizontal">
-					<bf:HorizontalIconText IconName="Highlight" IconSize="13" Spacing="6" Text="Highlight"/>
+					<bf:HorizontalIconText
+						IconName="Highlight"
+						IconSize="13"
+						Spacing="6"
+						Text="Highlight"/>
 					<TextBlock
 						Margin="5,0,0,0"
 						VerticalAlignment="Center"
@@ -606,10 +608,7 @@
 										Icon="{Binding Icon}"
 										Opacity="0.75"/>
 
-									<TextBlock
-										VerticalAlignment="Center"
-										Text="{Binding Name}"
-										TextTrimming="CharacterEllipsis"/>
+									<TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
 								</DockPanel>
 							</DataTemplate>
 						</ListBox.ItemTemplate>
@@ -659,10 +658,7 @@
 										ToolTip="Pull followed tags from account">
 										<bf:IconText FontSize="11" Icon="ArrowDownload"/>
 									</Button>
-									<Button
-										Style="{StaticResource CompactIconButton}"
-										Command="{Binding PushFollowCommand}"
-										ToolTip="Upload followed tags to account">
+									<Button Style="{StaticResource CompactIconButton}" Command="{Binding PushFollowCommand}" ToolTip="Upload followed tags to account">
 										<bf:IconText FontSize="11" Icon="ArrowUpload"/>
 									</Button>
 								</StackPanel>
@@ -717,36 +713,24 @@
 
 											<Button x:Name="DeleteRuleBtn"
 												Style="{StaticResource RowActionButton}"
-												DockPanel.Dock="Right"
 												Command="{StaticResource DeleteHighlightRuleCommand}"
 												CommandParameter="{Binding}"
+												DockPanel.Dock="Right"
 												Opacity="0"
 												ToolTip="Delete rule">
 												<bf:IconText FontSize="11" Icon="Dismiss"/>
 											</Button>
 
-											<Border
-												Width="18"
-												Height="18"
+											<c:HighlightBadgeControl
+												Style="{StaticResource HighlightBadge.List}"
 												Margin="0,0,7,0"
-												VerticalAlignment="Center"
-												BorderThickness="1"
-												BorderBrush="#40000000"
 												Background="{Binding Brush}"
-												CornerRadius="9"
-												DockPanel.Dock="Left">
-												<bf:IconText
-													HorizontalAlignment="Center"
-													VerticalAlignment="Center"
-													FontSize="10"
-													Foreground="{Binding ForegroundBrush}"
-													Icon="{Binding Icon}"/>
-											</Border>
+												DockPanel.Dock="Left"
+												Foreground="{Binding ForegroundBrush}"
+												Icon="{Binding Icon}"/>
 
 											<StackPanel VerticalAlignment="Center">
-												<TextBlock
-													Text="{Binding DisplayName}"
-													TextTrimming="CharacterEllipsis"/>
+												<TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
 												<TextBlock
 													FontSize="11"
 													Opacity="0.55"
@@ -776,10 +760,7 @@
 				</Border>
 
 				<!-- Column 3: Compact Horizontal Rule Inspector -->
-				<Border
-					Grid.Column="2"
-					BorderThickness="1,0,0,0"
-					BorderBrush="{DynamicResource BorderBrush}">
+				<Border Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}">
 					<Grid>
 						<hc:ScrollViewer
 							Padding="12,10"
@@ -791,39 +772,27 @@
 								<Grid>
 									<Grid.ColumnDefinitions>
 										<ColumnDefinition Width="Auto"/>
-										<ColumnDefinition Width="1*"/>
+										<ColumnDefinition Width="200"/>
 										<ColumnDefinition Width="8"/>
 										<ColumnDefinition Width="1.5*"/>
 									</Grid.ColumnDefinitions>
 
-									<Border
+									<c:HighlightBadgeControl
+										Style="{StaticResource HighlightBadge.Preview}"
 										Grid.Column="0"
-										Width="30"
-										Height="30"
 										Margin="0,14,12,0"
-										VerticalAlignment="Center"
-										BorderThickness="1"
-										BorderBrush="#4D000000"
 										Background="{Binding SelectedHighlightRule.Brush}"
-										CornerRadius="15"
-										ToolTip="Badge preview">
-										<Border.Effect>
-											<DropShadowEffect
-												BlurRadius="5"
-												Opacity="0.45"
-												ShadowDepth="1"
-												Color="Black"/>
-										</Border.Effect>
-										<bf:IconText
-											HorizontalAlignment="Center"
-											VerticalAlignment="Center"
-											FontSize="14"
-											Foreground="{Binding SelectedHighlightRule.ForegroundBrush}"
-											Icon="{Binding SelectedHighlightRule.Icon}"/>
-									</Border>
+										CornerRadius="8"
+										Foreground="{Binding SelectedHighlightRule.ForegroundBrush}"
+										Icon="{Binding SelectedHighlightRule.Icon}"
+										ToolTip="Badge preview"/>
 
 									<StackPanel Grid.Column="1">
-										<TextBlock Margin="0,0,0,3" FontSize="11" Opacity="0.65" Text="Name"/>
+										<TextBlock
+											Margin="0,0,0,3"
+											FontSize="11"
+											Opacity="0.65"
+											Text="Name"/>
 										<hc:TextBox
 											Height="28"
 											MinHeight="0"
@@ -833,13 +802,17 @@
 									</StackPanel>
 
 									<StackPanel Grid.Column="3">
-										<TextBlock Margin="0,0,0,3" FontSize="11" Opacity="0.65" Text="Tags"/>
+										<TextBlock
+											Margin="0,0,0,3"
+											FontSize="11"
+											Opacity="0.65"
+											Text="Tags"/>
 										<hc:TextBox
 											Height="28"
 											MinHeight="0"
 											Padding="6,0"
-											FontFamily="Cascadia Mono, Consolas"
 											hc:InfoElement.Placeholder="tag1 tag2 -exclude"
+											FontFamily="Cascadia Mono, Consolas"
 											Text="{Binding SelectedHighlightRule.TagsText, UpdateSourceTrigger=PropertyChanged}"/>
 									</StackPanel>
 								</Grid>

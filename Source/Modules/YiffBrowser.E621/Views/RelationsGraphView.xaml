@@ -228,35 +228,15 @@
 																</ItemsControl.ItemsPanel>
 																<ItemsControl.ItemTemplate>
 																	<DataTemplate>
-																		<Border
-																			Width="18"
-																			Height="18"
+																		<c:HighlightBadgeControl
+																			Style="{StaticResource HighlightBadge.Graph}"
 																			Margin="0,0,3,0"
-																			BorderThickness="1"
-																			BorderBrush="#4D000000"
-																			Background="{Binding Brush}"
-																			CornerRadius="9"
-																			ToolTip="{Binding ToolTipText}">
-																			<bf:IconText
-																				HorizontalAlignment="Center"
-																				VerticalAlignment="Center"
-																				FontSize="10"
-																				Foreground="{Binding ForegroundBrush}"
-																				Icon="{Binding Glyph, Converter={StaticResource GlyphToIconConverter}}"
-																				IsHitTestVisible="False"/>
-																		</Border>
+																			Badge="{Binding}"/>
 																	</DataTemplate>
 																</ItemsControl.ItemTemplate>
 															</ItemsControl>
 															<Border
-																Height="18"
-																MinWidth="18"
-																Padding="4,0"
-																VerticalAlignment="Center"
-																BorderThickness="1"
-																BorderBrush="#40FFFFFF"
-																Background="#CC1A1A1E"
-																CornerRadius="9"
+																Style="{StaticResource HighlightBadge.ExtraPill.Graph}"
 																ToolTip="{Binding ExtraHighlightToolTip}"
 																Visibility="{Binding HasExtraHighlights, Converter={StaticResource Boolean2VisibilityConverter}}">
 																<TextBlock

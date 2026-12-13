@@ -18,6 +18,15 @@ internal partial class E621MainViewModel {
 		IsDockPanelCollapsed = false;
 	}
 
+	public void ShowTagsManagementHighlight(string? groupId = null, string? ruleId = null) {
+		TagsManagementPanelItem panel = DockPanelManager.ShowSingle<TagsManagementPanelItem>();
+		SelectedDockPanelItem = panel;
+		IsDockPanelCollapsed = false;
+		if (panel.Content.DataContext is TagsManagementPanelViewModel vm) {
+			vm.FocusHighlightRule(groupId, ruleId);
+		}
+	}
+
 
 
 

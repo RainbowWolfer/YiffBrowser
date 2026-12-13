@@ -37,11 +37,12 @@ public static class TagMatcher {
 		return true;
 	}
 
-	public static bool MatchesAllTags(ISet<string> tags, IEnumerable<string>? required, E621Post? post = null) {
+	public static bool MatchesAllTags(ISet<string> tags, IEnumerable<string>? required, E621Post? post = null, E621Rating? rating = null) {
 		if (required == null) {
 			return false;
 		}
 
+		E621Rating? effectiveRating = rating ?? post?.Rating;
 		bool any = false;
 		foreach (string token in required) {
 			string trimmed = token.Trim();
@@ -50,7 +51,7 @@ public static class TagMatcher {
 			}
 
 			any = true;
-			if (!MatchesToken(tags, post?.Rating, trimmed, post)) {
+			if (!MatchesToken(tags, effectiveRating, trimmed, post)) {
 				return false;
 			}
 		}

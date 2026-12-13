@@ -121,7 +121,8 @@
 
 					<TextBlock
 						Grid.Column="1"
-						HorizontalAlignment="Center"
+						Margin="8,0,0,0"
+						HorizontalAlignment="Left"
 						VerticalAlignment="Center"
 						FontWeight="Bold"
 						Foreground="{DynamicResource PrimaryTextBrush}"
@@ -176,11 +177,11 @@
 								<ItemsControl.ItemsPanel>
 									<ItemsPanelTemplate>
 										<wpf:SpacingStackPanel
-											Margin="4"
+											Margin="12"
 											ChildWrapping="True"
-											HorizontalSpacing="4"
+											HorizontalSpacing="12"
 											Orientation="Horizontal"
-											VerticalSpacing="4"/>
+											VerticalSpacing="12"/>
 									</ItemsPanelTemplate>
 								</ItemsControl.ItemsPanel>
 

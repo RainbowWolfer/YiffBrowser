@@ -21,6 +21,7 @@
 	<ResourceDictionary.MergedDictionaries>
 		<ResourceDictionary Source="pack://application:,,,/YiffBrowser.BaseFramework;component/Resources/FrameworkTheme.xaml"/>
 		<ResourceDictionary Source="Styles/TreeView.Small.xaml"/>
+		<ResourceDictionary Source="Styles/HighlightBadge.xaml"/>
 	</ResourceDictionary.MergedDictionaries>
 
 	<!--
@@ -71,7 +72,7 @@
 					<Border>
 						<Grid DataContext="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}}">
 
-							<wpf:SpacingStackPanel Style="{DynamicResource CustomVerticalPanel2}" ItemHorizontalAlignment="Right">
+							<wpf:SpacingStackPanel Style="{DynamicResource CustomVerticalPanel3}" ItemHorizontalAlignment="Right">
 
 								<Border x:Name="TypeHintPanel"
 									Padding="6,2"
@@ -467,52 +468,12 @@
 										</ItemsControl.ItemsPanel>
 										<ItemsControl.ItemTemplate>
 											<DataTemplate DataType="{x:Type models:HighlightBadge}">
-												<Border
-													Width="20"
-													Height="20"
-													Margin="0,0,4,0"
-													BorderThickness="1"
-													BorderBrush="#4D000000"
-													Background="{Binding Brush}"
-													CornerRadius="10"
-													ToolTip="{Binding ToolTipText}">
-													<Border.Effect>
-														<DropShadowEffect
-															BlurRadius="5"
-															Opacity="0.55"
-															ShadowDepth="1"
-															Color="Black"/>
-													</Border.Effect>
-													<bf:IconText
-														HorizontalAlignment="Center"
-														VerticalAlignment="Center"
-														FontSize="11"
-														Foreground="{Binding ForegroundBrush}"
-														Icon="{Binding Glyph, Converter={StaticResource GlyphToIconConverter}}"
-														IsHitTestVisible="False"/>
-												</Border>
+												<c:HighlightBadgeControl Style="{StaticResource HighlightBadge.Card}" Margin="0,0,4,0" Badge="{Binding}"/>
 											</DataTemplate>
 										</ItemsControl.ItemTemplate>
 									</ItemsControl>
 
-									<Border
-										Height="20"
-										MinWidth="20"
-										Padding="5,0"
-										VerticalAlignment="Center"
-										BorderThickness="1"
-										BorderBrush="#40FFFFFF"
-										Background="#CC1A1A1E"
-										CornerRadius="10"
-										ToolTip="{TemplateBinding ExtraHighlightToolTip}"
-										Visibility="{TemplateBinding ExtraHighlightCount, Converter={StaticResource ExtraCountToVisibilityConverter}}">
-										<Border.Effect>
-											<DropShadowEffect
-												BlurRadius="5"
-												Opacity="0.55"
-												ShadowDepth="1"
-												Color="Black"/>
-										</Border.Effect>
+									<Border Style="{StaticResource HighlightBadge.ExtraPill}" ToolTip="{TemplateBinding ExtraHighlightToolTip}" Visibility="{TemplateBinding ExtraHighlightCount, Converter={StaticResource ExtraCountToVisibilityConverter}}">
 										<TextBlock
 											HorizontalAlignment="Center"
 											VerticalAlignment="Center"
@@ -531,22 +492,23 @@
 									Opacity="0"/>
 
 								<Border
-									Width="22"
-									Height="22"
+									Width="24"
+									Height="24"
 									Margin="6"
 									Padding="0"
 									HorizontalAlignment="Right"
 									VerticalAlignment="Bottom"
 									Background="{DynamicResource SuccessBrush}"
-									CornerRadius="11"
+									CornerRadius="8"
 									ToolTip="Downloaded"
 									Visibility="{TemplateBinding IsDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}">
 									<bf:IconText
+										Margin="0,0,1,0"
 										HorizontalAlignment="Center"
 										VerticalAlignment="Center"
-										FontSize="12"
+										FontSize="14"
 										Foreground="White"
-										Icon="Checkmark"/>
+										Icon="DocumentCheckmark"/>
 								</Border>
 
 								<StackPanel>

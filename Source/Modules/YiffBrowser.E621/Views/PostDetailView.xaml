@@ -12,6 +12,7 @@
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:models="clr-namespace:YiffBrowser.E621.Models"
 	xmlns:subs="clr-namespace:YiffBrowser.E621.Views.Subs"
 	xmlns:system="clr-namespace:System;assembly=mscorlib"
 	xmlns:wpf="RW.Common.WPF"
@@ -23,17 +24,13 @@
 	mc:Ignorable="d">
 
 	<Control.Resources>
+		<wpf:CommandProxy x:Key="SearchHighlightRuleCommand" Command="{Binding SearchHighlightRuleCommand}"/>
+		<wpf:CommandProxy x:Key="EditHighlightRuleCommand" Command="{Binding EditHighlightRuleCommand}"/>
 		<DataTemplate x:Key="PostDisplayImageTemplate">
-			<subs:ImageDisplayer
-				IsLoadingNotes="{Binding IsLoadingNotes, Mode=OneWayToSource}"
-				ModuleType="{Binding ParentViewModel.ModuleType}"
-				Post="{Binding Post}"/>
+			<subs:ImageDisplayer IsLoadingNotes="{Binding IsLoadingNotes, Mode=OneWayToSource}" ModuleType="{Binding ParentViewModel.ModuleType}" Post="{Binding Post}"/>
 		</DataTemplate>
 		<DataTemplate x:Key="PostDisplayVideoTemplate">
-			<subs:VideoDisplayer
-				ModuleType="{Binding ParentViewModel.ModuleType}"
-				Post="{Binding Post}"
-				VideoControlsParameters="{Binding VideoControlsService.Parameters}"/>
+			<subs:VideoDisplayer ModuleType="{Binding ParentViewModel.ModuleType}" Post="{Binding Post}" VideoControlsParameters="{Binding VideoControlsService.Parameters}"/>
 		</DataTemplate>
 		<DataTemplate x:Key="PostDisplayNotSupportedTemplate">
 			<Border>
@@ -345,6 +342,159 @@
 							</wpf:ButtonPopup>
 						</Grid>
 
+						<Border Style="{StaticResource HorizontalSeparator}"/>
+
+						<Grid>
+							<Button x:Name="HighlightPopupButton"
+								Height="30"
+								MinWidth="30"
+								Padding="7,0"
+								ToolTip="{Binding HighlightButtonToolTip}">
+								<Grid>
+									<bf:IconText Icon="Highlight" Opacity="0.7" Visibility="{Binding HasMatchedHighlights, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+									<StackPanel VerticalAlignment="Center" Orientation="Horizontal" Visibility="{Binding HasMatchedHighlights, Converter={StaticResource Boolean2VisibilityConverter}}">
+										<ItemsControl VerticalAlignment="Center" ItemsSource="{Binding ToolbarPreviewHighlights}">
+											<ItemsControl.ItemsPanel>
+												<ItemsPanelTemplate>
+													<StackPanel Orientation="Horizontal"/>
+												</ItemsPanelTemplate>
+											</ItemsControl.ItemsPanel>
+											<ItemsControl.ItemTemplate>
+												<DataTemplate DataType="{x:Type models:HighlightBadge}">
+													<bf:IconText
+														Margin="0,0,3,0"
+														VerticalAlignment="Center"
+														FontSize="13"
+														Foreground="{Binding Brush}"
+														Icon="{Binding Glyph, Converter={StaticResource GlyphToIconConverter}}"/>
+												</DataTemplate>
+											</ItemsControl.ItemTemplate>
+										</ItemsControl>
+										<TextBlock
+											Margin="2,0,0,0"
+											VerticalAlignment="Center"
+											FontSize="12"
+											FontWeight="SemiBold"
+											Text="{Binding MatchedHighlightCount}"/>
+									</StackPanel>
+								</Grid>
+							</Button>
+
+							<wpf:ButtonPopup Placement="Bottom" SourceButton="{Binding ElementName=HighlightPopupButton}" VerticalOffset="2">
+								<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="260" MaxWidth="340">
+									<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+										<DockPanel Margin="2,0">
+											<TextBlock
+												VerticalAlignment="Center"
+												DockPanel.Dock="Right"
+												FontSize="12"
+												Opacity="0.6"
+												Text="{Binding MatchedHighlightCount}"
+												Visibility="{Binding HasMatchedHighlights, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+											<bf:HorizontalIconText
+												FontSize="12"
+												FontWeight="SemiBold"
+												IconName="Highlight"
+												IconSize="14"
+												Spacing="6"
+												Text="Highlights"/>
+										</DockPanel>
+
+										<hc:ScrollViewer
+											MaxHeight="240"
+											hc:ScrollViewerAttach.AutoHide="False"
+											VerticalScrollBarVisibility="Auto"
+											Visibility="{Binding HasMatchedHighlights, Converter={StaticResource Boolean2VisibilityConverter}}">
+											<ItemsControl ItemsSource="{Binding MatchedHighlights}">
+												<ItemsControl.ItemTemplate>
+													<DataTemplate DataType="{x:Type models:HighlightBadge}">
+														<Border Style="{StaticResource ScoreDetailRowBorder}" Margin="0,0,0,4" Padding="4,0">
+															<DockPanel>
+																<StackPanel
+																	Margin="6,0,0,0"
+																	VerticalAlignment="Center"
+																	DockPanel.Dock="Right"
+																	Orientation="Horizontal">
+																	<Button
+																		Width="24"
+																		Margin="0,0,2,0"
+																		Padding="0"
+																		BorderThickness="0"
+																		bf:ButtonPopupExtension.CloseOnClick="True"
+																		Background="Transparent"
+																		Command="{StaticResource SearchHighlightRuleCommand}"
+																		CommandParameter="{Binding}"
+																		ToolTip="Search rule tags"
+																		Visibility="{Binding HasSearchableTags, Converter={StaticResource Boolean2VisibilityConverter}}">
+																		<bf:IconText FontSize="14" Icon="Search"/>
+																	</Button>
+																	<Button
+																		Width="24"
+																		Padding="0"
+																		BorderThickness="0"
+																		bf:ButtonPopupExtension.CloseOnClick="True"
+																		Background="Transparent"
+																		Command="{StaticResource EditHighlightRuleCommand}"
+																		CommandParameter="{Binding}"
+																		ToolTip="Edit rule">
+																		<bf:IconText FontSize="14" Icon="Edit"/>
+																	</Button>
+																</StackPanel>
+
+																<c:HighlightBadgeControl Margin="0,0,8,0" Badge="{Binding}" DockPanel.Dock="Left"/>
+
+																<StackPanel VerticalAlignment="Center">
+																	<DockPanel>
+																		<TextBlock
+																			Margin="6,0,0,0"
+																			VerticalAlignment="Center"
+																			DockPanel.Dock="Right"
+																			FontSize="10"
+																			Opacity="0.55"
+																			Text="{Binding GroupName}"
+																			Visibility="{Binding GroupName, Converter={StaticResource String2VisibilityConverter}}"/>
+																		<TextBlock
+																			VerticalAlignment="Center"
+																			FontSize="12"
+																			FontWeight="SemiBold"
+																			Text="{Binding Name}"
+																			TextTrimming="CharacterEllipsis"/>
+																	</DockPanel>
+																	<TextBlock
+																		FontFamily="Cascadia Mono, Consolas"
+																		FontSize="12"
+																		Opacity="0.6"
+																		Text="{Binding TagsSummary}"
+																		TextTrimming="CharacterEllipsis"
+																		Visibility="{Binding HasDistinctSubtitle, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+																</StackPanel>
+															</DockPanel>
+														</Border>
+													</DataTemplate>
+												</ItemsControl.ItemTemplate>
+											</ItemsControl>
+										</hc:ScrollViewer>
+
+										<Border Style="{StaticResource ScoreDetailRowBorder}" Visibility="{Binding HasMatchedHighlights, Converter={StaticResource Boolean2VisibilityReConverter}}">
+											<TextBlock
+												HorizontalAlignment="Center"
+												FontSize="12"
+												Opacity="0.6"
+												Text="No highlights matched"/>
+										</Border>
+
+										<Button Height="28" bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenHighlightManagementCommand}">
+											<bf:HorizontalIconText
+												IconName="Manage"
+												IconSize="14"
+												Spacing="6"
+												Text="Manage Highlights"/>
+										</Button>
+									</wpf:SpacingStackPanel>
+								</Border>
+							</wpf:ButtonPopup>
+						</Grid>
+
 					</wpf:SpacingStackPanel>
 
 				</DockPanel>
@@ -398,7 +548,11 @@
 											</Style.Triggers>
 										</Style>
 									</Border.Style>
-									<c:SlidePanelImageControl wpf:ToolTipExtension.FastToolTip="True" wpf:ToolTipExtension.FastToolTipDelay="500" Post="{Binding}" Url="{Binding Preview.URL}">
+									<c:SlidePanelImageControl
+										wpf:ToolTipExtension.FastToolTip="True"
+										wpf:ToolTipExtension.FastToolTipDelay="500"
+										Post="{Binding}"
+										Url="{Binding Preview.URL}">
 										<c:SlidePanelImageControl.IsDownloaded>
 											<MultiBinding Converter="{StaticResource PostIsDownloadedMultiConverter}">
 												<Binding/>
@@ -446,7 +600,7 @@
 					</Grid.ColumnDefinitions>
 
 					<Border Grid.Column="0" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource BorderBrush}">
-						<c:TagsListView Tags="{Binding Post.Tags}"/>
+						<c:TagsListView ModuleType="{Binding ParentViewModel.ModuleType}" Post="{Binding Post}" Tags="{Binding Post.Tags}"/>
 					</Border>
 
 					<Border Grid.Column="1" ClipToBounds="True">

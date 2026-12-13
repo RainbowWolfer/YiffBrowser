@@ -268,6 +268,38 @@ internal sealed class TagListsService {
 		return AddHighlightRule(group, normalized, [normalized]);
 	}
 
+	public bool ContainsHighlightTag(string tag) {
+		string normalized = tag.Trim().ToLowerInvariant();
+		if (normalized.Length == 0) {
+			return false;
+		}
+
+		return EnsureLoaded().HighlightGroups.Any(g => !g.IsFollow
+			&& g.Rules.Any(r => r.Tags.Count == 1 && string.Equals(r.Tags[0], normalized, StringComparison.OrdinalIgnoreCase)));
+	}
+
+	public bool RemoveHighlightTag(string tag) {
+		string normalized = tag.Trim().ToLowerInvariant();
+		if (normalized.Length == 0) {
+			return false;
+		}
+
+		bool changed = false;
+		foreach (HighlightGroupState group in EnsureLoaded().HighlightGroups.Where(g => !g.IsFollow)) {
+			int removed = group.Rules.RemoveAll(r =>
+				r.Tags.Count == 1 && string.Equals(r.Tags[0], normalized, StringComparison.OrdinalIgnoreCase));
+			if (removed > 0) {
+				changed = true;
+			}
+		}
+
+		if (changed) {
+			NotifyChanged();
+		}
+
+		return changed;
+	}
+
 	public HighlightRuleState AddFollowTag(string tag) {
 		string normalized = tag.Trim().ToLowerInvariant();
 		if (normalized.Length == 0) {
@@ -283,6 +315,39 @@ internal sealed class TagListsService {
 		}
 
 		return AddHighlightRule(group, normalized, [normalized]);
+	}
+
+	public bool ContainsFollowTag(string tag) {
+		string normalized = tag.Trim().ToLowerInvariant();
+		if (normalized.Length == 0) {
+			return false;
+		}
+
+		return FollowGroup().Rules.Any(r =>
+			r.Tags.Any(t => string.Equals(t, normalized, StringComparison.OrdinalIgnoreCase)));
+	}
+
+	public bool RemoveFollowTag(string tag) {
+		string normalized = tag.Trim().ToLowerInvariant();
+		if (normalized.Length == 0) {
+			return false;
+		}
+
+		HighlightGroupState group = FollowGroup();
+		bool changed = false;
+		foreach (HighlightRuleState rule in group.Rules) {
+			int removed = rule.Tags.RemoveAll(t => string.Equals(t, normalized, StringComparison.OrdinalIgnoreCase));
+			if (removed > 0) {
+				changed = true;
+			}
+		}
+
+		group.Rules.RemoveAll(r => r.Tags.Count == 0);
+		if (changed) {
+			NotifyChanged(uploadFollow: true);
+		}
+
+		return changed;
 	}
 
 	public void DeleteBlockGroup(TagBlockGroupState group) {

@@ -41,7 +41,7 @@
 						Text="{Binding SearchCondition, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"/>
 				</wpf:SpacingStackPanel>
 
-				<hc:Pagination
+				<bf:PaginationEx
 					d:MaxPageCount="100"
 					Margin="4"
 					HorizontalAlignment="Right"

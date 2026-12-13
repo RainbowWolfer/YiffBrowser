@@ -7,21 +7,37 @@ public sealed class PostTagAppearance {
 
 	public bool IsBlacklisted { get; init; }
 	public string Hint { get; init; } = string.Empty;
+	public IReadOnlyList<string> MatchedBlockLines { get; init; } = [];
 	public IReadOnlyList<HighlightBadge> Highlights { get; init; } = [];
 }
 
 public sealed class HighlightBadge {
 	private static readonly SolidColorBrush DarkInk = CreateFrozenBrush(System.Windows.Media.Color.FromRgb(0x1E, 0x1E, 0x22));
 
+	public string RuleId { get; init; } = string.Empty;
+	public string GroupId { get; init; } = string.Empty;
+	public string GroupName { get; init; } = string.Empty;
+	public bool IsFollow { get; init; }
 	public string Name { get; init; } = string.Empty;
 	public string TagsSummary { get; init; } = string.Empty;
+	public IReadOnlyList<string> Tags { get; init; } = [];
 	public string Glyph { get; init; } = "\uE753";
 	public string Color { get; init; } = "#FF9800";
 
-	public string ToolTipText => string.IsNullOrWhiteSpace(TagsSummary)
-		|| string.Equals(Name, TagsSummary, StringComparison.OrdinalIgnoreCase)
-		? Name
-		: $"{Name} ({TagsSummary})";
+	public bool HasDistinctSubtitle => !string.IsNullOrWhiteSpace(TagsSummary)
+		&& !string.Equals(Name, TagsSummary, StringComparison.OrdinalIgnoreCase);
+
+	public bool HasSearchableTags => Tags.Count > 0;
+
+	public string ToolTipText {
+		get {
+			string core = string.IsNullOrWhiteSpace(TagsSummary)
+				|| string.Equals(Name, TagsSummary, StringComparison.OrdinalIgnoreCase)
+				? Name
+				: $"{Name} ({TagsSummary})";
+			return string.IsNullOrWhiteSpace(GroupName) ? core : $"{core} · {GroupName}";
+		}
+	}
 
 	public Brush Brush => field ??= CreateBrush(Color);
 

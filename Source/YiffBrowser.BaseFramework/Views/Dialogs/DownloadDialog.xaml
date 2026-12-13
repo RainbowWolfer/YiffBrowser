@@ -347,6 +347,7 @@
 
 		<!--#region Item visuals-->
 		<Style x:Key="DownloadStateBadge" TargetType="Border">
+			<Setter Property="Height" Value="20"/>
 			<Setter Property="Padding" Value="6,1"/>
 			<Setter Property="CornerRadius" Value="3"/>
 			<Setter Property="VerticalAlignment" Value="Center"/>
@@ -379,7 +380,8 @@
 		</Style>
 
 		<Style x:Key="DownloadStateText" TargetType="TextBlock">
-			<Setter Property="FontSize" Value="10"/>
+			<Setter Property="VerticalAlignment" Value="Center"/>
+			<Setter Property="FontSize" Value="12"/>
 			<Setter Property="FontWeight" Value="Bold"/>
 			<Setter Property="Foreground" Value="{DynamicResource TextIconBrush}"/>
 			<Style.Triggers>
@@ -424,6 +426,7 @@
 			<Setter Property="Height" Value="22"/>
 			<Setter Property="Padding" Value="0"/>
 			<Setter Property="Visibility" Value="Collapsed"/>
+			<Setter Property="BorderThickness" Value="0"/>
 		</Style>
 
 		<Style x:Key="DownloadPreviewThumb" TargetType="Border">
@@ -560,7 +563,7 @@
 										</Style.Triggers>
 									</Style>
 								</Button.Style>
-								<c:IconText FontSize="10" Foreground="{DynamicResource PrimaryTextBrush}" Icon="Pause"/>
+								<c:IconText FontSize="12" Foreground="{DynamicResource PrimaryTextBrush}" Icon="Pause"/>
 							</Button>
 							<Button Command="{Binding ResumeCommand}" ToolTip="Resume">
 								<Button.Style>
@@ -572,7 +575,7 @@
 										</Style.Triggers>
 									</Style>
 								</Button.Style>
-								<c:IconText FontSize="10" Foreground="{DynamicResource PrimaryTextBrush}" Icon="Play"/>
+								<c:IconText FontSize="12" Foreground="{DynamicResource PrimaryTextBrush}" Icon="Play"/>
 							</Button>
 							<Button Command="{Binding CancelCommand}" ToolTip="Cancel">
 								<Button.Style>
@@ -580,7 +583,7 @@
 										<Setter Property="Visibility" Value="Visible"/>
 									</Style>
 								</Button.Style>
-								<c:IconText FontSize="10" Foreground="{DynamicResource PrimaryTextBrush}" Icon="Dismiss"/>
+								<c:IconText FontSize="12" Foreground="{DynamicResource PrimaryTextBrush}" Icon="Dismiss"/>
 							</Button>
 						</wpf:SpacingStackPanel>
 					</Grid>
@@ -722,7 +725,7 @@
 									</Style.Triggers>
 								</Style>
 							</Button.Style>
-							<c:IconText FontSize="10" Foreground="{DynamicResource PrimaryTextBrush}" Icon="ArrowClockwise"/>
+							<c:IconText FontSize="12" Foreground="{DynamicResource PrimaryTextBrush}" Icon="ArrowClockwise"/>
 						</Button>
 						<Button Command="{Binding OpenFolderCommand}" ToolTip="Open Folder">
 							<Button.Style>
@@ -734,7 +737,7 @@
 									</Style.Triggers>
 								</Style>
 							</Button.Style>
-							<c:IconText FontSize="10" Foreground="{DynamicResource PrimaryTextBrush}" Icon="FolderOpen"/>
+							<c:IconText FontSize="12" Foreground="{DynamicResource PrimaryTextBrush}" Icon="FolderOpen"/>
 						</Button>
 						<Button Command="{Binding RemoveFromListCommand}" ToolTip="Remove">
 							<Button.Style>
@@ -742,7 +745,7 @@
 									<Setter Property="Visibility" Value="Visible"/>
 								</Style>
 							</Button.Style>
-							<c:IconText FontSize="10" Foreground="{DynamicResource PrimaryTextBrush}" Icon="Dismiss"/>
+							<c:IconText FontSize="12" Foreground="{DynamicResource PrimaryTextBrush}" Icon="Dismiss"/>
 						</Button>
 					</wpf:SpacingStackPanel>
 				</Grid>

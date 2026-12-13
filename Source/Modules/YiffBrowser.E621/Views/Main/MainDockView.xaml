@@ -117,7 +117,8 @@
 												BorderThickness="1,0,0,0"
 												hc:BorderElement.CornerRadius="0"
 												Command="{StaticResource CloseDockPanelCommand}"
-												CommandParameter="{Binding}">
+												CommandParameter="{Binding}"
+												Visibility="Collapsed">
 												<bf:IconText FontSize="10" Icon="Dismiss"/>
 											</Button>
 										</StackPanel>

@@ -61,41 +61,27 @@
 						<Setter Property="HorizontalContentAlignment" Value="Center"/>
 					</Style>
 				</Grid.Resources>
-				<Grid.ColumnDefinitions>
-					<ColumnDefinition Width="*"/>
-					<ColumnDefinition Width="*"/>
-					<ColumnDefinition Width="*"/>
-				</Grid.ColumnDefinitions>
-				<Button
-					Grid.Column="0"
-					Margin="0,0,2,0"
-					Command="{Binding OpenFavoritesCommand}"
-					ToolTip="Posts you favorited">
-					<StackPanel>
-						<bf:IconText HorizontalAlignment="Center" FontSize="16" Icon="Heart"/>
-						<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="Favorites"/>
-					</StackPanel>
-				</Button>
-				<Button
-					Grid.Column="1"
-					Margin="1,0"
-					Command="{Binding OpenUploadsCommand}"
-					ToolTip="Posts you uploaded">
-					<StackPanel>
-						<bf:IconText HorizontalAlignment="Center" FontSize="16" Icon="ArrowUpload"/>
-						<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="Uploads"/>
-					</StackPanel>
-				</Button>
-				<Button
-					Grid.Column="2"
-					Margin="2,0,0,0"
-					Command="{Binding OpenVotedCommand}"
-					ToolTip="Posts you voted on">
-					<StackPanel>
-						<bf:IconText HorizontalAlignment="Center" FontSize="16" Icon="Delete"/>
-						<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="Voted"/>
-					</StackPanel>
-				</Button>
+
+				<wpf:SpacingUniformGrid HorizontalAlignment="Stretch" ColumnSpacing="4" Columns="3">
+					<Button Command="{Binding OpenFavoritesCommand}" ToolTip="Posts you favorited">
+						<StackPanel>
+							<bf:IconText HorizontalAlignment="Center" FontSize="16" Icon="Heart"/>
+							<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="Favorites"/>
+						</StackPanel>
+					</Button>
+					<Button Command="{Binding OpenUploadsCommand}" ToolTip="Posts you uploaded">
+						<StackPanel>
+							<bf:IconText HorizontalAlignment="Center" FontSize="16" Icon="ArrowUpload"/>
+							<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="Uploads"/>
+						</StackPanel>
+					</Button>
+					<Button Command="{Binding OpenVotedCommand}" ToolTip="Posts you voted on">
+						<StackPanel>
+							<bf:IconText HorizontalAlignment="Center" FontSize="16" Icon="Delete"/>
+							<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="Voted"/>
+						</StackPanel>
+					</Button>
+				</wpf:SpacingUniformGrid>
 			</Grid>
 
 			<Button

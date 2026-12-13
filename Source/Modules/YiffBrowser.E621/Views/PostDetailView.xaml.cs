@@ -1,6 +1,7 @@
 ﻿using DevExpress.Mvvm;
 using RW.Base.WPF.ViewModelServices;
 using RW.Common.WPF.Helpers;
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -10,6 +11,7 @@ using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Enums;
+using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.Views.Subs;
@@ -40,8 +42,18 @@ public enum PostDisplayType {
 
 internal class PostDetailViewModel(IVideoControlsService videoControlsService) : ViewModelBase, IDisposable {
 	private E621UserService? userService;
+	private TagListsService? tagListsService;
 	private bool interactionBusy;
 	private bool showNotesSubscribed;
+
+	public ObservableCollection<HighlightBadge> MatchedHighlights { get; } = [];
+	public ObservableCollection<HighlightBadge> ToolbarPreviewHighlights { get; } = [];
+
+	public int MatchedHighlightCount => MatchedHighlights.Count;
+	public bool HasMatchedHighlights => MatchedHighlights.Count > 0;
+	public string HighlightButtonToolTip => HasMatchedHighlights
+		? $"{MatchedHighlightCount} highlight{(MatchedHighlightCount == 1 ? "" : "s")} matched"
+		: "Highlights (none matched)";
 
 	public IDispatcherServiceEx DispatcherService => GetService<IDispatcherServiceEx>();
 	public IUIObjectService<UserControl> UserControlService => GetService<ITypedUIObjectService>(nameof(UserControlService)).As<UserControl>();
@@ -56,6 +68,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 			IsLoadingNotes = false;
 			RaisePropertyChanged(() => IsCurrentPostSelected);
 			RaisePropertyChanged(() => IsCurrentPostDownloaded);
+			RefreshHighlights();
 			copyPostUrlCommand?.RaiseCanExecuteChanged();
 			openPostInBrowserCommand?.RaiseCanExecuteChanged();
 			downloadPostCommand?.RaiseCanExecuteChanged();
@@ -130,6 +143,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 		}
 
 		DetachUserService();
+		DetachTagListsService();
 
 		Post = null;
 
@@ -143,7 +157,9 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 		ParentViewModel.SelectionChanged += PostsViewModel_SelectionChanged;
 		ParentViewModel.PropertyChanged += ParentViewModel_PropertyChanged;
 		AttachUserService();
+		AttachTagListsService();
 		AttachShowNotesPreference();
+		RefreshHighlights();
 		RaiseInteractionCommands();
 	}
 
@@ -171,8 +187,46 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 			ParentViewModel = null;
 		}
 		DetachUserService();
+		DetachTagListsService();
 		DetachShowNotesPreference();
 		Post = null;
+	}
+
+	private void AttachTagListsService() {
+		if (ParentViewModel == null) {
+			return;
+		}
+
+		tagListsService = TagListsService.Get(ParentViewModel.ModuleType);
+		tagListsService.Changed += OnTagListsChanged;
+	}
+
+	private void DetachTagListsService() {
+		if (tagListsService != null) {
+			tagListsService.Changed -= OnTagListsChanged;
+			tagListsService = null;
+		}
+	}
+
+	private void OnTagListsChanged(object? sender, EventArgs e) => RefreshHighlights();
+
+	private void RefreshHighlights() {
+		MatchedHighlights.Clear();
+		ToolbarPreviewHighlights.Clear();
+
+		if (Post != null && ParentViewModel != null) {
+			PostTagAppearance appearance = TagListsService.Get(ParentViewModel.ModuleType).Evaluate(Post);
+			foreach (HighlightBadge badge in appearance.Highlights) {
+				MatchedHighlights.Add(badge);
+				if (ToolbarPreviewHighlights.Count < 3) {
+					ToolbarPreviewHighlights.Add(badge);
+				}
+			}
+		}
+
+		RaisePropertyChanged(() => MatchedHighlightCount);
+		RaisePropertyChanged(() => HasMatchedHighlights);
+		RaisePropertyChanged(() => HighlightButtonToolTip);
 	}
 
 	private void AttachUserService() {
@@ -275,6 +329,26 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 	private DelegateCommand? toggleRightPanelCommand;
 	public IDelegateCommand ToggleRightPanelCommand => toggleRightPanelCommand ??= new(ToggleRightPanel);
 	private void ToggleRightPanel() => RightSideGrid.IsExpanded = !RightSideGrid.IsExpanded;
+
+	private DelegateCommand<HighlightBadge?>? searchHighlightRuleCommand;
+	public IDelegateCommand SearchHighlightRuleCommand => searchHighlightRuleCommand ??= new(SearchHighlightRule, b => b is { HasSearchableTags: true });
+	private void SearchHighlightRule(HighlightBadge? badge) {
+		if (badge is { Tags.Count: > 0 }) {
+			ParentViewModel?.TabItem.ParentViewModel.SearchSubmit([.. badge.Tags]);
+		}
+	}
+
+	private DelegateCommand<HighlightBadge?>? editHighlightRuleCommand;
+	public IDelegateCommand EditHighlightRuleCommand => editHighlightRuleCommand ??= new(EditHighlightRule, b => b != null);
+	private void EditHighlightRule(HighlightBadge? badge) {
+		if (badge != null) {
+			ParentViewModel?.TabItem.ParentViewModel.ShowTagsManagementHighlight(badge.GroupId, badge.RuleId);
+		}
+	}
+
+	private DelegateCommand? openHighlightManagementCommand;
+	public IDelegateCommand OpenHighlightManagementCommand => openHighlightManagementCommand ??= new(OpenHighlightManagement);
+	private void OpenHighlightManagement() => ParentViewModel?.TabItem.ParentViewModel.ShowTagsManagementHighlight();
 
 	private AsyncCommand? toggleFavoriteCommand;
 	public IDelegateCommand ToggleFavoriteCommand => toggleFavoriteCommand ??= new AsyncCommand(ToggleFavoriteAsync, CanInteract);

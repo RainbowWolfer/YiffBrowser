@@ -101,6 +101,7 @@ internal class TagsManagementPanelItem : DockPanelItemBase<TagsManagementPanel> 
 internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagementPanelItem> {
 	private TagListsService? service;
 	private int suppressServiceRebuild;
+	private (int TabIndex, string? GroupId, string? RuleId)? pendingFocus;
 
 	public ObservableCollection<BlockGroupItem> BlockGroups { get; } = [];
 	public ObservableCollection<HighlightGroupItem> HighlightGroups { get; } = [];
@@ -214,7 +215,23 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 
 		service = TagListsService.Get(ViewParameter.ModuleType);
 		service.Changed += OnServiceChanged;
-		RebuildAll();
+		if (pendingFocus is { } target) {
+			pendingFocus = null;
+			SelectedTabIndex = target.TabIndex;
+			RebuildAll(selectHighlightGroupId: target.GroupId, selectHighlightRuleId: target.RuleId);
+		} else {
+			RebuildAll();
+		}
+	}
+
+	public void FocusHighlightRule(string? groupId = null, string? ruleId = null) {
+		SelectedTabIndex = 1;
+		if (service == null) {
+			pendingFocus = (1, groupId, ruleId);
+			return;
+		}
+
+		RebuildAll(selectHighlightGroupId: groupId, selectHighlightRuleId: ruleId);
 	}
 
 	public override void Dispose() {

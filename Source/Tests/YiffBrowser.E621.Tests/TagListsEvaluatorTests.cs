@@ -127,10 +127,10 @@ public class TagListsEvaluatorTests {
 
 	[Fact]
 	public void HighlightBadge_ToolTipText_includes_tags_only_when_different_from_name() {
-		HighlightBadge named = new() { Name = "Favorites", TagsSummary = "wolf solo" };
+		HighlightBadge named = new() { Name = "Favorites", TagsSummary = "wolf solo", GroupName = "Default" };
 		HighlightBadge same = new() { Name = "wolf", TagsSummary = "wolf" };
 
-		Assert.Equal("Favorites (wolf solo)", named.ToolTipText);
+		Assert.Equal("Favorites (wolf solo) · Default", named.ToolTipText);
 		Assert.Equal("wolf", same.ToolTipText);
 	}
 
@@ -141,5 +141,57 @@ public class TagListsEvaluatorTests {
 
 		Assert.NotEqual(System.Windows.Media.Brushes.White, light.ForegroundBrush);
 		Assert.Equal(System.Windows.Media.Brushes.White, dark.ForegroundBrush);
+	}
+
+	[Fact]
+	public void BuildHighlightBadgesByTag_maps_only_positive_plain_tags_of_matched_rules() {
+		ModuleTagListsState state = new() {
+			HighlightGroups = [
+				new HighlightGroupState {
+					Id = "g1",
+					Name = "Custom",
+					IsEnabled = true,
+					Rules = [
+						new HighlightRuleState { Id = "r1", Name = "Combo", Tags = ["wolf", "solo", "-feral", "rating:s"] },
+						new HighlightRuleState { Id = "r2", Name = "Missed", Tags = ["wolf", "missing_tag"] },
+					],
+				},
+			],
+		};
+
+		PostTagAppearance appearance = TagListsEvaluator.Evaluate(state, Tags("wolf", "solo"), E621Rating.Safe);
+		Dictionary<string, List<HighlightBadge>> map = TagListsEvaluator.BuildHighlightBadgesByTag(appearance);
+
+		Assert.True(map.TryGetValue("wolf", out List<HighlightBadge>? wolfBadges));
+		Assert.Single(wolfBadges);
+		Assert.Equal("r1", wolfBadges[0].RuleId);
+		Assert.Equal("g1", wolfBadges[0].GroupId);
+		Assert.Equal("Custom", wolfBadges[0].GroupName);
+		Assert.True(map.ContainsKey("solo"));
+		Assert.False(map.ContainsKey("-feral"));
+		Assert.False(map.ContainsKey("feral"));
+		Assert.False(map.ContainsKey("rating:s"));
+	}
+
+	[Fact]
+	public void BuildBlockLinesByTag_maps_matched_block_rules_to_positive_plain_tags() {
+		ModuleTagListsState state = new() {
+			BlockGroups = [
+				new TagBlockGroupState {
+					IsEnabled = true,
+					Rules = ["gore -mild rating:e", "scat"],
+				},
+			],
+		};
+
+		PostTagAppearance appearance = TagListsEvaluator.Evaluate(state, Tags("gore", "wolf"), E621Rating.Explicit);
+		Dictionary<string, List<string>> map = TagListsEvaluator.BuildBlockLinesByTag(appearance);
+
+		Assert.True(map.TryGetValue("gore", out List<string>? lines));
+		Assert.Single(lines);
+		Assert.Equal("gore -mild rating:e", lines[0]);
+		Assert.False(map.ContainsKey("mild"));
+		Assert.False(map.ContainsKey("rating:e"));
+		Assert.False(map.ContainsKey("scat"));
 	}
 }

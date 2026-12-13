@@ -1,0 +1,124 @@
+<ResourceDictionary
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:bf="YiffBrowser.BaseFramework"
+	xmlns:c="clr-namespace:YiffBrowser.E621.Controls">
+
+	<!--
+		Unified Highlight Badge configuration.
+		Change HighlightBadge.CornerRadius here to restyle every highlight badge & +N pill across the app:
+		100 = full circle / capsule
+		4~6 = rounded square
+		0   = sharp square
+	-->
+	<CornerRadius x:Key="HighlightBadge.CornerRadius">4</CornerRadius>
+	<Thickness x:Key="HighlightBadge.BorderThickness">0</Thickness>
+	<SolidColorBrush x:Key="HighlightBadge.BorderBrush" Color="#4D000000"/>
+	<SolidColorBrush x:Key="HighlightBadge.ExtraBackground" Color="#CC1A1A1E"/>
+	<SolidColorBrush x:Key="HighlightBadge.ExtraBorderBrush" Color="#40FFFFFF"/>
+
+	<Style TargetType="c:HighlightBadgeControl">
+		<Setter Property="Width" Value="20"/>
+		<Setter Property="Height" Value="20"/>
+		<Setter Property="IconSize" Value="12"/>
+		<Setter Property="CornerRadius" Value="{DynamicResource HighlightBadge.CornerRadius}"/>
+		<Setter Property="BorderThickness" Value="{DynamicResource HighlightBadge.BorderThickness}"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource HighlightBadge.BorderBrush}"/>
+		<Setter Property="VerticalAlignment" Value="Center"/>
+		<Setter Property="ShowShadow" Value="False"/>
+		<Setter Property="Focusable" Value="False"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="c:HighlightBadgeControl">
+					<Border x:Name="BadgeBorder"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						Background="{TemplateBinding Background}"
+						CornerRadius="{TemplateBinding CornerRadius}"
+						SnapsToDevicePixels="True">
+						<bf:IconText
+							HorizontalAlignment="Center"
+							VerticalAlignment="Center"
+							FontSize="{TemplateBinding IconSize}"
+							Foreground="{TemplateBinding Foreground}"
+							Icon="{TemplateBinding Icon}"
+							IsHitTestVisible="False"/>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="ShowShadow" Value="True">
+							<Setter TargetName="BadgeBorder" Property="Effect">
+								<Setter.Value>
+									<DropShadowEffect
+										BlurRadius="5"
+										Opacity="0.5"
+										ShadowDepth="1"
+										Color="Black"/>
+								</Setter.Value>
+							</Setter>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style x:Key="HighlightBadge.Card" TargetType="c:HighlightBadgeControl" BasedOn="{StaticResource {x:Type c:HighlightBadgeControl}}">
+		<Setter Property="Width" Value="22"/>
+		<Setter Property="Height" Value="22"/>
+		<Setter Property="IconSize" Value="12"/>
+		<Setter Property="ShowShadow" Value="True"/>
+	</Style>
+
+	<Style x:Key="HighlightBadge.Graph" TargetType="c:HighlightBadgeControl" BasedOn="{StaticResource {x:Type c:HighlightBadgeControl}}">
+		<Setter Property="Width" Value="18"/>
+		<Setter Property="Height" Value="18"/>
+		<Setter Property="IconSize" Value="10"/>
+	</Style>
+
+	<Style x:Key="HighlightBadge.List" TargetType="c:HighlightBadgeControl" BasedOn="{StaticResource {x:Type c:HighlightBadgeControl}}">
+		<Setter Property="Width" Value="18"/>
+		<Setter Property="Height" Value="18"/>
+		<Setter Property="IconSize" Value="10"/>
+	</Style>
+
+	<Style x:Key="HighlightBadge.Adorner" TargetType="c:HighlightBadgeControl" BasedOn="{StaticResource {x:Type c:HighlightBadgeControl}}">
+		<Setter Property="Width" Value="16"/>
+		<Setter Property="Height" Value="16"/>
+		<Setter Property="IconSize" Value="9"/>
+	</Style>
+
+	<Style x:Key="HighlightBadge.Preview" TargetType="c:HighlightBadgeControl" BasedOn="{StaticResource {x:Type c:HighlightBadgeControl}}">
+		<Setter Property="Width" Value="30"/>
+		<Setter Property="Height" Value="30"/>
+		<Setter Property="IconSize" Value="14"/>
+		<Setter Property="ShowShadow" Value="True"/>
+	</Style>
+
+	<Style x:Key="HighlightBadge.ExtraPill" TargetType="Border">
+		<Setter Property="Height" Value="20"/>
+		<Setter Property="MinWidth" Value="20"/>
+		<Setter Property="Padding" Value="5,0"/>
+		<Setter Property="VerticalAlignment" Value="Center"/>
+		<Setter Property="BorderThickness" Value="{StaticResource HighlightBadge.BorderThickness}"/>
+		<Setter Property="BorderBrush" Value="{StaticResource HighlightBadge.ExtraBorderBrush}"/>
+		<Setter Property="Background" Value="{StaticResource HighlightBadge.ExtraBackground}"/>
+		<Setter Property="CornerRadius" Value="{StaticResource HighlightBadge.CornerRadius}"/>
+		<Setter Property="Effect">
+			<Setter.Value>
+				<DropShadowEffect
+					BlurRadius="5"
+					Opacity="0.5"
+					ShadowDepth="1"
+					Color="Black"/>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style x:Key="HighlightBadge.ExtraPill.Graph" TargetType="Border" BasedOn="{StaticResource HighlightBadge.ExtraPill}">
+		<Setter Property="Height" Value="18"/>
+		<Setter Property="MinWidth" Value="18"/>
+		<Setter Property="Padding" Value="4,0"/>
+		<Setter Property="Effect" Value="{x:Null}"/>
+	</Style>
+
+</ResourceDictionary>
