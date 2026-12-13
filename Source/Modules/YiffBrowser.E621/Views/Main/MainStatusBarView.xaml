@@ -130,7 +130,7 @@
 							</StackPanel>
 
 							<bf:IconText
-								FontSize="12"
+								FontSize="16"
 								Foreground="{DynamicResource PrimaryTextBrush}"
 								Icon="ArrowDownload"
 								Visibility="{Binding DownloadService.OverallStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
