@@ -74,6 +74,7 @@
 										<Button x:Name="PauseAllButton"
 											Width="28"
 											Height="28"
+											Padding="0"
 											Command="{Binding PauseAllCommand}"
 											IsEnabled="{Binding HasPausableItems}"
 											ToolTip="Pause All">
@@ -87,12 +88,13 @@
 													</Style.Triggers>
 												</Style>
 											</Button.Style>
-											<c:IconText FontSize="12" Foreground="{DynamicResource PrimaryTextBrush}" Icon="Pause"/>
+											<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="Pause"/>
 										</Button>
 
 										<Button x:Name="ResumeAllButton"
 											Width="28"
 											Height="28"
+											Padding="0"
 											Command="{Binding ResumeAllCommand}"
 											IsEnabled="{Binding HasResumableItems}"
 											ToolTip="Resume All">
@@ -106,12 +108,13 @@
 													</Style.Triggers>
 												</Style>
 											</Button.Style>
-											<c:IconText FontSize="12" Foreground="{DynamicResource PrimaryTextBrush}" Icon="Play"/>
+											<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="Play"/>
 										</Button>
 
 										<Button x:Name="CancelAllButton"
 											Width="28"
 											Height="28"
+											Padding="0"
 											IsEnabled="{Binding HasActiveItems}"
 											ToolTip="Cancel All">
 											<Button.Style>
@@ -124,12 +127,13 @@
 													</Style.Triggers>
 												</Style>
 											</Button.Style>
-											<c:IconText FontSize="12" Foreground="{DynamicResource PrimaryTextBrush}" Icon="Dismiss"/>
+											<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="Dismiss"/>
 										</Button>
 
 										<Button x:Name="ClearCompletedButton"
 											Width="28"
 											Height="28"
+											Padding="0"
 											IsEnabled="{Binding HasCompletedItems}"
 											ToolTip="Clear Completed">
 											<Button.Style>
@@ -142,12 +146,13 @@
 													</Style.Triggers>
 												</Style>
 											</Button.Style>
-											<c:IconText FontSize="12" Foreground="{DynamicResource PrimaryTextBrush}" Icon="Delete"/>
+											<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="Delete"/>
 										</Button>
 
 										<Button x:Name="RetryFailedButton"
 											Width="28"
 											Height="28"
+											Padding="0"
 											IsEnabled="{Binding HasFailedItems}"
 											ToolTip="Retry All">
 											<Button.Style>
@@ -160,12 +165,13 @@
 													</Style.Triggers>
 												</Style>
 											</Button.Style>
-											<c:IconText FontSize="12" Foreground="{DynamicResource PrimaryTextBrush}" Icon="ArrowClockwise"/>
+											<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="ArrowClockwise"/>
 										</Button>
 
 										<Button x:Name="ClearFailedButton"
 											Width="28"
 											Height="28"
+											Padding="0"
 											IsEnabled="{Binding HasFailedItems}"
 											ToolTip="Clear Failed">
 											<Button.Style>
@@ -178,7 +184,7 @@
 													</Style.Triggers>
 												</Style>
 											</Button.Style>
-											<c:IconText FontSize="12" Foreground="{DynamicResource PrimaryTextBrush}" Icon="Delete"/>
+											<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="Delete"/>
 										</Button>
 									</wpf:SpacingStackPanel>
 
@@ -482,14 +488,28 @@
 									Width="240"
 									Height="240"
 									Background="{DynamicResource SecondaryRegionBrush}"
+									ClipToBounds="True"
 									CornerRadius="4">
-									<Image Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="Uniform" Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+									<Image
+										RenderOptions.BitmapScalingMode="HighQuality"
+										Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"
+										Stretch="Uniform"
+										Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 								</wpf:ClippingBorder>
 							</ToolTip>
 						</Border.ToolTip>
-						<wpf:ClippingBorder CornerRadius="4" Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-							<Image Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
-						</wpf:ClippingBorder>
+						<Border
+							CornerRadius="3"
+							RenderOptions.BitmapScalingMode="HighQuality"
+							Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
+							<Border.Background>
+								<ImageBrush
+									AlignmentX="Center"
+									AlignmentY="Center"
+									ImageSource="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"
+									Stretch="UniformToFill"/>
+							</Border.Background>
+						</Border>
 					</Border>
 
 					<Grid Grid.Row="0" Grid.Column="1">
@@ -645,14 +665,28 @@
 									Width="240"
 									Height="240"
 									Background="{DynamicResource SecondaryRegionBrush}"
+									ClipToBounds="True"
 									CornerRadius="4">
-									<Image Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="Uniform" Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+									<Image
+										RenderOptions.BitmapScalingMode="HighQuality"
+										Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"
+										Stretch="Uniform"
+										Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 								</wpf:ClippingBorder>
 							</ToolTip>
 						</Border.ToolTip>
-						<wpf:ClippingBorder CornerRadius="3" Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-							<Image Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
-						</wpf:ClippingBorder>
+						<Border
+							CornerRadius="2"
+							RenderOptions.BitmapScalingMode="HighQuality"
+							Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
+							<Border.Background>
+								<ImageBrush
+									AlignmentX="Center"
+									AlignmentY="Center"
+									ImageSource="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"
+									Stretch="UniformToFill"/>
+							</Border.Background>
+						</Border>
 					</Border>
 
 					<StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">

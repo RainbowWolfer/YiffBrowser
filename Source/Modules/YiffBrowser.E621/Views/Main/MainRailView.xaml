@@ -73,6 +73,33 @@
 						<bf:IconText Icon="Manage"/>
 					</Button>
 
+					<Button
+						Style="{DynamicResource Button.Custom.Icon.Vertical}"
+						Width="32"
+						Height="32"
+						Command="{Binding OpenPoolsPanelCommand}"
+						ToolTip="Open Pools &amp; Sets Panel">
+						<bf:IconText Icon="Tag"/>
+					</Button>
+
+					<Button
+						Style="{DynamicResource Button.Custom.Icon.Vertical}"
+						Width="32"
+						Height="32"
+						Command="{Binding OpenSearchHistoryPanelCommand}"
+						ToolTip="Open Search History Panel">
+						<bf:IconText Icon="History"/>
+					</Button>
+
+					<Button
+						Style="{DynamicResource Button.Custom.Icon.Vertical}"
+						Width="32"
+						Height="32"
+						Command="{Binding OpenClosedTabsPanelCommand}"
+						ToolTip="Open Closed Tabs Panel">
+						<bf:IconText Icon="ArrowUndo"/>
+					</Button>
+
 					<Border Style="{StaticResource VerticalSeparator}"/>
 
 					<Button

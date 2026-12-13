@@ -77,6 +77,15 @@ internal partial class E621MainViewModel {
 		}
 	}
 
+	private DelegateCommand? openPoolsPanelCommand;
+	public IDelegateCommand OpenPoolsPanelCommand => openPoolsPanelCommand ??= new(() => ShowPoolsPanel());
+
+	private DelegateCommand? openSearchHistoryPanelCommand;
+	public IDelegateCommand OpenSearchHistoryPanelCommand => openSearchHistoryPanelCommand ??= new(ShowSearchHistoryPanel);
+
+	private DelegateCommand? openClosedTabsPanelCommand;
+	public IDelegateCommand OpenClosedTabsPanelCommand => openClosedTabsPanelCommand ??= new(ShowClosedTabsPanel);
+
 
 	private DelegateCommand? collapseDockPanelCommand;
 	public IDelegateCommand CollapseDockPanelCommand => collapseDockPanelCommand ??= new(CollapseDockPanel);
