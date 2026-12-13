@@ -38,7 +38,8 @@
 		<bf:AppSettingsDialogService/>
 		<bf:DownloadDialogService/>
 	</dxmvvm:Interaction.Behaviors>
-	<Grid x:Name="MainRoot">
+	<hc:ConfettiCannonContainer x:Name="ConfettiContainer">
+		<Grid x:Name="MainRoot">
 		<DockPanel>
 			<DockPanel.Style>
 				<Style TargetType="DockPanel">
@@ -191,6 +192,7 @@
 				</StackPanel>
 			</Border>
 		</Grid>
-	</Grid>
+		</Grid>
+	</hc:ConfettiCannonContainer>
 
 </UserControl>

@@ -15,6 +15,7 @@ using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModelServices;
 using YiffBrowser.E621.Enums;
+using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.Models.Database;
 using YiffBrowser.E621.Models.E621;
@@ -37,6 +38,63 @@ internal partial class E621MainViewModel(
 ) : ViewModelBase, IDisposable {
 	public IDownloadService DownloadService { get; } = downloadService;
 	public SessionStatsService SessionStats => SessionStatsService.Instance;
+
+	public string ConfettiToken { get; } = $"E621Main_{Guid.NewGuid():N}";
+
+	private bool hasAutoFiredHolidayConfetti;
+
+	public WelcomeGreeting? ActiveHolidayGreeting {
+		get => GetProperty(() => ActiveHolidayGreeting);
+		private set {
+			SetProperty(() => ActiveHolidayGreeting, value);
+			RaisePropertyChanged(() => ActiveHoliday);
+			RaisePropertyChanged(() => ActiveHolidayTheme);
+			RaisePropertyChanged(() => HasActiveHoliday);
+			RaisePropertyChanged(() => ActiveHolidayToolTip);
+		}
+	}
+
+	public HolidayKind ActiveHoliday => ActiveHolidayGreeting?.Holiday ?? HolidayKind.None;
+	public HolidayTheme? ActiveHolidayTheme => HolidayTheme.ForKind(ActiveHoliday);
+	public bool HasActiveHoliday => ActiveHoliday != HolidayKind.None;
+	public string? ActiveHolidayToolTip => ActiveHolidayGreeting is WelcomeGreeting g
+		? $"{g.Text}\n{g.Subtitle ?? g.Language}\nClick to fire confetti!"
+		: null;
+
+	private DelegateCommand? fireHolidayConfettiCommand;
+	public ICommand FireHolidayConfettiCommand => fireHolidayConfettiCommand ??= new DelegateCommand(() => FireHolidayConfetti());
+
+	public void FireHolidayConfetti(HolidayKind? overrideKind = null) {
+		HolidayKind kind = overrideKind ?? ActiveHoliday;
+		if (kind == HolidayKind.None) {
+			return;
+		}
+
+		try {
+			HolidayTheme.FireCelebration(kind, ConfettiToken);
+		} catch (Exception ex) {
+			Debug.WriteLine(ex);
+		}
+	}
+
+	private void RefreshActiveHoliday(bool autoCelebrateIfNew = false) {
+		ActiveHolidayGreeting = WelcomeInLanguages.GetSpecialGreeting(DateTime.Now, UserService?.LoggedInUser?.CreatedAt);
+		if (autoCelebrateIfNew && HasActiveHoliday && !hasAutoFiredHolidayConfetti) {
+			hasAutoFiredHolidayConfetti = true;
+			ScheduleAutoHolidayConfetti();
+		}
+	}
+
+	private async void ScheduleAutoHolidayConfetti() {
+		try {
+			await Task.Delay(650);
+			if (!HasActiveHoliday) {
+				return;
+			}
+			DispatcherService?.Dispatcher.BeginInvoke(() => FireHolidayConfetti(), DispatcherPriority.Loaded);
+		} catch {
+		}
+	}
 
 	public string CurrentSiteDisplayName => ViewParameter?.ModuleType.GetDisplayName() ?? string.Empty;
 
@@ -250,6 +308,7 @@ internal partial class E621MainViewModel(
 		UserService = E621UserService.GetUserService(parameter.ModuleType);
 		IsLoggedIn = UserService.LoggedInUser != null;
 		UserService.LoginChanged += UserService_LoginChanged;
+		RefreshActiveHoliday(autoCelebrateIfNew: false);
 		_ = UserService.Initialize();
 
 		DockPanelManager.Initialize(application, this);
@@ -463,7 +522,9 @@ internal partial class E621MainViewModel(
 	private void Loaded() => DispatcherService.Dispatcher.BeginInvoke(async () => {
 		RestoreDockLayout();
 		RestoreOrCreateTabs();
+		RefreshActiveHoliday(autoCelebrateIfNew: true);
 		await InitializeLoginAsync();
+		RefreshActiveHoliday(autoCelebrateIfNew: true);
 	}, DispatcherPriority.Background);
 
 	private void RestoreOrCreateTabs() {
@@ -527,7 +588,10 @@ internal partial class E621MainViewModel(
 
 	}
 
-	private void UserService_LoginChanged(E621User? sender, E621Post? args) => IsLoggedIn = sender != null;
+	private void UserService_LoginChanged(E621User? sender, E621Post? args) {
+		IsLoggedIn = sender != null;
+		RefreshActiveHoliday(autoCelebrateIfNew: true);
+	}
 
 	private DelegateCommand<ModuleType>? showModuleCommand;
 	public ICommand ShowModuleCommand => showModuleCommand ??= new DelegateCommand<ModuleType>(module => {

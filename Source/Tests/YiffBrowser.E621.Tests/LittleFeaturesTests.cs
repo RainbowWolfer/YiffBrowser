@@ -1,5 +1,6 @@
 using System.Windows.Media;
 using Xunit;
+using YiffBrowser.BaseFramework;
 using YiffBrowser.E621.Converters;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Helpers;
@@ -29,6 +30,37 @@ public class LittleFeaturesTests {
 
 		Assert.True(WelcomeInLanguages.IsAccountAnniversary(new DateTime(2026, 2, 28), new DateTime(2024, 2, 29), out int leapYears));
 		Assert.Equal(2, leapYears);
+	}
+
+	[Fact]
+	public void WelcomeInLanguages_force_flags_and_holiday_themes_work_for_all_five_holidays() {
+		DateTime normalDay = new(2026, 4, 10);
+
+		WelcomeGreeting? e621 = WelcomeInLanguages.GetSpecialGreeting(normalDay, null, forceE621Day: true, false, false, false, false);
+		WelcomeGreeting? anniv = WelcomeInLanguages.GetSpecialGreeting(normalDay, new DateTime(2023, 1, 1), false, forceAnniversary: true, false, false, false);
+		WelcomeGreeting? newYear = WelcomeInLanguages.GetSpecialGreeting(normalDay, null, false, false, forceNewYear: true, false, false);
+		WelcomeGreeting? halloween = WelcomeInLanguages.GetSpecialGreeting(normalDay, null, false, false, false, forceHalloween: true, false);
+		WelcomeGreeting? christmas = WelcomeInLanguages.GetSpecialGreeting(normalDay, null, false, false, false, false, forceChristmas: true);
+
+		Assert.Equal(HolidayKind.E621Day, e621?.Holiday);
+		Assert.Equal("Happy 3rd Anniversary!", anniv?.Text);
+		Assert.Equal(HolidayKind.AccountAnniversary, anniv?.Holiday);
+		Assert.Equal(HolidayKind.NewYear, newYear?.Holiday);
+		Assert.Equal(HolidayKind.Halloween, halloween?.Holiday);
+		Assert.Equal(HolidayKind.Christmas, christmas?.Holiday);
+
+		HolidayKind[] allHolidays = [
+			HolidayKind.E621Day,
+			HolidayKind.AccountAnniversary,
+			HolidayKind.NewYear,
+			HolidayKind.Halloween,
+			HolidayKind.Christmas,
+		];
+		foreach (HolidayKind kind in allHolidays) {
+			HolidayTheme? theme = HolidayTheme.ForKind(kind);
+			Assert.NotNull(theme);
+			Assert.NotEmpty(theme!.ConfettiColors);
+		}
 	}
 
 	[Fact]

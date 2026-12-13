@@ -114,6 +114,54 @@
 								Text="{Binding SessionStats.CompactSummary}"/>
 						</StackPanel>
 					</Button>
+
+					<!-- Holiday Celebration Pill (visible on special dates / Force* flags) -->
+					<Button
+						Style="{x:Null}"
+						Margin="8,0,0,0"
+						Padding="8,2"
+						VerticalAlignment="Center"
+						Background="{Binding ActiveHolidayTheme.BannerBackground}"
+						BorderBrush="{Binding ActiveHolidayTheme.BorderBrush}"
+						BorderThickness="1"
+						Command="{Binding FireHolidayConfettiCommand}"
+						Cursor="Hand"
+						ToolTip="{Binding ActiveHolidayToolTip}"
+						Visibility="{Binding HasActiveHoliday, Converter={StaticResource Boolean2VisibilityConverter}}">
+						<Button.Template>
+							<ControlTemplate TargetType="Button">
+								<Border x:Name="HolidayPill"
+									Padding="{TemplateBinding Padding}"
+									Background="{TemplateBinding Background}"
+									BorderBrush="{TemplateBinding BorderBrush}"
+									BorderThickness="{TemplateBinding BorderThickness}"
+									CornerRadius="10">
+									<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+								</Border>
+								<ControlTemplate.Triggers>
+									<Trigger Property="IsMouseOver" Value="True">
+										<Setter TargetName="HolidayPill" Property="Opacity" Value="0.9"/>
+									</Trigger>
+									<Trigger Property="IsPressed" Value="True">
+										<Setter TargetName="HolidayPill" Property="Opacity" Value="0.72"/>
+									</Trigger>
+								</ControlTemplate.Triggers>
+							</ControlTemplate>
+						</Button.Template>
+						<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+							<c:HolidayEmblemControl
+								Width="16"
+								Height="16"
+								Margin="0,0,5,0"
+								Holiday="{Binding ActiveHoliday}"/>
+							<TextBlock
+								VerticalAlignment="Center"
+								FontSize="12"
+								FontWeight="SemiBold"
+								Foreground="{Binding ActiveHolidayTheme.TitleBrush}"
+								Text="{Binding ActiveHolidayTheme.BadgeLabel}"/>
+						</StackPanel>
+					</Button>
 				</StackPanel>
 			</Border>
 

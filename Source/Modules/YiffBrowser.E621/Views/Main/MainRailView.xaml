@@ -301,7 +301,11 @@
 						CommandParameter="{x:Static enums:ModuleType.E621}"
 						IsEnabled="{Binding ViewParameter.ModuleType, Converter={StaticResource EqualToBoolReConverter}, ConverterParameter={x:Static enums:ModuleType.E621}}">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
-							<Border Width="32" Height="32" CornerRadius="4" RenderOptions.BitmapScalingMode="HighQuality">
+							<Border
+								Width="32"
+								Height="32"
+								CornerRadius="4"
+								RenderOptions.BitmapScalingMode="HighQuality">
 								<Border.Background>
 									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.E621}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
 								</Border.Background>
@@ -324,7 +328,11 @@
 						CommandParameter="{x:Static enums:ModuleType.E926}"
 						IsEnabled="{Binding ViewParameter.ModuleType, Converter={StaticResource EqualToBoolReConverter}, ConverterParameter={x:Static enums:ModuleType.E926}}">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
-							<Border Width="32" Height="32" CornerRadius="4" RenderOptions.BitmapScalingMode="HighQuality">
+							<Border
+								Width="32"
+								Height="32"
+								CornerRadius="4"
+								RenderOptions.BitmapScalingMode="HighQuality">
 								<Border.Background>
 									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.E926}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
 								</Border.Background>
@@ -347,7 +355,11 @@
 						CommandParameter="{x:Static enums:ModuleType.Floofgens}"
 						IsEnabled="{Binding ViewParameter.ModuleType, Converter={StaticResource EqualToBoolReConverter}, ConverterParameter={x:Static enums:ModuleType.Floofgens}}">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
-							<Border Width="32" Height="32" CornerRadius="4" RenderOptions.BitmapScalingMode="HighQuality">
+							<Border
+								Width="32"
+								Height="32"
+								CornerRadius="4"
+								RenderOptions.BitmapScalingMode="HighQuality">
 								<Border.Background>
 									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.Floofgens}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
 								</Border.Background>
@@ -370,7 +382,11 @@
 						CommandParameter="{x:Static enums:ModuleType.BlepArt}"
 						IsEnabled="{Binding ViewParameter.ModuleType, Converter={StaticResource EqualToBoolReConverter}, ConverterParameter={x:Static enums:ModuleType.BlepArt}}">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
-							<Border Width="32" Height="32" CornerRadius="4" RenderOptions.BitmapScalingMode="HighQuality">
+							<Border
+								Width="32"
+								Height="32"
+								CornerRadius="4"
+								RenderOptions.BitmapScalingMode="HighQuality">
 								<Border.Background>
 									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.BlepArt}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
 								</Border.Background>
@@ -393,7 +409,11 @@
 						CommandParameter="{x:Static enums:ModuleType.E6AI}"
 						IsEnabled="{Binding ViewParameter.ModuleType, Converter={StaticResource EqualToBoolReConverter}, ConverterParameter={x:Static enums:ModuleType.E6AI}}">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
-							<Border Width="32" Height="32" CornerRadius="4" RenderOptions.BitmapScalingMode="HighQuality">
+							<Border
+								Width="32"
+								Height="32"
+								CornerRadius="4"
+								RenderOptions.BitmapScalingMode="HighQuality">
 								<Border.Background>
 									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.E6AI}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
 								</Border.Background>

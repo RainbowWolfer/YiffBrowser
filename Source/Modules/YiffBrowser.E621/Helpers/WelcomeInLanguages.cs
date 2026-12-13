@@ -1,10 +1,13 @@
+using YiffBrowser.BaseFramework;
+
 namespace YiffBrowser.E621.Helpers;
 
 public readonly record struct WelcomeGreeting(
 	string Language,
 	string Text,
 	bool IsSpecial = false,
-	string? Subtitle = null
+	string? Subtitle = null,
+	HolidayKind Holiday = HolidayKind.None
 );
 
 public static class WelcomeInLanguages {
@@ -121,33 +124,64 @@ public static class WelcomeInLanguages {
 	/// Returns a special greeting when today is a notable holiday (e621 Day, New Year, Halloween, Christmas)
 	/// or the user's account anniversary; otherwise null.
 	/// </summary>
-	public static WelcomeGreeting? GetSpecialGreeting(DateTime today, DateTime? accountCreatedAt = null) {
-		if (today is { Month: 6, Day: 21 }) {
-			return new WelcomeGreeting("e621 Day", "Happy e621 Day!", IsSpecial: true, Subtitle: "June 21 · Special e621 Day");
+	public static WelcomeGreeting? GetSpecialGreeting(DateTime today, DateTime? accountCreatedAt = null) =>
+		GetSpecialGreeting(
+			today,
+			accountCreatedAt,
+			forceE621Day: AppConfig.ForceE621Day,
+			forceAnniversary: AppConfig.ForceAccountAnniversary,
+			forceNewYear: AppConfig.ForceNewYear,
+			forceHalloween: AppConfig.ForceHalloween,
+			forceChristmas: AppConfig.ForceChristmas);
+
+	internal static WelcomeGreeting? GetSpecialGreeting(
+		DateTime today,
+		DateTime? accountCreatedAt,
+		bool forceE621Day,
+		bool forceAnniversary,
+		bool forceNewYear,
+		bool forceHalloween,
+		bool forceChristmas
+	) {
+		if (forceE621Day || today is { Month: 6, Day: 21 }) {
+			return new WelcomeGreeting("e621 Day", "Happy e621 Day!", IsSpecial: true, Subtitle: "June 21 · Special e621 Day", Holiday: HolidayKind.E621Day);
 		}
 
-		if (IsAccountAnniversary(today, accountCreatedAt, out int years)) {
+		if (IsAccountAnniversary(today, accountCreatedAt, forceAnniversary, out int years)) {
 			string ordinal = ToOrdinal(years);
-			return new WelcomeGreeting("Anniversary", $"Happy {ordinal} Anniversary!", IsSpecial: true, Subtitle: $"Account anniversary · {years} year{(years == 1 ? "" : "s")}");
+			return new WelcomeGreeting("Anniversary", $"Happy {ordinal} Anniversary!", IsSpecial: true, Subtitle: $"Joined {years} year{(years == 1 ? "" : "s")} ago", Holiday: HolidayKind.AccountAnniversary);
 		}
 
-		if (today is { Month: 1, Day: 1 }) {
-			return new WelcomeGreeting("New Year", "Happy New Year!", IsSpecial: true, Subtitle: $"Welcome to {today.Year}");
+		if (forceNewYear || today is { Month: 1, Day: 1 }) {
+			return new WelcomeGreeting("New Year", "Happy New Year!", IsSpecial: true, Subtitle: $"Welcome to {today.Year}", Holiday: HolidayKind.NewYear);
 		}
 
-		if (today is { Month: 10, Day: 31 }) {
-			return new WelcomeGreeting("Halloween", "Happy Halloween!", IsSpecial: true, Subtitle: "October 31 · Spooky season");
+		if (forceHalloween || today is { Month: 10, Day: 31 }) {
+			return new WelcomeGreeting("Halloween", "Happy Halloween!", IsSpecial: true, Subtitle: "Oct 31 · Spooky night", Holiday: HolidayKind.Halloween);
 		}
 
-		if (today is { Month: 12, Day: 24 or 25 }) {
-			return new WelcomeGreeting("Christmas", "Merry Christmas!", IsSpecial: true, Subtitle: "Happy holidays");
+		if (forceChristmas || today is { Month: 12, Day: 24 or 25 }) {
+			return new WelcomeGreeting("Christmas", "Merry Christmas!", IsSpecial: true, Subtitle: "Happy holidays", Holiday: HolidayKind.Christmas);
 		}
 
 		return null;
 	}
 
-	public static bool IsAccountAnniversary(DateTime today, DateTime? accountCreatedAt, out int years) {
+	public static bool IsAccountAnniversary(DateTime today, DateTime? accountCreatedAt, out int years) =>
+		IsAccountAnniversary(today, accountCreatedAt, AppConfig.ForceAccountAnniversary, out years);
+
+	internal static bool IsAccountAnniversary(DateTime today, DateTime? accountCreatedAt, bool forceAnniversary, out int years) {
 		years = 0;
+		if (forceAnniversary) {
+			if (accountCreatedAt is DateTime createdForForce && createdForForce.Year >= 2000) {
+				DateTime local = createdForForce.Kind == DateTimeKind.Utc ? createdForForce.ToLocalTime() : createdForForce;
+				years = Math.Max(1, today.Year - local.Year);
+			} else {
+				years = 1;
+			}
+			return true;
+		}
+
 		if (accountCreatedAt is not DateTime created || created.Year < 2000) {
 			return false;
 		}

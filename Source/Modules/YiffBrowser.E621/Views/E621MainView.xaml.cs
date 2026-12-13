@@ -18,6 +18,7 @@ public partial class E621MainView : UserControl {
 		E621MainViewModel viewModel = IoC.Resolve<E621MainViewModel>()!;
 		viewModel.Initialize(viewParameter);
 		DataContext = viewModel;
+		HandyControl.Controls.ConfettiCannon.SetToken(ConfettiContainer, viewModel.ConfettiToken);
 		viewModel.PropertyChanged += ViewModel_PropertyChanged;
 		EnsureTabOverview(viewModel);
 

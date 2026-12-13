@@ -111,6 +111,9 @@ internal class UserViewModel : E621ViewModelBase, IDisposable {
 			RaisePropertyChanged(() => GreetingText);
 			RaisePropertyChanged(() => GreetingSubtitle);
 			RaisePropertyChanged(() => GreetingToolTip);
+			RaisePropertyChanged(() => IsSpecialGreeting);
+			RaisePropertyChanged(() => ActiveHolidayKind);
+			RaisePropertyChanged(() => HolidayTheme);
 		}
 	}
 
@@ -118,9 +121,22 @@ internal class UserViewModel : E621ViewModelBase, IDisposable {
 
 	public string? GreetingSubtitle => Greeting.IsSpecial ? Greeting.Subtitle : null;
 
+	public bool IsSpecialGreeting => Greeting.IsSpecial && Greeting.Holiday != HolidayKind.None;
+
+	public HolidayKind ActiveHolidayKind => Greeting.Holiday;
+
+	public HolidayTheme? HolidayTheme => HolidayTheme.ForKind(Greeting.Holiday);
+
 	public string GreetingToolTip => Greeting.IsSpecial
 		? $"{Greeting.Subtitle ?? Greeting.Language}\nClick for a random greeting"
 		: $"This is \"Hello\" in {Greeting.Language}\nClick to switch";
+
+	private DelegateCommand? celebrateCommand;
+	public ICommand CelebrateCommand => celebrateCommand ??= new DelegateCommand(() => {
+		if (Greeting.Holiday != HolidayKind.None) {
+			parentViewModel?.FireHolidayConfetti(Greeting.Holiday);
+		}
+	});
 
 	public bool IsCopiedId {
 		get => GetProperty(() => IsCopiedId);
