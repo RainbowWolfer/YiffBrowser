@@ -30,6 +30,9 @@ internal class PostTabItem : BindableBase, IDisposable {
 
 	public int InitialPage { get; }
 
+	/// <summary>When set, <see cref="PostsViewModel"/> automatically enters detail view for this post on first load.</summary>
+	public int? AutoOpenPostId { get; init; }
+
 	public FrameworkElement View { get; }
 
 	private readonly IPostTabContent content;

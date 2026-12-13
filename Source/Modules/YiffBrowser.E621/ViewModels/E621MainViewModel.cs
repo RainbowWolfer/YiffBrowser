@@ -20,6 +20,7 @@ using YiffBrowser.E621.Models.Database;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.Services;
+using YiffBrowser.E621.Views;
 using YiffBrowser.E621.Views.Subs;
 
 namespace YiffBrowser.E621.ViewModels;
@@ -35,6 +36,27 @@ internal partial class E621MainViewModel(
 	IAppLog appLog
 ) : ViewModelBase, IDisposable {
 	public IDownloadService DownloadService { get; } = downloadService;
+	public SessionStatsService SessionStats => SessionStatsService.Instance;
+
+	public string CurrentSiteDisplayName => ViewParameter?.ModuleType.GetDisplayName() ?? string.Empty;
+
+	public bool IsPanicBlurActive {
+		get => GetProperty(() => IsPanicBlurActive);
+		set => SetProperty(() => IsPanicBlurActive, value);
+	}
+
+	private DelegateCommand? togglePanicBlurCommand;
+	public ICommand TogglePanicBlurCommand => togglePanicBlurCommand ??= new DelegateCommand(() => IsPanicBlurActive = !IsPanicBlurActive);
+
+	private DelegateCommand? dismissPanicBlurCommand;
+	public ICommand DismissPanicBlurCommand => dismissPanicBlurCommand ??= new DelegateCommand(() => IsPanicBlurActive = false);
+
+	private DelegateCommand? openSessionStatsCommand;
+	public ICommand OpenSessionStatsCommand => openSessionStatsCommand ??= new DelegateCommand(OpenSessionStats);
+	private void OpenSessionStats() {
+		Window? owner = UserControl?.Object is { } uc ? Window.GetWindow(uc) : null;
+		SessionStatsWindow.ShowOrActivate(owner, SearchSubmit);
+	}
 
 	public IDispatcherServiceEx DispatcherService => GetService<IDispatcherServiceEx>();
 	public IUIObjectService<UserControl> UserControl => GetService<ITypedUIObjectService>(nameof(UserControl)).As<UserControl>();
@@ -221,6 +243,7 @@ internal partial class E621MainViewModel(
 
 	public void Initialize(ViewParameter parameter) {
 		ViewParameter = parameter;
+		RaisePropertyChanged(() => CurrentSiteDisplayName);
 
 		Tabs.CollectionChanged += Tabs_CollectionChanged;
 
@@ -248,6 +271,7 @@ internal partial class E621MainViewModel(
 			return;
 		}
 
+		SessionStatsService.Instance.RecordDownloaded(count);
 		ShowToast(
 			count == 1 ? "1 post added to downloads" : $"{count} posts added to downloads",
 			pulseDownloadButton: true);
@@ -391,6 +415,20 @@ internal partial class E621MainViewModel(
 		TabSelectedIndex = Tabs.Count - 1;
 	}
 
+	public void OpenPostByIdTab(int postId) {
+		if (ViewParameter == null || postId <= 0) {
+			return;
+		}
+
+		PostTabItem item = new(this, [$"id:{postId}"]) { AutoOpenPostId = postId };
+		Tabs.Add(item);
+		TabSelectedIndex = Tabs.Count - 1;
+
+		DispatcherService.Dispatcher.BeginInvoke(() => {
+			UserControl.Focus();
+		}, DispatcherPriority.Loaded);
+	}
+
 	public void ScheduleSessionSave() {
 		if (isRestoringSession || ViewParameter == null) {
 			return;
@@ -484,6 +522,7 @@ internal partial class E621MainViewModel(
 			}, DispatcherPriority.Loaded);
 
 			searchRecordHistoryService.AddRecord(SearchTagsRecord.Create(tags), ViewParameter.ModuleType);
+			SessionStatsService.Instance.RecordSearch();
 		}
 
 	}

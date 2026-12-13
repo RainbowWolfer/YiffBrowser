@@ -38,6 +38,7 @@
 	<con:E621RatingToIconConverter x:Key="E621RatingToIconConverter"/>
 	<con:UrlIconConverter x:Key="UrlIconConverter"/>
 	<con:ModuleTypeIconConverter x:Key="ModuleTypeIconConverter"/>
+	<con:ModuleTypeAccentBrushConverter x:Key="ModuleTypeAccentBrushConverter"/>
 	<con:E621TypeHintConverter x:Key="E621TypeHintConverter"/>
 	<con:PostIsDownloadedMultiConverter x:Key="PostIsDownloadedMultiConverter"/>
 	<con:ColorStringToColorConverter x:Key="ColorStringToColorConverter"/>

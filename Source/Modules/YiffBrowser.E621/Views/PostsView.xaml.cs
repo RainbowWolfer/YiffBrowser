@@ -221,6 +221,9 @@ internal class PostsViewModel(
 			}
 
 			SetProperty(() => CurrentPost, value);
+			if (value != null) {
+				SessionStatsService.Instance.RecordPostViewed(value, ModuleType);
+			}
 			RaisePropertyChanged(() => CurrentHasPost);
 			detailVideoPlaying = false;
 			SyncTabDetailIndicator();
@@ -250,6 +253,37 @@ internal class PostsViewModel(
 
 	public bool CurrentHasPost => CurrentPost != null;
 
+	public bool IsEmptyResult => Items.Count == 0;
+
+	public EmptyStateTip EmptyTip {
+		get => GetProperty(() => EmptyTip);
+		private set => SetProperty(() => EmptyTip, value);
+	}
+
+	private DelegateCommand? nextEmptyTipCommand;
+	public ICommand NextEmptyTipCommand => nextEmptyTipCommand ??= new DelegateCommand(NextEmptyTip);
+	private void NextEmptyTip() => EmptyTip = SearchTipsHelper.GetRandom(EmptyTip);
+
+	private DelegateCommand? feelingLuckyFromEmptyCommand;
+	public ICommand FeelingLuckyFromEmptyCommand => feelingLuckyFromEmptyCommand ??= new DelegateCommand(FeelingLuckyFromEmpty);
+	private void FeelingLuckyFromEmpty() => TabItem?.ParentViewModel.SearchSubmit(["order:random"]);
+
+	public ObservableCollection<CommonTagItem> CommonTags { get; } = [];
+
+	public bool IsCommonTagsOpen {
+		get => GetProperty(() => IsCommonTagsOpen);
+		private set => SetProperty(() => IsCommonTagsOpen, value);
+	}
+
+	public bool HasCommonTags => CommonTags.Count > 0;
+
+	public string CommonTagsSummary {
+		get => GetProperty(() => CommonTagsSummary);
+		private set => SetProperty(() => CommonTagsSummary, value);
+	}
+
+	private bool autoOpenedSinglePost;
+
 	public DownloadMode DownloadMode {
 		get => GetProperty(() => DownloadMode);
 		set => SetProperty(() => DownloadMode, value);
@@ -274,6 +308,7 @@ internal class PostsViewModel(
 		base.OnInitializeInRuntime();
 
 		MaxPage = 0;
+		EmptyTip = SearchTipsHelper.GetRandom();
 
 		SelectedItems.CollectionChanged += SelectedItems_CollectionChanged;
 
@@ -602,6 +637,7 @@ internal class PostsViewModel(
 		clearSelectionCommand?.RaiseCanExecuteChanged();
 		downloadPostCommand?.RaiseCanExecuteChanged();
 		downloadSelectedCommand?.RaiseCanExecuteChanged();
+		showCommonTagsCommand?.RaiseCanExecuteChanged();
 		downloadCurrentPageCommand?.RaiseCanExecuteChanged();
 		selectPostCommand?.RaiseCanExecuteChanged();
 		deselectPostCommand?.RaiseCanExecuteChanged();
@@ -905,8 +941,20 @@ internal class PostsViewModel(
 			DownloadIndexVersion++;
 			RaiseCollectionHeader();
 			RaiseSelectionCommandsCanExecuteChanged();
+			RaisePropertyChanged(() => IsEmptyResult);
+			if (Items.Count == 0) {
+				EmptyTip = SearchTipsHelper.GetRandom(EmptyTip);
+			}
 
 			TabItem.LoadingStatus.Done();
+
+			if (!autoOpenedSinglePost && TabItem.AutoOpenPostId is int autoId) {
+				autoOpenedSinglePost = true;
+				E621Post? target = TabItem.Posts.FirstOrDefault(p => p.ID == autoId) ?? TabItem.Posts.FirstOrDefault();
+				if (target != null) {
+					ViewPostDetailDirect(target);
+				}
+			}
 		} catch (OperationCanceledException) {
 			if (!token.IsCancellationRequested) {
 				TabItem.LoadingStatus.Done();
@@ -1186,6 +1234,72 @@ internal class PostsViewModel(
 	public void DismissDownload() {
 		DownloadMode = DownloadMode.None;
 		DownloadConfig = null;
+		IsCommonTagsOpen = false;
+	}
+
+	private DelegateCommand? showCommonTagsCommand;
+	public IDelegateCommand ShowCommonTagsCommand => showCommonTagsCommand ??= new(ShowCommonTags, CanShowCommonTags);
+	private bool CanShowCommonTags() => SelectedItems.Count >= 1;
+	private void ShowCommonTags() {
+		E621Post[] selectedPosts = SelectedItems.Select(x => x.Post).DistinctBy(p => p.ID).ToArray();
+		if (selectedPosts.Length == 0) {
+			return;
+		}
+
+		CommonTags.Clear();
+		foreach (CommonTagItem item in CommonTagsHelper.ComputeCommonTags(selectedPosts)) {
+			CommonTags.Add(item);
+		}
+
+		CommonTagsSummary = $"{CommonTags.Count} shared across {selectedPosts.Length} post{(selectedPosts.Length == 1 ? "" : "s")}";
+		RaisePropertyChanged(() => HasCommonTags);
+		searchCommonTagsCommand?.RaiseCanExecuteChanged();
+		copyCommonTagsCommand?.RaiseCanExecuteChanged();
+		IsCommonTagsOpen = true;
+	}
+
+	private DelegateCommand? closeCommonTagsCommand;
+	public ICommand CloseCommonTagsCommand => closeCommonTagsCommand ??= new DelegateCommand(() => IsCommonTagsOpen = false);
+
+	private DelegateCommand? selectAllCommonTagsCommand;
+	public ICommand SelectAllCommonTagsCommand => selectAllCommonTagsCommand ??= new DelegateCommand(() => {
+		foreach (CommonTagItem item in CommonTags) {
+			item.IsSelected = true;
+		}
+	});
+
+	private DelegateCommand? clearCommonTagsSelectionCommand;
+	public ICommand ClearCommonTagsSelectionCommand => clearCommonTagsSelectionCommand ??= new DelegateCommand(() => {
+		foreach (CommonTagItem item in CommonTags) {
+			item.IsSelected = false;
+		}
+	});
+
+	private DelegateCommand? copyCommonTagsCommand;
+	public IDelegateCommand CopyCommonTagsCommand => copyCommonTagsCommand ??= new(CopyCommonTags, () => CommonTags.Count > 0);
+	private void CopyCommonTags() {
+		string[] tags = GetActiveCommonTagNames();
+		if (tags.Length == 0) {
+			return;
+		}
+		string.Join(" ", tags).CopyToClipboard();
+		TabItem?.ParentViewModel.ShowToast($"Copied {tags.Length} tag{(tags.Length == 1 ? "" : "s")}");
+	}
+
+	private DelegateCommand? searchCommonTagsCommand;
+	public IDelegateCommand SearchCommonTagsCommand => searchCommonTagsCommand ??= new(SearchCommonTags, () => CommonTags.Count > 0);
+	private void SearchCommonTags() {
+		string[] tags = GetActiveCommonTagNames();
+		if (tags.Length == 0) {
+			return;
+		}
+		IsCommonTagsOpen = false;
+		TabItem?.ParentViewModel.SearchSubmit(tags);
+	}
+
+	private string[] GetActiveCommonTagNames() {
+		string[] selected = CommonTags.Where(t => t.IsSelected).Select(t => t.Name).ToArray();
+		return selected.Length > 0 ? selected : CommonTags.Select(t => t.Name).ToArray();
 	}
 
 

@@ -1,5 +1,6 @@
 ﻿using RW.Base.WPF.Extensions;
 using RW.Common.Helpers;
+using RW.Common.WPF.Helpers;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -8,9 +9,11 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Enums;
+using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
@@ -113,6 +116,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			view.commentsLoadedForPostId = 0;
 			view.ClearComments();
 			view.UpdateRelations();
+			view.UpdatePalette();
 			if (!view.selectCommentsPending) {
 				view.DescriptionTab.IsSelected = true;
 			}
@@ -139,6 +143,22 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	public ObservableCollection<RelationNeighborItem> ParentItems { get; } = [];
 	public ObservableCollection<RelationNeighborItem> ChildItems { get; } = [];
 	public ObservableCollection<PoolChipItem> PoolItems { get; } = [];
+	public ObservableCollection<PaletteSwatch> PaletteSwatches { get; } = [];
+
+	public bool HasPalette => PaletteSwatches.Count > 0;
+
+	public string? PaletteCopiedHint {
+		get => paletteCopiedHint;
+		private set {
+			if (paletteCopiedHint != value) {
+				paletteCopiedHint = value;
+				Raise(nameof(PaletteCopiedHint));
+			}
+		}
+	}
+	private string? paletteCopiedHint;
+	private CancellationTokenSource? palette_cts;
+	private DispatcherTimer? paletteHintTimer;
 
 	public bool HasComments => Comments.Count > 0;
 	public bool IsCommentsEmpty => !LoadingStatus.ShowLoading && Comments.Count == 0 && string.IsNullOrEmpty(LoadingStatus.ErrorMessage);
@@ -488,6 +508,70 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		}
 	}
 
+	private async void UpdatePalette() {
+		PaletteSwatches.Clear();
+		PaletteCopiedHint = null;
+		Raise(nameof(HasPalette));
+
+		E621Post? post = Post;
+		string? url = post?.Preview?.URL.NotBlankCheck() ?? post?.Sample?.URL.NotBlankCheck();
+		CancelAndDisposeCts(ref palette_cts);
+		if (post is null || url.IsBlank()) {
+			return;
+		}
+
+		CancellationTokenSource cts = new();
+		palette_cts = cts;
+		CancellationToken token = cts.Token;
+
+		try {
+			List<PaletteSwatch> swatches = await ColorPaletteHelper.ExtractFromUrlAsync(url!, maxColors: 5, token);
+			if (token.IsCancellationRequested || !ReferenceEquals(Post, post)) {
+				return;
+			}
+
+			foreach (PaletteSwatch swatch in swatches) {
+				PaletteSwatches.Add(swatch);
+			}
+			Raise(nameof(HasPalette));
+		} catch (OperationCanceledException) {
+		} catch (Exception ex) {
+			Debug.WriteLine(ex);
+		}
+	}
+
+	private void PaletteSwatch_Click(object sender, RoutedEventArgs e) {
+		if (sender is FrameworkElement { DataContext: PaletteSwatch swatch }) {
+			swatch.Hex.CopyToClipboard();
+			ShowPaletteCopiedHint($"Copied {swatch.Hex}");
+			GetMainViewModel()?.ShowToast($"Copied color {swatch.Hex}");
+		}
+	}
+
+	private void CopyAllPalette_Click(object sender, RoutedEventArgs e) {
+		if (PaletteSwatches.Count == 0) {
+			return;
+		}
+		string all = string.Join(", ", PaletteSwatches.Select(s => s.Hex));
+		all.CopyToClipboard();
+		ShowPaletteCopiedHint("Copied all");
+		GetMainViewModel()?.ShowToast($"Copied {PaletteSwatches.Count} colors");
+	}
+
+	private void ShowPaletteCopiedHint(string text) {
+		PaletteCopiedHint = text;
+		paletteHintTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.6) };
+		paletteHintTimer.Tick -= OnPaletteHintTimerTick;
+		paletteHintTimer.Tick += OnPaletteHintTimerTick;
+		paletteHintTimer.Stop();
+		paletteHintTimer.Start();
+	}
+
+	private void OnPaletteHintTimerTick(object? sender, EventArgs e) {
+		paletteHintTimer?.Stop();
+		PaletteCopiedHint = null;
+	}
+
 	public PostDetailDockView() {
 		InitializeComponent();
 		Loaded += (_, _) => {
@@ -499,6 +583,8 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			UnsubscribeUserService();
 			ClearComments();
 			CancelAndDisposeCts(ref relations_cts);
+			CancelAndDisposeCts(ref palette_cts);
+			paletteHintTimer?.Stop();
 		};
 		IsVisibleChanged += (_, e) => {
 			if (e.NewValue is true) {

@@ -218,6 +218,7 @@
 
 			</Grid>
 		</Border>
+
 		<wpf:ButtonPopup
 			HorizontalOffset="8"
 			Placement="Right"
@@ -281,7 +282,7 @@
 							<TextBlock
 								FontSize="15"
 								FontWeight="Bold"
-								Foreground="#01549d"
+								Foreground="{Binding Source={x:Static enums:ModuleType.E621}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
 								Text="E621"/>
 						</wpf:SpacingStackPanel>
 					</Button>
@@ -301,7 +302,11 @@
 									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.E926}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
 								</Border.Background>
 							</Border>
-							<TextBlock FontSize="15" FontWeight="Bold" Text="E926"/>
+							<TextBlock
+								FontSize="15"
+								FontWeight="Bold"
+								Foreground="{Binding Source={x:Static enums:ModuleType.E926}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
+								Text="E926"/>
 						</wpf:SpacingStackPanel>
 					</Button>
 
@@ -323,7 +328,7 @@
 							<TextBlock
 								FontSize="15"
 								FontWeight="Bold"
-								Foreground="#f5d565"
+								Foreground="{Binding Source={x:Static enums:ModuleType.Floofgens}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
 								Text="Floofgens"/>
 						</wpf:SpacingStackPanel>
 					</Button>
@@ -346,7 +351,7 @@
 							<TextBlock
 								FontSize="15"
 								FontWeight="Bold"
-								Foreground="#f97316"
+								Foreground="{Binding Source={x:Static enums:ModuleType.BlepArt}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
 								Text="Blep.art"/>
 						</wpf:SpacingStackPanel>
 					</Button>
@@ -369,7 +374,7 @@
 							<TextBlock
 								FontSize="15"
 								FontWeight="Bold"
-								Foreground="#fcc02e"
+								Foreground="{Binding Source={x:Static enums:ModuleType.E6AI}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
 								Text="E6AI"/>
 						</wpf:SpacingStackPanel>
 					</Button>

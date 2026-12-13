@@ -33,6 +33,9 @@ internal static class PostInteractionService {
 				return false;
 			}
 
+			if (next) {
+				SessionStatsService.Instance.RecordFavorited();
+			}
 			return true;
 		} catch (Exception ex) {
 			ApplyFavorite(post, previous, previousCount);
@@ -61,6 +64,9 @@ internal static class PostInteractionService {
 			}
 
 			ApplyServerVote(post, result.Data);
+			if (result.Data.OurScore != 0) {
+				SessionStatsService.Instance.RecordVoted(result.Data.OurScore);
+			}
 			return true;
 		} catch (Exception ex) {
 			RestoreVote(post, previousVote, previousScore);

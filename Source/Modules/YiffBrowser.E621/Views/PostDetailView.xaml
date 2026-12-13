@@ -94,7 +94,7 @@
 								Height="30"
 								Padding="0"
 								IsChecked="{Binding RightSideGrid.IsExpanded, Mode=TwoWay}"
-								ToolTip="Toggle details side panel">
+								ToolTip="Toggle details side panel (Ctrl+Shift+B)">
 								<bf:BoolContent Bool="{Binding RightSideGrid.IsExpanded}">
 									<bf:BoolContent.TrueContent>
 										<bf:IconText Icon="PanelLeft"/>
@@ -115,7 +115,7 @@
 							Height="30"
 							Padding="0"
 							IsChecked="{Binding LeftSideGrid.IsExpanded, Mode=TwoWay}"
-							ToolTip="Toggle tags side panel">
+							ToolTip="Toggle tags side panel (Ctrl+B)">
 							<bf:BoolContent Bool="{Binding LeftSideGrid.IsExpanded}">
 								<bf:BoolContent.TrueContent>
 									<bf:IconText Icon="PanelRight"/>
@@ -151,6 +151,96 @@
 							<!--<bf:HorizontalIconText IconName="ArrowRight"/>-->
 							<bf:IconText Icon="ArrowRight"/>
 						</Button>
+
+						<!-- Slideshow Split ToggleButton -->
+						<Grid>
+							<StackPanel Orientation="Horizontal">
+								<ToggleButton Style="{StaticResource ToggleButton.Split.Left}" IsChecked="{Binding IsSlideshowRunning, Mode=TwoWay}" ToolTip="{Binding SlideshowToolTip}">
+									<bf:BoolContent Bool="{Binding IsSlideshowRunning}">
+										<bf:BoolContent.TrueContent>
+											<bf:IconText Icon="Pause"/>
+										</bf:BoolContent.TrueContent>
+										<bf:BoolContent.FalseContent>
+											<bf:IconText Icon="Play"/>
+										</bf:BoolContent.FalseContent>
+									</bf:BoolContent>
+								</ToggleButton>
+								<Button x:Name="SlideshowSettingsButton" Style="{StaticResource Button.Split.Right}" ToolTip="Slideshow settings">
+									<bf:IconText FontSize="12" Icon="ChevronDown"/>
+								</Button>
+							</StackPanel>
+
+							<wpf:ButtonPopup Placement="Bottom" SourceButton="{Binding ElementName=SlideshowSettingsButton}" VerticalOffset="4">
+								<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="220">
+									<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+										<DockPanel>
+											<TextBlock
+												VerticalAlignment="Center"
+												DockPanel.Dock="Right"
+												FontSize="11"
+												Opacity="0.65"
+												Text="{Binding SlideshowIntervalSeconds, StringFormat='{}{0:0}s'}"/>
+											<bf:HorizontalIconText
+												FontSize="12"
+												FontWeight="SemiBold"
+												IconName="Clock"
+												IconSize="13"
+												Spacing="6"
+												Text="Slideshow"/>
+										</DockPanel>
+
+										<UniformGrid Columns="5">
+											<Button
+												Margin="1"
+												Padding="0,3"
+												HorizontalAlignment="Stretch"
+												Command="{Binding SetSlideshowIntervalCommand}"
+												CommandParameter="2"
+												Content="2s"/>
+											<Button
+												Margin="1"
+												Padding="0,3"
+												HorizontalAlignment="Stretch"
+												Command="{Binding SetSlideshowIntervalCommand}"
+												CommandParameter="3"
+												Content="3s"/>
+											<Button
+												Margin="1"
+												Padding="0,3"
+												HorizontalAlignment="Stretch"
+												Command="{Binding SetSlideshowIntervalCommand}"
+												CommandParameter="5"
+												Content="5s"/>
+											<Button
+												Margin="1"
+												Padding="0,3"
+												HorizontalAlignment="Stretch"
+												Command="{Binding SetSlideshowIntervalCommand}"
+												CommandParameter="8"
+												Content="8s"/>
+											<Button
+												Margin="1"
+												Padding="0,3"
+												HorizontalAlignment="Stretch"
+												Command="{Binding SetSlideshowIntervalCommand}"
+												CommandParameter="12"
+												Content="12s"/>
+										</UniformGrid>
+
+										<DockPanel>
+											<TextBlock
+												Margin="0,0,8,0"
+												VerticalAlignment="Center"
+												FontSize="12"
+												Text="Interval (sec)"/>
+											<hc:NumericUpDown Minimum="1" Maximum="60" Value="{Binding SlideshowIntervalSeconds, Mode=TwoWay}"/>
+										</DockPanel>
+
+										<CheckBox Content="Shuffle order" IsChecked="{Binding SlideshowShuffle, Mode=TwoWay}"/>
+									</wpf:SpacingStackPanel>
+								</Border>
+							</wpf:ButtonPopup>
+						</Grid>
 
 						<Border Style="{StaticResource HorizontalSeparator}"/>
 
@@ -202,14 +292,59 @@
 									</Style.Triggers>
 								</Style>
 							</Button.Style>
-							<bf:BoolContent Bool="{Binding Post.IsFavorited}">
-								<bf:BoolContent.TrueContent>
-									<bf:IconText Foreground="{DynamicResource DangerBrush}" Icon="HeartFilled"/>
-								</bf:BoolContent.TrueContent>
-								<bf:BoolContent.FalseContent>
-									<bf:IconText Icon="Heart"/>
-								</bf:BoolContent.FalseContent>
-							</bf:BoolContent>
+							<Grid RenderTransformOrigin="0.5,0.5">
+								<Grid.RenderTransform>
+									<ScaleTransform ScaleX="1" ScaleY="1"/>
+								</Grid.RenderTransform>
+								<Grid.Style>
+									<Style TargetType="Grid">
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding IsFavoritePulseActive}" Value="True">
+												<DataTrigger.EnterActions>
+													<BeginStoryboard>
+														<Storyboard>
+															<DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)">
+																<EasingDoubleKeyFrame KeyTime="0:0:0" Value="0.72"/>
+																<EasingDoubleKeyFrame KeyTime="0:0:0.16" Value="1.36">
+																	<EasingDoubleKeyFrame.EasingFunction>
+																		<BackEase Amplitude="0.5" EasingMode="EaseOut"/>
+																	</EasingDoubleKeyFrame.EasingFunction>
+																</EasingDoubleKeyFrame>
+																<EasingDoubleKeyFrame KeyTime="0:0:0.34" Value="1.0">
+																	<EasingDoubleKeyFrame.EasingFunction>
+																		<QuadraticEase EasingMode="EaseOut"/>
+																	</EasingDoubleKeyFrame.EasingFunction>
+																</EasingDoubleKeyFrame>
+															</DoubleAnimationUsingKeyFrames>
+															<DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)">
+																<EasingDoubleKeyFrame KeyTime="0:0:0" Value="0.72"/>
+																<EasingDoubleKeyFrame KeyTime="0:0:0.16" Value="1.36">
+																	<EasingDoubleKeyFrame.EasingFunction>
+																		<BackEase Amplitude="0.5" EasingMode="EaseOut"/>
+																	</EasingDoubleKeyFrame.EasingFunction>
+																</EasingDoubleKeyFrame>
+																<EasingDoubleKeyFrame KeyTime="0:0:0.34" Value="1.0">
+																	<EasingDoubleKeyFrame.EasingFunction>
+																		<QuadraticEase EasingMode="EaseOut"/>
+																	</EasingDoubleKeyFrame.EasingFunction>
+																</EasingDoubleKeyFrame>
+															</DoubleAnimationUsingKeyFrames>
+														</Storyboard>
+													</BeginStoryboard>
+												</DataTrigger.EnterActions>
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</Grid.Style>
+								<bf:BoolContent Bool="{Binding Post.IsFavorited}">
+									<bf:BoolContent.TrueContent>
+										<bf:IconText Foreground="{DynamicResource DangerBrush}" Icon="HeartFilled"/>
+									</bf:BoolContent.TrueContent>
+									<bf:BoolContent.FalseContent>
+										<bf:IconText Icon="Heart"/>
+									</bf:BoolContent.FalseContent>
+								</bf:BoolContent>
+							</Grid>
 						</Button>
 
 						<Grid>
@@ -220,12 +355,41 @@
 									Padding="0"
 									Command="{Binding VoteUpCommand}"
 									ToolTip="Upvote">
-									<bf:IconText Icon="ChevronUp">
+									<bf:IconText Icon="ChevronUp" RenderTransformOrigin="0.5,0.5">
+										<bf:IconText.RenderTransform>
+											<TransformGroup>
+												<ScaleTransform ScaleX="1" ScaleY="1"/>
+												<TranslateTransform Y="0"/>
+											</TransformGroup>
+										</bf:IconText.RenderTransform>
 										<bf:IconText.Style>
 											<Style TargetType="bf:IconText" BasedOn="{StaticResource IconText}">
 												<Style.Triggers>
 													<DataTrigger Binding="{Binding Post.HasVotedUp}" Value="True">
 														<Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+													</DataTrigger>
+													<DataTrigger Binding="{Binding IsUpvotePulseActive}" Value="True">
+														<DataTrigger.EnterActions>
+															<BeginStoryboard>
+																<Storyboard>
+																	<DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)">
+																		<EasingDoubleKeyFrame KeyTime="0:0:0" Value="1.0"/>
+																		<EasingDoubleKeyFrame KeyTime="0:0:0.14" Value="1.28"/>
+																		<EasingDoubleKeyFrame KeyTime="0:0:0.32" Value="1.0"/>
+																	</DoubleAnimationUsingKeyFrames>
+																	<DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)">
+																		<EasingDoubleKeyFrame KeyTime="0:0:0" Value="1.0"/>
+																		<EasingDoubleKeyFrame KeyTime="0:0:0.14" Value="1.28"/>
+																		<EasingDoubleKeyFrame KeyTime="0:0:0.32" Value="1.0"/>
+																	</DoubleAnimationUsingKeyFrames>
+																	<DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)">
+																		<EasingDoubleKeyFrame KeyTime="0:0:0" Value="0"/>
+																		<EasingDoubleKeyFrame KeyTime="0:0:0.14" Value="-3"/>
+																		<EasingDoubleKeyFrame KeyTime="0:0:0.32" Value="0"/>
+																	</DoubleAnimationUsingKeyFrames>
+																</Storyboard>
+															</BeginStoryboard>
+														</DataTrigger.EnterActions>
 													</DataTrigger>
 												</Style.Triggers>
 											</Style>
@@ -261,12 +425,41 @@
 									Padding="0"
 									Command="{Binding VoteDownCommand}"
 									ToolTip="Downvote">
-									<bf:IconText Icon="ChevronDown">
+									<bf:IconText Icon="ChevronDown" RenderTransformOrigin="0.5,0.5">
+										<bf:IconText.RenderTransform>
+											<TransformGroup>
+												<ScaleTransform ScaleX="1" ScaleY="1"/>
+												<TranslateTransform Y="0"/>
+											</TransformGroup>
+										</bf:IconText.RenderTransform>
 										<bf:IconText.Style>
 											<Style TargetType="bf:IconText" BasedOn="{StaticResource IconText}">
 												<Style.Triggers>
 													<DataTrigger Binding="{Binding Post.HasVotedDown}" Value="True">
 														<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+													</DataTrigger>
+													<DataTrigger Binding="{Binding IsDownvotePulseActive}" Value="True">
+														<DataTrigger.EnterActions>
+															<BeginStoryboard>
+																<Storyboard>
+																	<DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)">
+																		<EasingDoubleKeyFrame KeyTime="0:0:0" Value="1.0"/>
+																		<EasingDoubleKeyFrame KeyTime="0:0:0.14" Value="1.28"/>
+																		<EasingDoubleKeyFrame KeyTime="0:0:0.32" Value="1.0"/>
+																	</DoubleAnimationUsingKeyFrames>
+																	<DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleY)">
+																		<EasingDoubleKeyFrame KeyTime="0:0:0" Value="1.0"/>
+																		<EasingDoubleKeyFrame KeyTime="0:0:0.14" Value="1.28"/>
+																		<EasingDoubleKeyFrame KeyTime="0:0:0.32" Value="1.0"/>
+																	</DoubleAnimationUsingKeyFrames>
+																	<DoubleAnimationUsingKeyFrames Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[1].(TranslateTransform.Y)">
+																		<EasingDoubleKeyFrame KeyTime="0:0:0" Value="0"/>
+																		<EasingDoubleKeyFrame KeyTime="0:0:0.14" Value="3"/>
+																		<EasingDoubleKeyFrame KeyTime="0:0:0.32" Value="0"/>
+																	</DoubleAnimationUsingKeyFrames>
+																</Storyboard>
+															</BeginStoryboard>
+														</DataTrigger.EnterActions>
 													</DataTrigger>
 												</Style.Triggers>
 											</Style>
@@ -499,6 +692,25 @@
 
 				</DockPanel>
 			</Border>
+
+			<!-- Slideshow Countdown Progress Strip (flat, borderless, text-free) -->
+			<ProgressBar
+				Height="2"
+				Minimum="0"
+				Maximum="1"
+				DockPanel.Dock="Top"
+				Foreground="{DynamicResource PrimaryBrush}"
+				Visibility="{Binding IsSlideshowRunning, Converter={StaticResource Boolean2VisibilityConverter}}"
+				Value="{Binding SlideshowProgress, Mode=OneWay}">
+				<ProgressBar.Template>
+					<ControlTemplate TargetType="ProgressBar">
+						<Grid SnapsToDevicePixels="True">
+							<Rectangle x:Name="PART_Track" Fill="{DynamicResource BorderBrush}" Opacity="0.35"/>
+							<Rectangle x:Name="PART_Indicator" HorizontalAlignment="Left" Fill="{TemplateBinding Foreground}"/>
+						</Grid>
+					</ControlTemplate>
+				</ProgressBar.Template>
+			</ProgressBar>
 
 			<Border
 				d:Visibility="Visible"

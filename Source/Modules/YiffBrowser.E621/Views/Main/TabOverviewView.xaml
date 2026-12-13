@@ -90,7 +90,9 @@
 					</Grid.ColumnDefinitions>
 
 					<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel2}" Grid.Column="0">
-						<Button Command="{Binding BackToTabsCommand}" Content="Back"/>
+						<Button Width="70" Height="30" Command="{Binding BackToTabsCommand}">
+							<bf:HorizontalIconText IconName="ChevronLeft" Text="Back"/>
+						</Button>
 						<StackPanel Orientation="Horizontal">
 							<ToggleButton
 								Style="{StaticResource ToggleButton.Split.Left}"

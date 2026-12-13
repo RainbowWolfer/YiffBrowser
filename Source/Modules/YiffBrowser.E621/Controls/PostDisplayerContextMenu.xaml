@@ -32,8 +32,30 @@
 
 	<Separator/>
 
-	<MenuItem Command="{Binding Displayer.DataContext.ToggleLeftPanelCommand}" Header="Toggle Left Panel"/>
-	<MenuItem Command="{Binding Displayer.DataContext.ToggleRightPanelCommand}" Header="Toggle Right Panel"/>
+	<MenuItem f:IconExtension.Icon="Play" Header="Slideshow">
+		<MenuItem
+			Header="Play Slideshow"
+			InputGestureText="S"
+			IsCheckable="True"
+			IsChecked="{Binding Displayer.DataContext.IsSlideshowRunning, Mode=TwoWay}"/>
+		<MenuItem
+			Header="Shuffle Order"
+			IsCheckable="True"
+			IsChecked="{Binding Displayer.DataContext.SlideshowShuffle, Mode=TwoWay}"/>
+		<Separator/>
+		<MenuItem f:IconExtension.Icon="Clock" Header="Interval">
+			<MenuItem Command="{Binding Displayer.DataContext.SetSlideshowIntervalCommand}" CommandParameter="2" Header="2 seconds" IsChecked="{Binding Displayer.DataContext.IsSlideshowInterval2s, Mode=OneWay}"/>
+			<MenuItem Command="{Binding Displayer.DataContext.SetSlideshowIntervalCommand}" CommandParameter="3" Header="3 seconds" IsChecked="{Binding Displayer.DataContext.IsSlideshowInterval3s, Mode=OneWay}"/>
+			<MenuItem Command="{Binding Displayer.DataContext.SetSlideshowIntervalCommand}" CommandParameter="5" Header="5 seconds" IsChecked="{Binding Displayer.DataContext.IsSlideshowInterval5s, Mode=OneWay}"/>
+			<MenuItem Command="{Binding Displayer.DataContext.SetSlideshowIntervalCommand}" CommandParameter="8" Header="8 seconds" IsChecked="{Binding Displayer.DataContext.IsSlideshowInterval8s, Mode=OneWay}"/>
+			<MenuItem Command="{Binding Displayer.DataContext.SetSlideshowIntervalCommand}" CommandParameter="12" Header="12 seconds" IsChecked="{Binding Displayer.DataContext.IsSlideshowInterval12s, Mode=OneWay}"/>
+		</MenuItem>
+	</MenuItem>
+
+	<Separator/>
+
+	<MenuItem Command="{Binding Displayer.DataContext.ToggleLeftPanelCommand}" Header="Toggle Left Panel" InputGestureText="Ctrl+B"/>
+	<MenuItem Command="{Binding Displayer.DataContext.ToggleRightPanelCommand}" Header="Toggle Right Panel" InputGestureText="Ctrl+Shift+B"/>
 	<MenuItem Header="Toggle Slide Panel" IsCheckable="True" IsChecked="{Binding Displayer.DataContext.ShowSlidePanel, Mode=TwoWay}"/>
 
 	<Separator Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>

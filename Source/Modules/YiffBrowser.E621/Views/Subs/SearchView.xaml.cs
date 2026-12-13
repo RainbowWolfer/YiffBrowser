@@ -173,6 +173,16 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 		parentViewModel?.SearchSubmit(tags);
 	}
 
+	public ICommand FeelingLuckyCommand => field ??= new DelegateCommand(FeelingLucky);
+	private void FeelingLucky() {
+		string[] tags = TagsSearchService.GetSearchTags()
+			.Where(t => !t.StartsWith("order:", StringComparison.OrdinalIgnoreCase))
+			.Append("order:random")
+			.ToArray();
+		IsQuickPresetsOpen = false;
+		parentViewModel?.SearchSubmit(tags);
+	}
+
 	public ICommand OnSearchTextSelectionChangedCommand => field ??= new DelegateCommand<RoutedEventArgs>(_ => {
 		TagsSearchService.OnSearchTextSelectionChanged();
 	});

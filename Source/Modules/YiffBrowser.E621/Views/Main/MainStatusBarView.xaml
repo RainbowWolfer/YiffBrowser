@@ -21,7 +21,11 @@
 	d:DesignHeight="24"
 	d:DesignWidth="752"
 	mc:Ignorable="d">
-	<Border Padding="6,4" Background="{DynamicResource SecondaryRegionBrush}">
+	<Border
+		Padding="6,4"
+		BorderThickness="0,2,0,0"
+		BorderBrush="{Binding ViewParameter.ModuleType, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
+		Background="{DynamicResource SecondaryRegionBrush}">
 		<Grid>
 			<Grid.Style>
 				<Style TargetType="Grid">
@@ -39,7 +43,79 @@
 				<ColumnDefinition Width="*"/>
 			</Grid.ColumnDefinitions>
 
-			<Border Grid.Column="0"/>
+			<Border Grid.Column="0" HorizontalAlignment="Left" VerticalAlignment="Center">
+				<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+					<!-- Site Indicator Pill -->
+					<StackPanel
+						Margin="2,0,10,0"
+						VerticalAlignment="Center"
+						Orientation="Horizontal"
+						ToolTip="Current site">
+						<Ellipse
+							Width="8"
+							Height="8"
+							Margin="0,0,5,0"
+							VerticalAlignment="Center"
+							Fill="{Binding ViewParameter.ModuleType, Converter={StaticResource ModuleTypeAccentBrushConverter}}"/>
+						<TextBlock
+							d:Text="E621"
+							VerticalAlignment="Center"
+							FontSize="11"
+							FontWeight="SemiBold"
+							Foreground="{DynamicResource PrimaryTextBrush}"
+							Opacity="0.85"
+							Text="{Binding CurrentSiteDisplayName}"/>
+					</StackPanel>
+
+					<!-- Clickable Session Stats Pill -->
+					<Button
+						Style="{x:Null}"
+						Padding="7,2"
+						VerticalAlignment="Center"
+						Background="{DynamicResource RegionBrush}"
+						BorderBrush="{DynamicResource BorderBrush}"
+						BorderThickness="1"
+						Command="{Binding OpenSessionStatsCommand}"
+						Cursor="Hand"
+						ToolTip="{Binding SessionStats.DetailedToolTip}">
+						<Button.Template>
+							<ControlTemplate TargetType="Button">
+								<Border x:Name="StatsPill"
+									Padding="{TemplateBinding Padding}"
+									Background="{TemplateBinding Background}"
+									BorderBrush="{TemplateBinding BorderBrush}"
+									BorderThickness="{TemplateBinding BorderThickness}"
+									CornerRadius="4">
+									<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+								</Border>
+								<ControlTemplate.Triggers>
+									<Trigger Property="IsMouseOver" Value="True">
+										<Setter TargetName="StatsPill" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+									</Trigger>
+									<Trigger Property="IsPressed" Value="True">
+										<Setter TargetName="StatsPill" Property="Opacity" Value="0.8"/>
+									</Trigger>
+								</ControlTemplate.Triggers>
+							</ControlTemplate>
+						</Button.Template>
+						<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+							<bf:IconText
+								Margin="0,0,5,0"
+								VerticalAlignment="Center"
+								FontSize="12"
+								Foreground="{DynamicResource PrimaryBrush}"
+								Icon="DataBarVertical"/>
+							<TextBlock
+								d:Text="12 viewed · 3 fav"
+								VerticalAlignment="Center"
+								FontSize="11"
+								Foreground="{DynamicResource PrimaryTextBrush}"
+								Opacity="0.85"
+								Text="{Binding SessionStats.CompactSummary}"/>
+						</StackPanel>
+					</Button>
+				</StackPanel>
+			</Border>
 
 			<Border Grid.Column="2" HorizontalAlignment="Right">
 				<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
@@ -97,6 +173,17 @@
 							Foreground="White"
 							Text="{Binding DownloadAddedToastText}"/>
 					</Border>
+
+					<Button
+						Style="{StaticResource ButtonDefault.Small}"
+						Margin="0,0,4,0"
+						Padding="6,2"
+						BorderThickness="0"
+						Background="Transparent"
+						Command="{Binding TogglePanicBlurCommand}"
+						ToolTip="Quick Blur / Boss Key (F9)">
+						<bf:IconText FontSize="15" Foreground="{DynamicResource PrimaryTextBrush}" Icon="EyeOpen" Opacity="0.8"/>
+					</Button>
 
 					<Button
 						Style="{StaticResource ButtonDefault.Small}"

@@ -1,8 +1,12 @@
 ﻿using DevExpress.Mvvm;
 using RW.Common.Helpers;
+using RW.Common.WPF.Helpers;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
@@ -18,7 +22,7 @@ public partial class UserView : UserControl {
 
 	private void UserView_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) {
 		if (e.NewValue is true && DataContext is UserViewModel vm) {
-			vm.RefreshGreeting();
+			vm.RefreshGreeting(preferSpecial: true);
 		}
 	}
 }
@@ -26,16 +30,21 @@ public partial class UserView : UserControl {
 internal class UserViewModel : E621ViewModelBase, IDisposable {
 
 	private E621MainViewModel? parentViewModel;
+	private DispatcherTimer? copyResetTimer;
 
 	public void Dispose() {
 		if (UserService != null) {
 			UserService.LoginChanged -= UserService_LoginChanged;
 		}
+		copyResetTimer?.Stop();
 	}
 
 	public E621User? User {
 		get => GetProperty(() => User);
-		set => SetProperty(() => User, value);
+		set {
+			SetProperty(() => User, value);
+			RaiseUserStatsChanged();
+		}
 	}
 
 	public E621Post? AvatarPost {
@@ -43,23 +52,90 @@ internal class UserViewModel : E621ViewModelBase, IDisposable {
 		set {
 			SetProperty(() => AvatarPost, value);
 			RaisePropertyChanged(() => AvatarUrl);
+			RaisePropertyChanged(() => HasAvatarPost);
+			RaisePropertyChanged(() => AvatarIdLabel);
+			RaisePropertyChanged(() => AvatarToolTip);
+			openAvatarPostCommand?.RaiseCanExecuteChanged();
 		}
 	}
 
 	public string? AvatarUrl => AvatarPost?.Preview?.URL.NotBlankCheck() ?? AvatarPost?.Sample?.URL.NotBlankCheck();
+
+	private int? ResolvedAvatarId => AvatarPost?.ID is > 0 ? AvatarPost.ID : (User?.AvatarId is > 0 ? User.AvatarId : null);
+
+	public bool HasAvatarPost => ResolvedAvatarId is > 0;
+
+	public string AvatarIdLabel => ResolvedAvatarId is int id ? $"#{id}" : string.Empty;
+
+	public string? AvatarToolTip => ResolvedAvatarId is int id ? $"Post #{id} — Click to open" : null;
+
+	public string? UserLevelText => User?.LevelString.NotBlankCheck();
+
+	public bool IsAnniversaryToday => User != null && WelcomeInLanguages.IsAccountAnniversary(DateTime.Now, User.CreatedAt, out _);
+
+	public string? JoinedDaysText {
+		get {
+			if (User == null || User.CreatedAt.Year < 2000) {
+				return null;
+			}
+
+			DateTime created = User.CreatedAt.Kind == DateTimeKind.Utc ? User.CreatedAt.ToLocalTime() : User.CreatedAt;
+			if (WelcomeInLanguages.IsAccountAnniversary(DateTime.Now, created, out int years)) {
+				return $"{years}yr Anniversary!";
+			}
+
+			int days = Math.Max(0, (int)(DateTime.Now.Date - created.Date).TotalDays);
+			return days == 0 ? "Joined today" : $"Joined {days:N0}d ago";
+		}
+	}
+
+	public string? JoinedDateToolTip {
+		get {
+			if (User == null || User.CreatedAt.Year < 2000) {
+				return null;
+			}
+			DateTime created = User.CreatedAt.Kind == DateTimeKind.Utc ? User.CreatedAt.ToLocalTime() : User.CreatedAt;
+			int days = Math.Max(0, (int)(DateTime.Now.Date - created.Date).TotalDays);
+			return $"Joined on {created.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} ({days:N0} days)";
+		}
+	}
+
+	public string? FavoriteCountText => User != null ? User.FavoriteCount.ToString("N0", CultureInfo.InvariantCulture) : null;
+
+	public string? UploadCountText => User != null ? User.PostUploadCount.ToString("N0", CultureInfo.InvariantCulture) : null;
 
 	public WelcomeGreeting Greeting {
 		get => GetProperty(() => Greeting);
 		private set {
 			SetProperty(() => Greeting, value);
 			RaisePropertyChanged(() => GreetingText);
+			RaisePropertyChanged(() => GreetingSubtitle);
 			RaisePropertyChanged(() => GreetingToolTip);
 		}
 	}
 
 	public string GreetingText => Greeting.Text;
 
-	public string GreetingToolTip => $"This is \"Hello\" in {Greeting.Language}\nClick to switch";
+	public string? GreetingSubtitle => Greeting.IsSpecial ? Greeting.Subtitle : null;
+
+	public string GreetingToolTip => Greeting.IsSpecial
+		? $"{Greeting.Subtitle ?? Greeting.Language}\nClick for a random greeting"
+		: $"This is \"Hello\" in {Greeting.Language}\nClick to switch";
+
+	public bool IsCopiedId {
+		get => GetProperty(() => IsCopiedId);
+		private set => SetProperty(() => IsCopiedId, value);
+	}
+
+	public bool IsCopiedUsername {
+		get => GetProperty(() => IsCopiedUsername);
+		private set => SetProperty(() => IsCopiedUsername, value);
+	}
+
+	public bool IsCopiedEmail {
+		get => GetProperty(() => IsCopiedEmail);
+		private set => SetProperty(() => IsCopiedEmail, value);
+	}
 
 	public E621UserService UserService {
 		get => GetProperty(() => UserService);
@@ -67,15 +143,24 @@ internal class UserViewModel : E621ViewModelBase, IDisposable {
 	}
 
 	protected override void OnInitialize() {
-		RefreshGreeting();
 		UserService = E621UserService.GetUserService(ViewParameter.ModuleType);
 		UserService.LoginChanged += UserService_LoginChanged;
 		ApplyUser(UserService.LoggedInUser, UserService.AvatarPost);
+		RefreshGreeting(preferSpecial: true);
 	}
 
 	private DelegateCommand? refreshGreetingCommand;
-	public ICommand RefreshGreetingCommand => refreshGreetingCommand ??= new DelegateCommand(RefreshGreeting);
-	public void RefreshGreeting() {
+	public ICommand RefreshGreetingCommand => refreshGreetingCommand ??= new DelegateCommand(() => RefreshGreeting(preferSpecial: false));
+
+	public void RefreshGreeting(bool preferSpecial = false) {
+		if (preferSpecial) {
+			WelcomeGreeting? special = WelcomeInLanguages.GetSpecialGreeting(DateTime.Now, User?.CreatedAt);
+			if (special.HasValue) {
+				Greeting = special.Value;
+				return;
+			}
+		}
+
 		Greeting = WelcomeInLanguages.GetRandom(Greeting.Text.IsNotBlank() ? Greeting : null);
 	}
 
@@ -84,7 +169,10 @@ internal class UserViewModel : E621ViewModelBase, IDisposable {
 		this.parentViewModel = parentViewModel as E621MainViewModel;
 	}
 
-	private void UserService_LoginChanged(E621User? sender, E621Post? args) => ApplyUser(sender, args);
+	private void UserService_LoginChanged(E621User? sender, E621Post? args) {
+		ApplyUser(sender, args);
+		RefreshGreeting(preferSpecial: true);
+	}
 
 	private void ApplyUser(E621User? user, E621Post? avatar) {
 		User = user;
@@ -92,7 +180,72 @@ internal class UserViewModel : E621ViewModelBase, IDisposable {
 		openFavoritesCommand?.RaiseCanExecuteChanged();
 		openUploadsCommand?.RaiseCanExecuteChanged();
 		openVotedCommand?.RaiseCanExecuteChanged();
+		openAvatarPostCommand?.RaiseCanExecuteChanged();
+		copyFieldCommand?.RaiseCanExecuteChanged();
 	}
+
+	private void RaiseUserStatsChanged() {
+		RaisePropertyChanged(() => UserLevelText);
+		RaisePropertyChanged(() => IsAnniversaryToday);
+		RaisePropertyChanged(() => JoinedDaysText);
+		RaisePropertyChanged(() => JoinedDateToolTip);
+		RaisePropertyChanged(() => FavoriteCountText);
+		RaisePropertyChanged(() => UploadCountText);
+		RaisePropertyChanged(() => HasAvatarPost);
+		RaisePropertyChanged(() => AvatarIdLabel);
+		RaisePropertyChanged(() => AvatarToolTip);
+	}
+
+	private DelegateCommand? openAvatarPostCommand;
+	public IDelegateCommand OpenAvatarPostCommand => openAvatarPostCommand ??= new(OpenAvatarPost, () => HasAvatarPost);
+	private void OpenAvatarPost() {
+		if (ResolvedAvatarId is int id) {
+			parentViewModel?.OpenPostByIdTab(id);
+		}
+	}
+
+	private DelegateCommand<string?>? copyFieldCommand;
+	public IDelegateCommand CopyFieldCommand => copyFieldCommand ??= new(CopyField, CanCopyField);
+	private bool CanCopyField(string? field) => GetFieldText(field).IsNotBlank();
+	private void CopyField(string? field) {
+		string? text = GetFieldText(field);
+		if (text.IsBlank()) {
+			return;
+		}
+
+		text.CopyToClipboard();
+		IsCopiedId = field == "Id";
+		IsCopiedUsername = field == "Username";
+		IsCopiedEmail = field == "Email";
+
+		string label = field switch {
+			"Id" => "User ID",
+			"Username" => "Username",
+			"Email" => "Email",
+			_ => "Value",
+		};
+		parentViewModel?.ShowToast($"Copied {label}");
+
+		copyResetTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+		copyResetTimer.Tick -= OnCopyResetTick;
+		copyResetTimer.Tick += OnCopyResetTick;
+		copyResetTimer.Stop();
+		copyResetTimer.Start();
+	}
+
+	private void OnCopyResetTick(object? sender, EventArgs e) {
+		copyResetTimer?.Stop();
+		IsCopiedId = false;
+		IsCopiedUsername = false;
+		IsCopiedEmail = false;
+	}
+
+	private string? GetFieldText(string? field) => field switch {
+		"Id" => User?.Id > 0 ? User.Id.ToString(CultureInfo.InvariantCulture) : null,
+		"Username" => User?.Name,
+		"Email" => User?.Email,
+		_ => null,
+	};
 
 	private DelegateCommand? logoutCommand;
 	public ICommand LogoutCommand => logoutCommand ??= new DelegateCommand(Logout);

@@ -1,6 +1,11 @@
 namespace YiffBrowser.E621.Helpers;
 
-public readonly record struct WelcomeGreeting(string Language, string Text);
+public readonly record struct WelcomeGreeting(
+	string Language,
+	string Text,
+	bool IsSpecial = false,
+	string? Subtitle = null
+);
 
 public static class WelcomeInLanguages {
 	private static readonly WelcomeGreeting[] greetings = [
@@ -112,6 +117,57 @@ public static class WelcomeInLanguages {
 
 	public static IReadOnlyList<WelcomeGreeting> All => greetings;
 
+	/// <summary>
+	/// Returns a special greeting when today is a notable holiday (e621 Day, New Year, Halloween, Christmas)
+	/// or the user's account anniversary; otherwise null.
+	/// </summary>
+	public static WelcomeGreeting? GetSpecialGreeting(DateTime today, DateTime? accountCreatedAt = null) {
+		if (today is { Month: 6, Day: 21 }) {
+			return new WelcomeGreeting("e621 Day", "Happy e621 Day!", IsSpecial: true, Subtitle: "June 21 · Special e621 Day");
+		}
+
+		if (IsAccountAnniversary(today, accountCreatedAt, out int years)) {
+			string ordinal = ToOrdinal(years);
+			return new WelcomeGreeting("Anniversary", $"Happy {ordinal} Anniversary!", IsSpecial: true, Subtitle: $"Account anniversary · {years} year{(years == 1 ? "" : "s")}");
+		}
+
+		if (today is { Month: 1, Day: 1 }) {
+			return new WelcomeGreeting("New Year", "Happy New Year!", IsSpecial: true, Subtitle: $"Welcome to {today.Year}");
+		}
+
+		if (today is { Month: 10, Day: 31 }) {
+			return new WelcomeGreeting("Halloween", "Happy Halloween!", IsSpecial: true, Subtitle: "October 31 · Spooky season");
+		}
+
+		if (today is { Month: 12, Day: 24 or 25 }) {
+			return new WelcomeGreeting("Christmas", "Merry Christmas!", IsSpecial: true, Subtitle: "Happy holidays");
+		}
+
+		return null;
+	}
+
+	public static bool IsAccountAnniversary(DateTime today, DateTime? accountCreatedAt, out int years) {
+		years = 0;
+		if (accountCreatedAt is not DateTime created || created.Year < 2000) {
+			return false;
+		}
+
+		DateTime localCreated = created.Kind == DateTimeKind.Utc ? created.ToLocalTime() : created;
+		years = today.Year - localCreated.Year;
+		if (years < 1) {
+			return false;
+		}
+
+		if (today.Month == localCreated.Month && today.Day == localCreated.Day) {
+			return true;
+		}
+
+		// Handle Feb 29 accounts on non-leap years (celebrate on Feb 28).
+		return localCreated is { Month: 2, Day: 29 }
+			&& !DateTime.IsLeapYear(today.Year)
+			&& today is { Month: 2, Day: 28 };
+	}
+
 	public static WelcomeGreeting GetRandom(WelcomeGreeting? exclude = null) {
 		if (greetings.Length <= 1 || exclude is null) {
 			return greetings[Random.Shared.Next(greetings.Length)];
@@ -126,5 +182,19 @@ public static class WelcomeInLanguages {
 
 		int index = Random.Shared.Next(greetings.Length);
 		return greetings[index] == exclude.Value ? greetings[(index + 1) % greetings.Length] : greetings[index];
+	}
+
+	private static string ToOrdinal(int value) {
+		int mod100 = value % 100;
+		if (mod100 is >= 11 and <= 13) {
+			return $"{value}th";
+		}
+
+		return (value % 10) switch {
+			1 => $"{value}st",
+			2 => $"{value}nd",
+			3 => $"{value}rd",
+			_ => $"{value}th",
+		};
 	}
 }

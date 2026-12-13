@@ -34,6 +34,7 @@
 		<wpf:CommandProxy x:Key="OpenPostInBrowserCommand" Command="{Binding OpenPostInBrowserCommand}"/>
 		<wpf:CommandProxy x:Key="DownloadPostCommand" Command="{Binding DownloadPostCommand}"/>
 		<wpf:CommandProxy x:Key="DownloadSelectedCommand" Command="{Binding DownloadSelectedCommand}"/>
+		<wpf:CommandProxy x:Key="ShowCommonTagsCommand" Command="{Binding ShowCommonTagsCommand}"/>
 		<wpf:CommandProxy x:Key="SelectPostCommand" Command="{Binding SelectPostCommand}"/>
 		<wpf:CommandProxy x:Key="DeselectPostCommand" Command="{Binding DeselectPostCommand}"/>
 		<wpf:CommandProxy x:Key="CopyPostIdCommand" Command="{Binding CopyPostIdCommand}"/>
@@ -199,6 +200,8 @@
 														<MenuItem bf:IconExtension.Icon="SelectAllOn" Command="{Binding SelectAllCommand}" Header="Select All"/>
 														<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{Binding ToggleSelectionCommand}" Header="Toggle Selection"/>
 														<Separator/>
+														<MenuItem bf:IconExtension.Icon="Tag" Command="{Binding ShowCommonTagsCommand}" Header="Common Tags..."/>
+														<Separator/>
 														<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{Binding ClearSelectionCommand}" Header="Clear Selection"/>
 													</ContextMenu>
 												</wpf:MenuButton.ContextMenu>
@@ -237,171 +240,176 @@
 
 							<Grid>
 								<c1:PostCardListBox x:Name="PostsListBox"
-								Padding="2"
-								BorderThickness="0,1,0,0"
-								BorderBrush="{DynamicResource BorderBrush}"
-								bf:SelectorExtension.SelectedItems="{Binding SelectedItems}"
-								AllowSelection="{Binding IsMultiSelecting}"
-								Background="{DynamicResource RegionBrush}"
-								EnableKeyDown="False"
-								RightButtonScroll="True"
-								RightButtonScrollCursor="ScrollNS"
-								RightButtonSelect="False"
-								VirtualizingPanel.IsVirtualizing="False"
-								VirtualizingPanel.ScrollUnit="Pixel"
-								ItemsSource="{Binding Items}"
-								d:ItemsSource="{d:SampleData ItemCount=15}">
+									Padding="2"
+									BorderThickness="0,1,0,0"
+									BorderBrush="{DynamicResource BorderBrush}"
+									bf:SelectorExtension.SelectedItems="{Binding SelectedItems}"
+									AllowSelection="{Binding IsMultiSelecting}"
+									Background="{DynamicResource RegionBrush}"
+									EnableKeyDown="False"
+									RightButtonScroll="True"
+									RightButtonScrollCursor="ScrollNS"
+									RightButtonSelect="False"
+									VirtualizingPanel.IsVirtualizing="False"
+									VirtualizingPanel.ScrollUnit="Pixel"
+									ItemsSource="{Binding Items}"
+									d:ItemsSource="{d:SampleData ItemCount=15}">
 
-								<dxmvvm:Interaction.Behaviors>
-									<b:TypedUIObjectService Name="PostsListBoxService"/>
-								</dxmvvm:Interaction.Behaviors>
+									<dxmvvm:Interaction.Behaviors>
+										<b:TypedUIObjectService Name="PostsListBoxService"/>
+									</dxmvvm:Interaction.Behaviors>
 
-								<ItemsControl.Style>
-									<Style TargetType="{x:Type bf:VariableSizedWrapGridView}">
-										<Setter Property="Template">
-											<Setter.Value>
-												<ControlTemplate TargetType="{x:Type bf:VariableSizedWrapGridView}">
-													<Border
-														BorderThickness="{TemplateBinding BorderThickness}"
-														BorderBrush="{TemplateBinding BorderBrush}"
-														Background="{TemplateBinding Background}"
-														SnapsToDevicePixels="True">
-														<hc:ScrollViewer Name="PART_ScrollViewer"
-															Padding="{TemplateBinding Padding}"
-															hc:ScrollViewerAttach.AutoHide="False"
-															hc:ScrollViewerAttach.Orientation="Vertical"
-															CanContentScroll="False"
-															HorizontalScrollBarVisibility="Disabled"
-															IsInertiaEnabled="True"
-															VerticalScrollBarVisibility="Auto">
-															<ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
-														</hc:ScrollViewer>
-													</Border>
-												</ControlTemplate>
-											</Setter.Value>
-										</Setter>
-										<Style.Triggers>
-											<DataTrigger Binding="{Binding IsMultiSelecting}" Value="True">
-												<Setter Property="SelectionMode" Value="Multiple"/>
-											</DataTrigger>
-											<DataTrigger Binding="{Binding IsMultiSelecting}" Value="False">
-												<Setter Property="SelectionMode" Value="Single"/>
-											</DataTrigger>
-										</Style.Triggers>
-									</Style>
-								</ItemsControl.Style>
+									<ItemsControl.Style>
+										<Style TargetType="{x:Type bf:VariableSizedWrapGridView}">
+											<Setter Property="Template">
+												<Setter.Value>
+													<ControlTemplate TargetType="{x:Type bf:VariableSizedWrapGridView}">
+														<Border
+															BorderThickness="{TemplateBinding BorderThickness}"
+															BorderBrush="{TemplateBinding BorderBrush}"
+															Background="{TemplateBinding Background}"
+															SnapsToDevicePixels="True">
+															<hc:ScrollViewer Name="PART_ScrollViewer"
+																Padding="{TemplateBinding Padding}"
+																hc:ScrollViewerAttach.AutoHide="False"
+																hc:ScrollViewerAttach.Orientation="Vertical"
+																CanContentScroll="False"
+																HorizontalScrollBarVisibility="Disabled"
+																IsInertiaEnabled="True"
+																VerticalScrollBarVisibility="Auto">
+																<ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+															</hc:ScrollViewer>
+														</Border>
+													</ControlTemplate>
+												</Setter.Value>
+											</Setter>
+											<Style.Triggers>
+												<DataTrigger Binding="{Binding IsMultiSelecting}" Value="True">
+													<Setter Property="SelectionMode" Value="Multiple"/>
+												</DataTrigger>
+												<DataTrigger Binding="{Binding IsMultiSelecting}" Value="False">
+													<Setter Property="SelectionMode" Value="Single"/>
+												</DataTrigger>
+											</Style.Triggers>
+										</Style>
+									</ItemsControl.Style>
 
-								<ItemsControl.ItemsPanel>
-									<ItemsPanelTemplate>
-										<bf:VariableSizedWrapGrid
-											HorizontalChildrenAlignment="Stretch"
-											ItemHeight="{Binding ViewConfigService.PostItemHeight}"
-											ItemWidth="{Binding ViewConfigService.PostItemWidth}"
-											Orientation="Horizontal"
-											VerticalChildrenAlignment="Stretch"
-											VerticalScrollAmount="200"/>
-									</ItemsPanelTemplate>
-								</ItemsControl.ItemsPanel>
+									<ItemsControl.ItemsPanel>
+										<ItemsPanelTemplate>
+											<bf:VariableSizedWrapGrid
+												HorizontalChildrenAlignment="Stretch"
+												ItemHeight="{Binding ViewConfigService.PostItemHeight}"
+												ItemWidth="{Binding ViewConfigService.PostItemWidth}"
+												Orientation="Horizontal"
+												VerticalChildrenAlignment="Stretch"
+												VerticalScrollAmount="200"/>
+										</ItemsPanelTemplate>
+									</ItemsControl.ItemsPanel>
 
-								<ItemsControl.ItemContainerStyle>
-									<Style TargetType="c1:PostCardListBoxItem" BasedOn="{StaticResource {x:Type c1:PostCardListBoxItem}}">
-										<EventSetter Event="RequestBringIntoView" Handler="ListBoxItem_RequestBringIntoView"/>
-										<Setter Property="bf:ListBoxItemClickExtension.AllowSelection" Value="{Binding Source={StaticResource ViewModel}, Path=Data.IsMultiSelecting}"/>
-										<Setter Property="bf:ListBoxItemClickExtension.ClickCommand" Value="{StaticResource ViewPostDetailCommand}"/>
-										<Setter Property="bf:ListBoxItemClickExtension.ClickCommandParameter" Value="{Binding Post}"/>
-										<Setter Property="Margin" Value="0"/>
-										<Setter Property="Padding" Value="2"/>
-										<Setter Property="BorderThickness" Value="3"/>
-										<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-										<Setter Property="VerticalContentAlignment" Value="Stretch"/>
-										<Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
-										<Setter Property="Template">
-											<Setter.Value>
-												<ControlTemplate TargetType="c1:PostCardListBoxItem">
-													<Border
-														Margin="{TemplateBinding Padding}"
-														BorderThickness="{TemplateBinding BorderThickness}"
-														BorderBrush="{TemplateBinding BorderBrush}"
-														Background="{TemplateBinding Background}">
-														<ContentPresenter
-															HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-															VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-															SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-															UseLayoutRounding="{TemplateBinding UseLayoutRounding}"/>
-													</Border>
-												</ControlTemplate>
-											</Setter.Value>
-										</Setter>
-										<Setter Property="ContextMenu">
-											<Setter.Value>
-												<ContextMenu Style="{DynamicResource ContextMenu.Custom}" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-													<MenuItem
-														bf:IconExtension.Icon="Open"
-														Command="{StaticResource OpenPostCommand}"
-														CommandParameter="{Binding Post}"
-														Header="Open"/>
-													<MenuItem
-														bf:IconExtension.Icon="Globe"
-														Command="{StaticResource OpenPostInBrowserCommand}"
-														CommandParameter="{Binding Post}"
-														Header="Open in Browser"/>
+									<ItemsControl.ItemContainerStyle>
+										<Style TargetType="c1:PostCardListBoxItem" BasedOn="{StaticResource {x:Type c1:PostCardListBoxItem}}">
+											<EventSetter Event="RequestBringIntoView" Handler="ListBoxItem_RequestBringIntoView"/>
+											<Setter Property="bf:ListBoxItemClickExtension.AllowSelection" Value="{Binding Source={StaticResource ViewModel}, Path=Data.IsMultiSelecting}"/>
+											<Setter Property="bf:ListBoxItemClickExtension.ClickCommand" Value="{StaticResource ViewPostDetailCommand}"/>
+											<Setter Property="bf:ListBoxItemClickExtension.ClickCommandParameter" Value="{Binding Post}"/>
+											<Setter Property="Margin" Value="0"/>
+											<Setter Property="Padding" Value="2"/>
+											<Setter Property="BorderThickness" Value="3"/>
+											<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+											<Setter Property="VerticalContentAlignment" Value="Stretch"/>
+											<Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
+											<Setter Property="Template">
+												<Setter.Value>
+													<ControlTemplate TargetType="c1:PostCardListBoxItem">
+														<Border
+															Margin="{TemplateBinding Padding}"
+															BorderThickness="{TemplateBinding BorderThickness}"
+															BorderBrush="{TemplateBinding BorderBrush}"
+															Background="{TemplateBinding Background}">
+															<ContentPresenter
+																HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+																VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+																SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
+																UseLayoutRounding="{TemplateBinding UseLayoutRounding}"/>
+														</Border>
+													</ControlTemplate>
+												</Setter.Value>
+											</Setter>
+											<Setter Property="ContextMenu">
+												<Setter.Value>
+													<ContextMenu Style="{DynamicResource ContextMenu.Custom}" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+														<MenuItem
+															bf:IconExtension.Icon="Open"
+															Command="{StaticResource OpenPostCommand}"
+															CommandParameter="{Binding Post}"
+															Header="Open"/>
+														<MenuItem
+															bf:IconExtension.Icon="Globe"
+															Command="{StaticResource OpenPostInBrowserCommand}"
+															CommandParameter="{Binding Post}"
+															Header="Open in Browser"/>
 
-													<Separator/>
+														<Separator/>
 
-													<MenuItem
-														bf:IconExtension.Icon="ArrowDownload"
-														Command="{StaticResource DownloadPostCommand}"
-														CommandParameter="{Binding Post}"
-														Header="Quick Download"/>
-													<MenuItem
-														bf:IconExtension.Icon="Save"
-														Command="{StaticResource DownloadSelectedCommand}"
-														Header="Download Selected"
-														Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+														<MenuItem
+															bf:IconExtension.Icon="ArrowDownload"
+															Command="{StaticResource DownloadPostCommand}"
+															CommandParameter="{Binding Post}"
+															Header="Quick Download"/>
+														<MenuItem
+															bf:IconExtension.Icon="Save"
+															Command="{StaticResource DownloadSelectedCommand}"
+															Header="Download Selected"
+															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+														<MenuItem
+															bf:IconExtension.Icon="Tag"
+															Command="{StaticResource ShowCommonTagsCommand}"
+															Header="Common Tags..."
+															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
-													<Separator/>
+														<Separator/>
 
-													<MenuItem
-														bf:IconExtension.Icon="SelectAllOn"
-														Command="{StaticResource SelectPostCommand}"
-														CommandParameter="{Binding}"
-														Header="Select"
-														Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
-													<MenuItem
-														bf:IconExtension.Icon="Checkmark"
-														Command="{StaticResource DeselectPostCommand}"
-														CommandParameter="{Binding}"
-														Header="Deselect"
-														Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+														<MenuItem
+															bf:IconExtension.Icon="SelectAllOn"
+															Command="{StaticResource SelectPostCommand}"
+															CommandParameter="{Binding}"
+															Header="Select"
+															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+														<MenuItem
+															bf:IconExtension.Icon="Checkmark"
+															Command="{StaticResource DeselectPostCommand}"
+															CommandParameter="{Binding}"
+															Header="Deselect"
+															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
-													<Separator/>
+														<Separator/>
 
-													<MenuItem
-														bf:IconExtension.Icon="Copy"
-														Command="{StaticResource CopyPostIdCommand}"
-														CommandParameter="{Binding Post}"
-														Header="Copy Post ID"/>
-													<MenuItem
-														bf:IconExtension.Icon="Link"
-														Command="{StaticResource CopyPostLinkCommand}"
-														CommandParameter="{Binding Post}"
-														Header="Copy Post Link"/>
-												</ContextMenu>
-											</Setter.Value>
-										</Setter>
-									</Style>
-								</ItemsControl.ItemContainerStyle>
+														<MenuItem
+															bf:IconExtension.Icon="Copy"
+															Command="{StaticResource CopyPostIdCommand}"
+															CommandParameter="{Binding Post}"
+															Header="Copy Post ID"/>
+														<MenuItem
+															bf:IconExtension.Icon="Link"
+															Command="{StaticResource CopyPostLinkCommand}"
+															CommandParameter="{Binding Post}"
+															Header="Copy Post Link"/>
+													</ContextMenu>
+												</Setter.Value>
+											</Setter>
+										</Style>
+									</ItemsControl.ItemContainerStyle>
 
 								</c1:PostCardListBox>
 
 								<Border
-									HorizontalAlignment="Center"
-									VerticalAlignment="Center"
 									MaxWidth="520"
 									Padding="24,18"
-									Background="{DynamicResource SecondaryRegionBrush}"
-									BorderBrush="{DynamicResource BorderBrush}"
+									HorizontalAlignment="Center"
+									VerticalAlignment="Center"
 									BorderThickness="1"
+									BorderBrush="{DynamicResource BorderBrush}"
+									Background="{DynamicResource SecondaryRegionBrush}"
 									CornerRadius="8">
 									<Border.Style>
 										<Style TargetType="Border">
@@ -438,6 +446,129 @@
 											HorizontalAlignment="Center"
 											Command="{Binding RefreshCommand}"
 											Content="Retry"/>
+									</StackPanel>
+								</Border>
+
+								<!-- Empty State with Kaomoji & Interactive Search Tip -->
+								<Border
+									MinWidth="400"
+									MaxWidth="680"
+									Padding="26,22"
+									HorizontalAlignment="Center"
+									VerticalAlignment="Center"
+									BorderThickness="1"
+									BorderBrush="{DynamicResource BorderBrush}"
+									Background="{DynamicResource SecondaryRegionBrush}"
+									CornerRadius="10">
+									<Border.Style>
+										<Style TargetType="Border">
+											<Setter Property="Visibility" Value="Collapsed"/>
+											<Style.Triggers>
+												<MultiDataTrigger>
+													<MultiDataTrigger.Conditions>
+														<Condition Binding="{Binding TabItem.LoadingStatus.ShowLoading}" Value="False"/>
+														<Condition Binding="{Binding TabItem.LoadingStatus.ErrorMessage, Converter={StaticResource String2VisibilityConverter}}" Value="Collapsed"/>
+														<Condition Binding="{Binding IsEmptyResult}" Value="True"/>
+													</MultiDataTrigger.Conditions>
+													<Setter Property="Visibility" Value="Visible"/>
+												</MultiDataTrigger>
+											</Style.Triggers>
+										</Style>
+									</Border.Style>
+									<StackPanel HorizontalAlignment="Stretch">
+										<TextBlock
+											d:Text="(=・ω・=)"
+											HorizontalAlignment="Center"
+											FontSize="28"
+											Foreground="{DynamicResource PrimaryTextBrush}"
+											Opacity="0.85"
+											Text="{Binding EmptyTip.Kaomoji}"/>
+										<TextBlock
+											Margin="0,10,0,12"
+											HorizontalAlignment="Center"
+											FontSize="15"
+											FontWeight="SemiBold"
+											Text="No posts found"/>
+
+										<Button
+											Style="{x:Null}"
+											Margin="0,0,0,14"
+											Padding="14,10"
+											HorizontalAlignment="Stretch"
+											BorderThickness="1"
+											BorderBrush="{DynamicResource BorderBrush}"
+											Background="{DynamicResource RegionBrush}"
+											Command="{Binding NextEmptyTipCommand}"
+											Cursor="Hand"
+											ToolTip="Click for another search tip">
+											<Button.Template>
+												<ControlTemplate TargetType="Button">
+													<Border x:Name="TipBorder"
+														Padding="{TemplateBinding Padding}"
+														BorderThickness="{TemplateBinding BorderThickness}"
+														BorderBrush="{TemplateBinding BorderBrush}"
+														Background="{TemplateBinding Background}"
+														CornerRadius="6">
+														<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+													</Border>
+													<ControlTemplate.Triggers>
+														<Trigger Property="IsMouseOver" Value="True">
+															<Setter TargetName="TipBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+														</Trigger>
+														<Trigger Property="IsPressed" Value="True">
+															<Setter TargetName="TipBorder" Property="Opacity" Value="0.85"/>
+														</Trigger>
+													</ControlTemplate.Triggers>
+												</ControlTemplate>
+											</Button.Template>
+											<StackPanel>
+												<StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+													<Border
+														Margin="0,0,6,0"
+														Padding="5,1"
+														VerticalAlignment="Center"
+														Background="{DynamicResource WarningBrush}"
+														CornerRadius="3">
+														<TextBlock
+															FontSize="10"
+															FontWeight="Bold"
+															Foreground="Black"
+															Text="TIP"/>
+													</Border>
+													<TextBlock
+														d:Text="~tag1 ~tag2"
+														VerticalAlignment="Center"
+														FontFamily="Cascadia Mono, Consolas"
+														FontSize="12"
+														FontWeight="SemiBold"
+														Foreground="{DynamicResource PrimaryBrush}"
+														Text="{Binding EmptyTip.Syntax}"/>
+												</StackPanel>
+												<TextBlock
+													d:Text="Match either tag (OR search)"
+													Margin="0,5,0,0"
+													HorizontalAlignment="Center"
+													FontSize="12"
+													Foreground="{DynamicResource PrimaryTextBrush}"
+													Opacity="0.82"
+													Text="{Binding EmptyTip.Description}"
+													TextAlignment="Center"
+													TextWrapping="Wrap"/>
+											</StackPanel>
+										</Button>
+
+										<StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+											<Button
+												MinWidth="84"
+												Margin="0,0,8,0"
+												Command="{Binding RefreshCommand}"
+												Content="Refresh"/>
+											<Button
+												Style="{StaticResource ButtonPrimary}"
+												MinWidth="128"
+												Command="{Binding FeelingLuckyFromEmptyCommand}"
+												Content="I'm Feeling Lucky"/>
+										</StackPanel>
 									</StackPanel>
 								</Border>
 							</Grid>
@@ -833,6 +964,153 @@
 
 			</Border>
 
+		</Grid>
+
+		<!-- Common Tags Overlay Dialog -->
+		<Grid Visibility="{Binding IsCommonTagsOpen, Converter={StaticResource Boolean2VisibilityConverter}}">
+			<Grid.Background>
+				<SolidColorBrush Opacity="0.45" Color="Black"/>
+			</Grid.Background>
+
+			<Border
+				Width="520"
+				MaxHeight="520"
+				Padding="14"
+				HorizontalAlignment="Center"
+				VerticalAlignment="Center"
+				BorderThickness="1"
+				BorderBrush="{DynamicResource BorderBrush}"
+				Background="{DynamicResource SecondaryRegionBrush}"
+				CornerRadius="8">
+				<Border.Effect>
+					<DropShadowEffect
+						BlurRadius="20"
+						Opacity="0.35"
+						ShadowDepth="0"
+						Color="Black"/>
+				</Border.Effect>
+
+				<DockPanel>
+					<!-- Header -->
+					<DockPanel Margin="0,0,0,10" DockPanel.Dock="Top">
+						<Button
+							Style="{StaticResource Button.Custom.Icon}"
+							Width="28"
+							Height="28"
+							Command="{Binding CloseCommonTagsCommand}"
+							DockPanel.Dock="Right"
+							ToolTip="Close (Esc)">
+							<bf:IconText FontSize="12" Icon="Dismiss"/>
+						</Button>
+						<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+							<bf:IconText Margin="0,0,8,0" FontSize="28" Icon="Tag"/>
+							<StackPanel>
+								<TextBlock FontSize="15" FontWeight="SemiBold" Text="Common Tags"/>
+								<TextBlock
+									VerticalAlignment="Center"
+									FontSize="12"
+									Opacity="0.65"
+									Text="{Binding CommonTagsSummary}"/>
+							</StackPanel>
+						</StackPanel>
+					</DockPanel>
+
+					<!-- Footer actions -->
+					<DockPanel Margin="0,10,0,0" DockPanel.Dock="Bottom">
+						<StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+							<Button Margin="0,0,6,0" Command="{Binding SelectAllCommonTagsCommand}" Content="Select All"/>
+							<Button Command="{Binding ClearCommonTagsSelectionCommand}" Content="Clear"/>
+						</StackPanel>
+						<StackPanel HorizontalAlignment="Right" DockPanel.Dock="Right" Orientation="Horizontal">
+							<Button Margin="0,0,6,0" Command="{Binding CopyCommonTagsCommand}">
+								<bf:HorizontalIconText
+									IconName="Copy"
+									IconSize="13"
+									Spacing="5"
+									Text="Copy"/>
+							</Button>
+							<Button Style="{DynamicResource ButtonPrimary}" Command="{Binding SearchCommonTagsCommand}">
+								<bf:HorizontalIconText
+									IconName="Search"
+									IconSize="13"
+									Spacing="5"
+									Text="Search Selected"/>
+							</Button>
+						</StackPanel>
+					</DockPanel>
+
+					<!-- Tags body -->
+					<Border
+						Padding="8"
+						BorderThickness="1"
+						BorderBrush="{DynamicResource BorderBrush}"
+						Background="{DynamicResource RegionBrush}"
+						CornerRadius="6">
+						<Grid>
+							<TextBlock
+								HorizontalAlignment="Center"
+								VerticalAlignment="Center"
+								Opacity="0.65"
+								Text="No tags are shared by all selected posts."
+								Visibility="{Binding HasCommonTags, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+
+							<hc:ScrollViewer
+								MaxHeight="340"
+								hc:ScrollViewerAttach.AutoHide="False"
+								VerticalScrollBarVisibility="Auto"
+								Visibility="{Binding HasCommonTags, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<ItemsControl ItemsSource="{Binding CommonTags}">
+									<ItemsControl.ItemsPanel>
+										<ItemsPanelTemplate>
+											<WrapPanel Orientation="Horizontal"/>
+										</ItemsPanelTemplate>
+									</ItemsControl.ItemsPanel>
+									<ItemsControl.ItemTemplate>
+										<DataTemplate>
+											<ToggleButton
+												Margin="3"
+												Padding="8,4"
+												Cursor="Hand"
+												IsChecked="{Binding IsSelected, Mode=TwoWay}"
+												ToolTip="{Binding CategoryLabel}">
+												<ToggleButton.Template>
+													<ControlTemplate TargetType="ToggleButton">
+														<Border x:Name="ChipBorder"
+															Padding="{TemplateBinding Padding}"
+															BorderThickness="1"
+															BorderBrush="{DynamicResource BorderBrush}"
+															Background="{DynamicResource SecondaryRegionBrush}"
+															CornerRadius="12">
+															<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+																<Ellipse
+																	Width="7"
+																	Height="7"
+																	Margin="0,0,6,0"
+																	Fill="{Binding Category, Converter={StaticResource E621TagCategoryBrushConverter}}"/>
+																<TextBlock FontSize="12" Foreground="{Binding Category, Converter={StaticResource E621TagCategoryBrushConverter}}" Text="{Binding Name}"/>
+															</StackPanel>
+														</Border>
+														<ControlTemplate.Triggers>
+															<Trigger Property="IsChecked" Value="True">
+																<Setter TargetName="ChipBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+																<Setter TargetName="ChipBorder" Property="BorderThickness" Value="1.5"/>
+																<Setter TargetName="ChipBorder" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+															</Trigger>
+															<Trigger Property="IsMouseOver" Value="True">
+																<Setter TargetName="ChipBorder" Property="Opacity" Value="0.88"/>
+															</Trigger>
+														</ControlTemplate.Triggers>
+													</ControlTemplate>
+												</ToggleButton.Template>
+											</ToggleButton>
+										</DataTemplate>
+									</ItemsControl.ItemTemplate>
+								</ItemsControl>
+							</hc:ScrollViewer>
+						</Grid>
+					</Border>
+				</DockPanel>
+			</Border>
 		</Grid>
 
 		<wpf:ButtonPopup

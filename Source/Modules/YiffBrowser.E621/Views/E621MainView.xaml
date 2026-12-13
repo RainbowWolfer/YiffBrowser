@@ -40,6 +40,20 @@
 	</dxmvvm:Interaction.Behaviors>
 	<Grid x:Name="MainRoot">
 		<DockPanel>
+			<DockPanel.Style>
+				<Style TargetType="DockPanel">
+					<Style.Triggers>
+						<DataTrigger Binding="{Binding IsPanicBlurActive}" Value="True">
+							<Setter Property="IsHitTestVisible" Value="False"/>
+							<Setter Property="Effect">
+								<Setter.Value>
+									<BlurEffect KernelType="Gaussian" Radius="44"/>
+								</Setter.Value>
+							</Setter>
+						</DataTrigger>
+					</Style.Triggers>
+				</Style>
+			</DockPanel.Style>
 			<local:MainRailView DockPanel.Dock="Left"/>
 
 			<Border>
@@ -138,6 +152,46 @@
 				</wpf:SpacingStackPanel>
 			</Border>
 		</wpf:CustomPopup>
+
+		<!-- Quick Blur / Boss Key Overlay -->
+		<Grid
+			Cursor="Hand"
+			MouseLeftButtonUp="PanicOverlay_MouseLeftButtonUp"
+			Visibility="{Binding IsPanicBlurActive, Converter={StaticResource Boolean2VisibilityConverter}}">
+			<Grid.Background>
+				<SolidColorBrush Opacity="0.58" Color="Black"/>
+			</Grid.Background>
+			<Border
+				Padding="28,20"
+				HorizontalAlignment="Center"
+				VerticalAlignment="Center"
+				Background="{DynamicResource SecondaryRegionBrush}"
+				BorderBrush="{DynamicResource BorderBrush}"
+				BorderThickness="1"
+				CornerRadius="12">
+				<Border.Effect>
+					<DropShadowEffect BlurRadius="24" Opacity="0.45" ShadowDepth="0" Color="Black"/>
+				</Border.Effect>
+				<StackPanel HorizontalAlignment="Center">
+					<bf:IconText
+						HorizontalAlignment="Center"
+						FontSize="28"
+						Foreground="{DynamicResource PrimaryBrush}"
+						Icon="EyeOpen"/>
+					<TextBlock
+						Margin="0,10,0,4"
+						HorizontalAlignment="Center"
+						FontSize="16"
+						FontWeight="SemiBold"
+						Text="Screen Hidden"/>
+					<TextBlock
+						HorizontalAlignment="Center"
+						FontSize="12"
+						Opacity="0.7"
+						Text="Click anywhere or press F9 to resume"/>
+				</StackPanel>
+			</Border>
+		</Grid>
 	</Grid>
 
 </UserControl>

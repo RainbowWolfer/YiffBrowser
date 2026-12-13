@@ -16,24 +16,54 @@
 	Height="auto"
 	mc:Ignorable="d">
 
+	<UserControl.Resources>
+		<Style x:Key="CopyFieldButtonStyle" TargetType="Button">
+			<Setter Property="Width" Value="26"/>
+			<Setter Property="Height" Value="26"/>
+			<Setter Property="Padding" Value="0"/>
+			<Setter Property="Margin" Value="4,0,0,0"/>
+			<Setter Property="BorderThickness" Value="0"/>
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="Focusable" Value="False"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="Button">
+						<Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="4">
+							<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+						</Border>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="Bd" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+								<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+							</Trigger>
+							<Trigger Property="IsPressed" Value="True">
+								<Setter TargetName="Bd" Property="Opacity" Value="0.7"/>
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+	</UserControl.Resources>
+
 	<Grid>
 		<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}" Margin="2">
 
+			<!-- Multilingual Greeting (with special-date easter egg) -->
 			<Button
-				Height="32"
-				Padding="8,0"
+				Style="{x:Null}"
+				Padding="8,4"
 				HorizontalAlignment="Stretch"
-				BorderThickness="0"
 				Background="Transparent"
+				BorderThickness="0"
 				Command="{Binding RefreshGreetingCommand}"
 				Cursor="Hand"
 				ToolTip="{Binding GreetingToolTip}">
 				<Button.Template>
 					<ControlTemplate TargetType="Button">
-						<Border x:Name="RootBorder"
-							Padding="{TemplateBinding Padding}"
-							Background="{TemplateBinding Background}"
-							CornerRadius="6">
+						<Border x:Name="RootBorder" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" CornerRadius="6">
 							<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
 						</Border>
 						<ControlTemplate.Triggers>
@@ -46,53 +76,212 @@
 						</ControlTemplate.Triggers>
 					</ControlTemplate>
 				</Button.Template>
-				<TextBlock
-					d:Text="こんにちは"
-					FontSize="20"
-					FontWeight="SemiBold"
-					Foreground="{DynamicResource WarningBrush}"
-					Text="{Binding GreetingText}"
-					TextAlignment="Center"
-					TextWrapping="Wrap"/>
+				<StackPanel>
+					<TextBlock
+						d:Text="こんにちは"
+						FontSize="20"
+						FontWeight="SemiBold"
+						Foreground="{DynamicResource WarningBrush}"
+						Text="{Binding GreetingText}"
+						TextAlignment="Center"
+						TextWrapping="Wrap"/>
+					<TextBlock
+						d:Text="June 21 · Special e621 Day"
+						Margin="0,2,0,0"
+						FontSize="11"
+						Foreground="{DynamicResource WarningBrush}"
+						Opacity="0.85"
+						Text="{Binding GreetingSubtitle}"
+						TextAlignment="Center"
+						TextWrapping="Wrap"
+						Visibility="{Binding GreetingSubtitle, Converter={StaticResource String2VisibilityConverter}}"/>
+				</StackPanel>
 			</Button>
 
-			<wpf:ClippingBorder
+			<!-- Clickable Avatar -->
+			<Button
 				Width="250"
 				Height="250"
-				HorizontalAlignment="Left"
-				ClipToBounds="True"
-				CornerRadius="8">
-				<Grid>
-					<Border Background="{DynamicResource SecondaryRegionBrush}">
+				Padding="0"
+				HorizontalAlignment="Center"
+				Background="Transparent"
+				BorderThickness="0"
+				bf:ButtonPopupExtension.CloseOnClick="True"
+				Command="{Binding OpenAvatarPostCommand}"
+				ToolTip="{Binding AvatarToolTip}">
+				<Button.Style>
+					<Style TargetType="Button">
+						<Setter Property="Cursor" Value="Arrow"/>
+						<Style.Triggers>
+							<DataTrigger Binding="{Binding HasAvatarPost}" Value="True">
+								<Setter Property="Cursor" Value="Hand"/>
+							</DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</Button.Style>
+				<Button.Template>
+					<ControlTemplate TargetType="Button">
+						<wpf:ClippingBorder
+							Width="250"
+							Height="250"
+							ClipToBounds="True"
+							CornerRadius="8">
+							<Grid>
+								<Border Background="{DynamicResource SecondaryRegionBrush}">
+									<bf:IconText
+										HorizontalAlignment="Center"
+										VerticalAlignment="Center"
+										FontSize="28"
+										Icon="Person"/>
+								</Border>
+								<Image Source="{Binding AvatarUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill" Visibility="{Binding AvatarUrl, Converter={StaticResource String2VisibilityConverter}}"/>
+
+								<!-- Hover badge when avatar post is clickable -->
+								<Border x:Name="AvatarOpenHint"
+									Margin="6"
+									Padding="6,3"
+									HorizontalAlignment="Right"
+									VerticalAlignment="Bottom"
+									CornerRadius="4"
+									Opacity="0"
+									IsHitTestVisible="False">
+									<Border.Background>
+										<SolidColorBrush Opacity="0.72" Color="Black"/>
+									</Border.Background>
+									<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+										<bf:IconText FontSize="12" Foreground="White" Icon="Open"/>
+										<TextBlock
+											Margin="4,0,0,0"
+											VerticalAlignment="Center"
+											FontSize="11"
+											Foreground="White"
+											Text="{Binding AvatarIdLabel}"/>
+									</StackPanel>
+								</Border>
+							</Grid>
+						</wpf:ClippingBorder>
+						<ControlTemplate.Triggers>
+							<MultiDataTrigger>
+								<MultiDataTrigger.Conditions>
+									<Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+									<Condition Binding="{Binding HasAvatarPost}" Value="True"/>
+								</MultiDataTrigger.Conditions>
+								<Setter TargetName="AvatarOpenHint" Property="Opacity" Value="1"/>
+							</MultiDataTrigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Button.Template>
+			</Button>
+
+			<!-- Account Level Badge & Joined Days / Anniversary -->
+			<WrapPanel Margin="2,0" HorizontalAlignment="Center" Orientation="Horizontal">
+				<Border
+					Margin="0,0,6,2"
+					Padding="7,2"
+					Background="{DynamicResource PrimaryBrush}"
+					CornerRadius="10"
+					Visibility="{Binding UserLevelText, Converter={StaticResource String2VisibilityConverter}}">
+					<TextBlock
+						d:Text="Member"
+						FontSize="11"
+						FontWeight="SemiBold"
+						Foreground="White"
+						Text="{Binding UserLevelText}"/>
+				</Border>
+				<Border
+					Margin="0,0,0,2"
+					Padding="7,2"
+					Background="{DynamicResource SecondaryRegionBrush}"
+					CornerRadius="10"
+					ToolTip="{Binding JoinedDateToolTip}"
+					Visibility="{Binding JoinedDaysText, Converter={StaticResource String2VisibilityConverter}}">
+					<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
 						<bf:IconText
-							HorizontalAlignment="Center"
-							VerticalAlignment="Center"
-							FontSize="28"
-							Icon="Person"/>
-					</Border>
-					<Image Source="{Binding AvatarUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill" Visibility="{Binding AvatarUrl, Converter={StaticResource String2VisibilityConverter}}"/>
-				</Grid>
-			</wpf:ClippingBorder>
+							Margin="0,0,4,0"
+							FontSize="11"
+							Foreground="{DynamicResource WarningBrush}"
+							Icon="CalendarLtr"
+							Visibility="{Binding IsAnniversaryToday, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+						<TextBlock
+							d:Text="Joined 1,234 days ago"
+							FontSize="11"
+							Foreground="{DynamicResource PrimaryTextBrush}"
+							Opacity="0.85"
+							Text="{Binding JoinedDaysText}"/>
+					</StackPanel>
+				</Border>
+			</WrapPanel>
 
 			<StackPanel>
 				<bf:HorizontalIconText Margin="4,2" IconName="Attach" Text="User ID"/>
-				<TextBox IsReadOnly="True" Text="{Binding User.Id, Mode=OneWay}"/>
+				<DockPanel>
+					<Button
+						Style="{StaticResource CopyFieldButtonStyle}"
+						Command="{Binding CopyFieldCommand}"
+						CommandParameter="Id"
+						DockPanel.Dock="Right"
+						ToolTip="Copy User ID">
+						<bf:BoolContent Bool="{Binding IsCopiedId}">
+							<bf:BoolContent.TrueContent>
+								<bf:IconText FontSize="14" Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark"/>
+							</bf:BoolContent.TrueContent>
+							<bf:BoolContent.FalseContent>
+								<bf:IconText FontSize="14" Icon="Copy"/>
+							</bf:BoolContent.FalseContent>
+						</bf:BoolContent>
+					</Button>
+					<TextBox IsReadOnly="True" Text="{Binding User.Id, Mode=OneWay}"/>
+				</DockPanel>
 			</StackPanel>
 
 			<StackPanel>
 				<bf:HorizontalIconText Margin="4,2" IconName="Person" Text="Username"/>
-				<TextBox IsReadOnly="True" Text="{Binding User.Name, Mode=OneWay}"/>
+				<DockPanel>
+					<Button
+						Style="{StaticResource CopyFieldButtonStyle}"
+						Command="{Binding CopyFieldCommand}"
+						CommandParameter="Username"
+						DockPanel.Dock="Right"
+						ToolTip="Copy Username">
+						<bf:BoolContent Bool="{Binding IsCopiedUsername}">
+							<bf:BoolContent.TrueContent>
+								<bf:IconText FontSize="14" Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark"/>
+							</bf:BoolContent.TrueContent>
+							<bf:BoolContent.FalseContent>
+								<bf:IconText FontSize="14" Icon="Copy"/>
+							</bf:BoolContent.FalseContent>
+						</bf:BoolContent>
+					</Button>
+					<TextBox IsReadOnly="True" Text="{Binding User.Name, Mode=OneWay}"/>
+				</DockPanel>
 			</StackPanel>
 
 			<StackPanel>
 				<bf:HorizontalIconText Margin="4,2" IconName="Mail" Text="Email"/>
-				<TextBox IsReadOnly="True" Text="{Binding User.Email, Mode=OneWay}"/>
+				<DockPanel>
+					<Button
+						Style="{StaticResource CopyFieldButtonStyle}"
+						Command="{Binding CopyFieldCommand}"
+						CommandParameter="Email"
+						DockPanel.Dock="Right"
+						ToolTip="Copy Email">
+						<bf:BoolContent Bool="{Binding IsCopiedEmail}">
+							<bf:BoolContent.TrueContent>
+								<bf:IconText FontSize="14" Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark"/>
+							</bf:BoolContent.TrueContent>
+							<bf:BoolContent.FalseContent>
+								<bf:IconText FontSize="14" Icon="Copy"/>
+							</bf:BoolContent.FalseContent>
+						</bf:BoolContent>
+					</Button>
+					<TextBox IsReadOnly="True" Text="{Binding User.Email, Mode=OneWay}"/>
+				</DockPanel>
 			</StackPanel>
 
 			<Grid>
 				<Grid.Resources>
 					<Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-						<Setter Property="Height" Value="50"/>
+						<Setter Property="Height" Value="54"/>
 						<Setter Property="Padding" Value="0"/>
 						<Setter Property="HorizontalAlignment" Value="Stretch"/>
 						<Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -100,22 +289,36 @@
 				</Grid.Resources>
 
 				<wpf:SpacingUniformGrid HorizontalAlignment="Stretch" ColumnSpacing="4" Columns="3">
-					<Button Command="{Binding OpenFavoritesCommand}" ToolTip="Posts you favorited">
+					<Button bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenFavoritesCommand}" ToolTip="Posts you favorited">
 						<StackPanel>
 							<bf:IconText HorizontalAlignment="Center" FontSize="16" Icon="Heart"/>
-							<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="Favorites"/>
+							<TextBlock Margin="0,3,0,0" HorizontalAlignment="Center" FontSize="11" Text="Favorites"/>
+							<TextBlock
+								d:Text="1,234"
+								HorizontalAlignment="Center"
+								FontSize="10"
+								Opacity="0.65"
+								Text="{Binding FavoriteCountText}"
+								Visibility="{Binding FavoriteCountText, Converter={StaticResource String2VisibilityConverter}}"/>
 						</StackPanel>
 					</Button>
-					<Button Command="{Binding OpenUploadsCommand}" ToolTip="Posts you uploaded">
+					<Button bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenUploadsCommand}" ToolTip="Posts you uploaded">
 						<StackPanel>
 							<bf:IconText HorizontalAlignment="Center" FontSize="16" Icon="ArrowUpload"/>
-							<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="Uploads"/>
+							<TextBlock Margin="0,3,0,0" HorizontalAlignment="Center" FontSize="11" Text="Uploads"/>
+							<TextBlock
+								d:Text="42"
+								HorizontalAlignment="Center"
+								FontSize="10"
+								Opacity="0.65"
+								Text="{Binding UploadCountText}"
+								Visibility="{Binding UploadCountText, Converter={StaticResource String2VisibilityConverter}}"/>
 						</StackPanel>
 					</Button>
-					<Button Command="{Binding OpenVotedCommand}" ToolTip="Posts you voted on">
+					<Button bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenVotedCommand}" ToolTip="Posts you voted on">
 						<StackPanel>
-							<bf:IconText HorizontalAlignment="Center" FontSize="16" Icon="Delete"/>
-							<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="Voted"/>
+							<bf:IconText HorizontalAlignment="Center" FontSize="16" Icon="ArrowUp"/>
+							<TextBlock Margin="0,3,0,0" HorizontalAlignment="Center" FontSize="11" Text="Voted"/>
 						</StackPanel>
 					</Button>
 				</wpf:SpacingUniformGrid>
