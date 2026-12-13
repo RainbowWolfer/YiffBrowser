@@ -66,6 +66,9 @@ public class AppSettingsModel {
 
 	public BlacklistDisplayMode BlacklistDisplayMode { get; set; } = BlacklistDisplayMode.Overlay;
 
+	/// <summary>Off: group all site windows under AppIcon with site badge overlay. On: separate taskbar icon per site.</summary>
+	public bool SeparateTaskbarIcons { get; set; }
+
 	public ProxyMode ProxyMode { get; set; } = ProxyMode.System;
 	public string ProxyHost { get; set; } = "127.0.0.1";
 	public int ProxyPort { get; set; } = 7890;

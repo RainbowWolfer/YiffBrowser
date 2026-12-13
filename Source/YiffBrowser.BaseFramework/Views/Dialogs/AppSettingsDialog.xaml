@@ -205,6 +205,15 @@
 
 							<Separator Margin="0,8"/>
 
+							<CheckBox Content="Separate taskbar icon per site" IsChecked="{Binding Model.SeparateTaskbarIcons}"/>
+							<TextBlock
+								Margin="4,0,0,0"
+								Opacity="0.7"
+								Text="Off: groups all site windows under the Yiff Browser icon with a site badge overlay. On: gives each site window its own taskbar icon."
+								TextWrapping="Wrap"/>
+
+							<Separator Margin="0,8"/>
+
 							<wpf:TitleContent Title="Memory Cache Limit (MB, 0 = unlimited)">
 								<hc:NumericUpDown
 									Minimum="0"
