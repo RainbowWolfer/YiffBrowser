@@ -19,6 +19,43 @@
 	<Grid>
 		<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}" Margin="2">
 
+			<Button
+				Height="32"
+				Padding="8,0"
+				HorizontalAlignment="Stretch"
+				BorderThickness="0"
+				Background="Transparent"
+				Command="{Binding RefreshGreetingCommand}"
+				Cursor="Hand"
+				ToolTip="{Binding GreetingToolTip}">
+				<Button.Template>
+					<ControlTemplate TargetType="Button">
+						<Border x:Name="RootBorder"
+							Padding="{TemplateBinding Padding}"
+							Background="{TemplateBinding Background}"
+							CornerRadius="6">
+							<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+						</Border>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="RootBorder" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+							</Trigger>
+							<Trigger Property="IsPressed" Value="True">
+								<Setter TargetName="RootBorder" Property="Opacity" Value="0.75"/>
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Button.Template>
+				<TextBlock
+					d:Text="こんにちは"
+					FontSize="20"
+					FontWeight="SemiBold"
+					Foreground="{DynamicResource WarningBrush}"
+					Text="{Binding GreetingText}"
+					TextAlignment="Center"
+					TextWrapping="Wrap"/>
+			</Button>
+
 			<wpf:ClippingBorder
 				Width="250"
 				Height="250"
