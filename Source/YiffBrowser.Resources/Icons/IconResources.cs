@@ -26,6 +26,9 @@ public static class IconResources
 
     public static class Sites
     {
+        /// <summary> Sites/BlepArt.png </summary>
+        public static string BlepArt_PNG { get; } = $"pack://application:,,,/{AssemblyName};component/Icons/Sites/BlepArt.png";
+
         /// <summary> Sites/DeviantArt.png </summary>
         public static string DeviantArt_PNG { get; } = $"pack://application:,,,/{AssemblyName};component/Icons/Sites/DeviantArt.png";
 
@@ -46,6 +49,9 @@ public static class IconResources
 
         /// <summary> Sites/E6AI2.png </summary>
         public static string E6AI2_PNG { get; } = $"pack://application:,,,/{AssemblyName};component/Icons/Sites/E6AI2.png";
+
+        /// <summary> Sites/Floofgens.png </summary>
+        public static string Floofgens_PNG { get; } = $"pack://application:,,,/{AssemblyName};component/Icons/Sites/Floofgens.png";
 
         /// <summary> Sites/Furaffinity.png </summary>
         public static string Furaffinity_PNG { get; } = $"pack://application:,,,/{AssemblyName};component/Icons/Sites/Furaffinity.png";

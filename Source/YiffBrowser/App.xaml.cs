@@ -56,9 +56,7 @@ public partial class App : ApplicationBase {
 
 	protected override bool EnablePipeServerStream => false;
 
-	public E621MainWindow? Window_E621 { get; private set; }
-	public E621MainWindow? Window_E926 { get; private set; }
-	public E621MainWindow? Window_E6AI { get; private set; }
+	private readonly Dictionary<ModuleType, E621MainWindow> moduleWindows = [];
 
 	private AppLogService AppLog { get; }
 	private AppSettingsService AppSettingsService { get; }
@@ -250,7 +248,7 @@ public partial class App : ApplicationBase {
 	protected override void AfterLoadingModules() {
 		base.AfterLoadingModules();
 
-		moduleNavigationActions = new ModuleNavigationActions(ShowE621, ShowE6AI, ShowE926);
+		moduleNavigationActions = new ModuleNavigationActions(ShowModule);
 
 		SystemTrayIconService.Initialize();
 		if (AppSettingsService.Model.EnableTrayIcon) {
@@ -269,46 +267,13 @@ public partial class App : ApplicationBase {
 
 	protected override void ShowFatalDialog(Exception exception) => MessageBox.Show(exception.ToString(), "Fatal Error");
 
-	private void ShowE621() => EnsureWindow(ModuleType.E621).ActivateWindow();
+	private void ShowModule(ModuleType type) => EnsureWindow(type).ActivateWindow();
 
-	private void ShowE6AI() => EnsureWindow(ModuleType.E6AI).ActivateWindow();
+	private IEnumerable<E621MainWindow> EnumerateCreatedWindows() => moduleWindows.Values;
 
-	private void ShowE926() => EnsureWindow(ModuleType.E926).ActivateWindow();
+	private E621MainWindow? GetCreatedWindow(ModuleType type) => moduleWindows.TryGetValue(type, out E621MainWindow? window) ? window : null;
 
-	private IEnumerable<E621MainWindow> EnumerateCreatedWindows() {
-		if (Window_E621 != null) {
-			yield return Window_E621;
-		}
-
-		if (Window_E926 != null) {
-			yield return Window_E926;
-		}
-
-		if (Window_E6AI != null) {
-			yield return Window_E6AI;
-		}
-	}
-
-	private E621MainWindow? GetCreatedWindow(ModuleType type) => type switch {
-		ModuleType.E621 => Window_E621,
-		ModuleType.E926 => Window_E926,
-		ModuleType.E6AI => Window_E6AI,
-		_ => null,
-	};
-
-	private void SetCreatedWindow(ModuleType type, E621MainWindow window) {
-		switch (type) {
-			case ModuleType.E621:
-				Window_E621 = window;
-				break;
-			case ModuleType.E926:
-				Window_E926 = window;
-				break;
-			case ModuleType.E6AI:
-				Window_E6AI = window;
-				break;
-		}
-	}
+	private void SetCreatedWindow(ModuleType type, E621MainWindow window) => moduleWindows[type] = window;
 
 	private E621MainWindow EnsureWindow(ModuleType type) {
 		E621MainWindow? existing = GetCreatedWindow(type);
@@ -316,9 +281,7 @@ public partial class App : ApplicationBase {
 			return existing;
 		}
 
-		if (moduleNavigationActions == null) {
-			moduleNavigationActions = new ModuleNavigationActions(ShowE621, ShowE6AI, ShowE926);
-		}
+		moduleNavigationActions ??= new ModuleNavigationActions(ShowModule);
 
 		E621MainWindow window = new(new ViewParameter {
 			ModuleType = type,
@@ -411,7 +374,7 @@ public partial class App : ApplicationBase {
 				.ToDictionary(g => g.Key, g => g.Last(), StringComparer.OrdinalIgnoreCase);
 
 			List<E621MainWindow> openWindows = [];
-			foreach (ModuleType type in new[] { ModuleType.E621, ModuleType.E926, ModuleType.E6AI }) {
+			foreach (ModuleType type in Enum.GetValues<ModuleType>()) {
 				if (!savedByModule.TryGetValue(type.ToString(), out ModuleWindowState? state) || !state.IsOpen) {
 					continue;
 				}
@@ -462,8 +425,7 @@ public partial class App : ApplicationBase {
 	}
 
 	private static bool TryParseModule(string? moduleName, out ModuleType type) {
-		if (Enum.TryParse(moduleName, ignoreCase: true, out type)
-			&& type is ModuleType.E621 or ModuleType.E926 or ModuleType.E6AI) {
+		if (Enum.TryParse(moduleName, ignoreCase: true, out type) && Enum.IsDefined(type)) {
 			return true;
 		}
 
@@ -531,7 +493,8 @@ public partial class App : ApplicationBase {
 
 	protected override CultureInfo? GetCultureInfo() => null;
 
-	protected override Window? GetMainWindow() => Window_E621 ?? Window_E926 ?? Window_E6AI;
+	protected override Window? GetMainWindow() =>
+		GetCreatedWindow(ModuleType.E621) ?? moduleWindows.Values.FirstOrDefault();
 
 	protected override AppManager GetAppManager() => new AppManagerEx();
 

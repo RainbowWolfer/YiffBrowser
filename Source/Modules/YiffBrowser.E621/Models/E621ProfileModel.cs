@@ -15,7 +15,14 @@ public class E621ProfileModel {
 	public string? E926_Username { get; set; }
 	public string? E926_ApiKey { get; set; }
 
+	public Dictionary<string, ModuleCredentialModel> ModuleCredentials { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
 	public string? LastCustomDownloadPath { get; set; }
 
+}
 
+[JsonObject]
+public class ModuleCredentialModel {
+	public string? Username { get; set; }
+	public string? ApiKey { get; set; }
 }

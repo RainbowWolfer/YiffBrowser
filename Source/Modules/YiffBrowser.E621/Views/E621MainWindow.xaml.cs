@@ -18,7 +18,7 @@ public partial class E621MainWindow : WindowBase, IMainWindow {
 		InitializeComponent();
 
 		ModuleType = viewParameter.ModuleType;
-		Title = $"{AppConfig.DisplayAppName} - {viewParameter.ModuleType}";
+		Title = $"{AppConfig.DisplayAppName} - {viewParameter.ModuleType.GetDisplayName()}";
 
 		Root.Child = new E621MainView(viewParameter);
 
@@ -26,6 +26,8 @@ public partial class E621MainWindow : WindowBase, IMainWindow {
 			ModuleType.E621 => IconResources.Sites.E621Icon_PNG,
 			ModuleType.E6AI => IconResources.Sites.E6AI_PNG,
 			ModuleType.E926 => IconResources.Sites.E621Icon_PNG,
+			ModuleType.Floofgens => IconResources.Sites.Floofgens_PNG,
+			ModuleType.BlepArt => IconResources.Sites.BlepArt_PNG,
 			_ => "",
 		};
 		if (url.IsNotBlank()) {

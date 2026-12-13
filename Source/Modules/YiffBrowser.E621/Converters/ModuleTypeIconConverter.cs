@@ -13,6 +13,8 @@ public class ModuleTypeIconConverter : IValueConverter {
 				ModuleType.E621 => IconResources.Sites.E621_PNG,
 				ModuleType.E6AI => IconResources.Sites.E6AI2_PNG,
 				ModuleType.E926 => IconResources.Sites.E621_PNG,
+				ModuleType.Floofgens => IconResources.Sites.Floofgens_PNG,
+				ModuleType.BlepArt => IconResources.Sites.BlepArt_PNG,
 				_ => throw new NotImplementedException(),
 			};
 		}

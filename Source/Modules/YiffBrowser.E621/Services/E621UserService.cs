@@ -14,16 +14,9 @@ namespace YiffBrowser.E621.Services;
 public class E621UserService(ModuleType moduleType) : BindableBase {
 	private static IAppLog Log => field ??= AppLogService.Instance.For<E621UserService>();
 
-	private static E621UserService User_E621 { get; } = new(ModuleType.E621);
-	private static E621UserService User_E6AI { get; } = new(ModuleType.E6AI);
-	private static E621UserService User_E926 { get; } = new(ModuleType.E926);
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<ModuleType, E621UserService> Services = new();
 
-	public static E621UserService GetUserService(ModuleType moduleType) => moduleType switch {
-		ModuleType.E621 => User_E621,
-		ModuleType.E6AI => User_E6AI,
-		ModuleType.E926 => User_E926,
-		_ => throw new NotImplementedException(),
-	};
+	public static E621UserService GetUserService(ModuleType moduleType) => Services.GetOrAdd(moduleType, static type => new E621UserService(type));
 
 	private readonly IE621ProfileService profileService = IoC.GetService<IE621ProfileService>();
 

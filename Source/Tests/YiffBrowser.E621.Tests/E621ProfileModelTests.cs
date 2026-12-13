@@ -15,6 +15,10 @@ public class E621ProfileModelTests {
 			E6AI_ApiKey = "ai-key",
 			E926_Username = "safe-user",
 			E926_ApiKey = "safe-key",
+			ModuleCredentials = new(StringComparer.OrdinalIgnoreCase) {
+				["Floofgens"] = new ModuleCredentialModel { Username = "floof-user", ApiKey = "floof-key" },
+				["BlepArt"] = new ModuleCredentialModel { Username = "blep-user", ApiKey = "blep-key" },
+			},
 			LastCustomDownloadPath = @"D:\dl",
 		};
 
@@ -28,6 +32,10 @@ public class E621ProfileModelTests {
 		Assert.Equal("ai-key", loaded.E6AI_ApiKey);
 		Assert.Equal("safe-user", loaded.E926_Username);
 		Assert.Equal("safe-key", loaded.E926_ApiKey);
+		Assert.Equal("floof-user", loaded.ModuleCredentials["Floofgens"].Username);
+		Assert.Equal("floof-key", loaded.ModuleCredentials["Floofgens"].ApiKey);
+		Assert.Equal("blep-user", loaded.ModuleCredentials["BlepArt"].Username);
+		Assert.Equal("blep-key", loaded.ModuleCredentials["BlepArt"].ApiKey);
 		Assert.Equal(@"D:\dl", loaded.LastCustomDownloadPath);
 	}
 

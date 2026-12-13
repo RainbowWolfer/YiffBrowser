@@ -47,9 +47,10 @@
 						Width="32"
 						Height="32"
 						Padding="0"
+						RenderOptions.BitmapScalingMode="HighQuality"
 						ToolTip="Click to switch site">
 						<Button.Background>
-							<ImageBrush d:ImageSource="{StaticResource Sites_E621_PNG}" ImageSource="{Binding ViewParameter.ModuleType, Converter={StaticResource ModuleTypeIconConverter}}"/>
+							<ImageBrush d:ImageSource="{StaticResource Sites_E621_PNG}" ImageSource="{Binding ViewParameter.ModuleType, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
 						</Button.Background>
 					</Button>
 
@@ -260,24 +261,25 @@
 			</dxmvvm:Interaction.Behaviors>
 
 			<Border Style="{DynamicResource ButtonPopupBorder}">
-				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}" MinWidth="148">
 
 					<Button
 						Style="{StaticResource ButtonDynamicStyle}"
-						Width="90"
 						Height="40"
-						Padding="4"
+						Padding="6,4"
+						HorizontalAlignment="Stretch"
 						HorizontalContentAlignment="Left"
-						Command="{Binding ShowE621Command}"
+						Command="{Binding ShowModuleCommand}"
+						CommandParameter="{x:Static enums:ModuleType.E621}"
 						IsEnabled="{Binding ViewParameter.ModuleType, Converter={StaticResource EqualToBoolReConverter}, ConverterParameter={x:Static enums:ModuleType.E621}}">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
-							<Border Width="32" Height="32" CornerRadius="4">
+							<Border Width="32" Height="32" CornerRadius="4" RenderOptions.BitmapScalingMode="HighQuality">
 								<Border.Background>
-									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.E621}, Converter={StaticResource ModuleTypeIconConverter}}"/>
+									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.E621}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
 								</Border.Background>
 							</Border>
 							<TextBlock
-								FontSize="16"
+								FontSize="15"
 								FontWeight="Bold"
 								Foreground="#01549d"
 								Text="E621"/>
@@ -286,38 +288,86 @@
 
 					<Button
 						Style="{StaticResource ButtonDynamicStyle}"
-						Width="90"
 						Height="40"
-						Padding="4"
+						Padding="6,4"
+						HorizontalAlignment="Stretch"
 						HorizontalContentAlignment="Left"
-						Command="{Binding ShowE926Command}"
+						Command="{Binding ShowModuleCommand}"
+						CommandParameter="{x:Static enums:ModuleType.E926}"
 						IsEnabled="{Binding ViewParameter.ModuleType, Converter={StaticResource EqualToBoolReConverter}, ConverterParameter={x:Static enums:ModuleType.E926}}">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
-							<Border Width="32" Height="32" CornerRadius="4">
+							<Border Width="32" Height="32" CornerRadius="4" RenderOptions.BitmapScalingMode="HighQuality">
 								<Border.Background>
-									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.E926}, Converter={StaticResource ModuleTypeIconConverter}}"/>
+									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.E926}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
 								</Border.Background>
 							</Border>
-							<TextBlock FontSize="16" FontWeight="Bold" Text="E926"/>
+							<TextBlock FontSize="15" FontWeight="Bold" Text="E926"/>
 						</wpf:SpacingStackPanel>
 					</Button>
 
 					<Button
 						Style="{StaticResource ButtonDynamicStyle}"
-						Width="90"
 						Height="40"
-						Padding="4"
+						Padding="6,4"
+						HorizontalAlignment="Stretch"
 						HorizontalContentAlignment="Left"
-						Command="{Binding ShowE6AICommand}"
-						IsEnabled="{Binding ViewParameter.ModuleType, Converter={StaticResource EqualToBoolReConverter}, ConverterParameter={x:Static enums:ModuleType.E6AI}}">
+						Command="{Binding ShowModuleCommand}"
+						CommandParameter="{x:Static enums:ModuleType.Floofgens}"
+						IsEnabled="{Binding ViewParameter.ModuleType, Converter={StaticResource EqualToBoolReConverter}, ConverterParameter={x:Static enums:ModuleType.Floofgens}}">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
-							<Border Width="32" Height="32" CornerRadius="4">
+							<Border Width="32" Height="32" CornerRadius="4" RenderOptions.BitmapScalingMode="HighQuality">
 								<Border.Background>
-									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.E6AI}, Converter={StaticResource ModuleTypeIconConverter}}"/>
+									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.Floofgens}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
 								</Border.Background>
 							</Border>
 							<TextBlock
-								FontSize="16"
+								FontSize="15"
+								FontWeight="Bold"
+								Foreground="#f5d565"
+								Text="Floofgens"/>
+						</wpf:SpacingStackPanel>
+					</Button>
+
+					<Button
+						Style="{StaticResource ButtonDynamicStyle}"
+						Height="40"
+						Padding="6,4"
+						HorizontalAlignment="Stretch"
+						HorizontalContentAlignment="Left"
+						Command="{Binding ShowModuleCommand}"
+						CommandParameter="{x:Static enums:ModuleType.BlepArt}"
+						IsEnabled="{Binding ViewParameter.ModuleType, Converter={StaticResource EqualToBoolReConverter}, ConverterParameter={x:Static enums:ModuleType.BlepArt}}">
+						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
+							<Border Width="32" Height="32" CornerRadius="4" RenderOptions.BitmapScalingMode="HighQuality">
+								<Border.Background>
+									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.BlepArt}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
+								</Border.Background>
+							</Border>
+							<TextBlock
+								FontSize="15"
+								FontWeight="Bold"
+								Foreground="#f97316"
+								Text="Blep.art"/>
+						</wpf:SpacingStackPanel>
+					</Button>
+
+					<Button
+						Style="{StaticResource ButtonDynamicStyle}"
+						Height="40"
+						Padding="6,4"
+						HorizontalAlignment="Stretch"
+						HorizontalContentAlignment="Left"
+						Command="{Binding ShowModuleCommand}"
+						CommandParameter="{x:Static enums:ModuleType.E6AI}"
+						IsEnabled="{Binding ViewParameter.ModuleType, Converter={StaticResource EqualToBoolReConverter}, ConverterParameter={x:Static enums:ModuleType.E6AI}}">
+						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
+							<Border Width="32" Height="32" CornerRadius="4" RenderOptions.BitmapScalingMode="HighQuality">
+								<Border.Background>
+									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.E6AI}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
+								</Border.Background>
+							</Border>
+							<TextBlock
+								FontSize="15"
 								FontWeight="Bold"
 								Foreground="#fcc02e"
 								Text="E6AI"/>

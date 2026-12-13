@@ -20,21 +20,16 @@ public class E621API(ModuleType moduleType) {
 
 	private static IAppLog Log => field ??= AppLogService.Instance.For(nameof(E621API));
 
-	private static E621API API_E621 { get; } = new(ModuleType.E621);
-	private static E621API API_E926 { get; } = new(ModuleType.E926);
-	private static E621API API_E6AI { get; } = new(ModuleType.E6AI);
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<ModuleType, E621API> Apis = new();
 
-	public static E621API GetAPI(ModuleType moduleType) => moduleType switch {
-		ModuleType.E621 => API_E621,
-		ModuleType.E6AI => API_E6AI,
-		ModuleType.E926 => API_E926,
-		_ => throw new NotImplementedException(),
-	};
+	public static E621API GetAPI(ModuleType moduleType) => Apis.GetOrAdd(moduleType, static type => new E621API(type));
 
 	public static string GetHost(ModuleType moduleType) => moduleType switch {
 		ModuleType.E621 => "e621.net",
 		ModuleType.E6AI => "e6ai.net",
 		ModuleType.E926 => "e926.net",
+		ModuleType.Floofgens => "floofgens.net",
+		ModuleType.BlepArt => "blep.art",
 		_ => throw new NotSupportedException(),
 	};
 
@@ -47,6 +42,8 @@ public class E621API(ModuleType moduleType) {
 		ModuleType.E621 => "e621.net",
 		ModuleType.E926 => "e621.net",
 		ModuleType.E6AI => "e6ai.net",
+		ModuleType.Floofgens => "floofgens.net",
+		ModuleType.BlepArt => "blep.art",
 		_ => throw new NotSupportedException(),
 	};
 

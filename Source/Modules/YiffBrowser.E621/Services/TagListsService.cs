@@ -16,21 +16,14 @@ public static class E621SessionFlush {
 }
 
 internal sealed class TagListsService {
-	private static readonly TagListsService e621 = new(ModuleType.E621);
-	private static readonly TagListsService e6ai = new(ModuleType.E6AI);
-	private static readonly TagListsService e926 = new(ModuleType.E926);
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<ModuleType, TagListsService> Services = new();
 
-	public static TagListsService Get(ModuleType moduleType) => moduleType switch {
-		ModuleType.E621 => e621,
-		ModuleType.E6AI => e6ai,
-		ModuleType.E926 => e926,
-		_ => throw new NotImplementedException(),
-	};
+	public static TagListsService Get(ModuleType moduleType) => Services.GetOrAdd(moduleType, static type => new TagListsService(type));
 
 	public static void FlushAllPendingSaves() {
-		e621.FlushPendingSave();
-		e6ai.FlushPendingSave();
-		e926.FlushPendingSave();
+		foreach (TagListsService service in Services.Values) {
+			service.FlushPendingSave();
+		}
 	}
 
 	private readonly IAppProfileService profileService = IoC.GetService<IAppProfileService>();

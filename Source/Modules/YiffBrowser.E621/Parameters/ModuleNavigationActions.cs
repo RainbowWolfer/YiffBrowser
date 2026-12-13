@@ -1,3 +1,5 @@
+using YiffBrowser.E621.Enums;
+
 namespace YiffBrowser.E621.Parameters;
 
-public record ModuleNavigationActions(Action ShowE621, Action ShowE6AI, Action ShowE926);
+public record ModuleNavigationActions(Action<ModuleType> ShowModule);

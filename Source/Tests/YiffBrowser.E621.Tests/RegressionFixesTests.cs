@@ -99,12 +99,21 @@ public class RegressionFixesTests {
 		Assert.Equal("e621.net", E621API.GetApiHost(ModuleType.E926));
 		Assert.Equal("e621.net", E621API.GetApiHost(ModuleType.E621));
 		Assert.Equal("e6ai.net", E621API.GetApiHost(ModuleType.E6AI));
+		Assert.Equal("floofgens.net", E621API.GetHost(ModuleType.Floofgens));
+		Assert.Equal("floofgens.net", E621API.GetApiHost(ModuleType.Floofgens));
+		Assert.Equal("blep.art", E621API.GetHost(ModuleType.BlepArt));
+		Assert.Equal("blep.art", E621API.GetApiHost(ModuleType.BlepArt));
+
+		Assert.Equal("Floofgens", ModuleType.Floofgens.GetDisplayName());
+		Assert.Equal("Blep.art", ModuleType.BlepArt.GetDisplayName());
 
 		Assert.Equal("rating:s", E621API.BuildSearchTags(ModuleType.E926, []));
 		Assert.Equal("wallpaper rating:s", E621API.BuildSearchTags(ModuleType.E926, ["wallpaper"]));
 		Assert.Equal("wallpaper rating:safe", E621API.BuildSearchTags(ModuleType.E926, ["wallpaper", "rating:safe"]));
 		Assert.Equal("wallpaper rating:s", E621API.BuildSearchTags(ModuleType.E926, ["wallpaper", "rating:s"]));
 		Assert.Equal("wallpaper", E621API.BuildSearchTags(ModuleType.E621, ["wallpaper"]));
+		Assert.Equal("fox", E621API.BuildSearchTags(ModuleType.Floofgens, ["fox"]));
+		Assert.Equal("fox", E621API.BuildSearchTags(ModuleType.BlepArt, ["fox"]));
 	}
 
 	private sealed record TestTemplateItem(string Site, string Id, string Md5, IEnumerable<string> Authors, string Extension) : INameTemplateItem;

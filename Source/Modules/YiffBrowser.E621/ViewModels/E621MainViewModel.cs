@@ -490,22 +490,10 @@ internal partial class E621MainViewModel(
 
 	private void UserService_LoginChanged(E621User? sender, E621Post? args) => IsLoggedIn = sender != null;
 
-	private DelegateCommand? showE621Command;
-	public ICommand ShowE621Command => showE621Command ??= new DelegateCommand(() => {
+	private DelegateCommand<ModuleType>? showModuleCommand;
+	public ICommand ShowModuleCommand => showModuleCommand ??= new DelegateCommand<ModuleType>(module => {
 		SitePopupService.Object.Hide();
-		ViewParameter?.ModuleNavigationActions?.ShowE621?.Invoke();
-	});
-
-	private DelegateCommand? showE6AICommand;
-	public ICommand ShowE6AICommand => showE6AICommand ??= new DelegateCommand(() => {
-		SitePopupService.Object.Hide();
-		ViewParameter?.ModuleNavigationActions?.ShowE6AI?.Invoke();
-	});
-
-	private DelegateCommand? showE926Command;
-	public ICommand ShowE926Command => showE926Command ??= new DelegateCommand(() => {
-		SitePopupService.Object.Hide();
-		ViewParameter?.ModuleNavigationActions?.ShowE926?.Invoke();
+		ViewParameter?.ModuleNavigationActions?.ShowModule?.Invoke(module);
 	});
 
 
