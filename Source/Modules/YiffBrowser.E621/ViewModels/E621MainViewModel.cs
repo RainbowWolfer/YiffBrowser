@@ -252,6 +252,7 @@ internal partial class E621MainViewModel(
 		set {
 			if (SetProperty(() => ShowTabsManage, value)) {
 				RaisePropertyChanged(() => IsTabOverviewVisible);
+				ScheduleSessionSave();
 			}
 		}
 	}
@@ -321,9 +322,16 @@ internal partial class E621MainViewModel(
 		}
 	}
 
+	private bool sessionFlushRegistered;
+
 	public void Initialize(ViewParameter parameter) {
 		ViewParameter = parameter;
 		RaisePropertyChanged(() => CurrentSiteDisplayName);
+
+		if (!sessionFlushRegistered) {
+			sessionFlushRegistered = true;
+			E621SessionFlush.RegisterSessionFlush(FlushSessionSnapshot);
+		}
 
 		Tabs.CollectionChanged += Tabs_CollectionChanged;
 
@@ -429,7 +437,9 @@ internal partial class E621MainViewModel(
 
 	private PostTabItem CreateTabFromSession(TabSessionState tab) {
 		PostTabKind kind = Enum.IsDefined(typeof(PostTabKind), tab.Kind) ? (PostTabKind)tab.Kind : PostTabKind.Search;
-		return CreateTabFromKind(kind, tab.Tags, Math.Max(1, tab.CurrentPage), tab.PoolId, tab.RelationsRootPostId, tab.SetId);
+		PostTabItem item = CreateTabFromKind(kind, tab.Tags, Math.Max(1, tab.CurrentPage), tab.PoolId, tab.RelationsRootPostId, tab.SetId);
+		item.RestoredSession = tab;
+		return item;
 	}
 
 	private PostTabItem CreateTabFromKind(
@@ -515,7 +525,17 @@ internal partial class E621MainViewModel(
 		}, DispatcherPriority.Loaded);
 	}
 
-	public void ScheduleSessionSave() {
+	public void ScheduleSessionSave() => WriteSessionToProfile(flush: false);
+
+	/// <summary>Captures live tab state (open PostDetail, video time, image viewport, scroll) and flushes to profile.</summary>
+	public void FlushSessionSnapshot() {
+		if (!tabsRestored) {
+			return;
+		}
+		WriteSessionToProfile(flush: true);
+	}
+
+	private void WriteSessionToProfile(bool flush) {
 		if (isRestoringSession || ViewParameter == null) {
 			return;
 		}
@@ -524,14 +544,8 @@ internal partial class E621MainViewModel(
 		ModuleSessionState session = new() {
 			Module = module,
 			SelectedTabIndex = TabSelectedIndex,
-			Tabs = Tabs.Select(t => new TabSessionState {
-				Tags = t.Tags,
-				CurrentPage = t.GetContentPage(),
-				Kind = (int)t.Kind,
-				PoolId = t.PoolId,
-				SetId = t.SetId,
-				RelationsRootPostId = t.RelationsRootPostId,
-			}).ToList(),
+			IsTabOverviewVisible = ShowTabsManage,
+			Tabs = Tabs.Select(t => t.CaptureSessionState()).ToList(),
 		};
 
 		List<ModuleSessionState> modules = appProfileService.Model.Modules
@@ -540,6 +554,9 @@ internal partial class E621MainViewModel(
 		modules.Add(session);
 		appProfileService.Model.Modules = modules;
 		appProfileService.ScheduleSave();
+		if (flush) {
+			appProfileService.FlushSave();
+		}
 	}
 
 	private bool tabsRestored;
@@ -574,6 +591,9 @@ internal partial class E621MainViewModel(
 				}
 
 				TabSelectedIndex = NumberHelper.Clamp(saved.SelectedTabIndex, 0, Tabs.Count - 1);
+				if (saved.IsTabOverviewVisible is bool overviewVisible) {
+					ShowTabsManage = overviewVisible;
+				}
 			} else {
 				Tabs.Add(CreateTabItem(["wallpaper", "rating:safe"]));
 				TabSelectedIndex = 0;
@@ -649,6 +669,10 @@ internal partial class E621MainViewModel(
 	private void OpenDownload() => DownloadDialog.ShowDialog(this, null);
 
 	public void Dispose() {
+		if (sessionFlushRegistered) {
+			sessionFlushRegistered = false;
+			E621SessionFlush.UnregisterSessionFlush(FlushSessionSnapshot);
+		}
 		Tabs.CollectionChanged -= Tabs_CollectionChanged;
 		if (UserService != null) {
 			UserService.LoginChanged -= UserService_LoginChanged;

@@ -274,6 +274,8 @@
 													Width="200"
 													Margin="8,0"
 													VerticalAlignment="Center"
+													Minimum="0"
+													Maximum="100"
 													Value="{Binding Player.Audio.Volume}"/>
 
 												<Button Command="{Binding Player.Commands.ToggleMute}">

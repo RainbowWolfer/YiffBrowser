@@ -38,6 +38,54 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 
 	private static void OnPostChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((ImageDisplayer)d).Update();
 
+	public PostDetailSessionState? RestoreState {
+		get => (PostDetailSessionState?)GetValue(RestoreStateProperty);
+		set => SetValue(RestoreStateProperty, value);
+	}
+
+	public static readonly DependencyProperty RestoreStateProperty = DependencyProperty.Register(
+		nameof(RestoreState),
+		typeof(PostDetailSessionState),
+		typeof(ImageDisplayer),
+		new PropertyMetadata(null, OnRestoreStateChanged)
+	);
+
+	private static void OnRestoreStateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is ImageDisplayer displayer) {
+			displayer.TryApplyRestoreState();
+		}
+	}
+
+	private int appliedRestorePostId;
+
+	private void TryApplyRestoreState() {
+		if (Post is not { } post || RestoreState is not { } state || state.PostId != post.ID || appliedRestorePostId == post.ID) {
+			return;
+		}
+
+		appliedRestorePostId = post.ID;
+		if (state.ImageViewport != null) {
+			ImageViewer.QueueRestoreViewport(state.ImageViewport);
+		}
+	}
+
+	internal ImageViewportState? CaptureViewport(int postId) {
+		if (Post?.ID != postId) {
+			return null;
+		}
+
+		ImageViewportState? live = ImageViewer.CaptureViewport();
+		if (live != null) {
+			return live;
+		}
+
+		if (appliedRestorePostId != postId && RestoreState is { } state && state.PostId == postId) {
+			return state.ImageViewport;
+		}
+
+		return null;
+	}
+
 	/// <summary>Site the post belongs to; notes are only fetched once it is known.</summary>
 	public ModuleType? ModuleType {
 		get => (ModuleType?)GetValue(ModuleTypeProperty);
@@ -262,7 +310,12 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		currentPostId = post.ID;
 		if (postChanged) {
 			ImageViewer.Clear();
+			if (appliedRestorePostId != post.ID) {
+				appliedRestorePostId = 0;
+			}
 		}
+
+		TryApplyRestoreState();
 
 		if (ShowNotes) {
 			_ = LoadNotesAsync(post);
@@ -283,7 +336,11 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 
 		// Show preview/sample already cached from the post card while the full file loads.
 		if (!ShowBestAvailable()) {
+			ImageViewportState? pending = RestoreState is { } state && state.PostId == post.ID ? state.ImageViewport : null;
 			ImageViewer.Clear();
+			if (pending != null) {
+				ImageViewer.QueueRestoreViewport(pending);
+			}
 		}
 
 		if (file == null) {

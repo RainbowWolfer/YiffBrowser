@@ -44,6 +44,9 @@ public class VideoControlsParameters : BindableBase {
 		LoopButton = state.LoopButton;
 		ReversePlaybackButton = state.ReversePlaybackButton;
 		VolumeButton = state.VolumeButton;
+		Volume = Math.Clamp(state.Volume, 0, 100);
+		IsMuted = state.IsMuted;
+		LoopPlayback = state.LoopPlayback;
 	}
 
 	public void WriteTo(VideoControlsState state) {
@@ -58,6 +61,9 @@ public class VideoControlsParameters : BindableBase {
 		state.LoopButton = LoopButton;
 		state.ReversePlaybackButton = ReversePlaybackButton;
 		state.VolumeButton = VolumeButton;
+		state.Volume = Volume;
+		state.IsMuted = IsMuted;
+		state.LoopPlayback = LoopPlayback;
 	}
 
 	public bool AlwaysShowControls {
@@ -120,6 +126,21 @@ public class VideoControlsParameters : BindableBase {
 	public bool VolumeButton {
 		get => GetProperty(() => VolumeButton);
 		set => SetProperty(() => VolumeButton, value);
+	}
+
+	public int Volume {
+		get => GetProperty(() => Volume);
+		set => SetProperty(() => Volume, Math.Clamp(value, 0, 100));
+	}
+
+	public bool IsMuted {
+		get => GetProperty(() => IsMuted);
+		set => SetProperty(() => IsMuted, value);
+	}
+
+	public bool LoopPlayback {
+		get => GetProperty(() => LoopPlayback);
+		set => SetProperty(() => LoopPlayback, value);
 	}
 
 }

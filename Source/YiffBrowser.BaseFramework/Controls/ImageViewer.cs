@@ -9,6 +9,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Models;
+using YiffBrowser.BaseFramework.Services;
 
 namespace YiffBrowser.BaseFramework.Controls;
 
@@ -43,6 +44,7 @@ public class ImageViewer : Control, IDisposable {
 
 	private bool _isLoaded;
 	private bool _needsFit;
+	private ImageViewportState? _pendingRestoreViewport;
 	private MouseBinding? _mouseMoveBinding;
 
 	private bool _isDisposed;
@@ -235,6 +237,78 @@ public class ImageViewer : Control, IDisposable {
 		_imgActualScale = 1;
 		_imgActualMargin = default;
 		_needsFit = true;
+		_pendingRestoreViewport = null;
+	}
+
+	public ImageViewportState? CaptureViewport() {
+		if (_pendingRestoreViewport != null) {
+			return new ImageViewportState {
+				RelativeScale = _pendingRestoreViewport.RelativeScale,
+				NormalizedX = _pendingRestoreViewport.NormalizedX,
+				NormalizedY = _pendingRestoreViewport.NormalizedY,
+				Rotation = _pendingRestoreViewport.Rotation,
+			};
+		}
+
+		if (!HasImage || ImageWidth < 0.001 || ImageHeight < 0.001 || ActualWidth < 1 || ActualHeight < 1) {
+			return null;
+		}
+
+		double rotation = ((_imgActualRotate % 360) + 360) % 360;
+		if (IsApproximatelyFitted() && Math.Abs(rotation) < 0.01) {
+			return null;
+		}
+
+		double fit = GetFitScale();
+		double relativeScale = fit > 1e-6 ? ImageScale / fit : 1;
+		Point center = ViewportCenter();
+		double normX = Math.Clamp((center.X - ImageMargin.Left) / ImageWidth, 0, 1);
+		double normY = Math.Clamp((center.Y - ImageMargin.Top) / ImageHeight, 0, 1);
+
+		return new ImageViewportState {
+			RelativeScale = Math.Max(1, relativeScale),
+			NormalizedX = normX,
+			NormalizedY = normY,
+			Rotation = rotation,
+		};
+	}
+
+	public void QueueRestoreViewport(ImageViewportState? viewport) {
+		_pendingRestoreViewport = viewport;
+		if (viewport == null) {
+			return;
+		}
+
+		if (_isLoaded && HasImage && ActualWidth >= 1 && ActualHeight >= 1) {
+			ApplyPendingRestoreViewport();
+		}
+	}
+
+	private bool ApplyPendingRestoreViewport() {
+		if (_pendingRestoreViewport is not { } viewport || !_isLoaded || !HasImage || ActualWidth < 1 || ActualHeight < 1) {
+			return false;
+		}
+
+		_pendingRestoreViewport = null;
+		_needsFit = false;
+		CancelViewAnimation();
+		BeginAnimation(ImageRotateProperty, null);
+
+		double rotation = ((viewport.Rotation % 360) + 360) % 360;
+		_imgActualRotate = rotation;
+		ImageRotate = rotation;
+
+		double fit = GetFitScale();
+		double relativeScale = double.IsFinite(viewport.RelativeScale) ? Math.Max(1, viewport.RelativeScale) : 1;
+		ImageScale = ClampScale(fit * relativeScale);
+
+		double normX = double.IsFinite(viewport.NormalizedX) ? Math.Clamp(viewport.NormalizedX, 0, 1) : 0.5;
+		double normY = double.IsFinite(viewport.NormalizedY) ? Math.Clamp(viewport.NormalizedY, 0, 1) : 0.5;
+		double left = (ActualWidth / 2) - (normX * ImageWidth);
+		double top = (ActualHeight / 2) - (normY * ImageHeight);
+		ImageMargin = ClampMargin(new Thickness(left, top, 0, 0));
+		SyncActualFromCurrent();
+		return true;
 	}
 
 	#endregion
@@ -284,6 +358,10 @@ public class ImageViewer : Control, IDisposable {
 
 		if (ActualWidth < 1 || ActualHeight < 1) {
 			_needsFit = true;
+			return;
+		}
+
+		if (ApplyPendingRestoreViewport()) {
 			return;
 		}
 
@@ -417,7 +495,9 @@ public class ImageViewer : Control, IDisposable {
 		ImageOriginalWidth = pixelWidth;
 		ImageOriginalHeight = pixelHeight;
 
-		if (saved != null && pixelWidth >= 1 && pixelHeight >= 1 && ActualWidth >= 1 && _isLoaded) {
+		if (_pendingRestoreViewport != null && pixelWidth >= 1 && pixelHeight >= 1 && ActualWidth >= 1 && _isLoaded) {
+			ApplyPendingRestoreViewport();
+		} else if (saved != null && pixelWidth >= 1 && pixelHeight >= 1 && ActualWidth >= 1 && _isLoaded) {
 			RestoreView(saved.Value, pixelWidth, pixelHeight);
 			_needsFit = false;
 		} else {

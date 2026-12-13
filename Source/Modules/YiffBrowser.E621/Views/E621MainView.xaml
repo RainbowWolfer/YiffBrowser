@@ -69,6 +69,7 @@
 							<RowDefinition Height="*" MinHeight="100"/>
 							<RowDefinition x:Name="BottomRow"
 								MaxHeight="600"
+								ex:E621MainViewExtension.DockPanelHeight="{Binding DockPanelHeight, Mode=TwoWay}"
 								ex:E621MainViewExtension.DockPanelShow="{Binding DockPanelManager.HasDockPanels}"
 								ex:E621MainViewExtension.IsDockPanelCollapsed="{Binding IsDockPanelCollapsed}"/>
 						</Grid.RowDefinitions>

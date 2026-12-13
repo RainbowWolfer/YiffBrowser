@@ -23,6 +23,22 @@ namespace YiffBrowser.E621.Views;
 public partial class PostDetailView : UserControl {
 	public PostDetailView() => InitializeComponent();
 
+	internal PostDetailViewModel? ViewModel => DataContext as PostDetailViewModel;
+
+	internal static PostDetailViewModel? FindViewModelIn(DependencyObject root) {
+		int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+		for (int i = 0; i < count; i++) {
+			DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+			if (child is PostDetailView detailView && detailView.DataContext is PostDetailViewModel vm) {
+				return vm;
+			}
+			if (FindViewModelIn(child) is { } found) {
+				return found;
+			}
+		}
+		return null;
+	}
+
 	internal static void DisposeIn(DependencyObject root) {
 		int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
 		for (int i = 0; i < count; i++) {
@@ -42,14 +58,21 @@ public enum PostDisplayType {
 	Video,
 }
 
-internal class PostDetailViewModel(IVideoControlsService videoControlsService) : ViewModelBase, IDisposable {
+internal class PostDetailViewModel(IVideoControlsService videoControlsService, IAppProfileService appProfileService) : ViewModelBase, IDisposable {
 	private E621UserService? userService;
 	private TagListsService? tagListsService;
 	private bool interactionBusy;
 	private bool showNotesSubscribed;
+	private bool isRestoringLayout;
+	private bool layoutSubscribed;
 	private DispatcherTimer? slideshowTimer;
 	private readonly Stopwatch slideshowStopwatch = new();
 	private DispatcherTimer? pulseResetTimer;
+
+	public PostDetailSessionState? PendingRestoreSession {
+		get => GetProperty(() => PendingRestoreSession);
+		private set => SetProperty(() => PendingRestoreSession, value);
+	}
 
 	public bool IsFavoritePulseActive {
 		get => GetProperty(() => IsFavoritePulseActive);
@@ -100,6 +123,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 					slideshowStopwatch.Restart();
 					SlideshowProgress = 0;
 				}
+				SaveLayoutPreference();
 			}
 		}
 	}
@@ -123,6 +147,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 		set {
 			if (SetProperty(() => SlideshowShuffle, value)) {
 				RaisePropertyChanged(() => SlideshowToolTip);
+				SaveLayoutPreference();
 			}
 		}
 	}
@@ -146,6 +171,9 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 	public E621Post? Post {
 		get => GetProperty(() => Post);
 		private set {
+			if (PendingRestoreSession != null && (value == null || value.ID != PendingRestoreSession.PostId)) {
+				PendingRestoreSession = null;
+			}
 			SetProperty(() => Post, value);
 			if (value == null) {
 				StopSlideshow();
@@ -190,7 +218,21 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 
 	public bool ShowSlidePanel {
 		get => GetProperty(() => ShowSlidePanel);
-		set => SetProperty(() => ShowSlidePanel, value);
+		set {
+			if (SetProperty(() => ShowSlidePanel, value)) {
+				SaveLayoutPreference();
+			}
+		}
+	}
+
+	public int RightDockTabIndex {
+		get => GetProperty(() => RightDockTabIndex);
+		set {
+			int clamped = Math.Clamp(value, 0, 2);
+			if (SetProperty(() => RightDockTabIndex, clamped)) {
+				SaveLayoutPreference();
+			}
+		}
 	}
 
 	public bool HasNotes => Post?.HasNotes == true;
@@ -227,13 +269,135 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 
 	protected override void OnInitializeInRuntime() {
 		base.OnInitializeInRuntime();
-		SlideshowIntervalSeconds = 5;
+		ApplyLayoutState(appProfileService.Model.PostDetailLayout);
+		AttachLayoutListeners();
+	}
+
+	private void AttachLayoutListeners() {
+		if (layoutSubscribed) {
+			return;
+		}
+		layoutSubscribed = true;
+		LeftSideGrid.PropertyChanged += OnSideGridPropertyChanged;
+		RightSideGrid.PropertyChanged += OnSideGridPropertyChanged;
+	}
+
+	private void DetachLayoutListeners() {
+		if (!layoutSubscribed) {
+			return;
+		}
+		layoutSubscribed = false;
+		LeftSideGrid.PropertyChanged -= OnSideGridPropertyChanged;
+		RightSideGrid.PropertyChanged -= OnSideGridPropertyChanged;
+	}
+
+	private void OnSideGridPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) {
+		if (e.PropertyName is nameof(GridDefinitionModel.IsExpanded) or nameof(GridDefinitionModel.LastSize)) {
+			SaveLayoutPreference();
+		}
+	}
+
+	internal void ApplyLayoutState(PostDetailLayoutState? layout) {
+		if (layout == null) {
+			return;
+		}
+
+		isRestoringLayout = true;
+		try {
+			double leftWidth = Math.Clamp(double.IsFinite(layout.LeftSideWidth) ? layout.LeftSideWidth : 220, 150, 300);
+			double rightWidth = Math.Clamp(double.IsFinite(layout.RightSideWidth) ? layout.RightSideWidth : 300, 150, 500);
+			LeftSideGrid.LastSize = new GridLength(leftWidth, GridUnitType.Pixel);
+			LeftSideGrid.IsExpanded = layout.LeftSideExpanded;
+			RightSideGrid.LastSize = new GridLength(rightWidth, GridUnitType.Pixel);
+			RightSideGrid.IsExpanded = layout.RightSideExpanded;
+			ShowSlidePanel = layout.ShowSlidePanel;
+			RightDockTabIndex = Math.Clamp(layout.RightDockTabIndex, 0, 2);
+			SlideshowIntervalSeconds = Math.Clamp(double.IsFinite(layout.SlideshowIntervalSeconds) ? layout.SlideshowIntervalSeconds : 5, 1, 60);
+			SlideshowShuffle = layout.SlideshowShuffle;
+		} finally {
+			isRestoringLayout = false;
+		}
+	}
+
+	internal PostDetailLayoutState CaptureLayoutState() => new() {
+		LeftSideExpanded = LeftSideGrid.IsExpanded,
+		LeftSideWidth = LeftSideGrid.LastSize.IsAbsolute ? Math.Clamp(LeftSideGrid.LastSize.Value, 150, 300) : 220,
+		RightSideExpanded = RightSideGrid.IsExpanded,
+		RightSideWidth = RightSideGrid.LastSize.IsAbsolute ? Math.Clamp(RightSideGrid.LastSize.Value, 150, 500) : 300,
+		ShowSlidePanel = ShowSlidePanel,
+		RightDockTabIndex = Math.Clamp(RightDockTabIndex, 0, 2),
+		SlideshowIntervalSeconds = SlideshowIntervalSeconds,
+		SlideshowShuffle = SlideshowShuffle,
+	};
+
+	private void SaveLayoutPreference() {
+		if (isRestoringLayout) {
+			return;
+		}
+
+		appProfileService.Model.PostDetailLayout = CaptureLayoutState();
+		appProfileService.ScheduleSave();
+	}
+
+	internal void SetPendingRestoreSession(PostDetailSessionState? session) {
+		PendingRestoreSession = session;
+		if (session?.Layout != null) {
+			ApplyLayoutState(session.Layout);
+		}
+	}
+
+	internal PostDetailSessionState? CaptureDetailSessionState() {
+		if (Post is not { } post) {
+			return null;
+		}
+
+		long? videoPosMs = null;
+		ImageViewportState? imageViewport = null;
+
+		UserControl? root = UserControlService?.Object;
+		if (root != null) {
+			if (FindVisualChild<VideoDisplayer>(root) is { } videoDisplayer) {
+				videoPosMs = videoDisplayer.CapturePositionMs(post.ID);
+			}
+			if (FindVisualChild<ImageDisplayer>(root) is { } imageDisplayer) {
+				imageViewport = imageDisplayer.CaptureViewport(post.ID);
+			}
+		}
+
+		if (videoPosMs == null && PendingRestoreSession is { } pendingVideo && pendingVideo.PostId == post.ID) {
+			videoPosMs = pendingVideo.VideoPositionMs;
+		}
+		if (imageViewport == null && PendingRestoreSession is { } pendingImage && pendingImage.PostId == post.ID) {
+			imageViewport = pendingImage.ImageViewport;
+		}
+
+		return new PostDetailSessionState {
+			PostId = post.ID,
+			VideoPositionMs = videoPosMs,
+			ImageViewport = imageViewport,
+			Layout = CaptureLayoutState(),
+		};
+	}
+
+	private static T? FindVisualChild<T>(DependencyObject root) where T : DependencyObject {
+		int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+		for (int i = 0; i < count; i++) {
+			DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+			if (child is T match) {
+				return match;
+			}
+			if (FindVisualChild<T>(child) is { } found) {
+				return found;
+			}
+		}
+		return null;
 	}
 
 	protected override void OnParentViewModelChanged(object parentViewModel) {
 		base.OnParentViewModelChanged(parentViewModel);
 
 		if (ParentViewModel is not null) {
+			ParentViewModel.DetachDetailViewModel(this);
 			ParentViewModel.CurrentPostChanged -= PostsViewModel_CurrentPostChanged;
 			ParentViewModel.SelectionChanged -= PostsViewModel_SelectionChanged;
 			ParentViewModel.PropertyChanged -= ParentViewModel_PropertyChanged;
@@ -250,6 +414,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 		}
 
 		ParentViewModel = postsViewModel;
+		ParentViewModel.AttachDetailViewModel(this);
 		ParentViewModel.CurrentPostChanged += PostsViewModel_CurrentPostChanged;
 		ParentViewModel.SelectionChanged += PostsViewModel_SelectionChanged;
 		ParentViewModel.PropertyChanged += ParentViewModel_PropertyChanged;
@@ -280,6 +445,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 		StopSlideshow();
 		pulseResetTimer?.Stop();
 		if (ParentViewModel is not null) {
+			ParentViewModel.DetachDetailViewModel(this);
 			ParentViewModel.CurrentPostChanged -= PostsViewModel_CurrentPostChanged;
 			ParentViewModel.SelectionChanged -= PostsViewModel_SelectionChanged;
 			ParentViewModel.PropertyChanged -= ParentViewModel_PropertyChanged;
@@ -288,6 +454,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService) :
 		DetachUserService();
 		DetachTagListsService();
 		DetachShowNotesPreference();
+		DetachLayoutListeners();
 		Post = null;
 	}
 

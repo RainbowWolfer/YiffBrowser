@@ -22,7 +22,11 @@
 	</Control.Resources>
 
 	<Grid DataContext="{Binding RelativeSource={RelativeSource AncestorType=local:PostDetailDockView}}">
-		<TabControl Padding="0" BorderThickness="0,1,0,0" SelectionChanged="DockTabs_SelectionChanged">
+		<TabControl
+			Padding="0"
+			BorderThickness="0,1,0,0"
+			SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
+			SelectionChanged="DockTabs_SelectionChanged">
 			<TabItem x:Name="DescriptionTab" Header="Description">
 				<Grid>
 

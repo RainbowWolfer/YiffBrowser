@@ -46,6 +46,18 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		}
 	}
 
+	public int SelectedTabIndex {
+		get => (int)GetValue(SelectedTabIndexProperty);
+		set => SetValue(SelectedTabIndexProperty, value);
+	}
+
+	public static readonly DependencyProperty SelectedTabIndexProperty = DependencyProperty.Register(
+		nameof(SelectedTabIndex),
+		typeof(int),
+		typeof(PostDetailDockView),
+		new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault)
+	);
+
 	public int CommentsTabRequest {
 		get => (int)GetValue(CommentsTabRequestProperty);
 		set => SetValue(CommentsTabRequestProperty, value);
@@ -117,9 +129,6 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			view.ClearComments();
 			view.UpdateRelations();
 			view.UpdatePalette();
-			if (!view.selectCommentsPending) {
-				view.DescriptionTab.IsSelected = true;
-			}
 			view.LoadCommentsIfVisible();
 		}
 	}

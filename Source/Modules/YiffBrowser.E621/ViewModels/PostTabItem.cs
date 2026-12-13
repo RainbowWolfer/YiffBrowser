@@ -2,6 +2,7 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Windows;
+using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.E621;
@@ -32,6 +33,9 @@ internal class PostTabItem : BindableBase, IDisposable {
 
 	/// <summary>When set, <see cref="PostsViewModel"/> automatically enters detail view for this post on first load.</summary>
 	public int? AutoOpenPostId { get; init; }
+
+	/// <summary>Saved per-tab session state (scroll position + open post detail) awaiting first-load restoration.</summary>
+	public TabSessionState? RestoredSession { get; set; }
 
 	public FrameworkElement View { get; }
 
@@ -197,6 +201,8 @@ internal class PostTabItem : BindableBase, IDisposable {
 	public void Refresh() => content.RefreshPosts();
 
 	public int GetContentPage() => content.CurrentPage;
+
+	public TabSessionState CaptureSessionState() => content.CaptureSessionState(this);
 
 	public void Dispose() {
 		Posts.CollectionChanged -= OnPostsCollectionChanged;

@@ -12,7 +12,39 @@ using YiffBrowser.E621.Models.E621;
 namespace YiffBrowser.E621.Services;
 
 public static class E621SessionFlush {
-	public static void FlushAll() => TagListsService.FlushAllPendingSaves();
+	private static readonly object SyncLock = new();
+	private static readonly List<Action> SessionFlushCallbacks = [];
+
+	internal static void RegisterSessionFlush(Action callback) {
+		lock (SyncLock) {
+			if (!SessionFlushCallbacks.Contains(callback)) {
+				SessionFlushCallbacks.Add(callback);
+			}
+		}
+	}
+
+	internal static void UnregisterSessionFlush(Action callback) {
+		lock (SyncLock) {
+			SessionFlushCallbacks.Remove(callback);
+		}
+	}
+
+	public static void FlushAll() {
+		Action[] callbacks;
+		lock (SyncLock) {
+			callbacks = [.. SessionFlushCallbacks];
+		}
+
+		foreach (Action callback in callbacks) {
+			try {
+				callback();
+			} catch {
+				// Best-effort snapshot on shutdown.
+			}
+		}
+
+		TagListsService.FlushAllPendingSaves();
+	}
 }
 
 internal sealed class TagListsService {

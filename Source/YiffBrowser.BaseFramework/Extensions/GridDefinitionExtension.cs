@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System.ComponentModel;
+using System.Windows;
 using System.Windows.Controls;
 using YiffBrowser.BaseFramework.ViewModels;
 
@@ -17,15 +18,83 @@ public static class GridDefinitionExtension {
 		new PropertyMetadata(null, OnModelChanged)
 	);
 
+	private static readonly DependencyProperty SizeListenerProperty = DependencyProperty.RegisterAttached(
+		"SizeListener",
+		typeof(EventHandler),
+		typeof(GridDefinitionExtension),
+		new PropertyMetadata(null)
+	);
+
 	private static void OnModelChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		GridDefinitionModel model = (GridDefinitionModel)e.NewValue;
-		model.PropertyChanged += (s, e) => {
-			if (e.PropertyName != nameof(GridDefinitionModel.IsExpanded)) {
-				return;
+		if (e.OldValue is GridDefinitionModel oldModel) {
+			DetachSizeListener(d);
+		}
+		if (e.NewValue is not GridDefinitionModel model) {
+			return;
+		}
+
+		model.PropertyChanged += (s, args) => {
+			if (args.PropertyName == nameof(GridDefinitionModel.IsExpanded)) {
+				Update(d, model);
+			} else if (args.PropertyName == nameof(GridDefinitionModel.LastSize) && model.IsExpanded) {
+				ApplyExpandedSize(d, model);
 			}
-			Update(d, model);
 		};
+		AttachSizeListener(d, model);
 		Update(d, model);
+	}
+
+	private static void AttachSizeListener(DependencyObject d, GridDefinitionModel model) {
+		DetachSizeListener(d);
+		if (d is ColumnDefinition columnDefinition) {
+			DependencyPropertyDescriptor? desc = DependencyPropertyDescriptor.FromProperty(ColumnDefinition.WidthProperty, typeof(ColumnDefinition));
+			if (desc != null) {
+				EventHandler handler = (_, _) => {
+					if (model.IsExpanded && columnDefinition.Width.IsAbsolute && columnDefinition.Width.Value > 0
+						&& (!model.LastSize.IsAbsolute || Math.Abs(model.LastSize.Value - columnDefinition.Width.Value) > 0.5)) {
+						model.LastSize = columnDefinition.Width;
+					}
+				};
+				desc.AddValueChanged(columnDefinition, handler);
+				columnDefinition.SetValue(SizeListenerProperty, handler);
+			}
+		} else if (d is RowDefinition rowDefinition) {
+			DependencyPropertyDescriptor? desc = DependencyPropertyDescriptor.FromProperty(RowDefinition.HeightProperty, typeof(RowDefinition));
+			if (desc != null) {
+				EventHandler handler = (_, _) => {
+					if (model.IsExpanded && rowDefinition.Height.IsAbsolute && rowDefinition.Height.Value > 0
+						&& (!model.LastSize.IsAbsolute || Math.Abs(model.LastSize.Value - rowDefinition.Height.Value) > 0.5)) {
+						model.LastSize = rowDefinition.Height;
+					}
+				};
+				desc.AddValueChanged(rowDefinition, handler);
+				rowDefinition.SetValue(SizeListenerProperty, handler);
+			}
+		}
+	}
+
+	private static void DetachSizeListener(DependencyObject d) {
+		if (d.GetValue(SizeListenerProperty) is not EventHandler handler) {
+			return;
+		}
+		d.ClearValue(SizeListenerProperty);
+		if (d is ColumnDefinition columnDefinition) {
+			DependencyPropertyDescriptor.FromProperty(ColumnDefinition.WidthProperty, typeof(ColumnDefinition))?.RemoveValueChanged(columnDefinition, handler);
+		} else if (d is RowDefinition rowDefinition) {
+			DependencyPropertyDescriptor.FromProperty(RowDefinition.HeightProperty, typeof(RowDefinition))?.RemoveValueChanged(rowDefinition, handler);
+		}
+	}
+
+	private static void ApplyExpandedSize(DependencyObject d, GridDefinitionModel model) {
+		if (d is ColumnDefinition columnDefinition) {
+			if (!columnDefinition.Width.Equals(model.LastSize)) {
+				columnDefinition.Width = model.LastSize;
+			}
+		} else if (d is RowDefinition rowDefinition) {
+			if (!rowDefinition.Height.Equals(model.LastSize)) {
+				rowDefinition.Height = model.LastSize;
+			}
+		}
 	}
 
 	private static void Update(DependencyObject d, GridDefinitionModel model) {
@@ -34,8 +103,12 @@ public static class GridDefinitionExtension {
 				columnDefinition.MinWidth = model.Min;
 				columnDefinition.Width = model.LastSize;
 			} else {
-				model.Min = columnDefinition.MinWidth;
-				model.LastSize = columnDefinition.Width;
+				if (columnDefinition.MinWidth > 0) {
+					model.Min = columnDefinition.MinWidth;
+				}
+				if (columnDefinition.Width.IsAbsolute && columnDefinition.Width.Value > 0) {
+					model.LastSize = columnDefinition.Width;
+				}
 				columnDefinition.MinWidth = 0;
 				columnDefinition.Width = new GridLength(0, GridUnitType.Pixel);
 			}
@@ -44,8 +117,12 @@ public static class GridDefinitionExtension {
 				rowDefinition.MinHeight = model.Min;
 				rowDefinition.Height = model.LastSize;
 			} else {
-				model.Min = rowDefinition.MinHeight;
-				model.LastSize = rowDefinition.Height;
+				if (rowDefinition.MinHeight > 0) {
+					model.Min = rowDefinition.MinHeight;
+				}
+				if (rowDefinition.Height.IsAbsolute && rowDefinition.Height.Value > 0) {
+					model.LastSize = rowDefinition.Height;
+				}
 				rowDefinition.MinHeight = 0;
 				rowDefinition.Height = new GridLength(0, GridUnitType.Pixel);
 			}

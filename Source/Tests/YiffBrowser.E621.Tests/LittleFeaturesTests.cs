@@ -1,6 +1,7 @@
 using System.Windows.Media;
 using Xunit;
 using YiffBrowser.BaseFramework;
+using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Converters;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Helpers;
@@ -210,5 +211,127 @@ public class LittleFeaturesTests {
 
 		stats.Reset();
 		Assert.Equal(0, stats.PostsViewed);
+	}
+
+	[Fact]
+	public void AppProfileSessionPersistence_RoundTripsDetailLayoutVideoAndImageViewport() {
+		AppProfileModel original = new() {
+			TabDock = 0, // Left
+			PostDetailLayout = new PostDetailLayoutState {
+				LeftSideExpanded = false,
+				LeftSideWidth = 260,
+				RightSideExpanded = true,
+				RightSideWidth = 380,
+				ShowSlidePanel = true,
+				RightDockTabIndex = 2,
+				SlideshowIntervalSeconds = 8,
+				SlideshowShuffle = true,
+			},
+			VideoControls = new VideoControlsState {
+				ScrubberBarHeight = BaseFramework.Enums.ScrubberBarHeight.Px4,
+				Volume = 65,
+				IsMuted = true,
+				LoopPlayback = false,
+			},
+			ModuleDockLayouts = [
+				new ModuleDockLayoutState {
+					Module = "E621",
+					OpenPanelIds = ["TagsManagement"],
+					SelectedPanelId = "TagsManagement",
+					IsCollapsed = false,
+					Height = 420,
+				},
+			],
+			Modules = [
+				new ModuleSessionState {
+					Module = "E621",
+					SelectedTabIndex = 1,
+					IsTabOverviewVisible = false,
+					Tabs = [
+						new TabSessionState {
+							Tags = ["wolf", "rating:s"],
+							CurrentPage = 3,
+							ListScrollOffset = 512.5,
+							OpenPostDetail = new PostDetailSessionState {
+								PostId = 179063,
+								VideoPositionMs = 2450,
+								ImageViewport = new ImageViewportState {
+									RelativeScale = 2.25,
+									NormalizedX = 0.35,
+									NormalizedY = 0.65,
+									Rotation = 90,
+								},
+								Layout = new PostDetailLayoutState {
+									LeftSideExpanded = true,
+									LeftSideWidth = 240,
+									RightSideExpanded = true,
+									RightSideWidth = 340,
+									ShowSlidePanel = true,
+									RightDockTabIndex = 1,
+									SlideshowIntervalSeconds = 3,
+									SlideshowShuffle = false,
+								},
+							},
+						},
+					],
+				},
+			],
+		};
+
+		string json = Newtonsoft.Json.JsonConvert.SerializeObject(original);
+		AppProfileModel? restored = Newtonsoft.Json.JsonConvert.DeserializeObject<AppProfileModel>(json);
+		Assert.NotNull(restored);
+		Assert.Equal(0, restored!.TabDock);
+		Assert.False(restored.PostDetailLayout.LeftSideExpanded);
+		Assert.Equal(260, restored.PostDetailLayout.LeftSideWidth);
+		Assert.True(restored.PostDetailLayout.RightSideExpanded);
+		Assert.Equal(380, restored.PostDetailLayout.RightSideWidth);
+		Assert.True(restored.PostDetailLayout.ShowSlidePanel);
+		Assert.Equal(2, restored.PostDetailLayout.RightDockTabIndex);
+		Assert.Equal(8, restored.PostDetailLayout.SlideshowIntervalSeconds);
+		Assert.True(restored.PostDetailLayout.SlideshowShuffle);
+
+		Assert.Equal(BaseFramework.Enums.ScrubberBarHeight.Px4, restored.VideoControls.ScrubberBarHeight);
+		Assert.Equal(65, restored.VideoControls.Volume);
+		Assert.True(restored.VideoControls.IsMuted);
+		Assert.False(restored.VideoControls.LoopPlayback);
+		Assert.Equal(420, restored.ModuleDockLayouts[0].Height);
+
+		ModuleSessionState session = Assert.Single(restored.Modules);
+		Assert.False(session.IsTabOverviewVisible);
+		TabSessionState tab = Assert.Single(session.Tabs);
+		Assert.Equal(512.5, tab.ListScrollOffset);
+		Assert.NotNull(tab.OpenPostDetail);
+		Assert.Equal(179063, tab.OpenPostDetail!.PostId);
+		Assert.Equal(2450, tab.OpenPostDetail.VideoPositionMs);
+		Assert.NotNull(tab.OpenPostDetail.ImageViewport);
+		Assert.Equal(2.25, tab.OpenPostDetail.ImageViewport!.RelativeScale);
+		Assert.Equal(0.35, tab.OpenPostDetail.ImageViewport.NormalizedX);
+		Assert.Equal(0.65, tab.OpenPostDetail.ImageViewport.NormalizedY);
+		Assert.Equal(90, tab.OpenPostDetail.ImageViewport.Rotation);
+		Assert.Equal(1, tab.OpenPostDetail.Layout!.RightDockTabIndex);
+	}
+
+	[Fact]
+	public void VideoControlsParameters_ClampsVolumeAndNormalizesScrubberHeight() {
+		VideoControlsParameters p = new();
+		p.Apply(new VideoControlsState {
+			Volume = 250,
+			IsMuted = true,
+			LoopPlayback = false,
+			ScrubberBarHeight = (BaseFramework.Enums.ScrubberBarHeight)99,
+		});
+
+		Assert.Equal(100, p.Volume);
+		Assert.True(p.IsMuted);
+		Assert.False(p.LoopPlayback);
+		Assert.Equal(BaseFramework.Enums.ScrubberBarHeight.Px1, p.ScrubberBarHeight);
+		Assert.Equal(1d, p.ScrubberBarPixelHeight);
+
+		p.Volume = -10;
+		Assert.Equal(0, p.Volume);
+
+		p.ScrubberBarHeight = BaseFramework.Enums.ScrubberBarHeight.Px6;
+		Assert.Equal(6d, p.ScrubberBarPixelHeight);
 	}
 }

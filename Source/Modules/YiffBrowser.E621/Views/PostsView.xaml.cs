@@ -61,6 +61,8 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		}
 	}
 
+	public TabSessionState CaptureSessionState(PostTabItem tabItem) => viewModel.CaptureSessionState(tabItem, this);
+
 	private void ListBoxItem_RequestBringIntoView(object sender, RequestBringIntoViewEventArgs e) {
 		//e.Handled = true;
 	}
@@ -228,10 +230,74 @@ internal class PostsViewModel(
 			detailVideoPlaying = false;
 			SyncTabDetailIndicator();
 			CurrentPostChanged?.Invoke(this, value);
+			if (!isRestoringDetailSession && previous?.ID != value?.ID) {
+				TabItem?.ParentViewModel.ScheduleSessionSave();
+			}
 		}
 	}
 
 	private bool detailVideoPlaying;
+	private bool isRestoringDetailSession;
+	private bool hasCompletedInitialLoad;
+	private PostDetailViewModel? detailViewModel;
+	private PostDetailSessionState? pendingDetailRestore;
+
+	internal void AttachDetailViewModel(PostDetailViewModel vm) {
+		detailViewModel = vm;
+		if (pendingDetailRestore != null) {
+			vm.SetPendingRestoreSession(pendingDetailRestore);
+		}
+	}
+
+	internal void DetachDetailViewModel(PostDetailViewModel vm) {
+		if (ReferenceEquals(detailViewModel, vm)) {
+			detailViewModel = null;
+		}
+	}
+
+	internal TabSessionState CaptureSessionState(PostTabItem tabItem, DependencyObject hostRoot) {
+		TabSessionState state = new() {
+			Tags = tabItem.Tags,
+			CurrentPage = CurrentPage,
+			Kind = (int)tabItem.Kind,
+			PoolId = tabItem.PoolId,
+			SetId = tabItem.SetId,
+			RelationsRootPostId = tabItem.RelationsRootPostId,
+		};
+
+		if (!hasCompletedInitialLoad && tabItem.RestoredSession is { } pending) {
+			state.ListScrollOffset = pending.ListScrollOffset;
+			state.OpenPostDetail = pending.OpenPostDetail;
+			return state;
+		}
+
+		if (PostsListBoxService?.Object is { } listBox && FindScrollViewer(listBox) is { } sv && sv.VerticalOffset > 0.5) {
+			state.ListScrollOffset = sv.VerticalOffset;
+		}
+
+		if (CurrentPost != null) {
+			PostDetailViewModel? detail = detailViewModel ?? PostDetailView.FindViewModelIn(hostRoot);
+			state.OpenPostDetail = detail?.CaptureDetailSessionState() ?? new PostDetailSessionState {
+				PostId = CurrentPost.ID,
+			};
+		}
+
+		return state;
+	}
+
+	private static ScrollViewer? FindScrollViewer(DependencyObject root) {
+		if (root is ScrollViewer sv) {
+			return sv;
+		}
+		int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+		for (int i = 0; i < count; i++) {
+			DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+			if (FindScrollViewer(child) is { } found) {
+				return found;
+			}
+		}
+		return null;
+	}
 
 	internal void SetDetailVideoPlaying(bool playing) {
 		if (CurrentPost?.GetFileType().IsVideo() != true) {
@@ -948,7 +1014,20 @@ internal class PostsViewModel(
 
 			TabItem.LoadingStatus.Done();
 
-			if (!autoOpenedSinglePost && TabItem.AutoOpenPostId is int autoId) {
+			bool firstLoad = !hasCompletedInitialLoad;
+			hasCompletedInitialLoad = true;
+			TabSessionState? restoredSession = firstLoad ? TabItem.RestoredSession : null;
+			if (firstLoad) {
+				TabItem.RestoredSession = null;
+			}
+
+			if (restoredSession?.ListScrollOffset is double scrollOffset and > 0.5) {
+				RestoreListScrollOffset(scrollOffset);
+			}
+
+			if (restoredSession?.OpenPostDetail is { PostId: > 0 } restoredDetail) {
+				await RestoreOpenPostDetailAsync(restoredDetail, token);
+			} else if (!autoOpenedSinglePost && TabItem.AutoOpenPostId is int autoId) {
 				autoOpenedSinglePost = true;
 				E621Post? target = TabItem.Posts.FirstOrDefault(p => p.ID == autoId) ?? TabItem.Posts.FirstOrDefault();
 				if (target != null) {
@@ -964,6 +1043,50 @@ internal class PostsViewModel(
 			if (!token.IsCancellationRequested) {
 				TabItem.LoadingStatus.ErrorClose(ex.Message);
 			}
+		}
+	}
+
+	private void RestoreListScrollOffset(double offset) {
+		DispatcherService?.Dispatcher.BeginInvoke(() => {
+			if (disposed || PostsListBoxService?.Object is not { } listBox) {
+				return;
+			}
+			if (FindScrollViewer(listBox) is { } sv) {
+				sv.ScrollToVerticalOffset(offset);
+			}
+		}, DispatcherPriority.Loaded);
+	}
+
+	private async Task RestoreOpenPostDetailAsync(PostDetailSessionState detailState, CancellationToken token) {
+		if (disposed || CurrentPost != null) {
+			return;
+		}
+
+		E621Post? target = TabItem.Posts.FirstOrDefault(p => p.ID == detailState.PostId);
+		if (target == null) {
+			try {
+				E621Post[] fetched = await TabItem.Api.GetPostsByIdsAsync([detailState.PostId], token);
+				token.ThrowIfCancellationRequested();
+				target = fetched.FirstOrDefault(p => p.ID == detailState.PostId && !p.HasNoValidURLs());
+			} catch (OperationCanceledException) {
+				return;
+			} catch (Exception ex) {
+				Debug.WriteLine(ex);
+				return;
+			}
+		}
+
+		if (disposed || target == null || CurrentPost != null) {
+			return;
+		}
+
+		isRestoringDetailSession = true;
+		try {
+			pendingDetailRestore = detailState;
+			detailViewModel?.SetPendingRestoreSession(detailState);
+			ViewPostDetailDirect(target);
+		} finally {
+			isRestoringDetailSession = false;
 		}
 	}
 

@@ -68,8 +68,32 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		nameof(VideoControlsParameters),
 		typeof(VideoControlsParameters),
 		typeof(VideoDisplayer),
-		new PropertyMetadata(null)
+		new PropertyMetadata(null, OnVideoControlsParametersChanged)
 	);
+
+	private static void OnVideoControlsParametersChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is VideoDisplayer displayer) {
+			displayer.HookVideoControlsParameters(e.OldValue as VideoControlsParameters, e.NewValue as VideoControlsParameters);
+		}
+	}
+
+	public PostDetailSessionState? RestoreState {
+		get => (PostDetailSessionState?)GetValue(RestoreStateProperty);
+		set => SetValue(RestoreStateProperty, value);
+	}
+
+	public static readonly DependencyProperty RestoreStateProperty = DependencyProperty.Register(
+		nameof(RestoreState),
+		typeof(PostDetailSessionState),
+		typeof(VideoDisplayer),
+		new PropertyMetadata(null, OnRestoreStateChanged)
+	);
+
+	private static void OnRestoreStateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is VideoDisplayer displayer) {
+			displayer.TryApplyRestoreState();
+		}
+	}
 
 
 
@@ -130,6 +154,12 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	private bool sawPlaying;
 	private volatile bool pendingLoopPlay;
 	private int mediaTimelineTick;
+	private bool syncingVideoDefaults;
+	private VideoControlsParameters? hookedVideoControlsParameters;
+	private int pendingRestorePostId;
+	private long? pendingRestorePositionMs;
+	private bool suppressInitialAutoPlay;
+	private int consumedRestorePostId;
 
 	private VideoCacheItem? videoCacheItem;
 	private IDisposable? videoPin;
@@ -175,6 +205,9 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	}
 
 	private void VideoDisplayer_Loaded(object sender, RoutedEventArgs e) {
+		if (hookedVideoControlsParameters == null && VideoControlsParameters != null) {
+			HookVideoControlsParameters(null, VideoControlsParameters);
+		}
 		SubscribeTagLists();
 		RefreshBlacklistState();
 		LoadPreviewPoster(Post);
@@ -183,7 +216,94 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		}
 	}
 
+	private void HookVideoControlsParameters(VideoControlsParameters? oldParams, VideoControlsParameters? newParams) {
+		if (oldParams != null) {
+			oldParams.PropertyChanged -= VideoControlsParameters_PropertyChanged;
+		}
+		hookedVideoControlsParameters = newParams;
+		if (newParams != null) {
+			newParams.PropertyChanged += VideoControlsParameters_PropertyChanged;
+			ApplyGlobalPlaybackDefaultsToPlayer();
+		}
+	}
+
+	private void VideoControlsParameters_PropertyChanged(object? sender, PropertyChangedEventArgs e) {
+		if (syncingVideoDefaults || Player == null || VideoControlsParameters == null) {
+			return;
+		}
+		if (e.PropertyName is nameof(VideoControlsParameters.Volume)
+			or nameof(VideoControlsParameters.IsMuted)
+			or nameof(VideoControlsParameters.LoopPlayback)) {
+			ApplyGlobalPlaybackDefaultsToPlayer();
+		}
+	}
+
+	private void ApplyGlobalPlaybackDefaultsToPlayer() {
+		if (Player == null || VideoControlsParameters == null) {
+			return;
+		}
+		syncingVideoDefaults = true;
+		try {
+			if (Player.LoopPlayback != VideoControlsParameters.LoopPlayback) {
+				Player.LoopPlayback = VideoControlsParameters.LoopPlayback;
+			}
+			int vol = Math.Clamp(VideoControlsParameters.Volume, 0, 100);
+			if (Player.Audio.Volume != vol) {
+				Player.Audio.Volume = vol;
+			}
+			if (Player.Audio.Mute != VideoControlsParameters.IsMuted) {
+				Player.Audio.Mute = VideoControlsParameters.IsMuted;
+			}
+		} finally {
+			syncingVideoDefaults = false;
+		}
+	}
+
+	private void TryApplyRestoreState() {
+		if (Post is not { } post || RestoreState is not { } state || state.PostId != post.ID || consumedRestorePostId == post.ID) {
+			return;
+		}
+
+		pendingRestorePostId = post.ID;
+		pendingRestorePositionMs = state.VideoPositionMs;
+		suppressInitialAutoPlay = true;
+
+		// If the video already opened before RestoreState bound, pause and seek to the saved position now.
+		if (IsFileReady && Player != null && openedPostId == post.ID) {
+			consumedRestorePostId = post.ID;
+			suppressInitialAutoPlay = false;
+			long? targetMs = pendingRestorePositionMs;
+			pendingRestorePositionMs = null;
+			pendingLoopPlay = false;
+			resumeWhenVisible = false;
+			Player.Pause();
+			PublishPlaying(false);
+			if (targetMs is long ms and > 0) {
+				Player.Seek((int)Math.Min(int.MaxValue, ms), forward: false);
+				QuickProgressBar.Value = ms * TimeSpan.TicksPerMillisecond;
+			}
+			WindowsMediaSession.Update(this, claim: false);
+		}
+	}
+
+	internal long? CapturePositionMs(int postId) {
+		if (Post?.ID != postId) {
+			return null;
+		}
+		if (pendingRestorePostId == postId && pendingRestorePositionMs is long pending) {
+			return pending;
+		}
+		if (Player != null && Player.Duration > 0) {
+			return Math.Max(0, Player.CurTime / TimeSpan.TicksPerMillisecond);
+		}
+		if (consumedRestorePostId != postId && RestoreState is { } state && state.PostId == postId) {
+			return state.VideoPositionMs;
+		}
+		return null;
+	}
+
 	private void VideoDisplayer_Unloaded(object sender, RoutedEventArgs e) {
+		HookVideoControlsParameters(hookedVideoControlsParameters, null);
 		UnsubscribeTagLists();
 		UnbindPreviewPoster();
 		ReleasePlayer();
@@ -424,9 +544,11 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		int token = ++playerToken;
 		Config = new Config();
 		Player player = new(Config) {
-			LoopPlayback = true,
+			LoopPlayback = VideoControlsParameters?.LoopPlayback ?? true,
 			Stats = false,
 		};
+		player.Audio.Volume = Math.Clamp(VideoControlsParameters?.Volume ?? 100, 0, 100);
+		player.Audio.Mute = VideoControlsParameters?.IsMuted ?? false;
 		Config.Playback.AutoPlay = false;
 		Config.Playback.SeekAccurate = false;
 
@@ -450,7 +572,21 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		// which we keep false so background-tab Open() calls do not auto-play. Resume explicitly once
 		// the loop seek finishes (and also handle reverse-playback looping, which Flyleaf skips).
 		player.PropertyChanged += (o, e) => {
-			if (token != playerToken || e.PropertyName != nameof(Player.Status)) {
+			if (token != playerToken) {
+				return;
+			}
+			if (e.PropertyName == nameof(Player.LoopPlayback)) {
+				if (!syncingVideoDefaults && VideoControlsParameters != null && VideoControlsParameters.LoopPlayback != player.LoopPlayback) {
+					syncingVideoDefaults = true;
+					try {
+						VideoControlsParameters.LoopPlayback = player.LoopPlayback;
+					} finally {
+						syncingVideoDefaults = false;
+					}
+				}
+				return;
+			}
+			if (e.PropertyName != nameof(Player.Status)) {
 				return;
 			}
 			if (player.Status == Status.Ended && player.LoopPlayback && IsVisible && IsLoaded && !isBlockedByBlacklist) {
@@ -458,6 +594,31 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				if (player.ReversePlayback) {
 					int endMs = (int)Math.Min(int.MaxValue, Math.Max(0, player.Duration / TimeSpan.TicksPerMillisecond));
 					player.Seek(endMs, forward: false);
+				}
+			}
+		};
+		player.Audio.PropertyChanged += (o, e) => {
+			if (token != playerToken || syncingVideoDefaults || VideoControlsParameters == null) {
+				return;
+			}
+			if (e.PropertyName == nameof(player.Audio.Volume)) {
+				int vol = Math.Clamp(player.Audio.Volume, 0, 100);
+				if (VideoControlsParameters.Volume != vol) {
+					syncingVideoDefaults = true;
+					try {
+						VideoControlsParameters.Volume = vol;
+					} finally {
+						syncingVideoDefaults = false;
+					}
+				}
+			} else if (e.PropertyName == nameof(player.Audio.Mute)) {
+				if (VideoControlsParameters.IsMuted != player.Audio.Mute) {
+					syncingVideoDefaults = true;
+					try {
+						VideoControlsParameters.IsMuted = player.Audio.Mute;
+					} finally {
+						syncingVideoDefaults = false;
+					}
 				}
 			}
 		};
@@ -709,7 +870,13 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		if (openedPostId != post.ID) {
 			openedPostId = post.ID;
 			videoOpenRetried = false;
+			if (pendingRestorePostId != post.ID) {
+				pendingRestorePostId = 0;
+				pendingRestorePositionMs = null;
+				suppressInitialAutoPlay = false;
+			}
 		}
+		TryApplyRestoreState();
 
 		string? url = post.File?.URL;
 		if (url != null && post.File != null) {
@@ -782,7 +949,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		}
 		if (item.LocalPath.IsNotBlank()) {
 			_ = Player.Open(item.LocalPath);
-			PlayExclusive();
+			AfterMediaOpened();
 			return;
 		}
 
@@ -804,6 +971,32 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			return;
 		}
 		_ = Player.Open(memoryStream);
+		AfterMediaOpened();
+	}
+
+	private void AfterMediaOpened() {
+		if (Player == null) {
+			return;
+		}
+
+		ApplyGlobalPlaybackDefaultsToPlayer();
+
+		if (suppressInitialAutoPlay && Post?.ID == pendingRestorePostId) {
+			consumedRestorePostId = Post.ID;
+			suppressInitialAutoPlay = false;
+			long? targetMs = pendingRestorePositionMs;
+			pendingRestorePositionMs = null;
+			pendingLoopPlay = false;
+			resumeWhenVisible = false;
+			PublishPlaying(false);
+			if (targetMs is long ms and > 0) {
+				Player.Seek((int)Math.Min(int.MaxValue, ms), forward: false);
+				QuickProgressBar.Value = ms * TimeSpan.TicksPerMillisecond;
+			}
+			WindowsMediaSession.Update(this, claim: false);
+			return;
+		}
+
 		PlayExclusive();
 	}
 

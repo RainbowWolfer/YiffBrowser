@@ -267,7 +267,48 @@
 
 					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
-							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Play" Text="CONTROL BAR"/>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Speaker2" Text="PLAYBACK DEFAULTS"/>
+
+							<DockPanel Margin="0,0,0,10" LastChildFill="True">
+								<StackPanel
+									Width="180"
+									VerticalAlignment="Center"
+									DockPanel.Dock="Right"
+									Orientation="Horizontal">
+									<Slider
+										Width="140"
+										VerticalAlignment="Center"
+										Minimum="0"
+										Maximum="100"
+										IsSnapToTickEnabled="True"
+										TickFrequency="1"
+										Value="{Binding VideoControls.Volume, Mode=TwoWay}"/>
+									<TextBlock
+										Width="34"
+										Margin="6,0,0,0"
+										VerticalAlignment="Center"
+										FontSize="12"
+										Text="{Binding VideoControls.Volume, StringFormat='{}{0}%'}"
+										TextAlignment="Right"/>
+								</StackPanel>
+								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+									<TextBlock Style="{StaticResource RowTitle}" Text="Volume"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="Global playback volume synced across videos."/>
+								</StackPanel>
+							</DockPanel>
+
+							<StackPanel Margin="0,0,0,10">
+								<CheckBox Content="Mute audio" IsChecked="{Binding VideoControls.IsMuted}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Keep video audio muted by default."/>
+							</StackPanel>
+
+							<StackPanel>
+								<CheckBox Content="Loop playback" IsChecked="{Binding VideoControls.LoopPlayback}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Automatically restart videos when reaching the end."/>
+							</StackPanel>
+
+							<Border Style="{StaticResource RowDivider}"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Play" Text="CONTROL BAR"/>
 
 							<StackPanel Margin="0,0,0,10">
 								<CheckBox Content="Always show control bar" IsChecked="{Binding VideoControls.AlwaysShowControls}"/>

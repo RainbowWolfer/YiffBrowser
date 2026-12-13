@@ -20,17 +20,22 @@ internal interface IViewConfigService {
 
 }
 
-internal class ViewConfigService(IAppSettingsService appSettingsService) : BindableBase, IViewConfigService, IAppInitialize {
+internal class ViewConfigService(IAppSettingsService appSettingsService, IAppProfileService appProfileService) : BindableBase, IViewConfigService, IAppInitialize {
 
 	string IAppInitialize.Description => "";
 	int IPriority.Priority => IntPriority.Normal;
-
+	private bool isInitializing;
 
 	public event TypedEventHandler<IViewConfigService, EventArgs>? PostItemSizeChanged;
 
 	public Dock TabDock {
 		get => GetProperty(() => TabDock);
-		set => SetProperty(() => TabDock, value);
+		set {
+			if (SetProperty(() => TabDock, value) && !isInitializing) {
+				appProfileService.Model.TabDock = (int)value;
+				appProfileService.ScheduleSave();
+			}
+		}
 	}
 
 	public double PostItemHeight {
@@ -62,7 +67,13 @@ internal class ViewConfigService(IAppSettingsService appSettingsService) : Binda
 	}
 
 	void IAppInitialize.AppInitialize(IStatusReport statusReport) {
-		TabDock = Dock.Top;
+		isInitializing = true;
+		try {
+			int savedDock = appProfileService.Model.TabDock;
+			TabDock = Enum.IsDefined(typeof(Dock), savedDock) ? (Dock)savedDock : Dock.Top;
+		} finally {
+			isInitializing = false;
+		}
 
 		PostItemHeight = 50;
 		PostItemWidth = 396;

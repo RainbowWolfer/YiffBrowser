@@ -49,6 +49,7 @@ public partial class E621MainWindow : WindowBase, IMainWindow {
 		SourceInitialized += OnSourceInitialized;
 		Activated += OnWindowActivated;
 		IsVisibleChanged += OnWindowIsVisibleChanged;
+		Closing += OnWindowClosing;
 		Closed += OnWindowClosed;
 		IoC.EventAggregator.GetEvent<AppSettingsChangedEvent>().Subscribe(OnAppSettingsChanged);
 
@@ -80,10 +81,17 @@ public partial class E621MainWindow : WindowBase, IMainWindow {
 		}
 	}
 
+	private void OnWindowClosing(object? sender, System.ComponentModel.CancelEventArgs e) {
+		if (Root.Child is E621MainView { DataContext: ViewModels.E621MainViewModel vm }) {
+			vm.FlushSessionSnapshot();
+		}
+	}
+
 	private void OnWindowClosed(object? sender, EventArgs e) {
 		SourceInitialized -= OnSourceInitialized;
 		Activated -= OnWindowActivated;
 		IsVisibleChanged -= OnWindowIsVisibleChanged;
+		Closing -= OnWindowClosing;
 		Closed -= OnWindowClosed;
 		IoC.EventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
 

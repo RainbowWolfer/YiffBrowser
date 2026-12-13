@@ -67,6 +67,12 @@ public class AppProfileModel {
 
 	/// <summary>Layout and visibility of the video playback controls.</summary>
 	public VideoControlsState VideoControls { get; set; } = new();
+
+	/// <summary>Main tab strip dock side (0=Left, 1=Top, 2=Right, 3=Bottom).</summary>
+	public int TabDock { get; set; } = (int)System.Windows.Controls.Dock.Top;
+
+	/// <summary>Last used layout settings for the post detail view.</summary>
+	public PostDetailLayoutState PostDetailLayout { get; set; } = new();
 }
 
 [JsonObject]
@@ -92,6 +98,10 @@ public class VideoControlsState {
 	public bool LoopButton { get; set; } = true;
 	public bool ReversePlaybackButton { get; set; } = true;
 	public bool VolumeButton { get; set; } = true;
+
+	public int Volume { get; set; } = 100;
+	public bool IsMuted { get; set; }
+	public bool LoopPlayback { get; set; } = true;
 }
 
 [JsonObject]
@@ -114,6 +124,7 @@ public class ModuleWindowState {
 public class ModuleSessionState {
 	public string Module { get; set; } = string.Empty;
 	public int SelectedTabIndex { get; set; }
+	public bool? IsTabOverviewVisible { get; set; }
 	public List<TabSessionState> Tabs { get; set; } = [];
 }
 
@@ -126,6 +137,56 @@ public class TabSessionState {
 	public int? PoolId { get; set; }
 	public int? SetId { get; set; }
 	public int? RelationsRootPostId { get; set; }
+	/// <summary>Vertical scroll offset of the posts grid in this tab.</summary>
+	public double? ListScrollOffset { get; set; }
+	/// <summary>Non-null when this tab had a post detail open when the session was saved.</summary>
+	public PostDetailSessionState? OpenPostDetail { get; set; }
+}
+
+[JsonObject]
+public class PostDetailSessionState {
+	public int PostId { get; set; }
+	/// <summary>Video playback position in milliseconds; restored paused at this position.</summary>
+	public long? VideoPositionMs { get; set; }
+	/// <summary>Non-null when the user zoomed, panned, or rotated away from default Fit.</summary>
+	public ImageViewportState? ImageViewport { get; set; }
+	/// <summary>Per-tab detail layout snapshot.</summary>
+	public PostDetailLayoutState? Layout { get; set; }
+}
+
+[JsonObject]
+public class ImageViewportState {
+	/// <summary>Zoom multiplier relative to FitScale (1.0 = fit to viewport).</summary>
+	public double RelativeScale { get; set; } = 1;
+	/// <summary>Normalized viewport center X in [0..1] of displayed image width.</summary>
+	public double NormalizedX { get; set; } = 0.5;
+	/// <summary>Normalized viewport center Y in [0..1] of displayed image height.</summary>
+	public double NormalizedY { get; set; } = 0.5;
+	/// <summary>Rotation angle in degrees (0, 90, 180, 270).</summary>
+	public double Rotation { get; set; }
+}
+
+[JsonObject]
+public class PostDetailLayoutState {
+	public bool LeftSideExpanded { get; set; } = true;
+	public double LeftSideWidth { get; set; } = 220;
+	public bool RightSideExpanded { get; set; }
+	public double RightSideWidth { get; set; } = 300;
+	public bool ShowSlidePanel { get; set; }
+	public int RightDockTabIndex { get; set; }
+	public double SlideshowIntervalSeconds { get; set; } = 5;
+	public bool SlideshowShuffle { get; set; }
+
+	public PostDetailLayoutState Clone() => new() {
+		LeftSideExpanded = LeftSideExpanded,
+		LeftSideWidth = LeftSideWidth,
+		RightSideExpanded = RightSideExpanded,
+		RightSideWidth = RightSideWidth,
+		ShowSlidePanel = ShowSlidePanel,
+		RightDockTabIndex = RightDockTabIndex,
+		SlideshowIntervalSeconds = SlideshowIntervalSeconds,
+		SlideshowShuffle = SlideshowShuffle,
+	};
 }
 
 [JsonObject]
@@ -162,6 +223,7 @@ public class ModuleDockLayoutState {
 	public List<string> OpenPanelIds { get; set; } = [];
 	public string? SelectedPanelId { get; set; }
 	public bool IsCollapsed { get; set; }
+	public double Height { get; set; } = 300;
 }
 
 [JsonObject]

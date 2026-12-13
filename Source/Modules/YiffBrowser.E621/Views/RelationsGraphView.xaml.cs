@@ -66,6 +66,15 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 		}
 	}
 
+	public TabSessionState CaptureSessionState(PostTabItem tabItem) => new() {
+		Tags = tabItem.Tags,
+		CurrentPage = 1,
+		Kind = (int)tabItem.Kind,
+		PoolId = tabItem.PoolId,
+		SetId = tabItem.SetId,
+		RelationsRootPostId = tabItem.RelationsRootPostId,
+	};
+
 	public void Dispose() {
 		VideoDisplayer.ReleaseIn(this);
 		PostDetailView.DisposeIn(this);

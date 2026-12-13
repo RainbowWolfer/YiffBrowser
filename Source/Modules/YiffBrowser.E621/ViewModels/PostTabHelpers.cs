@@ -1,9 +1,12 @@
+using YiffBrowser.BaseFramework.Services;
+
 namespace YiffBrowser.E621.ViewModels;
 
 /// <summary>Contract for tab content hosts so session/refresh work across Search/Pool/Relations.</summary>
 internal interface IPostTabContent : IDisposable {
 	int CurrentPage { get; }
 	void RefreshPosts();
+	TabSessionState CaptureSessionState(PostTabItem tabItem);
 }
 
 internal static class PostTabTitleHelper {

@@ -27,10 +27,18 @@
 		<wpf:CommandProxy x:Key="SearchHighlightRuleCommand" Command="{Binding SearchHighlightRuleCommand}"/>
 		<wpf:CommandProxy x:Key="EditHighlightRuleCommand" Command="{Binding EditHighlightRuleCommand}"/>
 		<DataTemplate x:Key="PostDisplayImageTemplate">
-			<subs:ImageDisplayer IsLoadingNotes="{Binding IsLoadingNotes, Mode=OneWayToSource}" ModuleType="{Binding ParentViewModel.ModuleType}" Post="{Binding Post}"/>
+			<subs:ImageDisplayer
+				IsLoadingNotes="{Binding IsLoadingNotes, Mode=OneWayToSource}"
+				ModuleType="{Binding ParentViewModel.ModuleType}"
+				Post="{Binding Post}"
+				RestoreState="{Binding PendingRestoreSession}"/>
 		</DataTemplate>
 		<DataTemplate x:Key="PostDisplayVideoTemplate">
-			<subs:VideoDisplayer ModuleType="{Binding ParentViewModel.ModuleType}" Post="{Binding Post}" VideoControlsParameters="{Binding VideoControlsService.Parameters}"/>
+			<subs:VideoDisplayer
+				ModuleType="{Binding ParentViewModel.ModuleType}"
+				Post="{Binding Post}"
+				RestoreState="{Binding PendingRestoreSession}"
+				VideoControlsParameters="{Binding VideoControlsService.Parameters}"/>
 		</DataTemplate>
 		<DataTemplate x:Key="PostDisplayNotSupportedTemplate">
 			<Border>
@@ -852,7 +860,11 @@
 					</Border>
 
 					<Border Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}">
-						<local:PostDetailDockView CommentsTabRequest="{Binding ParentViewModel.CommentsTabRequestVersion}" ModuleType="{Binding ParentViewModel.ModuleType}" Post="{Binding Post}"/>
+						<local:PostDetailDockView
+							CommentsTabRequest="{Binding ParentViewModel.CommentsTabRequestVersion}"
+							ModuleType="{Binding ParentViewModel.ModuleType}"
+							Post="{Binding Post}"
+							SelectedTabIndex="{Binding RightDockTabIndex, Mode=TwoWay}"/>
 						<!--<ContentControl Content="{Binding PostDetailDockViewModel.View}"/>-->
 					</Border>
 

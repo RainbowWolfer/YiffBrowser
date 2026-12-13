@@ -10,6 +10,19 @@ namespace YiffBrowser.E621.ViewModels;
 internal partial class E621MainViewModel {
 	private bool isRestoringDockLayout;
 	private bool dockLayoutListening;
+	private double dockPanelHeight = 300;
+
+	public double DockPanelHeight {
+		get => dockPanelHeight;
+		set {
+			double clamped = Math.Clamp(double.IsFinite(value) ? value : 300, 100, 600);
+			if (Math.Abs(dockPanelHeight - clamped) > 0.5) {
+				dockPanelHeight = clamped;
+				RaisePropertyChanged(() => DockPanelHeight);
+				ScheduleDockLayoutSave();
+			}
+		}
+	}
 
 	private DelegateCommand? openTagsManagementPanelCommand;
 	public IDelegateCommand OpenTagsManagementPanelCommand => openTagsManagementPanelCommand ??= new(OpenTagsManagementPanel);
@@ -128,7 +141,15 @@ internal partial class E621MainViewModel {
 			string module = ViewParameter.ModuleType.ToString();
 			ModuleDockLayoutState? saved = appProfileService.Model.ModuleDockLayouts
 				.FirstOrDefault(m => string.Equals(m.Module, module, StringComparison.OrdinalIgnoreCase));
-			if (saved?.OpenPanelIds is not { Count: > 0 }) {
+			if (saved == null) {
+				return;
+			}
+
+			if (saved.Height >= 100) {
+				DockPanelHeight = saved.Height;
+			}
+
+			if (saved.OpenPanelIds is not { Count: > 0 }) {
 				return;
 			}
 
@@ -156,6 +177,7 @@ internal partial class E621MainViewModel {
 			OpenPanelIds = [.. DockPanelManager.DockPanels.Select(panel => panel.GetDockPanelID()).Where(id => id.IsNotBlank()).Select(id => id!)],
 			SelectedPanelId = SelectedDockPanelItem?.GetDockPanelID(),
 			IsCollapsed = IsDockPanelCollapsed,
+			Height = DockPanelHeight,
 		};
 
 		List<ModuleDockLayoutState> all = appProfileService.Model.ModuleDockLayouts
