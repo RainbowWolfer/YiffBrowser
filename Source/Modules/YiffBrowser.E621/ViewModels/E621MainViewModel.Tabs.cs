@@ -1,5 +1,6 @@
 using DevExpress.Mvvm;
 using RW.Common.Helpers;
+using RW.Common.WPF.Helpers;
 using RW.Icons;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -289,6 +290,34 @@ internal partial class E621MainViewModel {
 		ShowSearchPopup(item.Tags);
 	}
 	private bool CanEditTags(PostTabItem item) => item is { Kind: PostTabKind.Search };
+
+	private DelegateCommand<PostTabItem>? copyTabTagsCommand;
+	public IDelegateCommand CopyTabTagsCommand => copyTabTagsCommand ??= new(CopyTabTags, CanCopyTabTags);
+	private void CopyTabTags(PostTabItem item) {
+		if (!CanCopyTabTags(item)) {
+			return;
+		}
+
+		List<PostTabItem> targets = IsTabsManageSelecting && item.IsManageSelected
+			? Tabs.Where(tab => tab.IsManageSelected).ToList()
+			: ResolveTabBarTargets(item);
+
+		string[] lines = targets
+			.Select(GetCopyableTabTags)
+			.Where(text => text.IsNotBlank())
+			.ToArray();
+
+		if (lines.Length > 0) {
+			string.Join(Environment.NewLine, lines).CopyToClipboard();
+		}
+	}
+	private bool CanCopyTabTags(PostTabItem item) => item != null && GetCopyableTabTags(item).IsNotBlank();
+
+	private static string GetCopyableTabTags(PostTabItem item) => item.Kind switch {
+		PostTabKind.Pool when item.PoolId is int poolId => $"pool:{poolId}",
+		PostTabKind.Set when item.SetId is int setId => $"set:{setId}",
+		_ => string.Join(" ", (item.Tags ?? []).Select(t => t.Trim()).Where(t => t.Length > 0)),
+	};
 
 	private DelegateCommand? newTabCommand;
 	public IDelegateCommand NewTabCommand => newTabCommand ??= new(NewTab);

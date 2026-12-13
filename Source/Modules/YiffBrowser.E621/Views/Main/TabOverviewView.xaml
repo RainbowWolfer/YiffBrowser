@@ -26,6 +26,7 @@
 		<wpf:CommandProxy x:Key="CloneTabCommand" Command="{Binding CloneTabCommand}"/>
 		<wpf:CommandProxy x:Key="RefreshTabCommand" Command="{Binding RefreshTabCommand}"/>
 		<wpf:CommandProxy x:Key="EditTagsCommand" Command="{Binding EditTagsCommand}"/>
+		<wpf:CommandProxy x:Key="CopyTabTagsCommand" Command="{Binding CopyTabTagsCommand}"/>
 		<wpf:CommandProxy x:Key="AppendSearchCommand" Command="{Binding AppendSearchCommand}"/>
 		<wpf:CommandProxy x:Key="TabCardClickCommand" Command="{Binding TabCardClickCommand}"/>
 		<wpf:CommandProxy x:Key="MoveTabToFrontCommand" Command="{Binding MoveTabToFrontCommand}"/>
@@ -262,6 +263,11 @@
 														Command="{StaticResource EditTagsCommand}"
 														CommandParameter="{Binding}"
 														Header="Edit Tags"/>
+													<MenuItem
+														bf:IconExtension.Icon="Copy"
+														Command="{StaticResource CopyTabTagsCommand}"
+														CommandParameter="{Binding}"
+														Header="Copy Tags"/>
 													<MenuItem
 														bf:IconExtension.Icon="Search"
 														Command="{StaticResource AppendSearchCommand}"

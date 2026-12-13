@@ -28,6 +28,7 @@
 		<wpf:CommandProxy x:Key="RefreshTabCommand" Command="{Binding RefreshTabCommand}"/>
 		<wpf:CommandProxy x:Key="AppendSearchCommand" Command="{Binding AppendSearchCommand}"/>
 		<wpf:CommandProxy x:Key="EditTagsCommand" Command="{Binding EditTagsCommand}"/>
+		<wpf:CommandProxy x:Key="CopyTabTagsCommand" Command="{Binding CopyTabTagsCommand}"/>
 		<wpf:CommandProxy x:Key="NewTabCommand" Command="{Binding NewTabCommand}"/>
 		<wpf:CommandProxy x:Key="CloseAllTabsCommand" Command="{Binding CloseAllTabsCommand}"/>
 		<wpf:CommandProxy x:Key="CloseAllBeforeTabsCommand" Command="{Binding CloseAllBeforeTabsCommand}"/>
@@ -136,6 +137,11 @@
 									Command="{StaticResource EditTagsCommand}"
 									CommandParameter="{Binding}"
 									Header="Edit Tags"/>
+								<MenuItem
+									bf:IconExtension.Icon="Copy"
+									Command="{StaticResource CopyTabTagsCommand}"
+									CommandParameter="{Binding}"
+									Header="Copy Tags"/>
 								<MenuItem
 									bf:IconExtension.Icon="Search"
 									Command="{StaticResource AppendSearchCommand}"
