@@ -146,7 +146,7 @@
 				BorderBrush="{DynamicResource BorderBrush}"
 				Background="{DynamicResource SecondaryRegionBrush}"
 				CornerRadius="4">
-				<TextBlock Foreground="{DynamicResource PrimaryTextBrush}" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+				<TextBlock Foreground="{DynamicResource PrimaryTextBrush}" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
 			</Border>
 		</DataTemplate>
 
@@ -181,10 +181,7 @@
 		<TabItem>
 			<TabItem.Header>
 				<StackPanel Orientation="Horizontal">
-					<bf:HorizontalIconText
-						IconName="Block"
-						Spacing="6"
-						Text="Block"/>
+					<bf:HorizontalIconText IconName="Block" Spacing="6" Text="Block"/>
 					<TextBlock
 						Margin="5,0,0,0"
 						VerticalAlignment="Center"
@@ -286,7 +283,7 @@
 										Icon="{Binding Icon}"
 										Opacity="0.75"/>
 
-									<TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+									<TextBlock VerticalAlignment="Center" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
 								</DockPanel>
 							</DataTemplate>
 						</ListBox.ItemTemplate>
@@ -308,7 +305,7 @@
 							DockPanel.Dock="Top">
 							<DockPanel>
 								<!-- Mode Toggle (List / Text) -->
-								<hc:ButtonGroup Style="{StaticResource ButtonGroupSolid}" Margin="6,0,0,0" DockPanel.Dock="Right">
+								<hc:ButtonGroup Style="{StaticResource ButtonGroupSolid}" Margin="0,0,0,0" DockPanel.Dock="Left">
 									<RadioButton
 										Height="26"
 										Padding="8,0"
@@ -324,30 +321,99 @@
 								</hc:ButtonGroup>
 
 								<!-- Account Sync Controls -->
-								<StackPanel
+								<Grid
 									Margin="6,0,0,0"
-									DockPanel.Dock="Right"
-									Orientation="Horizontal"
+									DockPanel.Dock="Left"
 									Visibility="{Binding SelectedBlockGroup.IsAccount, Converter={StaticResource Boolean2VisibilityConverter}}">
-									<bf:IconText
-										Margin="0,0,6,0"
-										VerticalAlignment="Center"
-										FontSize="14"
-										Foreground="{DynamicResource DangerBrush}"
-										Icon="ErrorCircle"
-										ToolTip="{Binding BlacklistSyncError}"
-										Visibility="{Binding BlacklistSyncError, Converter={StaticResource String2VisibilityConverter}}"/>
-									<Button
-										Style="{StaticResource CompactIconButton}"
-										Margin="0,0,4,0"
-										Command="{Binding PullAccountCommand}"
-										ToolTip="Pull blacklist from account">
-										<bf:IconText Icon="ArrowDownload"/>
-									</Button>
-									<Button Style="{StaticResource CompactIconButton}" Command="{Binding PushAccountCommand}" ToolTip="Upload blacklist to account">
-										<bf:IconText Icon="ArrowUpload"/>
-									</Button>
-								</StackPanel>
+									<StackPanel Orientation="Horizontal">
+										<bf:IconText
+											Margin="0,0,6,0"
+											VerticalAlignment="Center"
+											FontSize="14"
+											Foreground="{DynamicResource DangerBrush}"
+											Icon="ErrorCircle"
+											ToolTip="{Binding BlacklistSyncError}"
+											Visibility="{Binding BlacklistSyncError, Converter={StaticResource String2VisibilityConverter}}"/>
+										<Button
+											x:Name="PullAccountButton"
+											Style="{StaticResource CompactIconButton}"
+											Margin="0,0,4,0"
+											IsEnabled="{Binding IsLoggedIn}"
+											ToolTip="Pull blacklist from cloud">
+											<bf:IconText Icon="ArrowDownload"/>
+										</Button>
+										<Button
+											x:Name="PushAccountButton"
+											Style="{StaticResource CompactIconButton}"
+											Margin="0,0,4,0"
+											IsEnabled="{Binding IsLoggedIn}"
+											ToolTip="Push blacklist to cloud">
+											<bf:IconText Icon="ArrowUpload"/>
+										</Button>
+										<Button
+											Style="{StaticResource CompactIconButton}"
+											Command="{Binding UndoAccountPullCommand}"
+											ToolTip="{Binding UndoAccountPullToolTip}">
+											<bf:IconText Icon="ArrowUndo"/>
+										</Button>
+									</StackPanel>
+
+									<wpf:ButtonPopup
+										Placement="Bottom"
+										SourceButton="{Binding ElementName=PullAccountButton}"
+										StaysOpen="False"
+										VerticalOffset="6">
+										<Border Style="{DynamicResource ButtonPopupBorder}" MaxWidth="250">
+											<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+												<TextBlock
+													FontWeight="SemiBold"
+													Foreground="{DynamicResource PrimaryTextBrush}"
+													Text="Pull blacklist from cloud?"/>
+												<TextBlock
+													FontSize="12"
+													Foreground="{DynamicResource SecondaryTextBrush}"
+													Text="This will replace local Account rules with your cloud blacklist. You can undo right after."
+													TextWrapping="Wrap"/>
+												<Button
+													Style="{StaticResource ButtonPrimary}"
+													Padding="10,2"
+													HorizontalAlignment="Right"
+													bf:ButtonPopupExtension.CloseOnClick="True"
+													Command="{Binding PullAccountCommand}"
+													Content="Pull"/>
+											</wpf:SpacingStackPanel>
+										</Border>
+									</wpf:ButtonPopup>
+
+									<wpf:ButtonPopup
+										Placement="Bottom"
+										SourceButton="{Binding ElementName=PushAccountButton}"
+										StaysOpen="False"
+										VerticalOffset="6">
+										<Border Style="{DynamicResource ButtonPopupBorder}" MaxWidth="250">
+											<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+												<TextBlock
+													FontWeight="SemiBold"
+													Foreground="{DynamicResource PrimaryTextBrush}"
+													Text="Push blacklist to cloud?"/>
+												<TextBlock
+													FontSize="12"
+													Foreground="{DynamicResource SecondaryTextBrush}"
+													Text="This will overwrite your cloud account blacklist with the local Account rules."
+													TextWrapping="Wrap"/>
+												<Button
+													Style="{StaticResource ButtonPrimary}"
+													Padding="10,2"
+													HorizontalAlignment="Right"
+													bf:ButtonPopupExtension.CloseOnClick="True"
+													Command="{Binding PushAccountCommand}"
+													Content="Push"/>
+											</wpf:SpacingStackPanel>
+										</Border>
+									</wpf:ButtonPopup>
+								</Grid>
+
+								<Border Style="{DynamicResource HorizontalSeparator}" Margin="8,0"/>
 
 								<!-- Group Name -->
 								<hc:TextBox
@@ -356,10 +422,11 @@
 									MinHeight="0"
 									Margin="0,0,6,0"
 									Padding="6,0"
+									hc:InfoElement.MinContentHeight="0"
 									hc:InfoElement.Placeholder="Group name"
 									DockPanel.Dock="Left"
 									IsReadOnly="{Binding SelectedBlockGroup.IsAccount}"
-									Text="{Binding SelectedBlockGroup.Name, UpdateSourceTrigger=PropertyChanged}"/>
+									Text="{Binding SelectedBlockGroup.DisplayName, UpdateSourceTrigger=PropertyChanged}"/>
 
 								<!-- Quick Add Rule (List Mode) -->
 								<DockPanel Visibility="{Binding IsBlockListMode, Converter={StaticResource Boolean2VisibilityConverter}}">
@@ -375,6 +442,7 @@
 										Height="26"
 										MinHeight="0"
 										Padding="6,0"
+										hc:InfoElement.MinContentHeight="0"
 										hc:InfoElement.Placeholder="Add rule (Enter), e.g. tag -exclude rating:e"
 										KeyDown="NewBlockRuleBox_KeyDown"
 										Text="{Binding NewBlockRuleText, UpdateSourceTrigger=PropertyChanged}"/>
@@ -505,10 +573,7 @@
 		<TabItem>
 			<TabItem.Header>
 				<StackPanel Orientation="Horizontal">
-					<bf:HorizontalIconText
-						IconName="Highlight"
-						Spacing="6"
-						Text="Highlight"/>
+					<bf:HorizontalIconText IconName="Highlight" Spacing="6" Text="Highlight"/>
 					<TextBlock
 						Margin="5,0,0,0"
 						VerticalAlignment="Center"
@@ -606,7 +671,7 @@
 										Icon="{Binding Icon}"
 										Opacity="0.75"/>
 
-									<TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+									<TextBlock VerticalAlignment="Center" Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
 								</DockPanel>
 							</DataTemplate>
 						</ListBox.ItemTemplate>
@@ -636,38 +701,106 @@
 								</Button>
 
 								<!-- Followed Account Sync -->
-								<StackPanel
+								<Grid
 									Margin="4,0,0,0"
 									DockPanel.Dock="Right"
-									Orientation="Horizontal"
 									Visibility="{Binding SelectedHighlightGroup.IsFollow, Converter={StaticResource Boolean2VisibilityConverter}}">
-									<bf:IconText
-										Margin="0,0,4,0"
-										VerticalAlignment="Center"
-										FontSize="14"
-										Foreground="{DynamicResource DangerBrush}"
-										Icon="ErrorCircle"
-										ToolTip="{Binding FollowSyncError}"
-										Visibility="{Binding FollowSyncError, Converter={StaticResource String2VisibilityConverter}}"/>
-									<Button
-										Style="{StaticResource CompactIconButton}"
-										Margin="0,0,3,0"
-										Command="{Binding PullFollowCommand}"
-										ToolTip="Pull followed tags from account">
-										<bf:IconText Icon="ArrowDownload"/>
-									</Button>
-									<Button Style="{StaticResource CompactIconButton}" Command="{Binding PushFollowCommand}" ToolTip="Upload followed tags to account">
-										<bf:IconText Icon="ArrowUpload"/>
-									</Button>
-								</StackPanel>
+									<StackPanel Orientation="Horizontal">
+										<bf:IconText
+											Margin="0,0,4,0"
+											VerticalAlignment="Center"
+											FontSize="14"
+											Foreground="{DynamicResource DangerBrush}"
+											Icon="ErrorCircle"
+											ToolTip="{Binding FollowSyncError}"
+											Visibility="{Binding FollowSyncError, Converter={StaticResource String2VisibilityConverter}}"/>
+										<Button
+											x:Name="PullFollowButton"
+											Style="{StaticResource CompactIconButton}"
+											Margin="0,0,4,0"
+											IsEnabled="{Binding IsLoggedIn}"
+											ToolTip="Pull followed tags from cloud">
+											<bf:IconText Icon="ArrowDownload"/>
+										</Button>
+										<Button
+											x:Name="PushFollowButton"
+											Style="{StaticResource CompactIconButton}"
+											Margin="0,0,4,0"
+											IsEnabled="{Binding IsLoggedIn}"
+											ToolTip="Push followed tags to cloud">
+											<bf:IconText Icon="ArrowUpload"/>
+										</Button>
+										<Button
+											Style="{StaticResource CompactIconButton}"
+											Command="{Binding UndoFollowPullCommand}"
+											ToolTip="{Binding UndoFollowPullToolTip}">
+											<bf:IconText Icon="ArrowUndo"/>
+										</Button>
+									</StackPanel>
+
+									<wpf:ButtonPopup
+										Placement="Bottom"
+										SourceButton="{Binding ElementName=PullFollowButton}"
+										StaysOpen="False"
+										VerticalOffset="6">
+										<Border Style="{DynamicResource ButtonPopupBorder}" MaxWidth="250">
+											<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+												<TextBlock
+													FontWeight="SemiBold"
+													Foreground="{DynamicResource PrimaryTextBrush}"
+													Text="Pull followed tags from cloud?"/>
+												<TextBlock
+													FontSize="12"
+													Foreground="{DynamicResource SecondaryTextBrush}"
+													Text="This will replace local Followed rules with your cloud favorite tags. You can undo right after."
+													TextWrapping="Wrap"/>
+												<Button
+													Style="{StaticResource ButtonPrimary}"
+													Padding="10,2"
+													HorizontalAlignment="Right"
+													bf:ButtonPopupExtension.CloseOnClick="True"
+													Command="{Binding PullFollowCommand}"
+													Content="Pull"/>
+											</wpf:SpacingStackPanel>
+										</Border>
+									</wpf:ButtonPopup>
+
+									<wpf:ButtonPopup
+										Placement="Bottom"
+										SourceButton="{Binding ElementName=PushFollowButton}"
+										StaysOpen="False"
+										VerticalOffset="6">
+										<Border Style="{DynamicResource ButtonPopupBorder}" MaxWidth="250">
+											<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+												<TextBlock
+													FontWeight="SemiBold"
+													Foreground="{DynamicResource PrimaryTextBrush}"
+													Text="Push followed tags to cloud?"/>
+												<TextBlock
+													FontSize="12"
+													Foreground="{DynamicResource SecondaryTextBrush}"
+													Text="This will overwrite your cloud favorite tags with the local Followed rules."
+													TextWrapping="Wrap"/>
+												<Button
+													Style="{StaticResource ButtonPrimary}"
+													Padding="10,2"
+													HorizontalAlignment="Right"
+													bf:ButtonPopupExtension.CloseOnClick="True"
+													Command="{Binding PushFollowCommand}"
+													Content="Push"/>
+											</wpf:SpacingStackPanel>
+										</Border>
+									</wpf:ButtonPopup>
+								</Grid>
 
 								<hc:TextBox
 									Height="26"
 									MinHeight="0"
 									Padding="6,0"
+									hc:InfoElement.MinContentHeight="0"
 									hc:InfoElement.Placeholder="Group name"
 									IsReadOnly="{Binding SelectedHighlightGroup.IsFollow}"
-									Text="{Binding SelectedHighlightGroup.Name, UpdateSourceTrigger=PropertyChanged}"/>
+									Text="{Binding SelectedHighlightGroup.DisplayName, UpdateSourceTrigger=PropertyChanged}"/>
 							</DockPanel>
 						</Border>
 

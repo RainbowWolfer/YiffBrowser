@@ -62,7 +62,17 @@ internal sealed class BlockGroupItem : BindableBase {
 
 			State.Name = value;
 			RaisePropertyChanged(() => Name);
+			RaisePropertyChanged(() => DisplayName);
 			notifyChanged(false);
+		}
+	}
+
+	public string DisplayName {
+		get => IsAccount ? $"{Name} (cloud)" : Name;
+		set {
+			if (!IsAccount) {
+				Name = value;
+			}
 		}
 	}
 
@@ -339,7 +349,17 @@ internal sealed class HighlightGroupItem : BindableBase {
 
 			State.Name = value;
 			RaisePropertyChanged(() => Name);
+			RaisePropertyChanged(() => DisplayName);
 			notifyChanged(false);
+		}
+	}
+
+	public string DisplayName {
+		get => IsFollow ? $"{Name} (cloud)" : Name;
+		set {
+			if (!IsFollow) {
+				Name = value;
+			}
 		}
 	}
 

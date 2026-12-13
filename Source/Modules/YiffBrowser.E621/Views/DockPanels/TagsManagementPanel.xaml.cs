@@ -200,6 +200,14 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	public bool IsLoggedIn => service?.IsLoggedIn == true;
 	public string? BlacklistSyncError => service?.BlacklistSyncError;
 	public string? FollowSyncError => service?.FollowSyncError;
+	public bool CanUndoAccountPull => service?.CanUndoAccountPull == true;
+	public bool CanUndoFollowPull => service?.CanUndoFollowPull == true;
+	public string UndoAccountPullToolTip => service?.CanUndoAccountPull == true
+		? $"Undo last pull (restore {service.AccountUndoRuleCount} {(service.AccountUndoRuleCount == 1 ? "rule" : "rules")})"
+		: "Undo last pull";
+	public string UndoFollowPullToolTip => service?.CanUndoFollowPull == true
+		? $"Undo last pull (restore {service.FollowUndoRuleCount} {(service.FollowUndoRuleCount == 1 ? "rule" : "rules")})"
+		: "Undo last pull";
 	public int TotalBlockRuleCount => BlockGroups.Sum(g => g.RuleCount);
 	public int TotalHighlightRuleCount => HighlightGroups.Sum(g => g.RuleCount);
 
@@ -247,6 +255,10 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		RaisePropertyChanged(() => IsLoggedIn);
 		RaisePropertyChanged(() => BlacklistSyncError);
 		RaisePropertyChanged(() => FollowSyncError);
+		RaisePropertyChanged(() => CanUndoAccountPull);
+		RaisePropertyChanged(() => CanUndoFollowPull);
+		RaisePropertyChanged(() => UndoAccountPullToolTip);
+		RaisePropertyChanged(() => UndoFollowPullToolTip);
 		RaisePropertyChanged(() => TotalBlockRuleCount);
 		RaisePropertyChanged(() => TotalHighlightRuleCount);
 		RaiseCommandStates();
@@ -309,6 +321,10 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		RaisePropertyChanged(() => IsLoggedIn);
 		RaisePropertyChanged(() => BlacklistSyncError);
 		RaisePropertyChanged(() => FollowSyncError);
+		RaisePropertyChanged(() => CanUndoAccountPull);
+		RaisePropertyChanged(() => CanUndoFollowPull);
+		RaisePropertyChanged(() => UndoAccountPullToolTip);
+		RaisePropertyChanged(() => UndoFollowPullToolTip);
 		RaisePropertyChanged(() => TotalBlockRuleCount);
 		RaisePropertyChanged(() => TotalHighlightRuleCount);
 		RaiseCommandStates();
@@ -333,6 +349,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		addBlockRuleCommand?.RaiseCanExecuteChanged();
 		pullAccountCommand?.RaiseCanExecuteChanged();
 		pushAccountCommand?.RaiseCanExecuteChanged();
+		undoAccountPullCommand?.RaiseCanExecuteChanged();
 		addHighlightGroupCommand?.RaiseCanExecuteChanged();
 		deleteHighlightGroupCommand?.RaiseCanExecuteChanged();
 		addHighlightRuleCommand?.RaiseCanExecuteChanged();
@@ -340,6 +357,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		duplicateHighlightRuleCommand?.RaiseCanExecuteChanged();
 		pullFollowCommand?.RaiseCanExecuteChanged();
 		pushFollowCommand?.RaiseCanExecuteChanged();
+		undoFollowPullCommand?.RaiseCanExecuteChanged();
 	}
 
 	// Block commands
@@ -470,6 +488,14 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	private async Task PushAccountAsync() {
 		if (service != null) {
 			await service.UploadAccountAsync();
+		}
+	}
+
+	private DelegateCommand? undoAccountPullCommand;
+	public IDelegateCommand UndoAccountPullCommand => undoAccountPullCommand ??= new(UndoAccountPull, () => service?.CanUndoAccountPull == true);
+	private void UndoAccountPull() {
+		if (service?.UndoAccountPull() == true) {
+			RebuildAll();
 		}
 	}
 
@@ -610,13 +636,27 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	});
 
 	private AsyncCommand? pullFollowCommand;
-	public IDelegateCommand PullFollowCommand => pullFollowCommand ??= new(PullAccountAsync, () => service?.IsLoggedIn == true);
+	public IDelegateCommand PullFollowCommand => pullFollowCommand ??= new(PullFollowAsync, () => service?.IsLoggedIn == true);
+	private async Task PullFollowAsync() {
+		if (service != null) {
+			await service.PullFollowAsync();
+			RebuildAll();
+		}
+	}
 
 	private AsyncCommand? pushFollowCommand;
 	public IDelegateCommand PushFollowCommand => pushFollowCommand ??= new(PushFollowAsync, () => service?.IsLoggedIn == true);
 	private async Task PushFollowAsync() {
 		if (service != null) {
 			await service.UploadFollowAsync();
+		}
+	}
+
+	private DelegateCommand? undoFollowPullCommand;
+	public IDelegateCommand UndoFollowPullCommand => undoFollowPullCommand ??= new(UndoFollowPull, () => service?.CanUndoFollowPull == true);
+	private void UndoFollowPull() {
+		if (service?.UndoFollowPull() == true) {
+			RebuildAll();
 		}
 	}
 

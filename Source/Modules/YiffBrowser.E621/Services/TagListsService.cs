@@ -34,6 +34,8 @@ internal sealed class TagListsService {
 	private readonly SemaphoreSlim accountUploadGate = new(1, 1);
 	private readonly SemaphoreSlim followUploadGate = new(1, 1);
 	private readonly HashSet<int> revealedPostIds = [];
+	private readonly Stack<List<string>> accountPullUndoStack = new();
+	private readonly Stack<List<HighlightRuleState>> followPullUndoStack = new();
 	private bool loaded;
 	private string? blacklistSyncError;
 	private string? followSyncError;
@@ -60,6 +62,14 @@ internal sealed class TagListsService {
 	public bool IsAccountUploading { get; private set; }
 
 	public bool IsFollowUploading { get; private set; }
+
+	public bool CanUndoAccountPull => accountPullUndoStack.Count > 0;
+
+	public int AccountUndoRuleCount => accountPullUndoStack.Count > 0 ? accountPullUndoStack.Peek().Count : 0;
+
+	public bool CanUndoFollowPull => followPullUndoStack.Count > 0;
+
+	public int FollowUndoRuleCount => followPullUndoStack.Count > 0 ? followPullUndoStack.Peek().Count : 0;
 
 	public void FlushPendingSave() {
 		if (!loaded) {
@@ -410,19 +420,94 @@ internal sealed class TagListsService {
 				return;
 			}
 
+			PushAccountUndoSnapshot();
 			ReplaceAccountRules(user);
-			ReplaceFollowRules(user);
 			State.AccountPendingUpload = false;
-			State.FollowPendingUpload = false;
 			State.SyncedUser = user.Name;
 			blacklistSyncError = null;
-			followSyncError = null;
 			saveDebounce.Schedule();
 			RaiseChanged();
 		} catch (Exception ex) {
 			blacklistSyncError = ex.Message;
 			RaiseChanged();
 		}
+	}
+
+	public bool UndoAccountPull() {
+		EnsureLoaded();
+		if (accountPullUndoStack.Count == 0) {
+			return false;
+		}
+
+		AccountGroup().Rules = accountPullUndoStack.Pop();
+		State.AccountPendingUpload = true;
+		saveDebounce.Schedule();
+		RaiseChanged();
+		return true;
+	}
+
+	public async Task PullFollowAsync() {
+		EnsureLoaded();
+		if (userService.LoggedInUser is null) {
+			followSyncError = "Sign in to sync followed tags.";
+			RaiseChanged();
+			return;
+		}
+
+		(string? username, string? apiKey) = IoC.GetService<IE621ProfileService>().GetUser(ModuleType);
+		if (username.IsBlank() || apiKey.IsBlank()) {
+			followSyncError = "Missing login credentials.";
+			RaiseChanged();
+			return;
+		}
+
+		try {
+			E621User? user = await userService.Api.GetUserAsync(username, apiKey);
+			if (user == null) {
+				followSyncError = "Unable to load followed tags.";
+				RaiseChanged();
+				return;
+			}
+
+			PushFollowUndoSnapshot();
+			ReplaceFollowRules(user);
+			State.FollowPendingUpload = false;
+			State.SyncedUser = user.Name;
+			followSyncError = null;
+			saveDebounce.Schedule();
+			RaiseChanged();
+		} catch (Exception ex) {
+			followSyncError = ex.Message;
+			RaiseChanged();
+		}
+	}
+
+	public bool UndoFollowPull() {
+		EnsureLoaded();
+		if (followPullUndoStack.Count == 0) {
+			return false;
+		}
+
+		FollowGroup().Rules = followPullUndoStack.Pop();
+		State.FollowPendingUpload = true;
+		saveDebounce.Schedule();
+		RaiseChanged();
+		return true;
+	}
+
+	private void PushAccountUndoSnapshot() {
+		accountPullUndoStack.Push([.. AccountGroup().Rules]);
+	}
+
+	private void PushFollowUndoSnapshot() {
+		List<HighlightRuleState> copy = [.. FollowGroup().Rules.Select(r => new HighlightRuleState {
+			Id = r.Id,
+			Name = r.Name,
+			Tags = [.. r.Tags],
+			Color = r.Color,
+			Glyph = r.Glyph,
+		})];
+		followPullUndoStack.Push(copy);
 	}
 
 	public async Task UploadAccountAsync() {
