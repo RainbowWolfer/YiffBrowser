@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
@@ -31,10 +32,15 @@ internal class UserViewModel : E621ViewModelBase, IDisposable {
 
 	private E621MainViewModel? parentViewModel;
 	private DispatcherTimer? copyResetTimer;
+	private bool holidaySubscribed;
 
 	public void Dispose() {
 		if (UserService != null) {
 			UserService.LoginChanged -= UserService_LoginChanged;
+		}
+		if (holidaySubscribed) {
+			holidaySubscribed = false;
+			AppConfig.HolidayOverrideChanged -= OnHolidayOverrideChanged;
 		}
 		copyResetTimer?.Stop();
 	}
@@ -161,8 +167,25 @@ internal class UserViewModel : E621ViewModelBase, IDisposable {
 	protected override void OnInitialize() {
 		UserService = E621UserService.GetUserService(ViewParameter.ModuleType);
 		UserService.LoginChanged += UserService_LoginChanged;
+		if (!holidaySubscribed) {
+			holidaySubscribed = true;
+			AppConfig.HolidayOverrideChanged += OnHolidayOverrideChanged;
+		}
 		ApplyUser(UserService.LoggedInUser, UserService.AvatarPost);
 		RefreshGreeting(preferSpecial: true);
+	}
+
+	private void OnHolidayOverrideChanged() {
+		Dispatcher dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+		void Update() {
+			RaiseUserStatsChanged();
+			RefreshGreeting(preferSpecial: true);
+		}
+		if (dispatcher.CheckAccess()) {
+			Update();
+		} else {
+			dispatcher.BeginInvoke(Update);
+		}
 	}
 
 	private DelegateCommand? refreshGreetingCommand;

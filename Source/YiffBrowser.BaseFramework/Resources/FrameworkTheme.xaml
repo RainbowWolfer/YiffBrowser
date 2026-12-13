@@ -173,7 +173,7 @@
 						CornerRadius="{TemplateBinding CornerRadius}"
 						SnapsToDevicePixels="True">
 						<DockPanel>
-							<c:IconText Name="PART_IconText"
+							<c:IconText x:Name="PART_IconText"
 								VerticalAlignment="Center"
 								FontSize="{TemplateBinding IconSize}"
 								Foreground="{TemplateBinding IconForeground}"

@@ -11,6 +11,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModelServices;
@@ -64,9 +65,9 @@ internal partial class E621MainViewModel(
 	private DelegateCommand? fireHolidayConfettiCommand;
 	public ICommand FireHolidayConfettiCommand => fireHolidayConfettiCommand ??= new DelegateCommand(() => FireHolidayConfetti());
 
-	public void FireHolidayConfetti(HolidayKind? overrideKind = null) {
+	public void FireHolidayConfetti(HolidayKind? overrideKind = null, bool allowDefaultWhenNone = false) {
 		HolidayKind kind = overrideKind ?? ActiveHoliday;
-		if (kind == HolidayKind.None) {
+		if (kind == HolidayKind.None && !allowDefaultWhenNone) {
 			return;
 		}
 
@@ -74,6 +75,27 @@ internal partial class E621MainViewModel(
 			HolidayTheme.FireCelebration(kind, ConfettiToken);
 		} catch (Exception ex) {
 			Debug.WriteLine(ex);
+		}
+	}
+
+	private bool holidayEventsSubscribed;
+
+	private void OnAppConfigHolidayOverrideChanged() {
+		Dispatcher dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+		if (dispatcher.CheckAccess()) {
+			RefreshActiveHoliday(autoCelebrateIfNew: false);
+		} else {
+			dispatcher.BeginInvoke(() => RefreshActiveHoliday(autoCelebrateIfNew: false));
+		}
+	}
+
+	private void OnAppConfigConfettiRequested() {
+		Dispatcher dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+		void Fire() => FireHolidayConfetti(allowDefaultWhenNone: true);
+		if (dispatcher.CheckAccess()) {
+			Fire();
+		} else {
+			dispatcher.BeginInvoke(Fire);
 		}
 	}
 
@@ -322,6 +344,11 @@ internal partial class E621MainViewModel(
 		if (!downloadFeedbackSubscribed) {
 			downloadFeedbackSubscribed = true;
 			DownloadService.DownloadsQueued += OnDownloadsQueued;
+		}
+		if (!holidayEventsSubscribed) {
+			holidayEventsSubscribed = true;
+			AppConfig.HolidayOverrideChanged += OnAppConfigHolidayOverrideChanged;
+			AppConfig.ConfettiRequested += OnAppConfigConfettiRequested;
 		}
 	}
 
@@ -629,6 +656,11 @@ internal partial class E621MainViewModel(
 		if (downloadFeedbackSubscribed) {
 			downloadFeedbackSubscribed = false;
 			DownloadService.DownloadsQueued -= OnDownloadsQueued;
+		}
+		if (holidayEventsSubscribed) {
+			holidayEventsSubscribed = false;
+			AppConfig.HolidayOverrideChanged -= OnAppConfigHolidayOverrideChanged;
+			AppConfig.ConfettiRequested -= OnAppConfigConfettiRequested;
 		}
 		downloadIconFeedbackTimer?.Stop();
 		downloadToastTimer?.Stop();

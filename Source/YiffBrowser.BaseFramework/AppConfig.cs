@@ -1,4 +1,6 @@
-﻿namespace YiffBrowser.BaseFramework;
+﻿using YiffBrowser.BaseFramework.Enums;
+
+namespace YiffBrowser.BaseFramework;
 
 public static class AppConfig {
 
@@ -34,5 +36,26 @@ public static class AppConfig {
 
 	/// <summary>开发用：为 true 时强制触发圣诞节问候彩蛋。</summary>
 	public static bool ForceChristmas { get; } = !IsRelease && false;
+
+	private static HolidayOverrideMode holidayOverride = HolidayOverrideMode.Auto;
+
+	/// <summary>Runtime holiday preview mode controlled from the hidden Playground section in Settings → About.</summary>
+	public static HolidayOverrideMode HolidayOverride {
+		get => holidayOverride;
+		set {
+			if (holidayOverride != value) {
+				holidayOverride = value;
+				HolidayOverrideChanged?.Invoke();
+			}
+		}
+	}
+
+	/// <summary>Session-scoped flag remembering whether the user unlocked the hidden Playground section.</summary>
+	public static bool IsPlaygroundUnlocked { get; set; }
+
+	public static event Action? HolidayOverrideChanged;
+	public static event Action? ConfettiRequested;
+
+	public static void RequestConfetti() => ConfettiRequested?.Invoke();
 
 }

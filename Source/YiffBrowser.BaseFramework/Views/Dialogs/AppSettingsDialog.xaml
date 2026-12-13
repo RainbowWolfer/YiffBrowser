@@ -15,8 +15,6 @@
 	xmlns:models="clr-namespace:YiffBrowser.BaseFramework.Models"
 	xmlns:services="clr-namespace:YiffBrowser.BaseFramework.Services"
 	xmlns:sri="clr-namespace:System.Runtime.InteropServices;assembly=netstandard"
-	xmlns:tools="clr-namespace:HandyControl.Tools;assembly=HandyControl"
-	xmlns:views="clr-namespace:YiffBrowser.BaseFramework.Views"
 	xmlns:wpf="RW.Common.WPF"
 	d:DataContext="{d:DesignInstance Type=local:AppSettingsDialogViewModel}"
 	Style="{StaticResource DialogStyle}"
@@ -26,238 +24,418 @@
 	mc:Ignorable="d">
 
 	<UserControl.Resources>
-		<Style x:Key="TabControlCapsule.Custom" TargetType="{x:Type TabControl}">
-			<Setter Property="BorderThickness" Value="1"/>
-			<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
-			<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-			<Setter Property="ItemContainerStyleSelector">
-				<Setter.Value>
-					<tools:TabItemCapsuleStyleSelector/>
-				</Setter.Value>
-			</Setter>
-			<Setter Property="hc:TitleElement.BorderBrush" Value="{DynamicResource TitleBrush}"/>
-			<Setter Property="hc:TitleElement.Background" Value="{DynamicResource TitleBrush}"/>
-			<Setter Property="hc:TitleElement.Foreground" Value="{DynamicResource TextIconBrush}"/>
+		<wpf:BindingProxy x:Key="ViewModel" Data="{Binding}"/>
+
+		<!-- Clean native left-rail navigation TabControl -->
+		<Style x:Key="SettingsNavTabItem" TargetType="TabItem">
+			<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="Padding" Value="12,8"/>
+			<Setter Property="Margin" Value="0,1"/>
+			<!--<Setter Property="Cursor" Value="Hand"/>-->
+			<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 			<Setter Property="Template">
 				<Setter.Value>
-					<ControlTemplate TargetType="{x:Type TabControl}">
-						<Grid Name="templateRoot"
-							Background="{TemplateBinding Background}"
-							ClipToBounds="true"
-							SnapsToDevicePixels="true">
-							<Grid.ColumnDefinitions>
-								<ColumnDefinition Name="ColumnDefinition0"/>
-								<ColumnDefinition Name="ColumnDefinition1" Width="0"/>
-							</Grid.ColumnDefinitions>
-							<Grid.RowDefinitions>
-								<RowDefinition Name="RowDefinition0" Height="Auto"/>
-								<RowDefinition Name="RowDefinition1" Height="*"/>
-							</Grid.RowDefinitions>
-							<UniformGrid Name="headerPanel"
-								Grid.Row="0"
-								Grid.Column="0"
-								Margin="0,1,0,0"
-								HorizontalAlignment="Center"
-								VerticalAlignment="Top"
-								Background="Transparent"
-								IsItemsHost="true"
-								KeyboardNavigation.DirectionalNavigation="Cycle"
-								KeyboardNavigation.TabNavigation="Once"
-								Rows="1"/>
-							<Border Name="contentPanel"
-								Grid.Row="1"
-								Grid.Column="0"
-								Margin="0,6,0,0"
-								HorizontalAlignment="Stretch"
-								VerticalAlignment="Stretch"
-								BorderThickness="{TemplateBinding BorderThickness}"
-								BorderBrush="{TemplateBinding BorderBrush}"
+					<ControlTemplate TargetType="TabItem">
+						<Grid Margin="{TemplateBinding Margin}">
+							<Border x:Name="RowBg"
+								Padding="{TemplateBinding Padding}"
 								Background="{TemplateBinding Background}"
-								CornerRadius="4">
-								<ContentPresenter Name="PART_SelectedContentHost"
-									Margin="0"
-									ContentSource="SelectedContent"
-									SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+								CornerRadius="6">
+								<ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" ContentSource="Header"/>
 							</Border>
+							<Border x:Name="ActiveBar"
+								Width="3"
+								Height="18"
+								HorizontalAlignment="Left"
+								VerticalAlignment="Center"
+								Background="{DynamicResource PrimaryBrush}"
+								CornerRadius="2"
+								Visibility="Collapsed"/>
 						</Grid>
-
-
 						<ControlTemplate.Triggers>
-							<Trigger Property="TabControl.TabStripPlacement" Value="Bottom">
-								<Setter TargetName="RowDefinition0" Property="Height" Value="*"/>
-								<Setter TargetName="RowDefinition1" Property="Height" Value="Auto"/>
-								<Setter TargetName="headerPanel" Property="Grid.Row" Value="1"/>
-								<Setter TargetName="contentPanel" Property="Margin" Value="0,0,0,6"/>
-								<Setter TargetName="contentPanel" Property="Grid.Row" Value="0"/>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="RowBg" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
 							</Trigger>
-							<Trigger Property="TabControl.TabStripPlacement" Value="Left">
-								<Setter TargetName="RowDefinition0" Property="Height" Value="*"/>
-								<Setter TargetName="RowDefinition1" Property="Height" Value="0"/>
-								<Setter TargetName="ColumnDefinition0" Property="Width" Value="Auto"/>
-								<Setter TargetName="ColumnDefinition1" Property="Width" Value="*"/>
-								<Setter TargetName="headerPanel" Property="Grid.Column" Value="0"/>
-								<Setter TargetName="headerPanel" Property="Grid.Row" Value="0"/>
-								<Setter TargetName="headerPanel" Property="UniformGrid.Rows" Value="0"/>
-								<Setter TargetName="headerPanel" Property="UniformGrid.Columns" Value="1"/>
-								<Setter TargetName="contentPanel" Property="Grid.Column" Value="1"/>
-								<Setter TargetName="contentPanel" Property="Grid.Row" Value="0"/>
-								<Setter TargetName="contentPanel" Property="Margin" Value="6,0,0,0"/>
-							</Trigger>
-							<Trigger Property="TabControl.TabStripPlacement" Value="Right">
-								<Setter TargetName="RowDefinition0" Property="Height" Value="*"/>
-								<Setter TargetName="RowDefinition1" Property="Height" Value="0"/>
-								<Setter TargetName="ColumnDefinition0" Property="Width" Value="*"/>
-								<Setter TargetName="ColumnDefinition1" Property="Width" Value="Auto"/>
-								<Setter TargetName="headerPanel" Property="Grid.Column" Value="1"/>
-								<Setter TargetName="headerPanel" Property="Grid.Row" Value="0"/>
-								<Setter TargetName="headerPanel" Property="UniformGrid.Rows" Value="0"/>
-								<Setter TargetName="headerPanel" Property="UniformGrid.Columns" Value="1"/>
-								<Setter TargetName="contentPanel" Property="Grid.Column" Value="0"/>
-								<Setter TargetName="contentPanel" Property="Grid.Row" Value="0"/>
-								<Setter TargetName="contentPanel" Property="Margin" Value="0,0,6,0"/>
+							<Trigger Property="IsSelected" Value="True">
+								<Setter TargetName="RowBg" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+								<Setter TargetName="ActiveBar" Property="Visibility" Value="Visible"/>
 							</Trigger>
 						</ControlTemplate.Triggers>
-
 					</ControlTemplate>
 				</Setter.Value>
 			</Setter>
 		</Style>
 
-		<Style x:Key="TabItemHeader" TargetType="c:HorizontalIconText" BasedOn="{StaticResource HorizontalIconTextBaseStyle}">
-			<Setter Property="Width" Value="120"/>
-			<Setter Property="Spacing" Value="6"/>
-			<Setter Property="Margin" Value="-4,0"/>
+		<Style x:Key="SettingsNavTabControl" TargetType="TabControl">
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="BorderThickness" Value="0"/>
+			<Setter Property="ItemContainerStyle" Value="{StaticResource SettingsNavTabItem}"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="TabControl">
+						<Grid SnapsToDevicePixels="True">
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="168"/>
+								<ColumnDefinition Width="1"/>
+								<ColumnDefinition Width="*"/>
+							</Grid.ColumnDefinitions>
+
+							<ScrollViewer
+								Grid.Column="0"
+								Padding="8,10"
+								HorizontalScrollBarVisibility="Disabled"
+								VerticalScrollBarVisibility="Auto">
+								<StackPanel IsItemsHost="True" KeyboardNavigation.TabNavigation="Once"/>
+							</ScrollViewer>
+
+							<Border Grid.Column="1" Background="{DynamicResource BorderBrush}" Opacity="0.7"/>
+
+							<ContentPresenter Grid.Column="2" ContentSource="SelectedContent" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+						</Grid>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
 		</Style>
 
-		<wpf:BindingProxy x:Key="ViewModel" Data="{Binding}"/>
+		<Style x:Key="NavHeader" TargetType="c:HorizontalIconText" BasedOn="{StaticResource HorizontalIconTextBaseStyle}">
+			<Setter Property="Spacing" Value="10"/>
+			<Setter Property="FontSize" Value="14"/>
+		</Style>
 
+		<Style x:Key="SectionHeading" TargetType="c:HorizontalIconText" BasedOn="{StaticResource HorizontalIconTextBaseStyle}">
+			<Setter Property="FontSize" Value="12"/>
+			<!--<Setter Property="IconSize" Value="14"/>-->
+			<Setter Property="IconSize" Value="20"/>
+			<Setter Property="Spacing" Value="6"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+			<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+			<Setter Property="IconForeground" Value="{DynamicResource PrimaryTextBrush}"/>
+			<Setter Property="Opacity" Value="0.65"/>
+			<Setter Property="Margin" Value="0,4,0,8"/>
+		</Style>
+
+		<Style x:Key="FirstSectionHeading" TargetType="c:HorizontalIconText" BasedOn="{StaticResource SectionHeading}">
+			<Setter Property="Margin" Value="0,0,0,8"/>
+		</Style>
+
+		<Style x:Key="RowTitle" TargetType="TextBlock">
+			<Setter Property="FontSize" Value="14"/>
+			<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+			<Setter Property="VerticalAlignment" Value="Center"/>
+		</Style>
+
+		<Style x:Key="RowHint" TargetType="TextBlock">
+			<Setter Property="FontSize" Value="12"/>
+			<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+			<Setter Property="Opacity" Value="0.58"/>
+			<Setter Property="Margin" Value="0,2,0,0"/>
+			<Setter Property="TextWrapping" Value="Wrap"/>
+		</Style>
+
+		<Style x:Key="RowDivider" TargetType="Border">
+			<Setter Property="Height" Value="1"/>
+			<Setter Property="Margin" Value="0,10"/>
+			<Setter Property="Background" Value="{DynamicResource BorderBrush}"/>
+			<Setter Property="Opacity" Value="0.5"/>
+		</Style>
+
+		<Style x:Key="MacroChipButton" TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+			<Setter Property="Height" Value="24"/>
+			<Setter Property="MinHeight" Value="0"/>
+			<Setter Property="Margin" Value="0,0,4,4"/>
+			<Setter Property="Padding" Value="7,0"/>
+			<Setter Property="FontFamily" Value="Cascadia Mono, Consolas"/>
+			<Setter Property="FontSize" Value="12"/>
+			<Setter Property="Focusable" Value="False"/>
+			<!--<Setter Property="Cursor" Value="Hand"/>-->
+		</Style>
 	</UserControl.Resources>
 
 	<dxmvvm:Interaction.Behaviors>
 		<dxmvvm:SaveFileDialogService/>
 	</dxmvvm:Interaction.Behaviors>
 
-	<!--<c:WindowContent>-->
 	<Border Style="{StaticResource DialogBackgroundBorder}">
-		<Grid Width="660" Height="450" Margin="6">
-			<TabControl Style="{StaticResource TabControlCapsule.Custom}" TabStripPlacement="Left">
+		<Grid Width="720" Height="500">
+			<TabControl Style="{StaticResource SettingsNavTabControl}">
 
+				<!-- ==================== GENERAL ==================== -->
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" IconName="DataBarVertical" Text="General"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Settings" Text="General"/>
 					</TabItem.Header>
 
-					<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-						<GroupBox Margin="10,4" Padding="4" Header="App">
-							<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-								<CheckBox Content="Enable System Tray Icon" IsChecked="{Binding Model.EnableTrayIcon}"/>
-								<wpf:TitleContent Title="Theme">
-									<hc:ComboBox wpf:EnumBindingExtension.SelectedEnum="{Binding Model.ThemeMode}" ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:AppThemeMode}, Converter={StaticResource EnumDisplayConverter}}"/>
-								</wpf:TitleContent>
-							</wpf:SpacingStackPanel>
-						</GroupBox>
+					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+						<StackPanel>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="BlueLight" Text="APPEARANCE"/>
 
-					</wpf:SpacingStackPanel>
+							<DockPanel LastChildFill="True">
+								<hc:ComboBox
+									Width="180"
+									VerticalAlignment="Center"
+									wpf:EnumBindingExtension.SelectedEnum="{Binding Model.ThemeMode}"
+									DockPanel.Dock="Right"
+									ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:AppThemeMode},
+																		Converter={StaticResource EnumDisplayConverter}}"/>
+								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+									<TextBlock Style="{StaticResource RowTitle}" Text="Theme"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="Follow Windows or lock to Dark / Light."/>
+								</StackPanel>
+							</DockPanel>
 
-				</TabItem>
+							<Border Style="{StaticResource RowDivider}"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="PanelLeft" Text="WINDOW &amp; TRAY"/>
 
-				<TabItem>
-					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" IconName="EyeOpen" Text="View"/>
-					</TabItem.Header>
-
-					<ScrollViewer Margin="4" Padding="12,6" hc:ScrollViewerAttach.AutoHide="False">
-						<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-
-							<wpf:TitleContent Title="Preview Quality">
-								<hc:ComboBox wpf:EnumBindingExtension.SelectedEnum="{Binding Model.PreviewQuality}" ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:PreviewQuality}, Converter={StaticResource EnumDisplayConverter}}"/>
-							</wpf:TitleContent>
-
-							<TextBlock
-								Margin="4,0,0,0"
-								Opacity="0.7"
-								Text="Preview: load preview only. Sample: load preview, then continue loading sample."
-								TextWrapping="Wrap"/>
-
-							<Separator Margin="0,8"/>
-
-							<wpf:TitleContent Title="GIF Preview Auto-Play">
-								<hc:ComboBox wpf:EnumBindingExtension.SelectedEnum="{Binding Model.GifAutoPlayType}" ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:GifAutoPlayType}, Converter={StaticResource EnumDisplayConverter}}"/>
-							</wpf:TitleContent>
-
-							<TextBlock
-								Margin="4,0,0,0"
-								Opacity="0.7"
-								Text="Controls how GIF posts play in the posts list. Play when visible only animates GIFs currently in the viewport."
-								TextWrapping="Wrap"/>
-
-							<Separator Margin="0,8"/>
-
-							<wpf:TitleContent Title="Blacklisted Posts">
-								<hc:ComboBox wpf:EnumBindingExtension.SelectedEnum="{Binding Model.BlacklistDisplayMode}" ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:BlacklistDisplayMode}, Converter={StaticResource EnumDisplayConverter}}"/>
-							</wpf:TitleContent>
-
-							<TextBlock
-								Margin="4,0,0,0"
-								Opacity="0.7"
-								Text="Hide removes matching posts from the grid. Overlay and Blur still let you open a post; the full file is shown only after you click the cover in the detail view."
-								TextWrapping="Wrap"/>
-
-							<Separator Margin="0,8"/>
-
-							<CheckBox Content="Separate taskbar icon per site" IsChecked="{Binding Model.SeparateTaskbarIcons}"/>
-							<TextBlock
-								Margin="4,0,0,0"
-								Opacity="0.7"
-								Text="Off: groups all site windows under the Yiff Browser icon with a site badge overlay. On: gives each site window its own taskbar icon."
-								TextWrapping="Wrap"/>
-
-							<Separator Margin="0,8"/>
-
-							<wpf:TitleContent Title="Memory Cache Limit (MB, 0 = unlimited)">
-								<hc:NumericUpDown
-									Minimum="0"
-									Maximum="{x:Static services:MediaMemoryCache.MaxLimitMegabytesDouble}"
-									Increment="100"
-									Value="{Binding Model.MediaMemoryLimitMegabytes, UpdateSourceTrigger=PropertyChanged}"/>
-							</wpf:TitleContent>
-							<TextBlock
-								Margin="4,0,0,0"
-								Opacity="0.7"
-								Text="Images and videos you have left are kept in memory so going back is instant. Past this size the oldest of them are dropped and loaded again when needed. What is currently shown is never dropped. Default is 500 MB."
-								TextWrapping="Wrap"/>
-
-							<Separator Margin="0,8"/>
-
-							<CheckBox Content="Enable local media cache" IsChecked="{Binding EnableMediaCache}"/>
-							<TextBlock
-								Margin="4,0,0,0"
-								Opacity="0.7"
-								Text="Saves preview, sample, and full media on disk so they can be opened again without downloading. Off by default. This is separate from your download folder."
-								TextWrapping="Wrap"/>
-
-							<StackPanel IsEnabled="{Binding EnableMediaCache}">
-								<wpf:TitleContent Title="Cache Location">
-									<c:FolderSelectionControl Path="{Binding Model.MediaCacheFolder}"/>
-								</wpf:TitleContent>
-								<TextBlock
-									Margin="4,2,0,0"
-									Opacity="0.5"
-									Text="Leave empty to use %LocalAppData%\YiffBrowser\MediaCache."
-									TextWrapping="Wrap"/>
-
-								<wpf:TitleContent Title="Cache Size Limit (GB, 1-512)" Margin="0,8,0,0">
-									<hc:NumericUpDown Minimum="1" Maximum="512" Value="{Binding MediaCacheMaxGigabytes, UpdateSourceTrigger=PropertyChanged}"/>
-								</wpf:TitleContent>
-								<TextBlock
-									Margin="4,2,0,0"
-									Opacity="0.5"
-									Text="Oldest files are removed when the cache grows past this size. Default is 32 GB."
-									TextWrapping="Wrap"/>
+							<StackPanel Margin="0,0,0,10">
+								<CheckBox Content="Enable system tray icon" IsChecked="{Binding Model.EnableTrayIcon}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Keep quick access in the Windows notification area."/>
 							</StackPanel>
 
-							<StackPanel Margin="0,8,0,0" Orientation="Horizontal">
-								<Button Style="{StaticResource ButtonDefault}" Command="{Binding OpenMediaCacheFolderCommand}" Content="Open Folder"/>
+							<StackPanel>
+								<CheckBox Content="Separate taskbar icon per site" IsChecked="{Binding Model.SeparateTaskbarIcons}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Give each site window its own taskbar group instead of stacking under one icon."/>
+							</StackPanel>
+						</StackPanel>
+					</ScrollViewer>
+				</TabItem>
+
+				<!-- ==================== BROWSING ==================== -->
+				<TabItem>
+					<TabItem.Header>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="EyeOpen" Text="Browsing"/>
+					</TabItem.Header>
+
+					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+						<StackPanel>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Image" Text="MEDIA DISPLAY"/>
+
+							<DockPanel LastChildFill="True">
+								<hc:ComboBox
+									Width="180"
+									VerticalAlignment="Center"
+									wpf:EnumBindingExtension.SelectedEnum="{Binding Model.PreviewQuality}"
+									DockPanel.Dock="Right"
+									ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:PreviewQuality},
+																		Converter={StaticResource EnumDisplayConverter}}"/>
+								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+									<TextBlock Style="{StaticResource RowTitle}" Text="Preview quality"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="Preview loads thumbnails only; Sample upgrades after preview."/>
+								</StackPanel>
+							</DockPanel>
+
+							<Border Style="{StaticResource RowDivider}"/>
+
+							<DockPanel LastChildFill="True">
+								<hc:ComboBox
+									Width="180"
+									VerticalAlignment="Center"
+									wpf:EnumBindingExtension.SelectedEnum="{Binding Model.GifAutoPlayType}"
+									DockPanel.Dock="Right"
+									ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:GifAutoPlayType},
+																		Converter={StaticResource EnumDisplayConverter}}"/>
+								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+									<TextBlock Style="{StaticResource RowTitle}" Text="GIF preview auto-play"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="When to animate GIF thumbnails in the grid."/>
+								</StackPanel>
+							</DockPanel>
+
+							<Border Style="{StaticResource RowDivider}"/>
+
+							<DockPanel LastChildFill="True">
+								<hc:ComboBox
+									Width="180"
+									VerticalAlignment="Center"
+									wpf:EnumBindingExtension.SelectedEnum="{Binding Model.BlacklistDisplayMode}"
+									DockPanel.Dock="Right"
+									ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:BlacklistDisplayMode},
+																		Converter={StaticResource EnumDisplayConverter}}"/>
+								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+									<TextBlock Style="{StaticResource RowTitle}" Text="Blacklisted posts"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="Hide removes matches; Overlay and Blur reveal on click."/>
+								</StackPanel>
+							</DockPanel>
+						</StackPanel>
+					</ScrollViewer>
+				</TabItem>
+
+				<!-- ==================== DOWNLOAD ==================== -->
+				<TabItem>
+					<TabItem.Header>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="ArrowDownload" Text="Download"/>
+					</TabItem.Header>
+
+					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+						<StackPanel>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Folder" Text="DESTINATION"/>
+
+							<c:FolderSelectionControl Path="{Binding Model.DownloadFolderPath}"/>
+
+							<StackPanel Margin="0,10,0,0">
+								<CheckBox ex:CheckBoxExtension.GroupName="DownloadGroup" Content="Group into subfolder by searched tags" IsChecked="{Binding Model.IsGroupBySearchedTags}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="e.g. wallpaper, anthro, rating:s → anthro, rating_s, wallpaper/"/>
+							</StackPanel>
+
+							<StackPanel Margin="0,8,0,0">
+								<CheckBox ex:CheckBoxExtension.GroupName="DownloadGroup" Content="Group into subfolder by artist / director tag" IsChecked="{Binding Model.IsGroupByAuthorTagOnly}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Uses artist or director tags, sorted alphabetically when multiple exist."/>
+							</StackPanel>
+
+							<Border Style="{StaticResource RowDivider}"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="ArrowDownload" Text="QUEUE &amp; COLLISIONS"/>
+
+							<DockPanel Margin="0,0,0,10" LastChildFill="True">
+								<hc:NumericUpDown
+									Width="180"
+									VerticalAlignment="Center"
+									Minimum="1"
+									Maximum="10"
+									DockPanel.Dock="Right"
+									Value="{Binding Model.MaxConcurrentDownloads, UpdateSourceTrigger=PropertyChanged}"/>
+								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+									<TextBlock Style="{StaticResource RowTitle}" Text="Max concurrent downloads"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="Simultaneous active downloads (1–10)."/>
+								</StackPanel>
+							</DockPanel>
+
+							<DockPanel LastChildFill="True">
+								<hc:ComboBox
+									Width="180"
+									VerticalAlignment="Center"
+									wpf:EnumBindingExtension.SelectedEnum="{Binding Model.FileCollisionBehavior}"
+									DockPanel.Dock="Right"
+									ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:FileCollisionBehaviorType},
+																		Converter={StaticResource EnumDisplayConverter}}"/>
+								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+									<TextBlock Style="{StaticResource RowTitle}" Text="When file already exists"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="Skip, overwrite, or rename on conflict."/>
+								</StackPanel>
+							</DockPanel>
+
+							<Border Style="{StaticResource RowDivider}"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Edit" Text="FILE NAMING"/>
+
+							<DockPanel LastChildFill="True">
+								<wpf:MenuButton
+									Style="{StaticResource Button.Custom.Icon}"
+									Width="30"
+									Padding="0"
+									DockPanel.Dock="Right"
+									Focusable="False"
+									ToolTip="Common presets">
+									<c:IconText Icon="ChevronDown"/>
+									<wpf:MenuButton.ContextMenu>
+										<ContextMenu Style="{DynamicResource ContextMenu.Custom}" DataContext="{Binding Source={StaticResource ViewModel}, Path=Data}" ItemsSource="{Binding AvailableFileNamePresets}">
+											<ContextMenu.ItemContainerStyle>
+												<Style TargetType="MenuItem" BasedOn="{StaticResource MenuItem.Custom}">
+													<Setter Property="HeaderTemplate">
+														<Setter.Value>
+															<DataTemplate>
+																<TextBlock Text="{Binding}"/>
+															</DataTemplate>
+														</Setter.Value>
+													</Setter>
+													<Setter Property="FontFamily" Value="Cascadia Mono, Consolas"/>
+													<Setter Property="Command" Value="{Binding Source={StaticResource ViewModel}, Path=Data.ApplyFileNamePresetCommand}"/>
+													<Setter Property="CommandParameter" Value="{Binding}"/>
+												</Style>
+											</ContextMenu.ItemContainerStyle>
+										</ContextMenu>
+									</wpf:MenuButton.ContextMenu>
+								</wpf:MenuButton>
+								<TextBox x:Name="FileNameTemplateTextBox"
+									Margin="0,0,6,0"
+									FontFamily="Cascadia Mono, Consolas"
+									Text="{Binding FileNameTemplate, UpdateSourceTrigger=PropertyChanged}"/>
+							</DockPanel>
+
+							<ItemsControl Margin="0,6,0,0" ItemsSource="{Binding AvailableFileNameMacros}">
+								<ItemsControl.ItemsPanel>
+									<ItemsPanelTemplate>
+										<WrapPanel/>
+									</ItemsPanelTemplate>
+								</ItemsControl.ItemsPanel>
+								<ItemsControl.ItemTemplate>
+									<DataTemplate>
+										<Button Style="{StaticResource MacroChipButton}" Click="InsertFileNameMacro_Click" Content="{Binding}"/>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+
+							<TextBlock
+								Margin="2,2,0,0"
+								FontSize="12"
+								Foreground="{DynamicResource DangerBrush}"
+								Text="{Binding FileNameTemplateError}"
+								TextWrapping="Wrap"
+								Visibility="{Binding FileNameTemplateError, Converter={StaticResource String2VisibilityConverter}}"/>
+							<TextBlock
+								Style="{StaticResource RowHint}"
+								Margin="2,2,0,0"
+								FontFamily="Cascadia Mono, Consolas"
+								Text="{Binding FileNameTemplatePreview, StringFormat='Preview: {0}'}"
+								Visibility="{Binding HasFileNameTemplateError, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+						</StackPanel>
+					</ScrollViewer>
+				</TabItem>
+
+				<!-- ==================== STORAGE & CACHE ==================== -->
+				<TabItem>
+					<TabItem.Header>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="FolderOpen" Text="Storage"/>
+					</TabItem.Header>
+
+					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+						<StackPanel>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="DataBarVertical" Text="MEMORY CACHE"/>
+
+							<DockPanel LastChildFill="True">
+								<hc:NumericUpDown
+									Width="180"
+									VerticalAlignment="Center"
+									Minimum="0"
+									Maximum="{x:Static services:MediaMemoryCache.MaxLimitMegabytesDouble}"
+									DockPanel.Dock="Right"
+									Increment="100"
+									Value="{Binding Model.MediaMemoryLimitMegabytes, UpdateSourceTrigger=PropertyChanged}"/>
+								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+									<TextBlock Style="{StaticResource RowTitle}" Text="Memory cache limit (MB)"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="Keeps recent media in RAM for instant navigation. 0 = unlimited."/>
+								</StackPanel>
+							</DockPanel>
+
+							<Border Style="{StaticResource RowDivider}"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Save" Text="DISK CACHE"/>
+
+							<CheckBox Content="Enable local disk media cache" IsChecked="{Binding EnableMediaCache}"/>
+							<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,10" Text="Stores previews and media on disk separately from downloads."/>
+
+							<StackPanel IsEnabled="{Binding EnableMediaCache}">
+								<TextBlock
+									Style="{StaticResource RowTitle}"
+									Margin="0,0,0,4"
+									FontSize="12"
+									Text="Cache folder"/>
+								<c:FolderSelectionControl Path="{Binding Model.MediaCacheFolder}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="2,2,0,10" Text="Empty uses %LocalAppData%\YiffBrowser\MediaCache."/>
+
+								<DockPanel Margin="0,0,0,10" LastChildFill="True">
+									<hc:NumericUpDown
+										Width="180"
+										VerticalAlignment="Center"
+										Minimum="1"
+										Maximum="512"
+										DockPanel.Dock="Right"
+										Value="{Binding MediaCacheMaxGigabytes, UpdateSourceTrigger=PropertyChanged}"/>
+									<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+										<TextBlock Style="{StaticResource RowTitle}" Text="Disk cache limit (GB)"/>
+										<TextBlock Style="{StaticResource RowHint}" Text="Oldest cached files are pruned past this size (1–512 GB)."/>
+									</StackPanel>
+								</DockPanel>
+							</StackPanel>
+
+							<StackPanel Orientation="Horizontal">
+								<Button Style="{StaticResource ButtonDefault}" Command="{Binding OpenMediaCacheFolderCommand}" Content="Open Cache Folder"/>
 								<Button
 									Style="{StaticResource ButtonDefault}"
 									Margin="8,0,0,0"
@@ -265,460 +443,442 @@
 									Content="Clear Cache"/>
 							</StackPanel>
 
-						</wpf:SpacingStackPanel>
-					</ScrollViewer>
-
-				</TabItem>
-
-				<TabItem>
-					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" IconName="ArrowDownload" Text="Download"/>
-					</TabItem.Header>
-
-					<ScrollViewer Margin="4" Padding="12,6" hc:ScrollViewerAttach.AutoHide="False">
-						<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-
-							<wpf:TitleContent Title="Download Location">
-								<c:FolderSelectionControl Path="{Binding Model.DownloadFolderPath}"/>
-							</wpf:TitleContent>
-
-							<StackPanel Margin="0,4,0,0">
-								<CheckBox ex:CheckBoxExtension.GroupName="DownloadGroup" Content="Group by Searched Tags" IsChecked="{Binding Model.IsGroupBySearchedTags}"/>
-								<TextBlock
-									Margin="22,2,0,0"
-									Opacity="0.7"
-									Text="Files will be downloaded to folders named after the tags (sorted alphabetically)."
-									TextWrapping="Wrap"/>
-								<TextBlock
-									Margin="22,0,0,0"
-									Opacity="0.5"
-									Text="e.g. wallpaper, anthro, rating:s -&gt; /Folder/anthro, rating_s, wallpaper/"
-									TextWrapping="Wrap"/>
-							</StackPanel>
-
-							<StackPanel Margin="0,4,0,0">
-								<CheckBox ex:CheckBoxExtension.GroupName="DownloadGroup" Content="Group by Author Tag Only" IsChecked="{Binding Model.IsGroupByAuthorTagOnly}"/>
-								<TextBlock
-									Margin="22,2,0,0"
-									Opacity="0.7"
-									Text="The folder name will use the 'artist' or 'director' tag."
-									TextWrapping="Wrap"/>
-								<TextBlock
-									Margin="22,0,0,0"
-									Opacity="0.5"
-									Text="If multiple authors are found, they will be sorted alphabetically."
-									TextWrapping="Wrap"/>
-							</StackPanel>
-
-							<Separator/>
-
-							<wpf:TitleContent Title="Max Concurrent Downloads (1-10)">
-								<hc:NumericUpDown Minimum="1" Maximum="10" Value="{Binding Model.MaxConcurrentDownloads, UpdateSourceTrigger=PropertyChanged}"/>
-							</wpf:TitleContent>
-
-							<wpf:TitleContent Title="File Collision Behavior">
-								<hc:ComboBox wpf:EnumBindingExtension.SelectedEnum="{Binding Model.FileCollisionBehavior}" ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:FileCollisionBehaviorType}, Converter={StaticResource EnumDisplayConverter}}"/>
-							</wpf:TitleContent>
-
-							<StackPanel>
-								<wpf:TitleContent Title="Download File Name">
-									<DockPanel LastChildFill="True">
-										<wpf:MenuButton
-											Style="{StaticResource Button.Custom.Icon}"
-											Width="30"
-											Padding="0"
-											DockPanel.Dock="Right"
-											Focusable="False"
-											ToolTip="Common presets">
-											<c:IconText Icon="ChevronDown"/>
-											<wpf:MenuButton.ContextMenu>
-												<ContextMenu Style="{DynamicResource ContextMenu.Custom}" DataContext="{Binding Source={StaticResource ViewModel}, Path=Data}" ItemsSource="{Binding AvailableFileNamePresets}">
-													<ContextMenu.ItemContainerStyle>
-														<Style TargetType="MenuItem" BasedOn="{StaticResource MenuItem.Custom}">
-															<Setter Property="HeaderTemplate">
-																<Setter.Value>
-																	<DataTemplate>
-																		<TextBlock Text="{Binding}"/>
-																	</DataTemplate>
-																</Setter.Value>
-															</Setter>
-															<Setter Property="FontFamily" Value="Consolas"/>
-															<Setter Property="Command" Value="{Binding Source={StaticResource ViewModel}, Path=Data.ApplyFileNamePresetCommand}"/>
-															<Setter Property="CommandParameter" Value="{Binding}"/>
-														</Style>
-													</ContextMenu.ItemContainerStyle>
-												</ContextMenu>
-												<!--<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
-													<MenuItem
-														Command="{Binding ApplyFileNamePresetCommand}"
-														CommandParameter="&lt;id&gt;"
-														FontFamily="Consolas"
-														Header="&lt;id&gt;"/>
-													<MenuItem
-														Command="{Binding ApplyFileNamePresetCommand}"
-														CommandParameter="&lt;id&gt; - &lt;authors&gt;"
-														FontFamily="Consolas"
-														Header="&lt;id&gt; - &lt;authors&gt;"/>
-													<MenuItem
-														Command="{Binding ApplyFileNamePresetCommand}"
-														CommandParameter="&lt;authors&gt; - &lt;id&gt;"
-														FontFamily="Consolas"
-														Header="&lt;authors&gt; - &lt;id&gt;"/>
-													<MenuItem
-														Command="{Binding ApplyFileNamePresetCommand}"
-														CommandParameter="&lt;site&gt;_&lt;id&gt;"
-														FontFamily="Consolas"
-														Header="&lt;site&gt;_&lt;id&gt;"/>
-													<MenuItem
-														Command="{Binding ApplyFileNamePresetCommand}"
-														CommandParameter="&lt;id&gt;_&lt;md5&gt;"
-														FontFamily="Consolas"
-														Header="&lt;id&gt;_&lt;md5&gt;"/>
-													<MenuItem
-														Command="{Binding ApplyFileNamePresetCommand}"
-														CommandParameter="&lt;yyyy&gt;-&lt;MM&gt;-&lt;dd&gt; &lt;id&gt;"
-														FontFamily="Consolas"
-														Header="&lt;yyyy&gt;-&lt;MM&gt;-&lt;dd&gt; &lt;id&gt;"/>
-												</ContextMenu>-->
-											</wpf:MenuButton.ContextMenu>
-										</wpf:MenuButton>
-										<TextBox x:Name="FileNameTemplateTextBox" Margin="0,0,4,0" Text="{Binding FileNameTemplate, UpdateSourceTrigger=PropertyChanged}"/>
-									</DockPanel>
-								</wpf:TitleContent>
-								<ItemsControl Margin="0,4,0,0" ItemsSource="{Binding AvailableFileNameMacros}">
-									<ItemsControl.ItemsPanel>
-										<ItemsPanelTemplate>
-											<WrapPanel/>
-										</ItemsPanelTemplate>
-									</ItemsControl.ItemsPanel>
-									<ItemsControl.ItemTemplate>
-										<DataTemplate>
-											<Button
-												Height="16"
-												MinHeight="0"
-												Margin="0,0,2,2"
-												Padding="4,0"
-												Click="InsertFileNameMacro_Click"
-												Content="{Binding}"
-												Focusable="False"
-												FontFamily="Consolas"
-												FontSize="12"/>
-										</DataTemplate>
-									</ItemsControl.ItemTemplate>
-								</ItemsControl>
-								<TextBlock
-									Margin="4,2,0,0"
-									Foreground="{DynamicResource DangerBrush}"
-									Text="{Binding FileNameTemplateError}"
-									TextWrapping="Wrap"
-									Visibility="{Binding FileNameTemplateError, Converter={StaticResource String2VisibilityConverter}}"/>
-								<TextBlock
-									Margin="4,2,0,0"
-									Opacity="0.7"
-									Text="{Binding FileNameTemplatePreview, StringFormat='Preview: {0}'}"
-									TextWrapping="Wrap"
-									Visibility="{Binding HasFileNameTemplateError, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
-							</StackPanel>
-
-						</wpf:SpacingStackPanel>
-					</ScrollViewer>
-
-				</TabItem>
-
-				<TabItem>
-					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" IconName="Globe" Text="Network"/>
-					</TabItem.Header>
-
-					<ScrollViewer Margin="4" Padding="12,6" hc:ScrollViewerAttach.AutoHide="False">
-						<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-
-							<wpf:TitleContent Title="Proxy">
-								<hc:ComboBox wpf:EnumBindingExtension.SelectedEnum="{Binding ProxyMode}" ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:ProxyMode}, Converter={StaticResource EnumDisplayConverter}}"/>
-							</wpf:TitleContent>
+							<Border Style="{StaticResource RowDivider}"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="FolderOpen" Text="APPLICATION FOLDERS"/>
 
 							<TextBlock
-								Margin="4,0,0,4"
-								Opacity="0.7"
-								Text="Changes apply immediately after saving. Restart is not required."
-								TextWrapping="Wrap"/>
+								Style="{StaticResource RowTitle}"
+								Margin="0,0,0,4"
+								FontSize="12"
+								Text="Executable folder"/>
+							<c:FolderSelectionControl Path="{Binding AppFolderConfig.AppFolder, Mode=OneWay}" Margin="0,0,0,10" IsReadonly="True"/>
 
-							<GroupBox
-								Margin="0,4,0,0"
-								Padding="4"
-								Header="Custom Proxy"
-								IsEnabled="{Binding IsCustomProxyEnabled}">
-								<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-									<wpf:TitleContent Title="Host">
-										<TextBox Text="{Binding Model.ProxyHost, UpdateSourceTrigger=PropertyChanged}"/>
-									</wpf:TitleContent>
-
-									<wpf:TitleContent Title="Port">
-										<hc:NumericUpDown Minimum="1" Maximum="65535" Value="{Binding Model.ProxyPort, UpdateSourceTrigger=PropertyChanged}"/>
-									</wpf:TitleContent>
-
-									<wpf:TitleContent Title="Username (optional)">
-										<TextBox Text="{Binding Model.ProxyUsername, UpdateSourceTrigger=PropertyChanged}"/>
-									</wpf:TitleContent>
-
-									<wpf:TitleContent Title="Password (optional)">
-										<TextBox Text="{Binding Model.ProxyPassword, UpdateSourceTrigger=PropertyChanged}"/>
-									</wpf:TitleContent>
-								</wpf:SpacingStackPanel>
-							</GroupBox>
-
-						</wpf:SpacingStackPanel>
-					</ScrollViewer>
-
-				</TabItem>
-
-				<TabItem>
-					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" IconName="FolderOpen" Text="Data Folders"/>
-					</TabItem.Header>
-
-					<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel3}" Margin="10">
-
-						<wpf:TitleContent Title="Exe Folder">
-							<c:FolderSelectionControl Path="{Binding AppFolderConfig.AppFolder, Mode=OneWay}" IsReadonly="True"/>
-						</wpf:TitleContent>
-
-						<wpf:TitleContent Title="App Data Folder">
+							<TextBlock
+								Style="{StaticResource RowTitle}"
+								Margin="0,0,0,4"
+								FontSize="12"
+								Text="App data folder"/>
 							<c:FolderSelectionControl Path="{Binding AppFolderConfig.TargetFolder, Mode=OneWay}" IsReadonly="True"/>
-						</wpf:TitleContent>
-
-					</wpf:SpacingStackPanel>
-
+						</StackPanel>
+					</ScrollViewer>
 				</TabItem>
 
+				<!-- ==================== NETWORK & SITES ==================== -->
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" IconName="Cloud" Text="Service Providers"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Globe" Text="Network"/>
 					</TabItem.Header>
 
-					<ScrollViewer Margin="4" Padding="12,6" hc:ScrollViewerAttach.AutoHide="False">
-						<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-							<TextBlock Opacity="0.75" Text="Sites that can be opened from the left rail. Additional providers are planned." TextWrapping="Wrap"/>
+					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+						<StackPanel>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Globe" Text="PROXY"/>
+
+							<DockPanel Margin="0,0,0,10" LastChildFill="True">
+								<hc:ComboBox
+									Width="180"
+									VerticalAlignment="Center"
+									wpf:EnumBindingExtension.SelectedEnum="{Binding ProxyMode}"
+									DockPanel.Dock="Right"
+									ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:ProxyMode},
+																		Converter={StaticResource EnumDisplayConverter}}"/>
+								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+									<TextBlock Style="{StaticResource RowTitle}" Text="Proxy mode"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="Applies immediately after saving."/>
+								</StackPanel>
+							</DockPanel>
+
+							<StackPanel IsEnabled="{Binding IsCustomProxyEnabled}">
+								<Grid Margin="0,0,0,8">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="3*"/>
+										<ColumnDefinition Width="10"/>
+										<ColumnDefinition Width="*"/>
+									</Grid.ColumnDefinitions>
+									<StackPanel Grid.Column="0">
+										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="Host"/>
+										<TextBox Text="{Binding Model.ProxyHost, UpdateSourceTrigger=PropertyChanged}"/>
+									</StackPanel>
+									<StackPanel Grid.Column="2">
+										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="Port"/>
+										<hc:NumericUpDown Minimum="1" Maximum="65535" Value="{Binding Model.ProxyPort, UpdateSourceTrigger=PropertyChanged}"/>
+									</StackPanel>
+								</Grid>
+
+								<Grid>
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="*"/>
+										<ColumnDefinition Width="10"/>
+										<ColumnDefinition Width="*"/>
+									</Grid.ColumnDefinitions>
+									<StackPanel Grid.Column="0">
+										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="Username (optional)"/>
+										<TextBox Text="{Binding Model.ProxyUsername, UpdateSourceTrigger=PropertyChanged}"/>
+									</StackPanel>
+									<StackPanel Grid.Column="2">
+										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="Password (optional)"/>
+										<TextBox Text="{Binding Model.ProxyPassword, UpdateSourceTrigger=PropertyChanged}"/>
+									</StackPanel>
+								</Grid>
+							</StackPanel>
+
+							<Border Style="{StaticResource RowDivider}"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Cloud" Text="SITES"/>
+
 							<ItemsControl ItemsSource="{Binding ServiceProviders}">
 								<ItemsControl.ItemTemplate>
 									<DataTemplate DataType="models:ServiceProviderInfo">
 										<Border
-											Margin="0,0,0,8"
-											Padding="8"
+											Margin="0,0,0,6"
+											Padding="8,6"
 											BorderThickness="1"
 											BorderBrush="{DynamicResource BorderBrush}"
-											CornerRadius="4">
+											Background="{DynamicResource SecondaryRegionBrush}"
+											CornerRadius="6">
 											<DockPanel LastChildFill="True">
-												<wpf:ClippingBorder
-													Width="32"
-													Height="32"
+												<Border
+													Width="28"
+													Height="28"
 													Margin="0,0,10,0"
 													CornerRadius="4"
-													DockPanel.Dock="Left">
-													<Image Source="{Binding Icon, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
-												</wpf:ClippingBorder>
+													DockPanel.Dock="Left"
+													RenderOptions.BitmapScalingMode="HighQuality">
+													<Border.Background>
+														<ImageBrush
+															AlignmentX="Center"
+															AlignmentY="Center"
+															ImageSource="{Binding Icon, Converter={StaticResource NullImageSourceConverter}}"
+															Stretch="Uniform"/>
+													</Border.Background>
+												</Border>
 												<Button
-													Padding="10,2"
+													Width="26"
+													Height="26"
+													Padding="0"
 													VerticalAlignment="Center"
 													Command="{Binding DataContext.OpenServiceProviderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
 													CommandParameter="{Binding}"
-													Content="Open"
-													DockPanel.Dock="Right"/>
+													DockPanel.Dock="Right"
+													ToolTip="Navigate to website">
+													<c:IconText Icon="Globe"/>
+												</Button>
 												<StackPanel VerticalAlignment="Center">
-													<TextBlock FontWeight="Bold" Text="{Binding Name}"/>
-													<TextBlock Opacity="0.75" Text="{Binding Host}"/>
-													<TextBlock Opacity="0.75" Text="{Binding Status}"/>
+													<StackPanel Orientation="Horizontal">
+														<TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding Name}"/>
+														<TextBlock
+															Margin="8,0,0,0"
+															VerticalAlignment="Center"
+															FontSize="12"
+															Opacity="0.55"
+															Text="{Binding Host}"/>
+													</StackPanel>
 												</StackPanel>
 											</DockPanel>
 										</Border>
 									</DataTemplate>
 								</ItemsControl.ItemTemplate>
 							</ItemsControl>
-						</wpf:SpacingStackPanel>
+						</StackPanel>
 					</ScrollViewer>
-
 				</TabItem>
 
+				<!-- ==================== ABOUT ==================== -->
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" IconName="Tag" Text="Dependencies"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Info" Text="About"/>
 					</TabItem.Header>
 
-					<ScrollViewer Margin="4" Padding="12,6" hc:ScrollViewerAttach.AutoHide="False">
-						<ItemsControl ItemsSource="{Binding Source={x:Static services:ProjectDependencies.AllDependencies}}">
-							<ItemsControl.ItemTemplate>
-								<DataTemplate DataType="models:DependencyDescriptor">
-									<Border Background="Transparent">
-										<Grid>
-											<Grid.ColumnDefinitions>
-												<ColumnDefinition Width="30"/>
-												<ColumnDefinition Width="*"/>
-												<ColumnDefinition Width="auto"/>
-												<ColumnDefinition Width="auto"/>
-											</Grid.ColumnDefinitions>
-
-											<StackPanel Orientation="Horizontal">
-												<TextBlock>
-													<TextBlock.Text>
-														<MultiBinding Converter="{StaticResource IListToIndexConverter}">
-															<Binding Path="Items" RelativeSource="{RelativeSource AncestorType=ItemsControl}"/>
-															<Binding/>
-														</MultiBinding>
-													</TextBlock.Text>
-												</TextBlock>
-												<!--<TextBlock Text="."/>-->
-											</StackPanel>
-
-											<Border Grid.Column="1">
-												<DockPanel>
-													<TextBlock Text="{Binding Name}"/>
-													<Border x:Name="IndicatorBroder"
-														Height="1"
-														Margin="10,0,10,-4"
-														VerticalAlignment="Center"
-														Background="{DynamicResource BorderBrush}"
-														Visibility="Collapsed"/>
-												</DockPanel>
-											</Border>
-
-											<Border Grid.Column="2">
-												<TextBlock Text="{Binding Version}"/>
-											</Border>
-
-											<Border Grid.Column="3" Margin="10,0,0,0">
-												<TextBlock>
-													<c:HyperlinkEx wpf:ToolTipExtension.FastToolTip="True" NavigateString="{Binding SourceURL}">Source</c:HyperlinkEx>
-												</TextBlock>
-											</Border>
-
-										</Grid>
-									</Border>
-
-									<DataTemplate.Triggers>
-										<Trigger Property="IsMouseOver" Value="True">
-											<Setter TargetName="IndicatorBroder" Property="Visibility" Value="Visible"/>
-										</Trigger>
-									</DataTemplate.Triggers>
-
-								</DataTemplate>
-							</ItemsControl.ItemTemplate>
-						</ItemsControl>
-					</ScrollViewer>
-
-				</TabItem>
-
-				<TabItem>
-					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource TabItemHeader}" IconName="Info" Text="About"/>
-					</TabItem.Header>
-
-					<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel}" Margin="20">
-
-						<DockPanel>
-							<Image Height="80" VerticalAlignment="Top" Source="{DynamicResource App_AppIcon_PNG}"/>
-							<Border>
-								<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel}">
-									<TextBlock Margin="10,4" FontSize="32" Text="{x:Static bf:AppConfig.DisplayAppName}"/>
-									<TextBlock Margin="10,0" FontSize="16" Text="{Binding AppManager.AppFullVersion}"/>
-								</wpf:SpacingStackPanel>
-							</Border>
-						</DockPanel>
-
-						<Separator Margin="0,10"/>
-
-						<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel}">
-							<TextBlock>
-								<Run Text="Made By"/>
-								<Run Text="{Binding AppManager.Author, Mode=OneWay}"/>
-								<c:HyperlinkEx wpf:ToolTipExtension.FastToolTip="True" NavigateString="{x:Static bf:AppConfig.GithubURL}">Github</c:HyperlinkEx>
-							</TextBlock>
-
-							<TextBlock>
-								<Run Text="Project Source Code"/>
-								<c:HyperlinkEx wpf:ToolTipExtension.FastToolTip="True" NavigateString="{x:Static bf:AppConfig.ProjectRepositoryURL}">Github</c:HyperlinkEx>
-							</TextBlock>
-
-						</wpf:SpacingStackPanel>
-
-						<Separator Margin="0,10"/>
-
-						<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel}">
-							<TextBlock>
-								<Run Text="Framework Environment:"/>
-								<Run Text="{x:Static sri:RuntimeInformation.FrameworkDescription}"/>
-							</TextBlock>
-
-							<TextBlock>
-								<Run Text="System Name:"/>
-								<Run Text="{x:Static sri:RuntimeInformation.OSDescription}"/>
-							</TextBlock>
-
-							<TextBlock>
-								<Run Text="System Architecture:"/>
-								<Run Text="{Binding Source={x:Static sri:RuntimeInformation.OSArchitecture}, Converter={StaticResource ToStringConverter}, Mode=OneWay}"/>
-							</TextBlock>
-
-							<TextBlock>
-								<Run Text="Process Architecture:"/>
-								<Run Text="{Binding Source={x:Static sri:RuntimeInformation.ProcessArchitecture}, Converter={StaticResource ToStringConverter}, Mode=OneWay}"/>
-							</TextBlock>
-
-							<TextBlock>
-								<Run Text="App Start Time:"/>
-								<Run Text="{Binding AppManager.AppStartTime, Mode=OneWay}"/>
-							</TextBlock>
-
-							<TextBlock>
-								<Run Text="Language Used:"/>
-								<Run Text="{Binding AppManager.Language, Mode=OneWay}"/>
-							</TextBlock>
-
-							<TextBlock>
-								<Run Text="Session ID:"/>
-								<Run Text="{Binding AppManager.SessionID, Mode=OneWay}"/>
-							</TextBlock>
-
-							<TextBlock>
-								<Run Text="App Startup Time:"/>
-								<!-- , StringFormat='{}{0:mm\\:ss\\:ffff}' -->
-								<Run Text="{Binding AppManager.AppStartupTimeSpan, Mode=OneWay}"/>
-							</TextBlock>
-
-							<Border Margin="0,4,0,0">
+					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+						<StackPanel>
+							<!-- App Identity Header (click icon 5× to unlock hidden Playground) -->
+							<DockPanel Margin="0,0,0,14">
 								<Button
-									Style="{StaticResource ButtonDefault}"
-									Width="190"
-									Padding="8,0"
-									HorizontalAlignment="Right"
-									Command="{Binding GenerateDiagnosticsFileCommand}">
-									<c:BoolContent Bool="{Binding IsGeneratingDiagnosticsFile}">
-										<c:BoolContent.FalseContent>
-											<TextBlock Text="Generate Diagnostics File"/>
-										</c:BoolContent.FalseContent>
-										<c:BoolContent.TrueContent>
-											<DockPanel>
-												<hc:CircleProgressBar
-													Width="16"
-													Height="16"
-													Margin="0,0,4,0"
-													IsIndeterminate="True"/>
-												<TextBlock VerticalAlignment="Center" Text="Generate Diagnostics File"/>
-											</DockPanel>
-										</c:BoolContent.TrueContent>
-									</c:BoolContent>
+									Style="{x:Null}"
+									Width="56"
+									Height="56"
+									Margin="0,0,14,0"
+									VerticalAlignment="Center"
+									BorderThickness="0"
+									Background="Transparent"
+									Command="{Binding AppIconClickCommand}"
+									Cursor="Hand"
+									DockPanel.Dock="Left"
+									FocusVisualStyle="{x:Null}"
+									Focusable="False">
+									<Button.Template>
+										<ControlTemplate TargetType="Button">
+											<Border x:Name="IconBd" CornerRadius="10" RenderOptions.BitmapScalingMode="HighQuality">
+												<Image Source="{DynamicResource App_AppIcon_PNG}" Stretch="Uniform"/>
+											</Border>
+											<ControlTemplate.Triggers>
+												<Trigger Property="IsPressed" Value="True">
+													<Setter TargetName="IconBd" Property="Opacity" Value="0.75"/>
+												</Trigger>
+											</ControlTemplate.Triggers>
+										</ControlTemplate>
+									</Button.Template>
 								</Button>
+
+								<StackPanel VerticalAlignment="Center">
+									<StackPanel Orientation="Horizontal">
+										<TextBlock FontSize="20" FontWeight="Bold" Text="{x:Static bf:AppConfig.DisplayAppName}"/>
+										<TextBlock
+											Margin="8,0,0,2"
+											VerticalAlignment="Bottom"
+											FontSize="12"
+											Foreground="{DynamicResource PrimaryBrush}"
+											Text="{Binding PlaygroundHint}"
+											Visibility="{Binding PlaygroundHint, Converter={StaticResource String2VisibilityConverter}}"/>
+									</StackPanel>
+									<TextBlock
+										Margin="0,2,0,4"
+										FontSize="12"
+										Opacity="0.7"
+										Text="{Binding AppManager.AppFullVersion}"/>
+									<StackPanel Orientation="Horizontal">
+										<TextBlock FontSize="12" Opacity="0.75">
+											<Run Text="By"/>
+											<Run Text="{Binding AppManager.Author, Mode=OneWay}"/>
+										</TextBlock>
+										<TextBlock
+											Margin="8,0"
+											FontSize="12"
+											Opacity="0.4"
+											Text="·"/>
+										<TextBlock FontSize="12">
+											<c:HyperlinkEx wpf:ToolTipExtension.FastToolTip="True" NavigateString="{x:Static bf:AppConfig.GithubURL}">GitHub</c:HyperlinkEx>
+										</TextBlock>
+										<TextBlock
+											Margin="8,0"
+											FontSize="12"
+											Opacity="0.4"
+											Text="·"/>
+										<TextBlock FontSize="12">
+											<c:HyperlinkEx wpf:ToolTipExtension.FastToolTip="True" NavigateString="{x:Static bf:AppConfig.ProjectRepositoryURL}">Repository</c:HyperlinkEx>
+										</TextBlock>
+									</StackPanel>
+								</StackPanel>
+							</DockPanel>
+
+							<Border Style="{StaticResource RowDivider}" Margin="0,0,0,12"/>
+
+							<!-- Compact Two-Column Environment Table -->
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Info" Text="ENVIRONMENT"/>
+							<Grid Margin="0,0,0,12">
+								<Grid.ColumnDefinitions>
+									<ColumnDefinition Width="130"/>
+									<ColumnDefinition Width="*"/>
+								</Grid.ColumnDefinitions>
+								<Grid.RowDefinitions>
+									<RowDefinition Height="Auto"/>
+									<RowDefinition Height="Auto"/>
+									<RowDefinition Height="Auto"/>
+									<RowDefinition Height="Auto"/>
+									<RowDefinition Height="Auto"/>
+									<RowDefinition Height="Auto"/>
+									<RowDefinition Height="Auto"/>
+								</Grid.RowDefinitions>
+
+								<TextBlock
+									Grid.Row="0"
+									Grid.Column="0"
+									Margin="0,2"
+									FontSize="12"
+									Opacity="0.6"
+									Text="Product"/>
+								<TextBlock
+									Grid.Row="0"
+									Grid.Column="1"
+									Margin="0,2"
+									FontFamily="Cascadia Mono, Consolas"
+									FontSize="12"
+									Text="{Binding AppManager.FullProductString, Mode=OneWay}"
+									TextWrapping="Wrap"/>
+
+								<TextBlock
+									Grid.Row="1"
+									Grid.Column="0"
+									Margin="0,2"
+									FontSize="12"
+									Opacity="0.6"
+									Text="Runtime"/>
+								<TextBlock
+									Grid.Row="1"
+									Grid.Column="1"
+									Margin="0,2"
+									FontSize="12"
+									Text="{x:Static sri:RuntimeInformation.FrameworkDescription}"/>
+
+								<TextBlock
+									Grid.Row="2"
+									Grid.Column="0"
+									Margin="0,2"
+									FontSize="12"
+									Opacity="0.6"
+									Text="Operating system"/>
+								<TextBlock
+									Grid.Row="2"
+									Grid.Column="1"
+									Margin="0,2"
+									FontSize="12"
+									Text="{x:Static sri:RuntimeInformation.OSDescription}"/>
+
+								<TextBlock
+									Grid.Row="3"
+									Grid.Column="0"
+									Margin="0,2"
+									FontSize="12"
+									Opacity="0.6"
+									Text="Architecture"/>
+								<TextBlock
+									Grid.Row="3"
+									Grid.Column="1"
+									Margin="0,2"
+									FontSize="12">
+									<Run Text="{Binding Source={x:Static sri:RuntimeInformation.OSArchitecture}, Converter={StaticResource ToStringConverter}, Mode=OneWay}"/>
+									<Run Text="/ Process"/>
+									<Run Text="{Binding Source={x:Static sri:RuntimeInformation.ProcessArchitecture}, Converter={StaticResource ToStringConverter}, Mode=OneWay}"/>
+								</TextBlock>
+
+								<TextBlock
+									Grid.Row="4"
+									Grid.Column="0"
+									Margin="0,2"
+									FontSize="12"
+									Opacity="0.6"
+									Text="Started at"/>
+								<TextBlock
+									Grid.Row="4"
+									Grid.Column="1"
+									Margin="0,2"
+									FontSize="12"
+									Text="{Binding AppManager.AppStartTime, Mode=OneWay}"/>
+
+								<TextBlock
+									Grid.Row="5"
+									Grid.Column="0"
+									Margin="0,2"
+									FontSize="12"
+									Opacity="0.6"
+									Text="Startup time"/>
+								<TextBlock
+									Grid.Row="5"
+									Grid.Column="1"
+									Margin="0,2"
+									FontSize="12"
+									Text="{Binding AppManager.AppStartupTimeSpan, Mode=OneWay}"/>
+
+								<TextBlock
+									Grid.Row="6"
+									Grid.Column="0"
+									Margin="0,2"
+									FontSize="12"
+									Opacity="0.6"
+									Text="Session ID"/>
+								<TextBlock
+									Grid.Row="6"
+									Grid.Column="1"
+									Margin="0,2"
+									FontFamily="Cascadia Mono, Consolas"
+									FontSize="12"
+									Text="{Binding AppManager.SessionID, Mode=OneWay}"/>
+							</Grid>
+
+							<Button
+								Style="{StaticResource ButtonDefault}"
+								Padding="12,0"
+								HorizontalAlignment="Left"
+								Command="{Binding GenerateDiagnosticsFileCommand}">
+								<c:BoolContent Bool="{Binding IsGeneratingDiagnosticsFile}">
+									<c:BoolContent.FalseContent>
+										<TextBlock Text="Export Diagnostics (.zip)"/>
+									</c:BoolContent.FalseContent>
+									<c:BoolContent.TrueContent>
+										<StackPanel Orientation="Horizontal">
+											<hc:CircleProgressBar
+												Width="16"
+												Height="16"
+												Margin="0,0,6,0"
+												IsIndeterminate="True"/>
+											<TextBlock VerticalAlignment="Center" Text="Exporting..."/>
+										</StackPanel>
+									</c:BoolContent.TrueContent>
+								</c:BoolContent>
+							</Button>
+
+							<!-- Collapsible Open-Source Dependencies -->
+							<Expander Margin="0,14,0,0" Header="Open-source dependencies" IsExpanded="False">
+								<Border BorderThickness="1,0,1,1" BorderBrush="{DynamicResource BorderBrush}" CornerRadius="0,0,4,4">
+									<ItemsControl Margin="0,6,0,0" ItemsSource="{Binding Source={x:Static services:ProjectDependencies.AllDependencies}}">
+										<ItemsControl.ItemTemplate>
+											<DataTemplate DataType="models:DependencyDescriptor">
+												<DockPanel Margin="4,2">
+													<TextBlock Margin="12,0,0,0" DockPanel.Dock="Right" FontSize="12">
+														<c:HyperlinkEx wpf:ToolTipExtension.FastToolTip="True" NavigateString="{Binding SourceURL}">Source</c:HyperlinkEx>
+													</TextBlock>
+													<TextBlock
+														DockPanel.Dock="Right"
+														FontSize="12"
+														Opacity="0.6"
+														Text="{Binding Version}"/>
+													<TextBlock FontSize="12" Text="{Binding Name}"/>
+												</DockPanel>
+											</DataTemplate>
+										</ItemsControl.ItemTemplate>
+									</ItemsControl>
+								</Border>
+							</Expander>
+
+							<!-- Hidden Playground Section (unlocked by clicking the app icon 5 times) -->
+							<Border
+								Margin="0,14,0,0"
+								Padding="12,10"
+								BorderThickness="1"
+								BorderBrush="{DynamicResource PrimaryBrush}"
+								Background="{DynamicResource SecondaryRegionBrush}"
+								CornerRadius="6"
+								Visibility="{Binding IsPlaygroundVisible, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<StackPanel>
+									<DockPanel Margin="0,0,0,10">
+										<Button
+											Style="{StaticResource ButtonDefault.Small}"
+											Padding="8,0"
+											Command="{Binding HidePlaygroundCommand}"
+											Content="Hide"
+											DockPanel.Dock="Right"/>
+										<StackPanel VerticalAlignment="Center">
+											<TextBlock FontSize="14" FontWeight="SemiBold" Text="Playground"/>
+											<TextBlock Style="{StaticResource RowHint}" Text="Preview seasonal easter eggs and effects live without restarting."/>
+										</StackPanel>
+									</DockPanel>
+
+									<DockPanel LastChildFill="True">
+										<StackPanel VerticalAlignment="Center" DockPanel.Dock="Right" Orientation="Horizontal">
+											<hc:ComboBox
+												Width="180"
+												VerticalAlignment="Center"
+												wpf:EnumBindingExtension.SelectedEnum="{Binding HolidayOverride}"
+												ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:HolidayOverrideMode},
+																					Converter={StaticResource EnumDisplayConverter}}"/>
+											<Button
+												Style="{StaticResource ButtonPrimary}"
+												Margin="6,0,0,0"
+												Padding="10,0"
+												Command="{Binding FireTestConfettiCommand}"
+												Content="Confetti"/>
+										</StackPanel>
+										<StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+											<TextBlock Style="{StaticResource RowTitle}" Text="Holiday preview"/>
+											<TextBlock Style="{StaticResource RowHint}" Text="Applies immediately to open windows."/>
+										</StackPanel>
+									</DockPanel>
+								</StackPanel>
 							</Border>
-
-						</wpf:SpacingStackPanel>
-
-						<!--<Separator Margin="0,10"/>-->
-
-					</wpf:SpacingStackPanel>
+						</StackPanel>
+					</ScrollViewer>
 				</TabItem>
 
 			</TabControl>
 		</Grid>
 	</Border>
-	<!--</c:WindowContent>-->
 
 </UserControl>

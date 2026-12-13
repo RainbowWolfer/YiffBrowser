@@ -9,6 +9,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Models;
@@ -70,13 +71,66 @@ public class AppSettingsDialogViewModel(
 	public ISaveFileDialogService SaveFileDialogService => GetService<ISaveFileDialogService>();
 
 	public IReadOnlyList<ServiceProviderInfo> ServiceProviders { get; } = [
-		new("e621", "e621.net", "https://e621.net", IconResources.Sites.E621_PNG, true),
-		new("e926", "e926.net", "https://e926.net", IconResources.Sites.E621_PNG, true),
-		new("e6AI", "e6ai.net", "https://e6ai.net", IconResources.Sites.E6AI2_PNG, true),
-		new("FurAffinity", "furaffinity.net", "https://www.furaffinity.net", IconResources.Sites.Furaffinity_PNG, false),
-		new("Inkbunny", "inkbunny.net", "https://inkbunny.net", IconResources.Sites.InkBunny_PNG, false),
-		new("Weasyl", "weasyl.com", "https://www.weasyl.com", IconResources.Sites.weasyl_PNG, false),
+		new("E621", "e621.net", "https://e621.net", IconResources.Sites.E621_PNG, true),
+		new("E926", "e926.net", "https://e926.net", IconResources.Sites.E621_PNG, true),
+		new("Floofgens", "floofgens.com", "https://floofgens.com", IconResources.Sites.Floofgens_PNG, true),
+		new("Blep.art", "blep.art", "https://blep.art", IconResources.Sites.BlepArt_PNG, true),
+		new("E6AI", "e6ai.net", "https://e6ai.net", IconResources.Sites.E6AI2_PNG, true),
 	];
+
+	private int appIconTapCount;
+
+	public bool IsPlaygroundVisible {
+		get => GetProperty(() => IsPlaygroundVisible);
+		private set => SetProperty(() => IsPlaygroundVisible, value);
+	}
+
+	public string? PlaygroundHint {
+		get => GetProperty(() => PlaygroundHint);
+		private set => SetProperty(() => PlaygroundHint, value);
+	}
+
+	public HolidayOverrideMode HolidayOverride {
+		get => AppConfig.HolidayOverride;
+		set {
+			if (AppConfig.HolidayOverride != value) {
+				AppConfig.HolidayOverride = value;
+				RaisePropertyChanged(() => HolidayOverride);
+			}
+		}
+	}
+
+	private DelegateCommand? appIconClickCommand;
+	public IDelegateCommand AppIconClickCommand => appIconClickCommand ??= new(OnAppIconClicked);
+	private void OnAppIconClicked() {
+		if (IsPlaygroundVisible) {
+			AppConfig.RequestConfetti();
+			return;
+		}
+
+		appIconTapCount++;
+		int remaining = 5 - appIconTapCount;
+		if (remaining <= 0) {
+			appIconTapCount = 0;
+			AppConfig.IsPlaygroundUnlocked = true;
+			IsPlaygroundVisible = true;
+			PlaygroundHint = null;
+			AppConfig.RequestConfetti();
+		} else if (remaining <= 2) {
+			PlaygroundHint = remaining == 1 ? "1 more click..." : $"{remaining} more clicks...";
+		}
+	}
+
+	private DelegateCommand? hidePlaygroundCommand;
+	public IDelegateCommand HidePlaygroundCommand => hidePlaygroundCommand ??= new(() => {
+		appIconTapCount = 0;
+		AppConfig.IsPlaygroundUnlocked = false;
+		IsPlaygroundVisible = false;
+		PlaygroundHint = null;
+	});
+
+	private DelegateCommand? fireTestConfettiCommand;
+	public IDelegateCommand FireTestConfettiCommand => fireTestConfettiCommand ??= new(AppConfig.RequestConfetti);
 
 	private DelegateCommand<ServiceProviderInfo>? openServiceProviderCommand;
 	public IDelegateCommand OpenServiceProviderCommand => openServiceProviderCommand ??= new(OpenServiceProvider, CanOpenServiceProvider);
@@ -180,6 +234,8 @@ public class AppSettingsDialogViewModel(
 		FileNameTemplate = Model.FileNameTemplate.IsBlank() ? "<id>" : Model.FileNameTemplate;
 		EnableMediaCache = Model.EnableMediaCache;
 		MediaCacheMaxGigabytes = MediaDiskCache.BytesToGigabytes(Model.MediaCacheMaxBytes);
+		IsPlaygroundVisible = AppConfig.IsPlaygroundUnlocked;
+		RaisePropertyChanged(() => HolidayOverride);
 	}
 
 	protected override bool Validate(out string message) {

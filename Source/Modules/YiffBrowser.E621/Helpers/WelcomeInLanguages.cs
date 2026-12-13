@@ -1,4 +1,5 @@
 using YiffBrowser.BaseFramework;
+using YiffBrowser.BaseFramework.Enums;
 
 namespace YiffBrowser.E621.Helpers;
 
@@ -124,15 +125,27 @@ public static class WelcomeInLanguages {
 	/// Returns a special greeting when today is a notable holiday (e621 Day, New Year, Halloween, Christmas)
 	/// or the user's account anniversary; otherwise null.
 	/// </summary>
-	public static WelcomeGreeting? GetSpecialGreeting(DateTime today, DateTime? accountCreatedAt = null) =>
-		GetSpecialGreeting(
+	public static WelcomeGreeting? GetSpecialGreeting(DateTime today, DateTime? accountCreatedAt = null) {
+		HolidayOverrideMode mode = AppConfig.HolidayOverride;
+		bool anyCodeForce = AppConfig.ForceE621Day
+			|| AppConfig.ForceAccountAnniversary
+			|| AppConfig.ForceNewYear
+			|| AppConfig.ForceHalloween
+			|| AppConfig.ForceChristmas;
+
+		if (!anyCodeForce && mode == HolidayOverrideMode.Disabled) {
+			return null;
+		}
+
+		return GetSpecialGreeting(
 			today,
 			accountCreatedAt,
-			forceE621Day: AppConfig.ForceE621Day,
-			forceAnniversary: AppConfig.ForceAccountAnniversary,
-			forceNewYear: AppConfig.ForceNewYear,
-			forceHalloween: AppConfig.ForceHalloween,
-			forceChristmas: AppConfig.ForceChristmas);
+			forceE621Day: AppConfig.ForceE621Day || mode == HolidayOverrideMode.E621Day,
+			forceAnniversary: AppConfig.ForceAccountAnniversary || mode == HolidayOverrideMode.AccountAnniversary,
+			forceNewYear: AppConfig.ForceNewYear || mode == HolidayOverrideMode.NewYear,
+			forceHalloween: AppConfig.ForceHalloween || mode == HolidayOverrideMode.Halloween,
+			forceChristmas: AppConfig.ForceChristmas || mode == HolidayOverrideMode.Christmas);
+	}
 
 	internal static WelcomeGreeting? GetSpecialGreeting(
 		DateTime today,
@@ -167,8 +180,18 @@ public static class WelcomeInLanguages {
 		return null;
 	}
 
-	public static bool IsAccountAnniversary(DateTime today, DateTime? accountCreatedAt, out int years) =>
-		IsAccountAnniversary(today, accountCreatedAt, AppConfig.ForceAccountAnniversary, out years);
+	public static bool IsAccountAnniversary(DateTime today, DateTime? accountCreatedAt, out int years) {
+		if (!AppConfig.ForceAccountAnniversary && AppConfig.HolidayOverride == HolidayOverrideMode.Disabled) {
+			years = 0;
+			return false;
+		}
+
+		return IsAccountAnniversary(
+			today,
+			accountCreatedAt,
+			AppConfig.ForceAccountAnniversary || AppConfig.HolidayOverride == HolidayOverrideMode.AccountAnniversary,
+			out years);
+	}
 
 	internal static bool IsAccountAnniversary(DateTime today, DateTime? accountCreatedAt, bool forceAnniversary, out int years) {
 		years = 0;
