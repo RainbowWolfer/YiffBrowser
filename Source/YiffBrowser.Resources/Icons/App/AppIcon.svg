@@ -1,37 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <radialGradient id="bgGlow" cx="50%" cy="50%" r="55%">
-      <stop offset="0%" stop-color="#31244E"/>
+    <radialGradient id="bgGlow" cx="50%" cy="50%" r="58%">
+      <stop offset="0%" stop-color="#332652"/>
       <stop offset="65%" stop-color="#1E1C2B"/>
       <stop offset="100%" stop-color="#14141D"/>
     </radialGradient>
-    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32"/>
-      <stop offset="50%" stop-color="#A78BFA" stop-opacity="0.16"/>
-      <stop offset="100%" stop-color="#67E8F9" stop-opacity="0.28"/>
-    </linearGradient>
     <linearGradient id="pawGrad" x1="15%" y1="10%" x2="85%" y2="90%">
-      <stop offset="0%" stop-color="#E9D5FF" stop-opacity="0.9"/>
-      <stop offset="45%" stop-color="#C084FC" stop-opacity="0.72"/>
-      <stop offset="100%" stop-color="#67E8F9" stop-opacity="0.82"/>
+      <stop offset="0%" stop-color="#E9D5FF" stop-opacity="0.96"/>
+      <stop offset="48%" stop-color="#C084FC" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#67E8F9" stop-opacity="0.94"/>
     </linearGradient>
     <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.5"/>
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.5"/>
     </filter>
   </defs>
 
-  <!-- Squircle Tile (no outer border stroke) -->
+  <!-- Squircle Tile -->
   <rect x="20" y="20" width="472" height="472" rx="108" fill="url(#bgGlow)"/>
 
-  <!-- Subtle Glass Ring -->
-  <circle cx="256" cy="256" r="168" fill="none" stroke="url(#ringGrad)" stroke-width="14"/>
-
   <!-- Frosted Prism Paw -->
-  <g fill="url(#pawGrad)" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="2.5" filter="url(#softShadow)">
-    <ellipse cx="172" cy="240" rx="24" ry="34" transform="rotate(-24 172 240)"/>
-    <ellipse cx="222" cy="186" rx="25" ry="36" transform="rotate(-8 222 186)"/>
-    <ellipse cx="290" cy="186" rx="25" ry="36" transform="rotate(8 290 186)"/>
-    <ellipse cx="340" cy="240" rx="24" ry="34" transform="rotate(24 340 240)"/>
-    <path d="M 256 238 C 224 238 190 278 190 310 C 190 338 214 352 238 346 C 248 344 264 344 274 346 C 298 352 322 338 322 310 C 322 278 288 238 256 238 Z"/>
+  <g fill="url(#pawGrad)" filter="url(#softShadow)">
+    <ellipse cx="133" cy="243" rx="35" ry="50" transform="rotate(-24 133 243)"/>
+    <ellipse cx="206" cy="165" rx="36" ry="53" transform="rotate(-8 206 165)"/>
+    <ellipse cx="306" cy="165" rx="36" ry="53" transform="rotate(8 306 165)"/>
+    <ellipse cx="379" cy="243" rx="35" ry="50" transform="rotate(24 379 243)"/>
+    <path d="M 256 240 C 209 240 160 299 160 346 C 160 386 195 407 230 398 C 244 395 268 395 282 398 C 317 407 352 386 352 346 C 352 299 303 240 256 240 Z"/>
   </g>
 </svg>
