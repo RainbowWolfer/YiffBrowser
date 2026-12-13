@@ -62,8 +62,18 @@ public class AppProfileModel {
 	/// <summary>Per-module block / highlight / tag-bookmark lists.</summary>
 	public List<ModuleTagListsState> ModuleTagLists { get; set; } = [];
 
+	/// <summary>Customizable quick search presets shown in the search popup. Null triggers built-in defaults.</summary>
+	public List<QuickSearchPresetState>? QuickSearchPresets { get; set; }
+
 	/// <summary>Layout and visibility of the video playback controls.</summary>
 	public VideoControlsState VideoControls { get; set; } = new();
+}
+
+[JsonObject]
+public class QuickSearchPresetState {
+	public string Id { get; set; } = Guid.NewGuid().ToString("N");
+	public string Name { get; set; } = string.Empty;
+	public string Tags { get; set; } = string.Empty;
 }
 
 [JsonObject]

@@ -13,18 +13,71 @@
 	xmlns:wpf="RW.Common.WPF"
 	d:Background="White"
 	d:DataContext="{d:DesignInstance Type=local:SearchViewModel}"
-	d:DesignHeight="250"
-	d:DesignWidth="200"
+	d:DesignHeight="300"
+	d:DesignWidth="400"
 	DataContext="{b:DISource Type=local:SearchViewModel}"
 	mc:Ignorable="d">
 
 	<Control.Resources>
-
-		<!--<wpf:BindingProxy x:Key="ViewModel" Data="{Binding}"/>-->
-
 		<wpf:CommandProxy x:Key="HandleItemCommand" Command="{Binding HandleItemCommand}"/>
 		<wpf:CommandProxy x:Key="QuickTagsCommand" Command="{Binding QuickTagsCommand}"/>
+		<wpf:CommandProxy x:Key="QuickSearchNowCommand" Command="{Binding QuickSearchNowCommand}"/>
+		<wpf:CommandProxy x:Key="MoveQuickPresetUpCommand" Command="{Binding MoveQuickPresetUpCommand}"/>
+		<wpf:CommandProxy x:Key="MoveQuickPresetDownCommand" Command="{Binding MoveQuickPresetDownCommand}"/>
+		<wpf:CommandProxy x:Key="DeleteQuickPresetCommand" Command="{Binding DeleteQuickPresetCommand}"/>
 
+		<Style x:Key="PresetIconActionButton" TargetType="Button">
+			<Setter Property="Width" Value="22"/>
+			<Setter Property="Height" Value="22"/>
+			<Setter Property="Padding" Value="0"/>
+			<Setter Property="BorderThickness" Value="0"/>
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+			<Setter Property="Focusable" Value="False"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="Button">
+						<Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="3">
+							<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+						</Border>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="Bd" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+								<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+
+		<Style x:Key="PresetRowButton" TargetType="Button">
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="BorderThickness" Value="0"/>
+			<Setter Property="Padding" Value="8,5"/>
+			<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+			<Setter Property="VerticalContentAlignment" Value="Center"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="Focusable" Value="False"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="Button">
+						<Border x:Name="Bd"
+							Padding="{TemplateBinding Padding}"
+							Background="{TemplateBinding Background}"
+							CornerRadius="4">
+							<ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+						</Border>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="Bd" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
 	</Control.Resources>
 
 	<dxmvvm:Interaction.Behaviors>
@@ -57,16 +110,6 @@
 
 				<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}" Grid.Column="1" Margin="4,0,0,0">
 
-					<!--<Button
-						Style="{StaticResource Button.Custom.Icon}"
-						Width="30"
-						Padding="0"
-						Command="{Binding TagsSearchService.ClearCommand}"
-						DockPanel.Dock="Right"
-						ToolTip="Clear">
-						<bf:IconText Icon="Dismiss"/>
-					</Button>-->
-
 					<Button
 						Style="{StaticResource Button.Custom.Icon}"
 						Width="30"
@@ -77,27 +120,28 @@
 						<bf:IconText Icon="Search"/>
 					</Button>
 
-					<wpf:MenuButton
-						Style="{StaticResource Button.Custom.Icon}"
+					<ToggleButton
 						Width="30"
+						Height="30"
 						Padding="0"
-						DockPanel.Dock="Right"
-						ToolTip="Quick Search">
-						<bf:IconText Icon="ChevronDown"/>
-
-						<wpf:MenuButton.ContextMenu>
-							<ContextMenu Style="{DynamicResource ContextMenu.Custom}" ItemsSource="{Binding QuickTagsItems}">
-								<ContextMenu.ItemContainerStyle>
-									<Style TargetType="MenuItem" BasedOn="{StaticResource MenuItem.Custom}">
-										<Setter Property="Header" Value="{Binding Tags}"/>
-										<Setter Property="Command" Value="{StaticResource QuickTagsCommand}"/>
-										<Setter Property="CommandParameter" Value="{Binding}"/>
-									</Style>
-								</ContextMenu.ItemContainerStyle>
-							</ContextMenu>
-						</wpf:MenuButton.ContextMenu>
-
-					</wpf:MenuButton>
+						IsChecked="{Binding IsQuickPresetsOpen, Mode=TwoWay}"
+						ToolTip="Quick Search Presets">
+						<bf:IconText Icon="ChevronDown" RenderTransformOrigin="0.5,0.5">
+							<bf:IconText.Style>
+								<Style TargetType="bf:IconText" BasedOn="{StaticResource {x:Type bf:IconText}}">
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding IsQuickPresetsOpen}" Value="True">
+											<Setter Property="LayoutTransform">
+												<Setter.Value>
+													<RotateTransform Angle="180"/>
+												</Setter.Value>
+											</Setter>
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</bf:IconText.Style>
+						</bf:IconText>
+					</ToggleButton>
 
 					<Border Style="{StaticResource HorizontalSeparator}"/>
 
@@ -125,7 +169,249 @@
 
 			</Grid>
 
-			<Border>
+			<!-- Inline Quick Search Presets Panel -->
+			<Border
+				Margin="0,6,0,0"
+				BorderThickness="1"
+				BorderBrush="{DynamicResource BorderBrush}"
+				CornerRadius="4"
+				Visibility="{Binding IsQuickPresetsOpen, Converter={StaticResource Boolean2VisibilityConverter}}">
+				<DockPanel>
+					<!-- Presets Header -->
+					<Border
+						Padding="8,4,4,4"
+						BorderThickness="0,0,0,1"
+						BorderBrush="{DynamicResource BorderBrush}"
+						DockPanel.Dock="Top">
+						<DockPanel>
+							<StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+								<Button
+									Height="24"
+									MinHeight="0"
+									Margin="0,0,4,0"
+									Padding="6,0"
+									Command="{Binding SaveCurrentPresetCommand}"
+									ToolTip="Save current input as preset"
+									Visibility="{Binding IsBrowsingPresets, Converter={StaticResource Boolean2VisibilityConverter}}">
+									<bf:HorizontalIconText FontSize="11" IconName="Add" IconSize="11" Spacing="4" Text="Save"/>
+								</Button>
+								<ToggleButton
+									Height="24"
+									MinHeight="0"
+									Padding="7,0"
+									IsChecked="{Binding IsManagingPresets, Mode=TwoWay}"
+									ToolTip="Manage quick search presets">
+									<bf:HorizontalIconText FontSize="11" IconName="Edit" IconSize="11" Spacing="4" Text="Edit"/>
+								</ToggleButton>
+							</StackPanel>
+							<TextBlock
+								VerticalAlignment="Center"
+								FontSize="11"
+								FontWeight="SemiBold"
+								Opacity="0.7"
+								Text="Quick Presets"/>
+						</DockPanel>
+					</Border>
+
+					<!-- Browse Mode -->
+					<Grid Visibility="{Binding IsBrowsingPresets, Converter={StaticResource Boolean2VisibilityConverter}}">
+						<hc:ScrollViewer
+							MaxHeight="220"
+							Padding="4"
+							hc:ScrollViewerAttach.AutoHide="False"
+							VerticalScrollBarVisibility="Auto"
+							Visibility="{Binding HasQuickTags, Converter={StaticResource Boolean2VisibilityConverter}}">
+							<ItemsControl ItemsSource="{Binding QuickTagsItems}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="{x:Type local:QuickTagsItem}">
+										<Grid x:Name="PresetRow">
+											<Button
+												Style="{StaticResource PresetRowButton}"
+												Padding="8,5,32,5"
+												Command="{StaticResource QuickTagsCommand}"
+												CommandParameter="{Binding}"
+												ToolTip="Click to append to search box">
+												<DockPanel>
+													<TextBlock
+														Margin="8,0,0,0"
+														VerticalAlignment="Center"
+														DockPanel.Dock="Right"
+														FontFamily="Cascadia Mono, Consolas"
+														FontSize="11"
+														Opacity="0.6"
+														Text="{Binding Tags}"
+														TextTrimming="CharacterEllipsis"
+														Visibility="{Binding HasDistinctTags, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+													<TextBlock
+														VerticalAlignment="Center"
+														FontSize="12"
+														Text="{Binding DisplayName}"
+														TextTrimming="CharacterEllipsis"/>
+												</DockPanel>
+											</Button>
+
+											<Button x:Name="QuickRunBtn"
+												Style="{StaticResource PresetIconActionButton}"
+												Margin="0,0,4,0"
+												HorizontalAlignment="Right"
+												VerticalAlignment="Center"
+												Command="{StaticResource QuickSearchNowCommand}"
+												CommandParameter="{Binding}"
+												Opacity="0"
+												ToolTip="Search immediately">
+												<bf:IconText FontSize="11" Icon="Search"/>
+											</Button>
+										</Grid>
+										<DataTemplate.Triggers>
+											<Trigger SourceName="PresetRow" Property="IsMouseOver" Value="True">
+												<Setter TargetName="QuickRunBtn" Property="Opacity" Value="1"/>
+											</Trigger>
+										</DataTemplate.Triggers>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+						</hc:ScrollViewer>
+
+						<StackPanel
+							Margin="12"
+							HorizontalAlignment="Center"
+							Visibility="{Binding HasQuickTags, Converter={StaticResource Boolean2VisibilityReConverter}}">
+							<TextBlock HorizontalAlignment="Center" FontSize="12" Opacity="0.55" Text="No presets"/>
+							<Button Margin="0,6,0,0" Padding="8,2" Command="{Binding ResetQuickPresetsCommand}" Content="Reset defaults"/>
+						</StackPanel>
+					</Grid>
+
+					<!-- Manage Mode -->
+					<DockPanel Visibility="{Binding IsManagingPresets, Converter={StaticResource Boolean2VisibilityConverter}}">
+						<!-- Add New Preset Row -->
+						<Grid Margin="6,6,6,4" DockPanel.Dock="Top">
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="105"/>
+								<ColumnDefinition Width="4"/>
+								<ColumnDefinition Width="*"/>
+								<ColumnDefinition Width="4"/>
+								<ColumnDefinition Width="Auto"/>
+							</Grid.ColumnDefinitions>
+							<hc:TextBox
+								Grid.Column="0"
+								Height="26"
+								MinHeight="0"
+								Padding="5,0"
+								hc:InfoElement.Placeholder="Label"
+								KeyDown="NewPresetBox_KeyDown"
+								Text="{Binding NewPresetName, UpdateSourceTrigger=PropertyChanged}"/>
+							<hc:TextBox
+								Grid.Column="2"
+								Height="26"
+								MinHeight="0"
+								Padding="5,0"
+								FontFamily="Cascadia Mono, Consolas"
+								hc:InfoElement.Placeholder="Tags (e.g. order:score)"
+								KeyDown="NewPresetBox_KeyDown"
+								Text="{Binding NewPresetTags, UpdateSourceTrigger=PropertyChanged}"/>
+							<Button
+								Grid.Column="4"
+								Width="26"
+								Height="26"
+								MinHeight="0"
+								Padding="0"
+								Command="{Binding AddQuickPresetCommand}"
+								ToolTip="Add preset">
+								<bf:IconText FontSize="12" Icon="Add"/>
+							</Button>
+						</Grid>
+
+						<!-- Manage Footer -->
+						<Border
+							Padding="6,4"
+							BorderThickness="0,1,0,0"
+							BorderBrush="{DynamicResource BorderBrush}"
+							DockPanel.Dock="Bottom">
+							<DockPanel>
+								<Button
+									Height="24"
+									MinHeight="0"
+									Padding="10,0"
+									Command="{Binding FinishManagingPresetsCommand}"
+									Content="Done"
+									DockPanel.Dock="Right"/>
+								<Button
+									Height="24"
+									MinHeight="0"
+									Padding="8,0"
+									HorizontalAlignment="Left"
+									Command="{Binding ResetQuickPresetsCommand}"
+									Content="Reset defaults"/>
+							</DockPanel>
+						</Border>
+
+						<!-- Editable Preset List -->
+						<hc:ScrollViewer
+							MaxHeight="200"
+							Padding="6,2,6,6"
+							hc:ScrollViewerAttach.AutoHide="False"
+							VerticalScrollBarVisibility="Auto">
+							<ItemsControl ItemsSource="{Binding QuickTagsItems}">
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="{x:Type local:QuickTagsItem}">
+										<Grid Margin="0,2">
+											<Grid.ColumnDefinitions>
+												<ColumnDefinition Width="105"/>
+												<ColumnDefinition Width="4"/>
+												<ColumnDefinition Width="*"/>
+												<ColumnDefinition Width="4"/>
+												<ColumnDefinition Width="Auto"/>
+											</Grid.ColumnDefinitions>
+											<hc:TextBox
+												Grid.Column="0"
+												Height="24"
+												MinHeight="0"
+												Padding="5,0"
+												FontSize="12"
+												hc:InfoElement.Placeholder="Label"
+												Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+											<hc:TextBox
+												Grid.Column="2"
+												Height="24"
+												MinHeight="0"
+												Padding="5,0"
+												FontFamily="Cascadia Mono, Consolas"
+												FontSize="12"
+												hc:InfoElement.Placeholder="Tags"
+												Text="{Binding Tags, UpdateSourceTrigger=PropertyChanged}"/>
+											<StackPanel Grid.Column="4" VerticalAlignment="Center" Orientation="Horizontal">
+												<Button
+													Style="{StaticResource PresetIconActionButton}"
+													Command="{StaticResource MoveQuickPresetUpCommand}"
+													CommandParameter="{Binding}"
+													ToolTip="Move up">
+													<bf:IconText FontSize="11" Icon="ChevronUp"/>
+												</Button>
+												<Button
+													Style="{StaticResource PresetIconActionButton}"
+													Command="{StaticResource MoveQuickPresetDownCommand}"
+													CommandParameter="{Binding}"
+													ToolTip="Move down">
+													<bf:IconText FontSize="11" Icon="ChevronDown"/>
+												</Button>
+												<Button
+													Style="{StaticResource PresetIconActionButton}"
+													Command="{StaticResource DeleteQuickPresetCommand}"
+													CommandParameter="{Binding}"
+													ToolTip="Delete">
+													<bf:IconText FontSize="11" Icon="Dismiss"/>
+												</Button>
+											</StackPanel>
+										</Grid>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+						</hc:ScrollViewer>
+					</DockPanel>
+				</DockPanel>
+			</Border>
+
+			<Border Visibility="{Binding IsQuickPresetsOpen, Converter={StaticResource Boolean2VisibilityReConverter}}">
 				<Grid>
 					<ListBox x:Name="MainListBox"
 						Margin="0,4,0,0"

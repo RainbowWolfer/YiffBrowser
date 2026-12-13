@@ -4,12 +4,14 @@ using RW.Base.WPF.ViewModelServices;
 using RW.Common.Helpers;
 using RW.Common.WPF.Models;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Events;
+using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Controls;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
@@ -19,10 +21,20 @@ namespace YiffBrowser.E621.Views.Subs;
 
 public partial class SearchView : UserControl {
 	public SearchView() => InitializeComponent();
+
+	private void NewPresetBox_KeyDown(object sender, KeyEventArgs e) {
+		if (e.Key == Key.Enter && DataContext is SearchViewModel vm && vm.AddQuickPresetCommand.CanExecute(null)) {
+			vm.AddQuickPresetCommand.Execute(null);
+			e.Handled = true;
+		}
+	}
 }
 
 internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModelBase, IDisposable {
 	private SubscriptionToken? themeToken;
+	private bool presetsSubscribed;
+	private int suppressPresetReload;
+
 	public IDispatcherServiceEx DispatcherService => GetService<IDispatcherServiceEx>();
 
 	public IUIObjectService<ListBox> MainListBoxService => GetService<ITypedUIObjectService>(nameof(MainListBoxService)).As<ListBox>();
@@ -32,6 +44,43 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 
 	public ObservableCollection<QuickTagsItem> QuickTagsItems { get; } = [];
 
+	public bool HasQuickTags => QuickTagsItems.Count > 0;
+
+	public bool IsQuickPresetsOpen {
+		get => GetProperty(() => IsQuickPresetsOpen);
+		set {
+			if (SetProperty(() => IsQuickPresetsOpen, value) && !value) {
+				IsManagingPresets = false;
+			}
+		}
+	}
+
+	public bool IsManagingPresets {
+		get => GetProperty(() => IsManagingPresets);
+		set {
+			if (SetProperty(() => IsManagingPresets, value)) {
+				RaisePropertyChanged(() => IsBrowsingPresets);
+			}
+		}
+	}
+
+	public bool IsBrowsingPresets => !IsManagingPresets;
+
+	public string NewPresetName {
+		get => GetProperty(() => NewPresetName);
+		set => SetProperty(() => NewPresetName, value);
+	}
+
+	public string NewPresetTags {
+		get => GetProperty(() => NewPresetTags);
+		set {
+			SetProperty(() => NewPresetTags, value);
+			addQuickPresetCommand?.RaiseCanExecuteChanged();
+		}
+	}
+
+	public bool CanSaveCurrentAsPreset => !string.IsNullOrWhiteSpace(TagsSearchService.SearchText);
+
 	public E621API? Api { get; private set; }
 
 	private E621MainViewModel? parentViewModel;
@@ -39,18 +88,61 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 	protected override void OnInitialize() {
 		Api = E621API.GetAPI(ViewParameter.ModuleType);
 		TagsSearchService.Api = Api;
-		themeToken ??= eventAggregator.GetEvent<ThemeChangedEvent>().Subscribe(OnThemeChanged);
+		TagsSearchService.PropertyChanged -= TagsSearchService_PropertyChanged;
+		TagsSearchService.PropertyChanged += TagsSearchService_PropertyChanged;
 
-		QuickTagsItems.Add(new QuickTagsItem() { Tags = "order:rank", });
-		QuickTagsItems.Add(new QuickTagsItem() { Tags = "order:random", });
-		QuickTagsItems.Add(new QuickTagsItem() { Tags = "type:webm", });
+		themeToken ??= eventAggregator.GetEvent<ThemeChangedEvent>().Subscribe(OnThemeChanged);
+		if (!presetsSubscribed) {
+			presetsSubscribed = true;
+			QuickSearchPresetsService.Instance.Changed += OnPresetsChanged;
+		}
+
+		ReloadQuickPresets();
 	}
 
 	public void Dispose() {
 		TagsSearchService.CancelLoading();
+		TagsSearchService.PropertyChanged -= TagsSearchService_PropertyChanged;
 		if (themeToken != null) {
 			eventAggregator.GetEvent<ThemeChangedEvent>().Unsubscribe(themeToken);
 			themeToken = null;
+		}
+		if (presetsSubscribed) {
+			presetsSubscribed = false;
+			QuickSearchPresetsService.Instance.Changed -= OnPresetsChanged;
+		}
+	}
+
+	private void TagsSearchService_PropertyChanged(object? sender, PropertyChangedEventArgs e) {
+		if (e.PropertyName == nameof(TagsSearchService.SearchText)) {
+			RaisePropertyChanged(() => CanSaveCurrentAsPreset);
+			saveCurrentPresetCommand?.RaiseCanExecuteChanged();
+		}
+	}
+
+	private void OnPresetsChanged(object? sender, EventArgs e) {
+		if (suppressPresetReload > 0) {
+			return;
+		}
+
+		ReloadQuickPresets();
+	}
+
+	private void ReloadQuickPresets() {
+		QuickTagsItems.Clear();
+		foreach (QuickSearchPresetState state in QuickSearchPresetsService.Instance.EnsureLoaded()) {
+			QuickTagsItems.Add(new QuickTagsItem(state, NotifyPresetEdited));
+		}
+
+		RaisePropertyChanged(() => HasQuickTags);
+	}
+
+	private void NotifyPresetEdited() {
+		suppressPresetReload++;
+		try {
+			QuickSearchPresetsService.Instance.NotifyEdited();
+		} finally {
+			suppressPresetReload--;
 		}
 	}
 
@@ -74,17 +166,18 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 	public IDelegateCommand LoadedCommand => loadedCommand ??= new(Loaded);
 	private void Loaded() => SearchBoxService.Focus();
 
-	public ICommand SubmitCommand => new DelegateCommand(Submit);
+	public ICommand SubmitCommand => field ??= new DelegateCommand(Submit);
 	private void Submit() {
 		string[] tags = TagsSearchService.GetSearchTags();
+		IsQuickPresetsOpen = false;
 		parentViewModel?.SearchSubmit(tags);
 	}
 
-	public ICommand OnSearchTextSelectionChangedCommand => new DelegateCommand<RoutedEventArgs>(e => {
+	public ICommand OnSearchTextSelectionChangedCommand => field ??= new DelegateCommand<RoutedEventArgs>(_ => {
 		TagsSearchService.OnSearchTextSelectionChanged();
 	});
 
-	public ICommand OnSearchTextBoxPreviewKeyDownCommand => new DelegateCommand<CommandEventArgs>(OnSearchTextBoxPreviewKeyDown);
+	public ICommand OnSearchTextBoxPreviewKeyDownCommand => field ??= new DelegateCommand<CommandEventArgs>(OnSearchTextBoxPreviewKeyDown);
 	private void OnSearchTextBoxPreviewKeyDown(CommandEventArgs args) {
 		if (args.TryGetArgs(out KeyEventArgs? e)) {
 			ListBox mainListBox = MainListBoxService.Object;
@@ -102,13 +195,16 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 				}
 				e.Handled = true;
 			} else if (e.Key == Key.Escape) {
-				mainListBox.UnselectAll();
-				e.Handled = true;
+				if (IsQuickPresetsOpen) {
+					IsQuickPresetsOpen = false;
+					e.Handled = true;
+				} else {
+					mainListBox.UnselectAll();
+					e.Handled = true;
+				}
 			}
 		}
 	}
-
-
 
 	public ICommand HandleItemCommand => field ??= new DelegateCommand<SearchTagItem?>(HandleItem);
 	private async void HandleItem(SearchTagItem? item) {
@@ -155,31 +251,101 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 		DispatcherService.Dispatcher.BeginInvoke(Apply, DispatcherPriority.Input);
 	}
 
-	public ICommand OnSearchTextBoxLoadedCommand => new DelegateCommand(OnSearchTextBoxLoaded);
+	public ICommand OnSearchTextBoxLoadedCommand => field ??= new DelegateCommand(OnSearchTextBoxLoaded);
 	private void OnSearchTextBoxLoaded() => FocusSearchBox();
 
 	public void FocusSearchBox() => DispatcherService.Dispatcher.Invoke(SearchBoxService.Focus, DispatcherPriority.Loaded);
 
 	private DelegateCommand? openSearchPanelCommand;
 	public IDelegateCommand OpenSearchPanelCommand => openSearchPanelCommand ??= new(OpenSearchPanel);
-	private void OpenSearchPanel() => parentViewModel?.ShowSearchPanel();
-
+	private void OpenSearchPanel() {
+		IsQuickPresetsOpen = false;
+		parentViewModel?.ShowSearchPanel();
+	}
 
 	private DelegateCommand? openSearchHistoryPanelCommand;
 	public IDelegateCommand OpenSearchHistoryPanelCommand => openSearchHistoryPanelCommand ??= new(OpenSearchHistoryPanel);
-	private void OpenSearchHistoryPanel() => parentViewModel?.ShowSearchHistoryPanel();
+	private void OpenSearchHistoryPanel() {
+		IsQuickPresetsOpen = false;
+		parentViewModel?.ShowSearchHistoryPanel();
+	}
 
-
-
-
-	private DelegateCommand<QuickTagsItem>? quickTagsCommand;
+	private DelegateCommand<QuickTagsItem?>? quickTagsCommand;
 	public IDelegateCommand QuickTagsCommand => quickTagsCommand ??= new(item => {
-		TagsSearchService.SearchText = item.Tags;
-		SearchBoxService.Object.SelectionStart = SearchBoxService.Object.Text.Length;
-		SearchBoxService.Focus();
+		if (item == null) {
+			return;
+		}
+
+		TagsSearchService.SearchText = QuickSearchPresetsService.MergeIntoSearchText(TagsSearchService.SearchText, item.Tags);
+		MoveCaretToEnd();
 	});
 
+	private DelegateCommand<QuickTagsItem?>? quickSearchNowCommand;
+	public IDelegateCommand QuickSearchNowCommand => quickSearchNowCommand ??= new(item => {
+		if (item == null) {
+			return;
+		}
 
+		string[] tags = TagMatcher.SplitTokens(item.Tags);
+		if (tags.Length == 0) {
+			return;
+		}
+
+		IsQuickPresetsOpen = false;
+		parentViewModel?.SearchSubmit(tags);
+	});
+
+	private DelegateCommand? saveCurrentPresetCommand;
+	public IDelegateCommand SaveCurrentPresetCommand => saveCurrentPresetCommand ??= new(SaveCurrentPreset, () => CanSaveCurrentAsPreset);
+	private void SaveCurrentPreset() {
+		string normalized = QuickSearchPresetsService.NormalizeTags(TagsSearchService.SearchText);
+		if (normalized.Length == 0) {
+			return;
+		}
+
+		QuickSearchPresetsService.Instance.Add(string.Empty, normalized);
+		parentViewModel?.ShowToast($"Saved preset: {normalized}");
+	}
+
+	private DelegateCommand? addQuickPresetCommand;
+	public IDelegateCommand AddQuickPresetCommand => addQuickPresetCommand ??= new(AddQuickPreset, () => !string.IsNullOrWhiteSpace(NewPresetTags));
+	private void AddQuickPreset() {
+		if (QuickSearchPresetsService.Instance.Add(NewPresetName, NewPresetTags) != null) {
+			NewPresetName = string.Empty;
+			NewPresetTags = string.Empty;
+		}
+	}
+
+	private DelegateCommand<QuickTagsItem?>? deleteQuickPresetCommand;
+	public IDelegateCommand DeleteQuickPresetCommand => deleteQuickPresetCommand ??= new(item => {
+		if (item != null) {
+			QuickSearchPresetsService.Instance.Remove(item.State);
+		}
+	});
+
+	private DelegateCommand<QuickTagsItem?>? moveQuickPresetUpCommand;
+	public IDelegateCommand MoveQuickPresetUpCommand => moveQuickPresetUpCommand ??= new(item => {
+		if (item != null) {
+			QuickSearchPresetsService.Instance.Move(item.State, -1);
+		}
+	});
+
+	private DelegateCommand<QuickTagsItem?>? moveQuickPresetDownCommand;
+	public IDelegateCommand MoveQuickPresetDownCommand => moveQuickPresetDownCommand ??= new(item => {
+		if (item != null) {
+			QuickSearchPresetsService.Instance.Move(item.State, 1);
+		}
+	});
+
+	private DelegateCommand? resetQuickPresetsCommand;
+	public IDelegateCommand ResetQuickPresetsCommand => resetQuickPresetsCommand ??= new(() => {
+		QuickSearchPresetsService.Instance.ResetDefaults();
+	});
+
+	private DelegateCommand? finishManagingPresetsCommand;
+	public IDelegateCommand FinishManagingPresetsCommand => finishManagingPresetsCommand ??= new(() => {
+		IsManagingPresets = false;
+	});
 }
 
 public class SearchTagItem : BindableBase {
@@ -203,8 +369,52 @@ public enum PostSearch {
 }
 
 public class QuickTagsItem : BindableBase {
-	public string Tags {
-		get => GetProperty(() => Tags);
-		set => SetProperty(() => Tags, value);
+	private readonly Action? onEdited;
+
+	public QuickTagsItem() : this(new QuickSearchPresetState(), null) { }
+
+	public QuickTagsItem(QuickSearchPresetState state, Action? onEdited) {
+		State = state;
+		this.onEdited = onEdited;
 	}
+
+	public QuickSearchPresetState State { get; }
+
+	public string Name {
+		get => State.Name;
+		set {
+			string next = value ?? string.Empty;
+			if (string.Equals(State.Name, next, StringComparison.Ordinal)) {
+				return;
+			}
+
+			State.Name = next;
+			RaisePropertyChanged(() => Name);
+			RaisePropertyChanged(() => DisplayName);
+			RaisePropertyChanged(() => HasDistinctTags);
+			onEdited?.Invoke();
+		}
+	}
+
+	public string Tags {
+		get => State.Tags;
+		set {
+			string next = value ?? string.Empty;
+			if (string.Equals(State.Tags, next, StringComparison.Ordinal)) {
+				return;
+			}
+
+			State.Tags = next;
+			RaisePropertyChanged(() => Tags);
+			RaisePropertyChanged(() => DisplayName);
+			RaisePropertyChanged(() => HasDistinctTags);
+			onEdited?.Invoke();
+		}
+	}
+
+	public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Tags : Name;
+
+	public bool HasDistinctTags => !string.IsNullOrWhiteSpace(Name)
+		&& !string.IsNullOrWhiteSpace(Tags)
+		&& !string.Equals(Name.Trim(), Tags.Trim(), StringComparison.OrdinalIgnoreCase);
 }

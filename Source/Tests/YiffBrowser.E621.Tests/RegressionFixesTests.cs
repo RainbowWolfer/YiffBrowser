@@ -6,6 +6,7 @@ using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Utilities;
 using YiffBrowser.E621.Models.E621;
+using YiffBrowser.E621.Services;
 
 namespace YiffBrowser.E621.Tests;
 
@@ -76,6 +77,19 @@ public class RegressionFixesTests {
 		Assert.True(result.Height > 0);
 		Assert.True(result.Left >= SystemParameters.VirtualScreenLeft);
 		Assert.True(result.Top >= SystemParameters.VirtualScreenTop);
+	}
+
+	[Fact]
+	public void QuickSearchPresets_defaults_and_merge_avoid_duplicates_and_replace_exclusive_meta() {
+		List<QuickSearchPresetState> defaults = QuickSearchPresetsService.CreateDefaults();
+		Assert.NotEmpty(defaults);
+		Assert.Contains(defaults, p => p.Tags == "order:rank");
+		Assert.Contains(defaults, p => p.Tags == "type:webm");
+
+		Assert.Equal("wolf type:webm ", QuickSearchPresetsService.MergeIntoSearchText("wolf", "type:webm"));
+		Assert.Equal("wolf type:webm ", QuickSearchPresetsService.MergeIntoSearchText("wolf type:webm", "type:webm"));
+		Assert.Equal("wolf order:score ", QuickSearchPresetsService.MergeIntoSearchText("wolf order:rank", "order:score"));
+		Assert.Equal("wolf rating:s ", QuickSearchPresetsService.MergeIntoSearchText("wolf rating:e", "rating:s"));
 	}
 
 	private sealed record TestTemplateItem(string Site, string Id, string Md5, IEnumerable<string> Authors, string Extension) : INameTemplateItem;
