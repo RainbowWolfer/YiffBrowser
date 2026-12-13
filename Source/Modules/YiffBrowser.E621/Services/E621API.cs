@@ -38,11 +38,25 @@ public class E621API(ModuleType moduleType) {
 		_ => throw new NotSupportedException(),
 	};
 
+	/// <summary>
+	/// Host used for JSON API requests. e926.net shares the exact same database and accounts as e621.net
+	/// (SFW-only view), while e926.net currently gates JSON routes behind a Cloudflare HTML challenge;
+	/// querying e621.net with an enforced <c>rating:s</c> filter preserves SFW behavior cleanly.
+	/// </summary>
+	public static string GetApiHost(ModuleType moduleType) => moduleType switch {
+		ModuleType.E621 => "e621.net",
+		ModuleType.E926 => "e621.net",
+		ModuleType.E6AI => "e6ai.net",
+		_ => throw new NotSupportedException(),
+	};
+
 	private readonly IE621ProfileService profileService = IoC.GetService<IE621ProfileService>();
 
 	public ModuleType ModuleType { get; } = moduleType;
 
 	public string GetHost() => GetHost(ModuleType);
+
+	public string GetApiHost() => GetApiHost(ModuleType);
 
 	#region API
 
@@ -76,23 +90,26 @@ public class E621API(ModuleType moduleType) {
 	public async ValueTask<E621Post[]> GetPostsByTagsAsync(E621PostParameters parameters, CancellationToken? token = null) {
 		int page = parameters.Page <= 0 ? 1 : parameters.Page;
 		int limit = Math.Clamp(parameters.PageLimit <= 0 ? DefaultPageLimit : parameters.PageLimit, 1, 320);
-		string url = $"https://{GetHost()}/posts.json?page={page}&limit={limit}&mode=extended";
+		string url = $"https://{GetApiHost()}/posts.json?page={page}&limit={limit}&mode=extended";
 
-		string tags = JoinTags(parameters.Tags);
+		string tags = BuildSearchTags(ModuleType, parameters.Tags);
 		if (tags.Length > 0) {
 			url += $"&tags={Uri.EscapeDataString(tags)}";
 		}
 
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		result.EnsureSuccess();
-		return E621PostJson.ReadMany(result.Content);
+		E621Post[] posts = E621PostJson.ReadMany(result.Content);
+		return ModuleType == ModuleType.E926
+			? posts.Where(p => p.Rating == E621Rating.Safe).ToArray()
+			: posts;
 	}
 
 	public async ValueTask<E621Post?> GetPostAsync(int? postID, CancellationToken? token = null, string? username = null, string? apiKey = null) {
 		if (postID == null) {
 			return null;
 		}
-		string url = $"https://{GetHost()}/posts/{postID.Value}.json?mode=extended";
+		string url = $"https://{GetApiHost()}/posts/{postID.Value}.json?mode=extended";
 		HttpResult<string> result = username.IsNotBlank() && apiKey.IsNotBlank()
 			? await ReadURLAsync(url, username, apiKey, token: token)
 			: await ReadURLAsync(url, token: token);
@@ -105,7 +122,12 @@ public class E621API(ModuleType moduleType) {
 		}
 
 		result.EnsureSuccess();
-		return E621PostJson.ReadOne(result.Content);
+		E621Post? post = E621PostJson.ReadOne(result.Content);
+		if (ModuleType == ModuleType.E926 && post != null && post.Rating != E621Rating.Safe) {
+			return null;
+		}
+
+		return post;
 	}
 
 	/// <summary>
@@ -232,7 +254,7 @@ public class E621API(ModuleType moduleType) {
 	#region Tags
 
 	public async ValueTask<E621AutoComplete[]> GetE621AutoCompleteAsync(string tag, CancellationToken? token = null) {
-		HttpResult<string> result = await ReadURLAsync($"https://{GetHost()}/tags/autocomplete.json?search[name_matches]={Uri.EscapeDataString(tag)}", token: token);
+		HttpResult<string> result = await ReadURLAsync($"https://{GetApiHost()}/tags/autocomplete.json?search[name_matches]={Uri.EscapeDataString(tag)}", token: token);
 		if (result.Result == HttpResultType.Canceled) {
 			throw new OperationCanceledException();
 		}
@@ -256,7 +278,7 @@ public class E621API(ModuleType moduleType) {
 			return e621Tag;
 		}
 
-		string url = $"https://{GetHost()}/tags.json?search[name_matches]={Uri.EscapeDataString(tag)}";
+		string url = $"https://{GetApiHost()}/tags.json?search[name_matches]={Uri.EscapeDataString(tag)}";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		if (result.Result == HttpResultType.Success) {
 			E621Tag[] tags = DeserializeArray<E621Tag>(result.Content, "tags");
@@ -294,7 +316,7 @@ public class E621API(ModuleType moduleType) {
 			return e621Wiki;
 		}
 
-		string url = $"https://{GetHost()}/wiki_pages.json?search[title]={Uri.EscapeDataString(tag)}";
+		string url = $"https://{GetApiHost()}/wiki_pages.json?search[title]={Uri.EscapeDataString(tag)}";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		if (result.Result == HttpResultType.Success) {
 			E621Wiki[] wikis = DeserializeArray<E621Wiki>(result.Content, "wiki_pages");
@@ -313,7 +335,7 @@ public class E621API(ModuleType moduleType) {
 
 	public async ValueTask<bool> UploadBlacklistTags(string username, string[] tags) {
 		HttpResult<string> result = await PutRequestAsync(
-			$"https://{GetHost()}/users/{Uri.EscapeDataString(username)}.json",
+			$"https://{GetApiHost()}/users/{Uri.EscapeDataString(username)}.json",
 			new KeyValuePair<string, string>("user[blacklisted_tags]", string.Join("\n", tags))
 		);
 		return result.Result == HttpResultType.Success;
@@ -321,7 +343,7 @@ public class E621API(ModuleType moduleType) {
 
 	public async ValueTask<bool> UploadFavoriteTags(string username, string[] tags) {
 		HttpResult<string> result = await PutRequestAsync(
-			$"https://{GetHost()}/users/{Uri.EscapeDataString(username)}.json",
+			$"https://{GetApiHost()}/users/{Uri.EscapeDataString(username)}.json",
 			new KeyValuePair<string, string>("user[favorite_tags]", string.Join(" ", tags))
 		);
 		return result.Result == HttpResultType.Success;
@@ -331,14 +353,14 @@ public class E621API(ModuleType moduleType) {
 
 	#region Comments
 	public async ValueTask<E621Comment[]> GetCommentsAsync(int postID, int page = 1, int limit = 75, CancellationToken? token = null) {
-		string url = $"https://{GetHost()}/comments.json?group_by=comment&search[post_id]={postID}&page={Math.Max(1, page)}&limit={Math.Clamp(limit, 1, 320)}";
+		string url = $"https://{GetApiHost()}/comments.json?group_by=comment&search[post_id]={postID}&page={Math.Max(1, page)}&limit={Math.Clamp(limit, 1, 320)}";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		result.EnsureSuccess();
 		return DeserializeArray<E621Comment>(result.Content, "comments");
 	}
 
 	public async ValueTask<E621Comment?> PostCommentAsync(int postID, string body, CancellationToken? token = null) {
-		HttpResult<string> result = await PostRequestAsync($"https://{GetHost()}/comments.json", [
+		HttpResult<string> result = await PostRequestAsync($"https://{GetApiHost()}/comments.json", [
 			new KeyValuePair<string, string>("comment[post_id]", postID.ToString()),
 			new KeyValuePair<string, string>("comment[body]", body),
 		], token: token);
@@ -351,7 +373,7 @@ public class E621API(ModuleType moduleType) {
 	#region Notes
 
 	public async ValueTask<E621Note[]> GetNotesAsync(int postID, CancellationToken? token = null) {
-		string url = $"https://{GetHost()}/notes.json?search[post_id]={postID}&limit=320";
+		string url = $"https://{GetApiHost()}/notes.json?search[post_id]={postID}&limit=320";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		result.EnsureSuccess();
 		return DeserializeArray<E621Note>(result.Content, "notes");
@@ -363,13 +385,13 @@ public class E621API(ModuleType moduleType) {
 	#region Pool
 
 	public async ValueTask<E621Pool?> GetPoolAsync(string id, CancellationToken? token = null) {
-		HttpResult<string> result = await ReadURLAsync($"https://{GetHost()}/pools/{Uri.EscapeDataString(id)}.json", token: token);
+		HttpResult<string> result = await ReadURLAsync($"https://{GetApiHost()}/pools/{Uri.EscapeDataString(id)}.json", token: token);
 		result.EnsureSuccess();
 		return JsonDeserialize<E621Pool>(result.Content);
 	}
 
 	public async ValueTask<E621Pool[]> GetPoolsAsync(string? query, int page, int limit = 25, CancellationToken? token = null) {
-		string url = $"https://{GetHost()}/pools.json?page={Math.Max(1, page)}&limit={limit}&search[order]=updated_at";
+		string url = $"https://{GetApiHost()}/pools.json?page={Math.Max(1, page)}&limit={limit}&search[order]=updated_at";
 		if (query.IsNotBlank()) {
 			url += $"&search[name_matches]={Uri.EscapeDataString(query.Trim())}";
 		}
@@ -384,7 +406,7 @@ public class E621API(ModuleType moduleType) {
 	#region Sets
 
 	public async ValueTask<E621PostSet[]> GetPostSetsAsync(string? query, int page, int limit = 25, CancellationToken? token = null) {
-		string url = $"https://{GetHost()}/post_sets.json?page={Math.Max(1, page)}&limit={limit}";
+		string url = $"https://{GetApiHost()}/post_sets.json?page={Math.Max(1, page)}&limit={limit}";
 		if (query.IsNotBlank()) {
 			url += $"&search[name]={Uri.EscapeDataString(query.Trim())}";
 		}
@@ -395,7 +417,7 @@ public class E621API(ModuleType moduleType) {
 	}
 
 	public async ValueTask<E621PostSet?> GetPostSetAsync(int id, CancellationToken? token = null) {
-		HttpResult<string> result = await ReadURLAsync($"https://{GetHost()}/post_sets/{id}.json", token: token);
+		HttpResult<string> result = await ReadURLAsync($"https://{GetApiHost()}/post_sets/{id}.json", token: token);
 		result.EnsureSuccess();
 		return JsonDeserialize<E621PostSet>(result.Content);
 	}
@@ -406,7 +428,7 @@ public class E621API(ModuleType moduleType) {
 
 	public async ValueTask<E621User?> GetUserAsync(string username, string apiKey, CancellationToken? token = null) {
 		string trimmed = username.Trim();
-		string url = $"https://{GetHost()}/users.json?search[name_matches]={Uri.EscapeDataString(trimmed)}";
+		string url = $"https://{GetApiHost()}/users.json?search[name_matches]={Uri.EscapeDataString(trimmed)}";
 		HttpResult<string> result = await ReadURLAsync(url, trimmed, apiKey, token);
 		result.EnsureSuccess();
 		E621User[] users = DeserializeArray<E621User>(result.Content, "users");
@@ -414,7 +436,7 @@ public class E621API(ModuleType moduleType) {
 	}
 
 	public async ValueTask<E621User?> GetUserAsync(int id, CancellationToken? token = null) {
-		string url = $"https://{GetHost()}/users.json?search[id]={id}";
+		string url = $"https://{GetApiHost()}/users.json?search[id]={id}";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		result.EnsureSuccess();
 		return DeserializeArray<E621User>(result.Content, "users").FirstOrDefault();
@@ -427,7 +449,7 @@ public class E621API(ModuleType moduleType) {
 
 		List<E621User> users = [];
 		foreach (int[] chunk in ids.Distinct().Chunk(100)) {
-			string url = $"https://{GetHost()}/users.json?search[id]={string.Join(",", chunk)}&limit={chunk.Length}";
+			string url = $"https://{GetApiHost()}/users.json?search[id]={string.Join(",", chunk)}&limit={chunk.Length}";
 			HttpResult<string> result = await ReadURLAsync(url, token: token);
 			result.EnsureSuccess();
 			users.AddRange(DeserializeArray<E621User>(result.Content, "users"));
@@ -436,19 +458,19 @@ public class E621API(ModuleType moduleType) {
 	}
 
 	public async ValueTask<HttpResult<string>> PostAddFavoriteAsync(int postID, CancellationToken? token = null) {
-		string url = $"https://{GetHost()}/favorites.json";
+		string url = $"https://{GetApiHost()}/favorites.json";
 		return await PostRequestAsync(url, [
 			new KeyValuePair<string, string>("post_id", postID.ToString())
 		], token: token);
 	}
 
 	public async ValueTask<HttpResult<string>> PostDeleteFavoriteAsync(int postID, CancellationToken? token = null) {
-		string url = $"https://{GetHost()}/favorites/{postID}.json";
+		string url = $"https://{GetApiHost()}/favorites/{postID}.json";
 		return await DeleteRequestAsync(url, token: token);
 	}
 
 	public async ValueTask<DataResult<E621Vote>> VotePost(int postID, int score, bool no_unvote, CancellationToken? token = null) {
-		HttpResult<string> result = await PostRequestAsync($"https://{GetHost()}/posts/{postID}/votes.json", [
+		HttpResult<string> result = await PostRequestAsync($"https://{GetApiHost()}/posts/{postID}/votes.json", [
 			new KeyValuePair<string, string>("score", $"{score}"),
 			new KeyValuePair<string, string>("no_unvote", $"{no_unvote}"),
 		], token: token);
@@ -457,7 +479,7 @@ public class E621API(ModuleType moduleType) {
 
 	// no up and down
 	public async ValueTask<DataResult<E621Vote>> VoteComment(int commentID, int score, bool no_unvote, CancellationToken? token = null) {
-		HttpResult<string> result = await PostRequestAsync($"https://{GetHost()}/comments/{commentID}/votes.json", [
+		HttpResult<string> result = await PostRequestAsync($"https://{GetApiHost()}/comments/{commentID}/votes.json", [
 			new KeyValuePair<string, string>("score", $"{score}"),
 			new KeyValuePair<string, string>("no_unvote", $"{no_unvote}"),
 		], token: token);
@@ -473,8 +495,8 @@ public class E621API(ModuleType moduleType) {
 	/// <c>/posts/count.json</c> rather than the HTML listing.
 	/// </summary>
 	public async ValueTask<E621Paginator?> GetPaginatorAsync(string[] tags, int pageLimit, CancellationToken? token = null) {
-		string tag = JoinTags(tags);
-		string url = $"https://{GetHost()}/posts/count.json?tags={Uri.EscapeDataString(tag)}";
+		string tag = BuildSearchTags(ModuleType, tags);
+		string url = $"https://{GetApiHost()}/posts/count.json?tags={Uri.EscapeDataString(tag)}";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		result.EnsureSuccess();
 
@@ -509,6 +531,23 @@ public class E621API(ModuleType moduleType) {
 	/// <summary>Space-separated query; callers escape it once, so tags with + &amp; # % survive.</summary>
 	internal static string JoinTags(IEnumerable<string>? tags) =>
 		tags == null ? string.Empty : string.Join(" ", tags.Select(t => t.Trim()).Where(t => t.Length > 0));
+
+	internal static string BuildSearchTags(ModuleType moduleType, IEnumerable<string>? tags) {
+		string joined = JoinTags(tags);
+		if (moduleType != ModuleType.E926) {
+			return joined;
+		}
+
+		string[] tokens = joined.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		bool hasSafeRating = tokens.Any(t =>
+			string.Equals(t, "rating:s", StringComparison.OrdinalIgnoreCase)
+			|| string.Equals(t, "rating:safe", StringComparison.OrdinalIgnoreCase));
+		if (hasSafeRating) {
+			return joined;
+		}
+
+		return joined.Length == 0 ? "rating:s" : $"{joined} rating:s";
+	}
 
 	/// <summary>
 	/// Handles both bare JSON arrays and e621ng's object-wrapped empty index responses (e.g. <c>{"comments":[]}</c>).

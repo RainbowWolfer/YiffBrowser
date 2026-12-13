@@ -115,6 +115,12 @@ internal sealed class TagListsService {
 		}
 	}
 
+	public void Hide(int postId) {
+		if (revealedPostIds.Remove(postId)) {
+			RaiseChanged();
+		}
+	}
+
 	public void NotifyChanged(bool uploadAccount = false, bool uploadFollow = false) {
 		EnsureLoaded();
 		if (uploadAccount) {

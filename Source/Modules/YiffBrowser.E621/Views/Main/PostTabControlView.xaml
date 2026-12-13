@@ -68,6 +68,7 @@
 			dd:DragDrop.IsDropTarget="True"
 			Background="{DynamicResource RegionBrush}"
 			SelectedIndex="{Binding TabSelectedIndex, Mode=TwoWay}"
+			SelectedItems="{Binding SelectedTabBarItems, Mode=OneWayToSource}"
 			TabStripPlacement="{Binding ViewConfigService.TabDock}"
 			TabsManageCommand="{Binding TabsManageCommand}"
 			ItemsSource="{Binding Tabs}"
@@ -147,7 +148,7 @@
 									bf:IconExtension.Icon="Dismiss"
 									Command="{StaticResource PromptCloseTabCommand}"
 									CommandParameter="{Binding}"
-									Header="Close"/>
+									Header="{Binding Source={StaticResource ViewModel}, Path=Data.TabContextCloseHeader}"/>
 								<MenuItem
 									bf:IconExtension.Icon="Empty"
 									Command="{StaticResource CloseAllTabsCommand}"

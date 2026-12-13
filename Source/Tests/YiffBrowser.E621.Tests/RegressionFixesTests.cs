@@ -5,6 +5,7 @@ using YiffBrowser.BaseFramework.Interfaces;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Utilities;
+using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 
@@ -90,6 +91,20 @@ public class RegressionFixesTests {
 		Assert.Equal("wolf type:webm ", QuickSearchPresetsService.MergeIntoSearchText("wolf type:webm", "type:webm"));
 		Assert.Equal("wolf order:score ", QuickSearchPresetsService.MergeIntoSearchText("wolf order:rank", "order:score"));
 		Assert.Equal("wolf rating:s ", QuickSearchPresetsService.MergeIntoSearchText("wolf rating:e", "rating:s"));
+	}
+
+	[Fact]
+	public void E621API_E926_uses_e621_api_host_and_enforces_safe_rating_tag() {
+		Assert.Equal("e926.net", E621API.GetHost(ModuleType.E926));
+		Assert.Equal("e621.net", E621API.GetApiHost(ModuleType.E926));
+		Assert.Equal("e621.net", E621API.GetApiHost(ModuleType.E621));
+		Assert.Equal("e6ai.net", E621API.GetApiHost(ModuleType.E6AI));
+
+		Assert.Equal("rating:s", E621API.BuildSearchTags(ModuleType.E926, []));
+		Assert.Equal("wallpaper rating:s", E621API.BuildSearchTags(ModuleType.E926, ["wallpaper"]));
+		Assert.Equal("wallpaper rating:safe", E621API.BuildSearchTags(ModuleType.E926, ["wallpaper", "rating:safe"]));
+		Assert.Equal("wallpaper rating:s", E621API.BuildSearchTags(ModuleType.E926, ["wallpaper", "rating:s"]));
+		Assert.Equal("wallpaper", E621API.BuildSearchTags(ModuleType.E621, ["wallpaper"]));
 	}
 
 	private sealed record TestTemplateItem(string Site, string Id, string Md5, IEnumerable<string> Authors, string Extension) : INameTemplateItem;

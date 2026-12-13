@@ -196,7 +196,7 @@ public static class NetCode {
 						// A 503 POST may already have been applied (votes toggle), so only 429 is safe to replay.
 						bool rateLimited = code == HttpStatusCode.TooManyRequests
 							|| (code == HttpStatusCode.ServiceUnavailable && method != HttpMethod.Post);
-						helper = $"Status Code: {code}";
+						helper = FormatHttpFailure(code, responseContent);
 
 						if (rateLimited && attempt < MaxAttempts) {
 							TimeSpan backoff = GetRetryDelay(response, attempt);
@@ -229,8 +229,8 @@ public static class NetCode {
 			responseContent = helper;
 		} catch (Exception e) when (e is HttpRequestException or UriFormatException or System.IO.IOException or InvalidOperationException) {
 			resultType = HttpResultType.Error;
-			responseContent = e.Message;
-			helper = e.Message;
+			helper = FormatExceptionFailure(e);
+			responseContent = helper;
 		} finally {
 			sw.Stop();
 		}
@@ -297,6 +297,33 @@ public static class NetCode {
 		// 2s, 4s, ...
 		TimeSpan fallback = TimeSpan.FromTicks(RateLimitBackoffBase.Ticks * (1L << (attempt - 1)));
 		return fallback > MaxRetryDelay ? MaxRetryDelay : fallback;
+	}
+
+	private static string FormatHttpFailure(HttpStatusCode code, string? body) {
+		if (code == HttpStatusCode.Forbidden
+			&& body != null
+			&& (body.Contains("<title>Just a moment...</title>", StringComparison.OrdinalIgnoreCase)
+				|| body.Contains("cf-mitigated", StringComparison.OrdinalIgnoreCase)
+				|| body.Contains("cdn-cgi/challenge-platform", StringComparison.OrdinalIgnoreCase))) {
+			return "HTTP 403 Forbidden (Cloudflare challenge)";
+		}
+
+		return $"Status Code: {code}";
+	}
+
+	private static string FormatExceptionFailure(Exception ex) {
+		Exception? inner = ex.InnerException;
+		while (inner?.InnerException != null) {
+			inner = inner.InnerException;
+		}
+
+		if (inner != null
+			&& !string.IsNullOrWhiteSpace(inner.Message)
+			&& !string.Equals(inner.Message, ex.Message, StringComparison.Ordinal)) {
+			return $"{ex.Message} ({inner.Message})";
+		}
+
+		return ex.Message;
 	}
 
 	private static void ApplyRequestHeaders(HttpRequestMessage request, string? username, string? api) {

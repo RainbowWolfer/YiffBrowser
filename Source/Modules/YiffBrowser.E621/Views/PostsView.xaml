@@ -235,7 +235,8 @@
 								<ProgressBar Style="{StaticResource ProgressBarFlat}" Height="10" IsIndeterminate="{Binding TabItem.LoadingStatus.ShowLoading}"/>
 							</Border>
 
-							<c1:PostCardListBox x:Name="PostsListBox"
+							<Grid>
+								<c1:PostCardListBox x:Name="PostsListBox"
 								Padding="2"
 								BorderThickness="0,1,0,0"
 								BorderBrush="{DynamicResource BorderBrush}"
@@ -391,7 +392,55 @@
 									</Style>
 								</ItemsControl.ItemContainerStyle>
 
-							</c1:PostCardListBox>
+								</c1:PostCardListBox>
+
+								<Border
+									HorizontalAlignment="Center"
+									VerticalAlignment="Center"
+									MaxWidth="520"
+									Padding="24,18"
+									Background="{DynamicResource SecondaryRegionBrush}"
+									BorderBrush="{DynamicResource BorderBrush}"
+									BorderThickness="1"
+									CornerRadius="8">
+									<Border.Style>
+										<Style TargetType="Border">
+											<Setter Property="Visibility" Value="Collapsed"/>
+											<Style.Triggers>
+												<MultiDataTrigger>
+													<MultiDataTrigger.Conditions>
+														<Condition Binding="{Binding TabItem.LoadingStatus.ShowLoading}" Value="False"/>
+														<Condition Binding="{Binding TabItem.LoadingStatus.ErrorMessage, Converter={StaticResource String2VisibilityConverter}}" Value="Visible"/>
+													</MultiDataTrigger.Conditions>
+													<Setter Property="Visibility" Value="Visible"/>
+												</MultiDataTrigger>
+											</Style.Triggers>
+										</Style>
+									</Border.Style>
+									<StackPanel HorizontalAlignment="Center">
+										<bf:IconText FontSize="28" Foreground="{DynamicResource DangerBrush}" Icon="Warning"/>
+										<TextBlock
+											Margin="0,10,0,4"
+											HorizontalAlignment="Center"
+											FontSize="15"
+											FontWeight="SemiBold"
+											Text="Failed to load posts"/>
+										<TextBlock
+											Margin="0,0,0,14"
+											HorizontalAlignment="Center"
+											Opacity="0.8"
+											Text="{Binding TabItem.LoadingStatus.ErrorMessage}"
+											TextAlignment="Center"
+											TextWrapping="Wrap"/>
+										<Button
+											Style="{StaticResource ButtonPrimary}"
+											MinWidth="96"
+											HorizontalAlignment="Center"
+											Command="{Binding RefreshCommand}"
+											Content="Retry"/>
+									</StackPanel>
+								</Border>
+							</Grid>
 
 						</DockPanel>
 					</Border>

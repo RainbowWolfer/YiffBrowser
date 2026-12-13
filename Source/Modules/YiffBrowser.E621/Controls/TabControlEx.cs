@@ -14,7 +14,7 @@ internal class TabControlEx : TabControl {
 		nameof(SelectedItems),
 		typeof(IEnumerable<object>),
 		typeof(TabControlEx),
-		new PropertyMetadata(null)
+		new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault)
 	);
 
 	public IEnumerable<object> SelectedItems {
@@ -115,9 +115,11 @@ internal class TabControlEx : TabControl {
 				currentItem.IsSelected2 = true;
 				_lastClickedItem = currentItem;
 			} else if (mode == MultiSelectMode.Ctrl) {
+				EnsureActiveAnchorSelected();
 				currentItem.IsSelected2 = !currentItem.IsSelected2;
 				_lastClickedItem = currentItem;
 			} else if (mode == MultiSelectMode.Shift) {
+				EnsureActiveAnchorSelected();
 				int anchorIndex = _lastClickedItem != null ? ItemContainerGenerator.IndexFromContainer(_lastClickedItem) : -1;
 				if (anchorIndex < 0) {
 					currentItem.IsSelected2 = true;
@@ -140,6 +142,16 @@ internal class TabControlEx : TabControl {
 	}
 
 	internal void EndInternalSelection() => _isHandlingInternalSelection = false;
+
+	private void EnsureActiveAnchorSelected() {
+		if (_lastClickedItem != null && ItemContainerGenerator.IndexFromContainer(_lastClickedItem) >= 0) {
+			return;
+		}
+		if (SelectedItem != null && ItemContainerGenerator.ContainerFromItem(SelectedItem) is TabItemEx activeContainer) {
+			activeContainer.IsSelected2 = true;
+			_lastClickedItem = activeContainer;
+		}
+	}
 
 	private void ClearAllSecondarySelection() {
 		foreach (object? item in Items) {

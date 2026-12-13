@@ -90,9 +90,9 @@ public class E621UserService(ModuleType moduleType) : BindableBase {
 
 			HttpResult<string> result;
 			E621User? user;
-			using (NetCode.UseHighPriority(Api.GetHost())) {
+			using (NetCode.UseHighPriority(Api.GetApiHost())) {
 				result = await NetCode.ReadURLAsync(
-					$"https://{Api.GetHost()}/favorites.json?limit=1",
+					$"https://{Api.GetApiHost()}/favorites.json?limit=1",
 					username,
 					apiKey,
 					null);

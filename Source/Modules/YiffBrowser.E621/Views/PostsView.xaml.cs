@@ -212,6 +212,14 @@ internal class PostsViewModel(
 	public E621Post? CurrentPost {
 		get => GetProperty(() => CurrentPost);
 		set {
+			E621Post? previous = GetProperty(() => CurrentPost);
+			if (previous != null && (value == null || value.ID != previous.ID)) {
+				tagLists?.Hide(previous.ID);
+			}
+			if (value != null && (previous == null || previous.ID != value.ID)) {
+				tagLists?.Hide(value.ID);
+			}
+
 			SetProperty(() => CurrentPost, value);
 			RaisePropertyChanged(() => CurrentHasPost);
 			detailVideoPlaying = false;
@@ -355,6 +363,9 @@ internal class PostsViewModel(
 		disposed = true;
 		eventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
 		DownloadIndexService.IndexChanged -= OnDownloadIndexChanged;
+		if (CurrentPost != null) {
+			tagLists?.Hide(CurrentPost.ID);
+		}
 		UnsubscribeTagLists();
 		if (paginationLoadingCts is { } pCts) {
 			paginationLoadingCts = null;

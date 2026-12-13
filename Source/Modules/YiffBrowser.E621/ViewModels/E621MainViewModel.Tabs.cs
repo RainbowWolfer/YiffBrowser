@@ -118,11 +118,49 @@ internal partial class E621MainViewModel {
 	}
 	private bool CanCloneTab(PostTabItem item) => item != null;
 
+	private List<PostTabItem> selectedTabBarItems = [];
+
+	public IEnumerable<object>? SelectedTabBarItems {
+		get => selectedTabBarItems;
+		set {
+			selectedTabBarItems = value?.OfType<PostTabItem>().Where(Tabs.Contains).Distinct().ToList() ?? [];
+			NotifyTabBarSelectionChanged();
+		}
+	}
+
+	public int SelectedTabBarCount => selectedTabBarItems.Count(Tabs.Contains);
+
+	public string TabContextCloseHeader {
+		get {
+			int count = SelectedTabBarCount;
+			return count > 1 ? $"Close ({count})" : "Close";
+		}
+	}
+
+	private void NotifyTabBarSelectionChanged() {
+		RaisePropertyChanged(() => SelectedTabBarCount);
+		RaisePropertyChanged(() => TabContextCloseHeader);
+		closeAllOtherTabsCommand?.RaiseCanExecuteChanged();
+	}
+
+	internal List<PostTabItem> ResolveTabBarTargets(PostTabItem item) {
+		List<PostTabItem> selected = Tabs.Where(tab => selectedTabBarItems.Contains(tab)).ToList();
+		if (selected.Count > 1 && selected.Contains(item)) {
+			return selected;
+		}
+
+		return [item];
+	}
+
 	private DelegateCommand<PostTabItem>? refreshTabCommand;
 	public IDelegateCommand RefreshTabCommand => refreshTabCommand ??= new(RefreshTab, CanRefreshTab);
 	private void RefreshTab(PostTabItem item) {
-		if (CanRefreshTab(item)) {
-			item.Refresh();
+		if (!CanRefreshTab(item)) {
+			return;
+		}
+
+		foreach (PostTabItem target in ResolveTabBarTargets(item)) {
+			target.Refresh();
 		}
 	}
 	private bool CanRefreshTab(PostTabItem item) => item != null;
@@ -286,7 +324,7 @@ internal partial class E621MainViewModel {
 			return;
 		}
 
-		RequestCloseTabs([item], confirmSingle: true);
+		RequestCloseTabs(ResolveTabBarTargets(item), confirmSingle: true);
 	}
 
 	private DelegateCommand<PostTabItem>? closeTabCommand;
@@ -337,11 +375,14 @@ internal partial class E621MainViewModel {
 	private DelegateCommand<PostTabItem>? closeAllOtherTabsCommand;
 	public IDelegateCommand CloseAllOtherTabsCommand => closeAllOtherTabsCommand ??= new(CloseAllOtherTabs, CanCloseAllOtherTabs);
 	private void CloseAllOtherTabs(PostTabItem item) {
-		if (CanCloseAllOtherTabs(item)) {
-			RequestCloseTabs([.. Tabs.Where(x => x != item)], confirmSingle: true);
+		if (!CanCloseAllOtherTabs(item)) {
+			return;
 		}
+
+		HashSet<PostTabItem> keep = [.. ResolveTabBarTargets(item)];
+		RequestCloseTabs([.. Tabs.Where(x => !keep.Contains(x))], confirmSingle: true);
 	}
-	private bool CanCloseAllOtherTabs(PostTabItem item) => item != null && Tabs.Count > 1 && Tabs.Contains(item);
+	private bool CanCloseAllOtherTabs(PostTabItem item) => item != null && Tabs.Contains(item) && Tabs.Count > ResolveTabBarTargets(item).Count;
 
 	private List<PostTabItem>? pendingCloseTabs;
 
@@ -453,6 +494,8 @@ internal partial class E621MainViewModel {
 			}
 
 			tabActivationHistory.Forget(closing);
+			selectedTabBarItems.RemoveAll(closing.Contains);
+			NotifyTabBarSelectionChanged();
 
 			if (Tabs.Count == 0) {
 				TabSelectedIndex = -1;
