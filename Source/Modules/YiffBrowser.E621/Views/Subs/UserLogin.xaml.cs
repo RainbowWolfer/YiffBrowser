@@ -55,8 +55,7 @@ internal class UserLoginViewModel(IE621ProfileService e621ProfileService) : E621
 		SignUpUrl = $"https://{host}/users/new";
 	}
 
-	private AsyncCommand? loginCommand;
-	public IDelegateCommand LoginCommand => loginCommand ??= new(Login, CanLogin);
+	public IDelegateCommand LoginCommand => field ??= new AsyncCommand(Login, CanLogin);
 	private async Task Login() => await UserService.TryLogin(Username, ApiKey);
 	private bool CanLogin() => Username.IsNotBlank() && ApiKey.IsNotBlank();
 

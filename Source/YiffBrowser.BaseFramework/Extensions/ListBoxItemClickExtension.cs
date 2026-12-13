@@ -98,7 +98,9 @@ public static class ListBoxItemClickExtension {
 
 		if (sender is ListBoxItem listBoxItem) {
 			e.Handled = true;
-			listBoxItem.Focus();
+			if (listBoxItem.Focusable) {
+				listBoxItem.Focus();
+			}
 			if (e.ButtonState == MouseButtonState.Pressed) {
 				SetIsPressed(listBoxItem, true);
 				listBoxItem.CaptureMouse();

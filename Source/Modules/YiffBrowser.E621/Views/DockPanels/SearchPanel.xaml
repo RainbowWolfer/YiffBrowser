@@ -273,9 +273,9 @@
 							<Setter Property="Focusable" Value="False"/>
 							<Setter Property="IsTabStop" Value="False"/>
 							<Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
-							<Setter Property="wpf:ControlExtension.MouseLeftButtonUpCommand" Value="{StaticResource HandleItemCommand}"/>
-							<Setter Property="wpf:ControlExtension.MouseLeftButtonUpCommandParameter" Value="{Binding}"/>
-							<Setter Property="wpf:ControlExtension.MouseLeftButtonUpCommandDirectParameter" Value="True"/>
+							<Setter Property="bf:ListBoxItemClickExtension.AllowSelection" Value="False"/>
+							<Setter Property="bf:ListBoxItemClickExtension.ClickCommand" Value="{StaticResource HandleItemCommand}"/>
+							<Setter Property="bf:ListBoxItemClickExtension.ClickCommandParameter" Value="{Binding}"/>
 						</Style>
 					</ListBox.ItemContainerStyle>
 
