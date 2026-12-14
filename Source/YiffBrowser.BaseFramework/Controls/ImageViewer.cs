@@ -44,6 +44,7 @@ public class ImageViewer : Control, IDisposable {
 
 	private bool _isLoaded;
 	private bool _needsFit;
+	private Size _lastViewportSize;
 	private ImageViewportState? _pendingRestoreViewport;
 	private MouseBinding? _mouseMoveBinding;
 
@@ -64,6 +65,7 @@ public class ImageViewer : Control, IDisposable {
 		Unloaded += (_, _) => {
 			_isLoaded = false;
 			_needsFit = true;
+			_lastViewportSize = default;
 			EndPan();
 			CancelViewAnimation();
 		};
@@ -236,6 +238,7 @@ public class ImageViewer : Control, IDisposable {
 		ImageMargin = default;
 		_imgActualScale = 1;
 		_imgActualMargin = default;
+		_lastViewportSize = default;
 		_needsFit = true;
 		_pendingRestoreViewport = null;
 	}
@@ -447,10 +450,10 @@ public class ImageViewer : Control, IDisposable {
 
 	protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo) {
 		base.OnRenderSizeChanged(sizeInfo);
-		OnRenderSizeChanged();
+		OnRenderSizeChanged(sizeInfo.PreviousSize);
 	}
 
-	private void OnRenderSizeChanged() {
+	private void OnRenderSizeChanged(Size previousSize) {
 		if (ActualWidth < 1 || ActualHeight < 1) {
 			_needsFit = true;
 			return;
@@ -461,8 +464,95 @@ public class ImageViewer : Control, IDisposable {
 			return;
 		}
 
-		ImageMargin = ClampMargin(ImageMargin);
+		Size referenceSize = _lastViewportSize is { Width: >= 1, Height: >= 1 }
+			? _lastViewportSize
+			: previousSize;
+		AdaptToViewportSize(referenceSize);
+	}
+
+	private void AdaptToViewportSize(Size previousSize) {
+		if (!HasImage || ActualWidth < 1 || ActualHeight < 1) {
+			return;
+		}
+
+		if (previousSize.Width < 1 || previousSize.Height < 1) {
+			Initialize();
+			return;
+		}
+
+		if (Math.Abs(previousSize.Width - ActualWidth) < 0.5 && Math.Abs(previousSize.Height - ActualHeight) < 0.5) {
+			ImageMargin = ClampMargin(ImageMargin);
+			SyncActualFromCurrent();
+			return;
+		}
+
+		CancelViewAnimation();
+		(double orientedW, double orientedH) = GetOrientedDimensions();
+		(double nextScale, Thickness nextMargin) = ComputeResizedViewport(
+			orientedW,
+			orientedH,
+			previousSize,
+			new Size(ActualWidth, ActualHeight),
+			ImageScale,
+			ImageMargin);
+
+		ImageScale = nextScale;
+		ImageMargin = nextMargin;
 		SyncActualFromCurrent();
+	}
+
+	public static (double Scale, Thickness Margin) ComputeResizedViewport(
+		double orientedWidth,
+		double orientedHeight,
+		Size previousViewport,
+		Size newViewport,
+		double currentScale,
+		Thickness currentMargin) {
+		if (orientedWidth < 1 || orientedHeight < 1 || newViewport.Width < 1 || newViewport.Height < 1) {
+			return (currentScale, currentMargin);
+		}
+
+		double newFit = Math.Min(newViewport.Width / orientedWidth, newViewport.Height / orientedHeight);
+		double maxScale = Math.Max(MaxScaleOfOriginal, newFit * 8);
+		if (maxScale < newFit) {
+			maxScale = newFit;
+		}
+
+		if (previousViewport.Width < 1 || previousViewport.Height < 1) {
+			double fittedW = orientedWidth * newFit;
+			double fittedH = orientedHeight * newFit;
+			return (newFit, new Thickness((newViewport.Width - fittedW) / 2, (newViewport.Height - fittedH) / 2, 0, 0));
+		}
+
+		double oldFit = Math.Min(previousViewport.Width / orientedWidth, previousViewport.Height / orientedHeight);
+		bool wasFitted = oldFit > 0 && Math.Abs(currentScale - oldFit) <= Math.Max(oldFit * FitEpsilon, 0.001);
+		if (wasFitted || oldFit <= 1e-6) {
+			double fittedW = orientedWidth * newFit;
+			double fittedH = orientedHeight * newFit;
+			return (newFit, new Thickness((newViewport.Width - fittedW) / 2, (newViewport.Height - fittedH) / 2, 0, 0));
+		}
+
+		double relativeScale = Math.Max(1d, currentScale / oldFit);
+		double nextScale = Math.Clamp(newFit * relativeScale, newFit, maxScale);
+
+		double oldDisplayedW = orientedWidth * currentScale;
+		double oldDisplayedH = orientedHeight * currentScale;
+		double normX = oldDisplayedW > 0.001 ? Math.Clamp(((previousViewport.Width / 2) - currentMargin.Left) / oldDisplayedW, 0, 1) : 0.5;
+		double normY = oldDisplayedH > 0.001 ? Math.Clamp(((previousViewport.Height / 2) - currentMargin.Top) / oldDisplayedH, 0, 1) : 0.5;
+
+		double nextDisplayedW = orientedWidth * nextScale;
+		double nextDisplayedH = orientedHeight * nextScale;
+		double left = (newViewport.Width / 2) - (normX * nextDisplayedW);
+		double top = (newViewport.Height / 2) - (normY * nextDisplayedH);
+
+		left = nextDisplayedW <= newViewport.Width
+			? (newViewport.Width - nextDisplayedW) / 2
+			: Math.Clamp(left, newViewport.Width - nextDisplayedW, 0);
+		top = nextDisplayedH <= newViewport.Height
+			? (newViewport.Height - nextDisplayedH) / 2
+			: Math.Clamp(top, newViewport.Height - nextDisplayedH, 0);
+
+		return (nextScale, new Thickness(left, top, 0, 0));
 	}
 
 	private void ImageMain_OnMouseDown(object sender, ExecutedRoutedEventArgs e) {
@@ -636,6 +726,9 @@ public class ImageViewer : Control, IDisposable {
 	private void SyncActualFromCurrent() {
 		_imgActualScale = ImageScale;
 		_imgActualMargin = ImageMargin;
+		if (ActualWidth >= 1 && ActualHeight >= 1) {
+			_lastViewportSize = new Size(ActualWidth, ActualHeight);
+		}
 	}
 
 	private void CancelViewAnimation() {
@@ -663,8 +756,7 @@ public class ImageViewer : Control, IDisposable {
 			return;
 		}
 
-		ImageMargin = ClampMargin(ImageMargin);
-		SyncActualFromCurrent();
+		AdaptToViewportSize(_lastViewportSize);
 	}
 
 	private void RotateImg(double rotate) {
