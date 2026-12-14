@@ -213,6 +213,303 @@
 			</Border>
 		</Grid>
 
+		<!-- VS-Style MRU Tab Switcher Overlay (Ctrl+Tab / Ctrl+Shift+Tab) -->
+		<Grid
+			x:Name="TabSwitcherOverlay"
+			d:Visibility="Collapsed"
+			MouseLeftButtonDown="TabSwitcherBackdrop_MouseLeftButtonDown"
+			Visibility="{Binding IsTabSwitcherVisible, Converter={StaticResource Boolean2VisibilityConverter}}">
+			<Grid.Background>
+				<SolidColorBrush Opacity="0.48" Color="Black"/>
+			</Grid.Background>
+
+			<Border
+				Width="640"
+				MaxHeight="440"
+				Margin="24"
+				HorizontalAlignment="Center"
+				VerticalAlignment="Center"
+				Background="{DynamicResource RegionBrush}"
+				BorderBrush="{DynamicResource BorderBrush}"
+				BorderThickness="1"
+				CornerRadius="10"
+				MouseLeftButtonDown="TabSwitcherCard_MouseLeftButtonDown"
+				SnapsToDevicePixels="True"
+				UseLayoutRounding="True">
+				<Grid>
+					<Grid.RowDefinitions>
+						<RowDefinition Height="Auto"/>
+						<RowDefinition Height="*"/>
+						<RowDefinition Height="Auto"/>
+					</Grid.RowDefinitions>
+
+					<!-- Header -->
+					<Border
+						Grid.Row="0"
+						Padding="14,10"
+						Background="{DynamicResource SecondaryRegionBrush}"
+						BorderBrush="{DynamicResource BorderBrush}"
+						BorderThickness="0,0,0,1"
+						CornerRadius="10,10,0,0">
+						<DockPanel LastChildFill="True">
+							<Border
+								Padding="7,2"
+								VerticalAlignment="Center"
+								Background="{DynamicResource RegionBrush}"
+								BorderBrush="{DynamicResource BorderBrush}"
+								BorderThickness="1"
+								CornerRadius="4"
+								DockPanel.Dock="Right">
+								<TextBlock
+									FontSize="11"
+									Opacity="0.8"
+									Text="{Binding TabSwitcherItems.Count, StringFormat={}{0} tabs}"/>
+							</Border>
+
+							<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+								<bf:IconText
+									Margin="0,0,8,0"
+									VerticalAlignment="Center"
+									FontSize="15"
+									Foreground="{DynamicResource PrimaryBrush}"
+									Icon="History"/>
+								<TextBlock
+									VerticalAlignment="Center"
+									FontSize="13.5"
+									FontWeight="SemiBold"
+									Text="Active Tabs"/>
+								<TextBlock
+									Margin="8,0,0,0"
+									VerticalAlignment="Center"
+									FontSize="11.5"
+									Opacity="0.6"
+									Text="Most Recently Used"/>
+							</StackPanel>
+						</DockPanel>
+					</Border>
+
+					<!-- Two-Column Body: MRU List (Left) + Preview Pane (Right) -->
+					<Grid Grid.Row="1" MinHeight="220">
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="*"/>
+							<ColumnDefinition Width="244"/>
+						</Grid.ColumnDefinitions>
+
+						<ListBox
+							x:Name="TabSwitcherListBox"
+							Grid.Column="0"
+							Padding="6"
+							Background="Transparent"
+							BorderThickness="0"
+							Focusable="False"
+							ItemsSource="{Binding TabSwitcherItems}"
+							KeyboardNavigation.DirectionalNavigation="None"
+							ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+							SelectedItem="{Binding SelectedTabSwitcherItem, Mode=TwoWay}">
+							<ListBox.ItemContainerStyle>
+								<Style TargetType="ListBoxItem">
+									<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+									<Setter Property="Padding" Value="0"/>
+									<Setter Property="Margin" Value="0,1"/>
+									<Setter Property="Focusable" Value="False"/>
+									<Setter Property="Cursor" Value="Hand"/>
+									<Setter Property="Template">
+										<Setter.Value>
+											<ControlTemplate TargetType="ListBoxItem">
+												<Border
+													x:Name="RowBorder"
+													Padding="8,7"
+													Background="Transparent"
+													BorderBrush="Transparent"
+													BorderThickness="1"
+													CornerRadius="6">
+													<Grid>
+														<Grid.ColumnDefinitions>
+															<ColumnDefinition Width="Auto"/>
+															<ColumnDefinition Width="*"/>
+														</Grid.ColumnDefinitions>
+														<Border
+															x:Name="AccentPill"
+															Grid.Column="0"
+															Width="3"
+															Height="16"
+															Margin="0,0,8,0"
+															VerticalAlignment="Center"
+															Background="{DynamicResource PrimaryBrush}"
+															CornerRadius="1.5"
+															Opacity="0"/>
+														<ContentPresenter Grid.Column="1" VerticalAlignment="Center"/>
+													</Grid>
+												</Border>
+												<ControlTemplate.Triggers>
+													<Trigger Property="IsMouseOver" Value="True">
+														<Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+													</Trigger>
+													<Trigger Property="IsSelected" Value="True">
+														<Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+														<Setter TargetName="RowBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+														<Setter TargetName="AccentPill" Property="Opacity" Value="1"/>
+													</Trigger>
+												</ControlTemplate.Triggers>
+											</ControlTemplate>
+										</Setter.Value>
+									</Setter>
+									<EventSetter Event="PreviewMouseLeftButtonUp" Handler="TabSwitcherItem_PreviewMouseLeftButtonUp"/>
+								</Style>
+							</ListBox.ItemContainerStyle>
+							<ListBox.ItemTemplate>
+								<DataTemplate>
+									<DockPanel LastChildFill="True">
+										<!-- Right-side badges -->
+										<StackPanel Margin="8,0,0,0" VerticalAlignment="Center" DockPanel.Dock="Right" Orientation="Horizontal">
+											<Border
+												Margin="0,0,4,0"
+												Padding="5,1"
+												VerticalAlignment="Center"
+												Background="{DynamicResource PrimaryBrush}"
+												CornerRadius="3"
+												Visibility="{Binding IsCurrent, Converter={StaticResource Boolean2VisibilityConverter}}">
+												<TextBlock
+													FontSize="10"
+													FontWeight="SemiBold"
+													Foreground="White"
+													Text="Current"/>
+											</Border>
+											<Border
+												Margin="0,0,4,0"
+												Padding="5,1"
+												VerticalAlignment="Center"
+												Background="{DynamicResource ThirdlyRegionBrush}"
+												CornerRadius="3"
+												Visibility="{Binding HasPageBadge, Converter={StaticResource Boolean2VisibilityConverter}}">
+												<TextBlock
+													FontSize="10.5"
+													Opacity="0.85"
+													Text="{Binding PageBadge}"/>
+											</Border>
+											<Border
+												Padding="5,1"
+												VerticalAlignment="Center"
+												Background="{DynamicResource RegionBrush}"
+												BorderBrush="{DynamicResource BorderBrush}"
+												BorderThickness="1"
+												CornerRadius="3"
+												Visibility="{Binding HasShortcutHint, Converter={StaticResource Boolean2VisibilityConverter}}">
+												<TextBlock
+													FontFamily="Cascadia Mono, Consolas"
+													FontSize="10"
+													Opacity="0.78"
+													Text="{Binding ShortcutHint}"/>
+											</Border>
+										</StackPanel>
+
+										<!-- Left icon + title -->
+										<bf:IconText
+											Width="16"
+											Margin="0,0,8,0"
+											VerticalAlignment="Center"
+											DockPanel.Dock="Left"
+											FontSize="13"
+											Opacity="0.82"
+											Icon="{Binding Icon}"/>
+										<TextBlock
+											VerticalAlignment="Center"
+											FontSize="12.5"
+											Foreground="{DynamicResource PrimaryTextBrush}"
+											Text="{Binding Title}"
+											TextTrimming="CharacterEllipsis"/>
+									</DockPanel>
+								</DataTemplate>
+							</ListBox.ItemTemplate>
+						</ListBox>
+
+						<!-- Right Preview Pane -->
+						<Border
+							Grid.Column="1"
+							Padding="12"
+							Background="{DynamicResource SecondaryRegionBrush}"
+							BorderBrush="{DynamicResource BorderBrush}"
+							BorderThickness="1,0,0,0">
+							<Grid DataContext="{Binding SelectedTabSwitcherItem}">
+								<Grid.Style>
+									<Style TargetType="Grid">
+										<Setter Property="Visibility" Value="Visible"/>
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding}" Value="{x:Null}">
+												<Setter Property="Visibility" Value="Collapsed"/>
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</Grid.Style>
+								<Grid.RowDefinitions>
+									<RowDefinition Height="164"/>
+									<RowDefinition Height="Auto"/>
+									<RowDefinition Height="*"/>
+								</Grid.RowDefinitions>
+
+								<wpf:ClippingBorder
+									Grid.Row="0"
+									Background="{DynamicResource ThirdlyRegionBrush}"
+									BorderBrush="{DynamicResource BorderBrush}"
+									BorderThickness="1"
+									CornerRadius="6">
+									<ItemsControl ItemsSource="{Binding Tab.CoverPreviewUrls}">
+										<ItemsControl.ItemsPanel>
+											<ItemsPanelTemplate>
+												<UniformGrid Columns="2" Rows="2"/>
+											</ItemsPanelTemplate>
+										</ItemsControl.ItemsPanel>
+										<ItemsControl.ItemTemplate>
+											<DataTemplate>
+												<Border Margin="0.5" Background="{DynamicResource RegionBrush}">
+													<Image
+														Source="{Binding Converter={StaticResource NullImageSourceConverter}}"
+														Stretch="UniformToFill"
+														Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+												</Border>
+											</DataTemplate>
+										</ItemsControl.ItemTemplate>
+									</ItemsControl>
+								</wpf:ClippingBorder>
+
+								<TextBlock
+									Grid.Row="1"
+									Margin="0,10,0,4"
+									MaxHeight="60"
+									FontSize="13"
+									FontWeight="SemiBold"
+									Foreground="{DynamicResource PrimaryTextBrush}"
+									Text="{Binding Title}"
+									TextTrimming="CharacterEllipsis"
+									TextWrapping="Wrap"/>
+
+								<TextBlock
+									Grid.Row="2"
+									VerticalAlignment="Top"
+									FontSize="11.5"
+									Opacity="0.72"
+									Text="{Binding DetailSummary}"
+									TextWrapping="Wrap"/>
+							</Grid>
+						</Border>
+					</Grid>
+
+					<!-- Footer Hints -->
+					<Border
+						Grid.Row="2"
+						Padding="12,7"
+						Background="{DynamicResource SecondaryRegionBrush}"
+						BorderBrush="{DynamicResource BorderBrush}"
+						BorderThickness="0,1,0,0"
+						CornerRadius="0,0,10,10">
+						<WrapPanel VerticalAlignment="Center" Orientation="Horizontal">
+							<TextBlock FontSize="11" Opacity="0.7" Text="Tab / Shift+Tab or W / S to navigate   ·   Release Ctrl or Enter to switch   ·   Esc to cancel"/>
+						</WrapPanel>
+					</Border>
+				</Grid>
+			</Border>
+		</Grid>
+
 		<!-- Live Keyboard Shortcut Cheat Sheet Overlay (F1 / ?) -->
 		<bf:ShortcutCheatSheetOverlay
 			x:Name="ShortcutCheatSheetOverlay"

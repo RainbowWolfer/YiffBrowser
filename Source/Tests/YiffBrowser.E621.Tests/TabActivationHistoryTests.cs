@@ -100,4 +100,46 @@ public class TabActivationHistoryTests {
 
 		Assert.Null(next);
 	}
+
+	[Fact]
+	public void OrderByMostRecent_PlacesCurrentFirst_ThenRecentNewestToOldest_ThenUnvisited() {
+		object[] tabs = [A, B, C, D, E];
+		TabActivationHistory<object> history = new();
+		history.Record(B);
+		history.Record(D);
+		history.Record(B); // B is now more recent than D
+
+		List<object> ordered = history.OrderByMostRecent(tabs, current: E);
+
+		Assert.Equal([E, B, D, A, C], ordered);
+	}
+
+	[Fact]
+	public void OrderByMostRecent_IgnoresClosedHistoryEntries() {
+		object[] tabs = [A, C, E];
+		TabActivationHistory<object> history = new();
+		history.Record(B);
+		history.Record(D);
+		history.Record(C);
+
+		List<object> ordered = history.OrderByMostRecent(tabs, current: E);
+
+		Assert.Equal([E, C, A], ordered);
+	}
+
+	[Fact]
+	public void Replace_PreservesHistoryPosition() {
+		object[] tabs = [A, B, C];
+		TabActivationHistory<object> history = new();
+		history.Record(A);
+		history.Record(B);
+
+		object replacement = new();
+		history.Replace(B, replacement);
+		tabs = [A, replacement, C];
+
+		List<object> ordered = history.OrderByMostRecent(tabs, current: C);
+
+		Assert.Equal([C, replacement, A], ordered);
+	}
 }

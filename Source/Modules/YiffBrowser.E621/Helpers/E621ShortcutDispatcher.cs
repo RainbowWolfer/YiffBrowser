@@ -27,6 +27,7 @@ internal sealed class E621ShortcutDispatcher {
 	private Border? activeRegionHighlight;
 	private Brush? savedRegionBorderBrush;
 	private Thickness savedRegionBorderThickness;
+	private ModifierKeys tabSwitcherHoldModifiers;
 
 	public E621ShortcutDispatcher(E621MainView mainView) {
 		this.mainView = mainView;
@@ -39,16 +40,21 @@ internal sealed class E621ShortcutDispatcher {
 		Detach();
 		hookedWindow = window;
 		hookedWindow.PreviewKeyDown += Window_PreviewKeyDown;
+		hookedWindow.PreviewKeyUp += Window_PreviewKeyUp;
 		hookedWindow.PreviewMouseDown += Window_PreviewMouseDown;
+		hookedWindow.Deactivated += Window_Deactivated;
 		VideoDisplayer.ForwardedKeyDown += OnForwardedKeyDown;
 		VideoDisplayer.ForwardedMouseDown += OnForwardedMouseDown;
 	}
 
 	public void Detach() {
 		ClearRegionHighlight();
+		tabSwitcherHoldModifiers = ModifierKeys.None;
 		if (hookedWindow != null) {
 			hookedWindow.PreviewKeyDown -= Window_PreviewKeyDown;
+			hookedWindow.PreviewKeyUp -= Window_PreviewKeyUp;
 			hookedWindow.PreviewMouseDown -= Window_PreviewMouseDown;
+			hookedWindow.Deactivated -= Window_Deactivated;
 			hookedWindow = null;
 		}
 		VideoDisplayer.ForwardedKeyDown -= OnForwardedKeyDown;
@@ -89,6 +95,31 @@ internal sealed class E621ShortcutDispatcher {
 			key: key,
 			mods: mods)) {
 			e.Handled = true;
+		}
+	}
+
+	private void Window_PreviewKeyUp(object sender, KeyEventArgs e) {
+		if (mainView.DataContext is not E621MainViewModel vm) {
+			return;
+		}
+		if (!vm.IsTabSwitcherVisible) {
+			tabSwitcherHoldModifiers = ModifierKeys.None;
+			return;
+		}
+		if (tabSwitcherHoldModifiers != ModifierKeys.None) {
+			ModifierKeys currentMods = ShortcutGesture.NormalizeModifiers(Keyboard.Modifiers);
+			if ((currentMods & tabSwitcherHoldModifiers) != tabSwitcherHoldModifiers) {
+				tabSwitcherHoldModifiers = ModifierKeys.None;
+				vm.CommitTabSwitcher();
+				e.Handled = true;
+			}
+		}
+	}
+
+	private void Window_Deactivated(object? sender, EventArgs e) {
+		tabSwitcherHoldModifiers = ModifierKeys.None;
+		if (mainView.DataContext is E621MainViewModel { IsTabSwitcherVisible: true } vm) {
+			vm.CancelTabSwitcher();
 		}
 	}
 
@@ -139,6 +170,37 @@ internal sealed class E621ShortcutDispatcher {
 			return true;
 		}
 
+		// 2.5. VS-style MRU Tab Switcher overlay (Ctrl+Tab / Ctrl+Shift+Tab).
+		if (vm.IsTabSwitcherVisible) {
+			if (matchesAction(ShortcutActions.GlobalTabSwitcherNext)
+				|| (isKey && key == Key.Tab && !mods.HasFlag(ModifierKeys.Shift))
+				|| (isKey && key is Key.Down or Key.S)) {
+				vm.StepTabSwitcher(+1);
+				return true;
+			}
+			if (matchesAction(ShortcutActions.GlobalTabSwitcherPrevious)
+				|| (isKey && key == Key.Tab && mods.HasFlag(ModifierKeys.Shift))
+				|| (isKey && key is Key.Up or Key.W)) {
+				vm.StepTabSwitcher(-1);
+				return true;
+			}
+			if (TryExecuteDirectTabJump(vm, matchesAction)) {
+				tabSwitcherHoldModifiers = ModifierKeys.None;
+				return true;
+			}
+			if ((isKey && key is Key.Return or Key.Space) || matchesAction(ShortcutActions.NavConfirm)) {
+				tabSwitcherHoldModifiers = ModifierKeys.None;
+				vm.CommitTabSwitcher();
+				return true;
+			}
+			if ((isKey && key == Key.Escape) || IsBackOrCancel(matchesAction)) {
+				tabSwitcherHoldModifiers = ModifierKeys.None;
+				vm.CancelTabSwitcher();
+				return true;
+			}
+			return isKey;
+		}
+
 		// 3. Shortcut Cheat Sheet overlay.
 		if (vm.IsShortcutCheatSheetVisible) {
 			if (isKey && ShortcutInputGuard.IsTextInputElement(focused) && key != Key.Escape && !matchesAction(ShortcutActions.GlobalCheatSheet)) {
@@ -172,7 +234,7 @@ internal sealed class E621ShortcutDispatcher {
 		// 4.5. Allow F11 / modifier-based fullscreen toggle even while typing in text inputs (like browsers).
 		if (matchesAction(ShortcutActions.GlobalToggleFullscreen)
 			&& (!isKey || !ShortcutInputGuard.IsTextInputElement(focused) || (key >= Key.F1 && key <= Key.F24) || mods != ModifierKeys.None)) {
-			return ExecuteGlobalAction(vm, ShortcutActions.GlobalToggleFullscreen);
+			return ExecuteGlobalAction(vm, ShortcutActions.GlobalToggleFullscreen, mods);
 		}
 
 		// 5. Text input suppression guard.
@@ -194,7 +256,7 @@ internal sealed class E621ShortcutDispatcher {
 
 		// 6. Global shortcuts.
 		foreach (ShortcutActionDefinition def in match(ShortcutScope.Global)) {
-			if (ExecuteGlobalAction(vm, def.Id)) {
+			if (ExecuteGlobalAction(vm, def.Id, mods)) {
 				return true;
 			}
 		}
@@ -414,7 +476,7 @@ internal sealed class E621ShortcutDispatcher {
 
 	#region Scope Executors
 
-	private bool ExecuteGlobalAction(E621MainViewModel vm, string actionId) {
+	private bool ExecuteGlobalAction(E621MainViewModel vm, string actionId, ModifierKeys mods) {
 		switch (actionId) {
 			case ShortcutActions.GlobalBossKey:
 				vm.IsPanicBlurActive = !vm.IsPanicBlurActive;
@@ -437,11 +499,42 @@ internal sealed class E621ShortcutDispatcher {
 			case ShortcutActions.GlobalReopenClosedTab:
 				vm.RestoreLatestClosedTab();
 				return true;
+			case ShortcutActions.GlobalTabSwitcherNext:
+				return OpenTabSwitcher(vm, +1, mods);
+			case ShortcutActions.GlobalTabSwitcherPrevious:
+				return OpenTabSwitcher(vm, -1, mods);
 			case ShortcutActions.GlobalNextTab:
 				vm.SelectNextTab();
 				return true;
 			case ShortcutActions.GlobalPreviousTab:
 				vm.SelectPreviousTab();
+				return true;
+			case ShortcutActions.GlobalSwitchToTab1:
+				vm.SelectTabByNumber(1);
+				return true;
+			case ShortcutActions.GlobalSwitchToTab2:
+				vm.SelectTabByNumber(2);
+				return true;
+			case ShortcutActions.GlobalSwitchToTab3:
+				vm.SelectTabByNumber(3);
+				return true;
+			case ShortcutActions.GlobalSwitchToTab4:
+				vm.SelectTabByNumber(4);
+				return true;
+			case ShortcutActions.GlobalSwitchToTab5:
+				vm.SelectTabByNumber(5);
+				return true;
+			case ShortcutActions.GlobalSwitchToTab6:
+				vm.SelectTabByNumber(6);
+				return true;
+			case ShortcutActions.GlobalSwitchToTab7:
+				vm.SelectTabByNumber(7);
+				return true;
+			case ShortcutActions.GlobalSwitchToTab8:
+				vm.SelectTabByNumber(8);
+				return true;
+			case ShortcutActions.GlobalSwitchToLastTab:
+				vm.SelectLastTab();
 				return true;
 			case ShortcutActions.GlobalTabOverview:
 				vm.ToggleTabOverview();
@@ -479,6 +572,35 @@ internal sealed class E621ShortcutDispatcher {
 			default:
 				return false;
 		}
+	}
+
+	private bool OpenTabSwitcher(E621MainViewModel vm, int delta, ModifierKeys mods) {
+		if (!vm.StepTabSwitcher(delta)) {
+			return false;
+		}
+
+		ModifierKeys nonShift = mods & ~ModifierKeys.Shift;
+		tabSwitcherHoldModifiers = nonShift != ModifierKeys.None ? nonShift : mods;
+
+		// Ensure the WPF window owns keyboard focus so PreviewKeyUp reliably sees Ctrl release
+		// even if a text box or Flyleaf native HWND previously had focus.
+		mainView.Focusable = true;
+		mainView.Focus();
+		Keyboard.Focus(mainView);
+		return true;
+	}
+
+	private static bool TryExecuteDirectTabJump(E621MainViewModel vm, Func<string, bool> matchesAction) {
+		if (matchesAction(ShortcutActions.GlobalSwitchToTab1)) { vm.SelectTabByNumber(1); return true; }
+		if (matchesAction(ShortcutActions.GlobalSwitchToTab2)) { vm.SelectTabByNumber(2); return true; }
+		if (matchesAction(ShortcutActions.GlobalSwitchToTab3)) { vm.SelectTabByNumber(3); return true; }
+		if (matchesAction(ShortcutActions.GlobalSwitchToTab4)) { vm.SelectTabByNumber(4); return true; }
+		if (matchesAction(ShortcutActions.GlobalSwitchToTab5)) { vm.SelectTabByNumber(5); return true; }
+		if (matchesAction(ShortcutActions.GlobalSwitchToTab6)) { vm.SelectTabByNumber(6); return true; }
+		if (matchesAction(ShortcutActions.GlobalSwitchToTab7)) { vm.SelectTabByNumber(7); return true; }
+		if (matchesAction(ShortcutActions.GlobalSwitchToTab8)) { vm.SelectTabByNumber(8); return true; }
+		if (matchesAction(ShortcutActions.GlobalSwitchToLastTab)) { vm.SelectLastTab(); return true; }
+		return false;
 	}
 
 	private static bool ExecutePostsGridAction(PostsViewModel vm, string actionId) {

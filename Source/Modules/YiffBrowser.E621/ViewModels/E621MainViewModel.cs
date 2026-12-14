@@ -169,6 +169,126 @@ internal partial class E621MainViewModel(
 		TabSelectedIndex = (TabSelectedIndex - 1 + Tabs.Count) % Tabs.Count;
 	}
 
+	internal void SelectTabByNumber(int oneBasedNumber) {
+		if (oneBasedNumber < 1 || Tabs.Count == 0) {
+			return;
+		}
+
+		int index = oneBasedNumber - 1;
+		if (index >= Tabs.Count) {
+			return;
+		}
+
+		CancelTabSwitcher();
+		CloseEditTabTagsPopup();
+		SearchPopupService.Object?.Hide();
+		if (IsTabOverviewVisible) {
+			IsTabsManageSelecting = false;
+			ShowTabsManage = false;
+		}
+
+		TabSelectedIndex = index;
+	}
+
+	internal void SelectLastTab() {
+		if (Tabs.Count == 0) {
+			return;
+		}
+
+		SelectTabByNumber(Tabs.Count);
+	}
+
+	public ObservableCollection<TabSwitcherEntry> TabSwitcherItems { get; } = [];
+
+	public TabSwitcherEntry? SelectedTabSwitcherItem {
+		get => GetProperty(() => SelectedTabSwitcherItem);
+		set => SetProperty(() => SelectedTabSwitcherItem, value);
+	}
+
+	public bool IsTabSwitcherVisible {
+		get => GetProperty(() => IsTabSwitcherVisible);
+		private set => SetProperty(() => IsTabSwitcherVisible, value);
+	}
+
+	internal bool StepTabSwitcher(int delta) {
+		if (Tabs.Count <= 1) {
+			return false;
+		}
+
+		CloseEditTabTagsPopup();
+		SearchPopupService.Object?.Hide();
+
+		if (!IsTabSwitcherVisible) {
+			RebuildTabSwitcherItems();
+			if (TabSwitcherItems.Count <= 1) {
+				return false;
+			}
+
+			int initialIndex = delta >= 0 ? 1 : TabSwitcherItems.Count - 1;
+			SelectedTabSwitcherItem = TabSwitcherItems[initialIndex];
+			IsTabSwitcherVisible = true;
+			return true;
+		}
+
+		if (TabSwitcherItems.Count == 0) {
+			IsTabSwitcherVisible = false;
+			return false;
+		}
+
+		int currentIndex = SelectedTabSwitcherItem != null ? TabSwitcherItems.IndexOf(SelectedTabSwitcherItem) : 0;
+		if (currentIndex < 0) {
+			currentIndex = 0;
+		}
+
+		int nextIndex = (currentIndex + delta + TabSwitcherItems.Count) % TabSwitcherItems.Count;
+		SelectedTabSwitcherItem = TabSwitcherItems[nextIndex];
+		return true;
+	}
+
+	internal void CommitTabSwitcher(TabSwitcherEntry? entry = null) {
+		if (!IsTabSwitcherVisible && entry == null) {
+			return;
+		}
+
+		TabSwitcherEntry? chosen = entry ?? SelectedTabSwitcherItem;
+		IsTabSwitcherVisible = false;
+
+		if (chosen == null) {
+			return;
+		}
+
+		int targetIndex = Tabs.IndexOf(chosen.Tab);
+		if (targetIndex < 0) {
+			return;
+		}
+
+		if (IsTabOverviewVisible) {
+			IsTabsManageSelecting = false;
+			ShowTabsManage = false;
+		}
+
+		TabSelectedIndex = targetIndex;
+	}
+
+	internal void CancelTabSwitcher() {
+		if (IsTabSwitcherVisible) {
+			IsTabSwitcherVisible = false;
+		}
+	}
+
+	private void RebuildTabSwitcherItems() {
+		TabSwitcherItems.Clear();
+		PostTabItem? active = ActiveTab;
+		List<PostTabItem> ordered = tabActivationHistory.OrderByMostRecent(Tabs, active);
+		int totalTabs = Tabs.Count;
+		for (int i = 0; i < ordered.Count; i++) {
+			PostTabItem tab = ordered[i];
+			int stripNumber = Tabs.IndexOf(tab) + 1;
+			bool isLastTab = totalTabs >= 9 && stripNumber == totalTabs;
+			TabSwitcherItems.Add(new TabSwitcherEntry(tab, stripNumber, isCurrent: ReferenceEquals(tab, active), isLastTab: isLastTab));
+		}
+	}
+
 	internal void CloseActiveTab() {
 		if (ActiveTab is { } tab && CloseTabCommand.CanExecute(tab)) {
 			CloseTabCommand.Execute(tab);
@@ -779,6 +899,7 @@ internal partial class E621MainViewModel(
 		}
 
 		PostTabItem replacement = CreateTabItem(tags);
+		tabActivationHistory.Replace(target, replacement);
 		Tabs[index] = replacement;
 
 		if (ShowTabsManage) {
@@ -874,4 +995,37 @@ internal partial class E621MainViewModel(
 		}
 		Tabs.Clear();
 	}
+}
+
+internal sealed class TabSwitcherEntry(PostTabItem tab, int tabNumber, bool isCurrent, bool isLastTab = false) {
+	public PostTabItem Tab { get; } = tab;
+	public int TabNumber { get; } = tabNumber;
+	public bool IsCurrent { get; } = isCurrent;
+	public string Title => Tab.Title;
+	public string ShortcutHint => TabNumber <= 8
+		? $"Ctrl+{TabNumber}"
+		: isLastTab
+			? "Ctrl+9"
+			: string.Empty;
+	public bool HasShortcutHint => !string.IsNullOrEmpty(ShortcutHint);
+	public string PageBadge => Tab.CurrentPage > 1 ? $"P.{Tab.CurrentPage}" : string.Empty;
+	public bool HasPageBadge => Tab.CurrentPage > 1;
+	public string DetailSummary => Tab.Kind switch {
+		PostTabKind.Pool => $"Tab #{TabNumber} · Pool · Page {Tab.CurrentPage}",
+		PostTabKind.Set => $"Tab #{TabNumber} · Set · Page {Tab.CurrentPage}",
+		PostTabKind.Relations => $"Tab #{TabNumber} · Relations Graph",
+		_ => $"Tab #{TabNumber} · Page {Tab.CurrentPage} · {Tab.Posts.Count} posts",
+	};
+	public IconNameEnum Icon => Tab.IsVideoPlaying
+		? IconNameEnum.Speaker1
+		: Tab.IsViewingVideoDetail
+			? IconNameEnum.Video
+			: Tab.IsViewingImageDetail
+				? IconNameEnum.Image
+				: Tab.Kind switch {
+					PostTabKind.Pool => IconNameEnum.BookOpen,
+					PostTabKind.Set => IconNameEnum.Tag,
+					PostTabKind.Relations => IconNameEnum.BranchForkHint,
+					_ => IconNameEnum.Search,
+				};
 }

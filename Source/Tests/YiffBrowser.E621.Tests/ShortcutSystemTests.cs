@@ -260,4 +260,36 @@ public class ShortcutSystemTests {
 		Assert.Equal("F11", service.GetDisplayText(ShortcutActions.GlobalToggleFullscreen));
 		Assert.Empty(service.FindConflicts());
 	}
+
+	[Fact]
+	public void TabSwitcherAndDirectJumpShortcuts_HaveExpectedDefaultsAndZeroConflicts() {
+		InMemorySettingsService settings = new();
+		ShortcutService service = new(settings);
+
+		// MRU Tab Switcher
+		Assert.True(service.MatchesKey(ShortcutActions.GlobalTabSwitcherNext, Key.Tab, ModifierKeys.Control, isRepeat: true));
+		Assert.True(service.MatchesKey(ShortcutActions.GlobalTabSwitcherPrevious, Key.Tab, ModifierKeys.Control | ModifierKeys.Shift, isRepeat: true));
+		Assert.Equal("Ctrl+Tab", service.GetDisplayText(ShortcutActions.GlobalTabSwitcherNext));
+		Assert.Equal("Ctrl+Shift+Tab", service.GetDisplayText(ShortcutActions.GlobalTabSwitcherPrevious));
+
+		// Instant visual-order tab switching remains on Ctrl+E / Ctrl+Q without conflicting with Ctrl+Tab
+		Assert.True(service.MatchesKey(ShortcutActions.GlobalNextTab, Key.E, ModifierKeys.Control));
+		Assert.False(service.MatchesKey(ShortcutActions.GlobalNextTab, Key.Tab, ModifierKeys.Control));
+		Assert.True(service.MatchesKey(ShortcutActions.GlobalPreviousTab, Key.Q, ModifierKeys.Control));
+		Assert.False(service.MatchesKey(ShortcutActions.GlobalPreviousTab, Key.Tab, ModifierKeys.Control | ModifierKeys.Shift));
+
+		// Direct tab jump Ctrl+1..8 and Ctrl+9 -> Last Tab
+		Assert.True(service.MatchesKey(ShortcutActions.GlobalSwitchToTab1, Key.D1, ModifierKeys.Control));
+		Assert.True(service.MatchesKey(ShortcutActions.GlobalSwitchToTab2, Key.D2, ModifierKeys.Control));
+		Assert.True(service.MatchesKey(ShortcutActions.GlobalSwitchToTab3, Key.D3, ModifierKeys.Control));
+		Assert.True(service.MatchesKey(ShortcutActions.GlobalSwitchToTab4, Key.D4, ModifierKeys.Control));
+		Assert.True(service.MatchesKey(ShortcutActions.GlobalSwitchToTab5, Key.D5, ModifierKeys.Control));
+		Assert.True(service.MatchesKey(ShortcutActions.GlobalSwitchToTab6, Key.D6, ModifierKeys.Control));
+		Assert.True(service.MatchesKey(ShortcutActions.GlobalSwitchToTab7, Key.D7, ModifierKeys.Control));
+		Assert.True(service.MatchesKey(ShortcutActions.GlobalSwitchToTab8, Key.D8, ModifierKeys.Control));
+		Assert.True(service.MatchesKey(ShortcutActions.GlobalSwitchToLastTab, Key.D9, ModifierKeys.Control));
+		Assert.Equal("Ctrl+9", service.GetDisplayText(ShortcutActions.GlobalSwitchToLastTab));
+
+		Assert.Empty(service.FindConflicts());
+	}
 }

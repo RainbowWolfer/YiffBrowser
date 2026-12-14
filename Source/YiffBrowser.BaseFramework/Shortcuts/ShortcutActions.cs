@@ -13,6 +13,17 @@ public static class ShortcutActions {
 	public const string GlobalReopenClosedTab = "Global.ReopenClosedTab";
 	public const string GlobalNextTab = "Global.NextTab";
 	public const string GlobalPreviousTab = "Global.PreviousTab";
+	public const string GlobalTabSwitcherNext = "Global.TabSwitcherNext";
+	public const string GlobalTabSwitcherPrevious = "Global.TabSwitcherPrevious";
+	public const string GlobalSwitchToTab1 = "Global.SwitchToTab1";
+	public const string GlobalSwitchToTab2 = "Global.SwitchToTab2";
+	public const string GlobalSwitchToTab3 = "Global.SwitchToTab3";
+	public const string GlobalSwitchToTab4 = "Global.SwitchToTab4";
+	public const string GlobalSwitchToTab5 = "Global.SwitchToTab5";
+	public const string GlobalSwitchToTab6 = "Global.SwitchToTab6";
+	public const string GlobalSwitchToTab7 = "Global.SwitchToTab7";
+	public const string GlobalSwitchToTab8 = "Global.SwitchToTab8";
+	public const string GlobalSwitchToLastTab = "Global.SwitchToLastTab";
 	public const string GlobalTabOverview = "Global.TabOverview";
 	public const string GlobalOpenDownloads = "Global.OpenDownloads";
 	public const string GlobalOpenSettings = "Global.OpenSettings";
@@ -138,8 +149,19 @@ public static class ShortcutRegistry {
 		new(ShortcutActions.GlobalNewTab, ShortcutScope.Global, "New Tab", "Open a new browsing tab.", K(Key.T, ModifierKeys.Control)),
 		new(ShortcutActions.GlobalCloseTab, ShortcutScope.Global, "Close Current Tab", "Close the currently active tab.", K(Key.W, ModifierKeys.Control)),
 		new(ShortcutActions.GlobalReopenClosedTab, ShortcutScope.Global, "Reopen Closed Tab", "Restore the most recently closed tab batch.", K(Key.T, ModifierKeys.Control | ModifierKeys.Shift)),
-		new(ShortcutActions.GlobalNextTab, ShortcutScope.Global, "Next Tab", "Switch to the next tab.", K(Key.Tab, ModifierKeys.Control), K(Key.E, ModifierKeys.Control)),
-		new(ShortcutActions.GlobalPreviousTab, ShortcutScope.Global, "Previous Tab", "Switch to the previous tab.", K(Key.Tab, ModifierKeys.Control | ModifierKeys.Shift), K(Key.Q, ModifierKeys.Control)),
+		new(ShortcutActions.GlobalNextTab, ShortcutScope.Global, "Next Tab", "Immediately switch to the next tab in the tab bar.", K(Key.E, ModifierKeys.Control)),
+		new(ShortcutActions.GlobalPreviousTab, ShortcutScope.Global, "Previous Tab", "Immediately switch to the previous tab in the tab bar.", K(Key.Q, ModifierKeys.Control)),
+		new(ShortcutActions.GlobalTabSwitcherNext, ShortcutScope.Global, "Recent Tab Switcher (Next)", "Open the MRU tab switcher overlay and step to the next recently used tab (release Ctrl to switch).", K(Key.Tab, ModifierKeys.Control), SupportsRepeat: true),
+		new(ShortcutActions.GlobalTabSwitcherPrevious, ShortcutScope.Global, "Recent Tab Switcher (Previous)", "Open the MRU tab switcher overlay and step backward through recently used tabs.", K(Key.Tab, ModifierKeys.Control | ModifierKeys.Shift), SupportsRepeat: true),
+		new(ShortcutActions.GlobalSwitchToTab1, ShortcutScope.Global, "Switch to Tab 1", "Jump directly to the 1st tab.", K(Key.D1, ModifierKeys.Control)),
+		new(ShortcutActions.GlobalSwitchToTab2, ShortcutScope.Global, "Switch to Tab 2", "Jump directly to the 2nd tab.", K(Key.D2, ModifierKeys.Control)),
+		new(ShortcutActions.GlobalSwitchToTab3, ShortcutScope.Global, "Switch to Tab 3", "Jump directly to the 3rd tab.", K(Key.D3, ModifierKeys.Control)),
+		new(ShortcutActions.GlobalSwitchToTab4, ShortcutScope.Global, "Switch to Tab 4", "Jump directly to the 4th tab.", K(Key.D4, ModifierKeys.Control)),
+		new(ShortcutActions.GlobalSwitchToTab5, ShortcutScope.Global, "Switch to Tab 5", "Jump directly to the 5th tab.", K(Key.D5, ModifierKeys.Control)),
+		new(ShortcutActions.GlobalSwitchToTab6, ShortcutScope.Global, "Switch to Tab 6", "Jump directly to the 6th tab.", K(Key.D6, ModifierKeys.Control)),
+		new(ShortcutActions.GlobalSwitchToTab7, ShortcutScope.Global, "Switch to Tab 7", "Jump directly to the 7th tab.", K(Key.D7, ModifierKeys.Control)),
+		new(ShortcutActions.GlobalSwitchToTab8, ShortcutScope.Global, "Switch to Tab 8", "Jump directly to the 8th tab.", K(Key.D8, ModifierKeys.Control)),
+		new(ShortcutActions.GlobalSwitchToLastTab, ShortcutScope.Global, "Switch to Last Tab", "Jump directly to the last open tab.", K(Key.D9, ModifierKeys.Control)),
 		new(ShortcutActions.GlobalTabOverview, ShortcutScope.Global, "Toggle Tab Overview", "Switch between the active tab and Tab Overview.", K(Key.O, ModifierKeys.Control | ModifierKeys.Shift)),
 		new(ShortcutActions.GlobalOpenDownloads, ShortcutScope.Global, "Open Downloads", "Open the download manager window.", K(Key.J, ModifierKeys.Control)),
 		new(ShortcutActions.GlobalOpenSettings, ShortcutScope.Global, "Open Settings", "Open the application settings dialog.", K(Key.OemComma, ModifierKeys.Control)),

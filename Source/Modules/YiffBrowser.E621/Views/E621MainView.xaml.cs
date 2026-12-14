@@ -198,10 +198,36 @@ public partial class E621MainView : UserControl {
 		}
 	}
 
+	private void TabSwitcherBackdrop_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
+		if (DataContext is E621MainViewModel vm && vm.IsTabSwitcherVisible) {
+			vm.CancelTabSwitcher();
+			e.Handled = true;
+		}
+	}
+
+	private void TabSwitcherCard_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
+		e.Handled = true;
+	}
+
+	private void TabSwitcherItem_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) {
+		if (sender is ListBoxItem { DataContext: TabSwitcherEntry entry }
+			&& DataContext is E621MainViewModel vm
+			&& vm.IsTabSwitcherVisible) {
+			vm.CommitTabSwitcher(entry);
+			e.Handled = true;
+		}
+	}
+
 	private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e) {
-		if (e.PropertyName == nameof(E621MainViewModel.IsTabOverviewVisible)
-			&& DataContext is E621MainViewModel viewModel) {
+		if (DataContext is not E621MainViewModel viewModel) {
+			return;
+		}
+
+		if (e.PropertyName == nameof(E621MainViewModel.IsTabOverviewVisible)) {
 			EnsureTabOverview(viewModel);
+		} else if (e.PropertyName == nameof(E621MainViewModel.SelectedTabSwitcherItem)
+			&& viewModel.SelectedTabSwitcherItem is { } selectedEntry) {
+			TabSwitcherListBox.ScrollIntoView(selectedEntry);
 		}
 	}
 
