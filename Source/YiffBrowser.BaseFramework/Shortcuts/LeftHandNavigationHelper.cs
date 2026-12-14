@@ -419,31 +419,50 @@ public static class LeftHandNavigationHelper {
 		bool moved = false;
 		if (Math.Abs(deltaY) > 0.1 && sv.ScrollableHeight > 0.5) {
 			double target = Math.Clamp(sv.VerticalOffset + deltaY, 0, sv.ScrollableHeight);
-			sv.ScrollToVerticalOffset(target);
+			SetVerticalOffset(sv, target);
 			moved = true;
 		}
 		if (Math.Abs(deltaX) > 0.1 && sv.ScrollableWidth > 0.5) {
 			double target = Math.Clamp(sv.HorizontalOffset + deltaX, 0, sv.ScrollableWidth);
-			sv.ScrollToHorizontalOffset(target);
+			SetHorizontalOffset(sv, target);
 			moved = true;
 		}
 		return moved;
 	}
 
 	public static bool ScrollToTop(ScrollViewer? sv) {
-		if (sv == null || sv.ScrollableHeight <= 0.5) {
+		if (sv == null) {
 			return false;
 		}
-		sv.ScrollToTop();
-		return true;
+		bool hadOffset = sv.VerticalOffset > 0.1 || sv.HorizontalOffset > 0.1;
+		SetVerticalOffset(sv, 0);
+		SetHorizontalOffset(sv, 0);
+		sv.ScrollToHome();
+		return hadOffset || sv.ScrollableHeight > 0.5;
 	}
 
 	public static bool ScrollToBottom(ScrollViewer? sv) {
 		if (sv == null || sv.ScrollableHeight <= 0.5) {
 			return false;
 		}
-		sv.ScrollToBottom();
+		SetVerticalOffset(sv, sv.ScrollableHeight);
 		return true;
+	}
+
+	public static void SetVerticalOffset(ScrollViewer sv, double offset) {
+		double clamped = Math.Max(0, offset);
+		if (sv is HandyControl.Controls.ScrollViewer hcSv) {
+			hcSv.ScrollToVerticalOffsetWithAnimation(clamped, 1);
+		}
+		sv.ScrollToVerticalOffset(clamped);
+	}
+
+	public static void SetHorizontalOffset(ScrollViewer sv, double offset) {
+		double clamped = Math.Max(0, offset);
+		if (sv is HandyControl.Controls.ScrollViewer hcSv) {
+			hcSv.ScrollToHorizontalOffsetWithAnimation(clamped, 1);
+		}
+		sv.ScrollToHorizontalOffset(clamped);
 	}
 
 	public static void BringElementIntoView(FrameworkElement element, ScrollViewer? sv, double padding = 36.0) {
@@ -458,10 +477,10 @@ public static class LeftHandNavigationHelper {
 
 			if (rect.Top < padding) {
 				double targetY = Math.Max(0, sv.VerticalOffset + rect.Top - padding);
-				sv.ScrollToVerticalOffset(targetY);
+				SetVerticalOffset(sv, targetY);
 			} else if (rect.Bottom > sv.ViewportHeight - padding) {
 				double targetY = Math.Min(sv.ScrollableHeight, sv.VerticalOffset + (rect.Bottom - sv.ViewportHeight) + padding);
-				sv.ScrollToVerticalOffset(targetY);
+				SetVerticalOffset(sv, targetY);
 			}
 		} catch (InvalidOperationException) {
 			element.BringIntoView();

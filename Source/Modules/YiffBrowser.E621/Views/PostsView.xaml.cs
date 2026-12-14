@@ -22,6 +22,7 @@ using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Interfaces;
 using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.Utilities;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.BaseFramework.ViewModelServices;
@@ -727,7 +728,7 @@ internal class PostsViewModel(
 
 	private void PreviousPage() {
 		CurrentPage -= 1;
-		Refresh();
+		Refresh(reloadPageCount: false, resetScroll: true);
 	}
 
 	private void NextPage() {
@@ -737,7 +738,7 @@ internal class PostsViewModel(
 		}
 
 		CurrentPage += 1;
-		Refresh();
+		Refresh(reloadPageCount: false, resetScroll: true);
 	}
 
 	private DelegateCommand? selectAllCommand;
@@ -902,14 +903,14 @@ internal class PostsViewModel(
 	private PostCardControl? FindCard(E621Post? post) => post == null ? null : Items.FirstOrDefault(x => x.Post.ID == post.ID);
 
 	private DelegateCommand? refreshCommand;
-	public ICommand RefreshCommand => refreshCommand ??= new DelegateCommand(() => Refresh(reloadPageCount: true));
+	public ICommand RefreshCommand => refreshCommand ??= new DelegateCommand(() => Refresh(reloadPageCount: true, resetScroll: true));
 
 	/// <summary>Tags the current <see cref="MaxPage"/> was fetched for; null when not attempted.</summary>
 	private string? pageCountTagsKey;
 
 	private CancellationTokenSource? pageCountCts;
 
-	private void Refresh() => Refresh(reloadPageCount: false);
+	private void Refresh() => Refresh(reloadPageCount: false, resetScroll: false);
 
 	private async Task LoadPageCountAsync(int pageLimit) {
 		if (pageCountCts is { } oldCts) {
@@ -943,7 +944,7 @@ internal class PostsViewModel(
 		}
 	}
 
-	private async void Refresh(bool reloadPageCount) {
+	private async void Refresh(bool reloadPageCount, bool resetScroll = false) {
 		if (disposed) {
 			return;
 		}
@@ -957,6 +958,9 @@ internal class PostsViewModel(
 
 		TabItem.LoadingStatus.Initialize();
 		IsMultiSelecting = false;
+		if (resetScroll) {
+			ScrollListToTop(immediateOnly: true);
+		}
 
 		try {
 			foreach (PostCardControl item in Items) {
@@ -1026,6 +1030,8 @@ internal class PostsViewModel(
 
 			if (restoredSession?.ListScrollOffset is double scrollOffset and > 0.5) {
 				RestoreListScrollOffset(scrollOffset);
+			} else if (resetScroll) {
+				ScrollListToTop(immediateOnly: false);
 			}
 
 			if (restoredSession?.OpenPostDetail is { PostId: > 0 } restoredDetail) {
@@ -1049,13 +1055,30 @@ internal class PostsViewModel(
 		}
 	}
 
+	private void ScrollListToTop(bool immediateOnly) {
+		void Reset() {
+			if (disposed || PostsListBoxService?.Object is not { } listBox) {
+				return;
+			}
+			listBox.ClearKeyboardCursor();
+			if (FindScrollViewer(listBox) is { } sv) {
+				LeftHandNavigationHelper.ScrollToTop(sv);
+			}
+		}
+
+		Reset();
+		if (!immediateOnly) {
+			DispatcherService?.Dispatcher.BeginInvoke(Reset, DispatcherPriority.Loaded);
+		}
+	}
+
 	private void RestoreListScrollOffset(double offset) {
 		DispatcherService?.Dispatcher.BeginInvoke(() => {
 			if (disposed || PostsListBoxService?.Object is not { } listBox) {
 				return;
 			}
 			if (FindScrollViewer(listBox) is { } sv) {
-				sv.ScrollToVerticalOffset(offset);
+				LeftHandNavigationHelper.SetVerticalOffset(sv, offset);
 			}
 		}, DispatcherPriority.Loaded);
 	}
@@ -1356,7 +1379,7 @@ internal class PostsViewModel(
 	private DelegateCommand<FunctionEventArgs<int>>? pageUpdatedCommand;
 	public IDelegateCommand PageUpdatedCommand => pageUpdatedCommand ??= new(PageUpdated);
 	private void PageUpdated(FunctionEventArgs<int> args) {
-		Refresh();
+		Refresh(reloadPageCount: false, resetScroll: true);
 		PaginationButtonPopupService.Object.Hide();
 	}
 
@@ -1389,7 +1412,7 @@ internal class PostsViewModel(
 	private void Jump() {
 		if (CanJump()) {
 			CurrentPage = PaginationInputPage;
-			Refresh();
+			Refresh(reloadPageCount: false, resetScroll: true);
 			PaginationButtonPopupService.Object.Hide();
 		}
 	}
