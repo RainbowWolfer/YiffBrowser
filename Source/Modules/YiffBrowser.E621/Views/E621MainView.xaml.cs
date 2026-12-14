@@ -6,6 +6,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.ViewModels;
@@ -41,6 +42,12 @@ public partial class E621MainView : UserControl {
 			hostWindow = window;
 			hostWindow.Deactivated += HostWindow_DismissEditTabPopup;
 			hostWindow.LocationChanged += HostWindow_DismissEditTabPopup;
+			if (hostWindow is WindowBase windowBase) {
+				windowBase.FullScreenChanged += HostWindow_FullScreenChanged;
+				if (DataContext is E621MainViewModel vm) {
+					vm.IsFullScreen = windowBase.IsFullScreen;
+				}
+			}
 			shortcutDispatcher.Attach(window);
 		}
 	}
@@ -55,7 +62,16 @@ public partial class E621MainView : UserControl {
 		if (hostWindow != null) {
 			hostWindow.Deactivated -= HostWindow_DismissEditTabPopup;
 			hostWindow.LocationChanged -= HostWindow_DismissEditTabPopup;
+			if (hostWindow is WindowBase windowBase) {
+				windowBase.FullScreenChanged -= HostWindow_FullScreenChanged;
+			}
 			hostWindow = null;
+		}
+	}
+
+	private void HostWindow_FullScreenChanged(object? sender, bool isFullScreen) {
+		if (DataContext is E621MainViewModel vm) {
+			vm.IsFullScreen = isFullScreen;
 		}
 	}
 

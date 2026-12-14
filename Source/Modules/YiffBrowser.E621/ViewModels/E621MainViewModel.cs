@@ -5,6 +5,7 @@ using RW.Base.WPF.Interfaces;
 using RW.Base.WPF.ViewModelServices;
 using RW.Common.Helpers;
 using RW.Common.WPF.Controls;
+using RW.Icons;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Diagnostics;
@@ -13,6 +14,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework;
+using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Services;
@@ -201,6 +203,36 @@ internal partial class E621MainViewModel(
 
 	private DelegateCommand? dismissPanicBlurCommand;
 	public ICommand DismissPanicBlurCommand => dismissPanicBlurCommand ??= new DelegateCommand(() => IsPanicBlurActive = false);
+
+	public bool IsFullScreen {
+		get => GetProperty(() => IsFullScreen);
+		internal set {
+			if (SetProperty(() => IsFullScreen, value)) {
+				RaisePropertyChanged(() => FullscreenButtonIcon);
+			}
+		}
+	}
+
+	public IconNameEnum FullscreenButtonIcon => IsFullScreen ? IconNameEnum.FullScreenMinimize : IconNameEnum.FullScreenMaximize;
+
+	private DelegateCommand? toggleFullscreenCommand;
+	public ICommand ToggleFullscreenCommand => toggleFullscreenCommand ??= new DelegateCommand(ToggleFullscreen);
+	private void ToggleFullscreen() {
+		if (UserControl?.Object is not { } uc || Window.GetWindow(uc) is not WindowBase window) {
+			return;
+		}
+
+		bool entering = !window.IsFullScreen;
+		window.ToggleFullScreen();
+		IsFullScreen = window.IsFullScreen;
+		if (entering && window.IsFullScreen) {
+			string key = ShortcutService.Instance?.GetDisplayText(ShortcutActions.GlobalToggleFullscreen) ?? "F11";
+			string message = string.IsNullOrWhiteSpace(key)
+				? "Entered fullscreen mode"
+				: $"Press {key} to exit fullscreen";
+			ShowToast(message);
+		}
+	}
 
 	private DelegateCommand? openSessionStatsCommand;
 	public ICommand OpenSessionStatsCommand => openSessionStatsCommand ??= new DelegateCommand(OpenSessionStats);

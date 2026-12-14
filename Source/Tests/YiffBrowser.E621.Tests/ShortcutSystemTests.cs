@@ -250,4 +250,14 @@ public class ShortcutSystemTests {
 		CacheLoadingModel decoding = new(true, false, false, 100, null, CacheLoadingStage.Decoding, 245760, 245760);
 		Assert.Equal("Sample · Decoding (240 KB)...", decoding.FormatStageText("Sample"));
 	}
+
+	[Fact]
+	public void GlobalToggleFullscreen_DefaultsToF11_WithNoConflicts() {
+		InMemorySettingsService settings = new();
+		ShortcutService service = new(settings);
+
+		Assert.True(service.MatchesKey(ShortcutActions.GlobalToggleFullscreen, Key.F11, ModifierKeys.None));
+		Assert.Equal("F11", service.GetDisplayText(ShortcutActions.GlobalToggleFullscreen));
+		Assert.Empty(service.FindConflicts());
+	}
 }

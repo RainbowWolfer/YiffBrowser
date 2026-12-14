@@ -169,6 +169,12 @@ internal sealed class E621ShortcutDispatcher {
 			return false;
 		}
 
+		// 4.5. Allow F11 / modifier-based fullscreen toggle even while typing in text inputs (like browsers).
+		if (matchesAction(ShortcutActions.GlobalToggleFullscreen)
+			&& (!isKey || !ShortcutInputGuard.IsTextInputElement(focused) || (key >= Key.F1 && key <= Key.F24) || mods != ModifierKeys.None)) {
+			return ExecuteGlobalAction(vm, ShortcutActions.GlobalToggleFullscreen);
+		}
+
 		// 5. Text input suppression guard.
 		if (isKey && ShortcutInputGuard.ShouldSuppressForTextInput(focused, key, mods)) {
 			return false;
@@ -412,6 +418,9 @@ internal sealed class E621ShortcutDispatcher {
 		switch (actionId) {
 			case ShortcutActions.GlobalBossKey:
 				vm.IsPanicBlurActive = !vm.IsPanicBlurActive;
+				return true;
+			case ShortcutActions.GlobalToggleFullscreen:
+				vm.ToggleFullscreenCommand.Execute(null);
 				return true;
 			case ShortcutActions.GlobalCheatSheet:
 				vm.IsShortcutCheatSheetVisible = !vm.IsShortcutCheatSheetVisible;

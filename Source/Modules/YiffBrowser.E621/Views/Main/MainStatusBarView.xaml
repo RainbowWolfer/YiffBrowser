@@ -34,6 +34,9 @@
 						<DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=WindowState}" Value="{x:Static WindowState.Maximized}">
 							<Setter Property="Margin" Value="0,0,2,0"/>
 						</DataTrigger>
+						<DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=IsFullScreen}" Value="True">
+							<Setter Property="Margin" Value="0,0,2,0"/>
+						</DataTrigger>
 					</Style.Triggers>
 				</Style>
 			</Grid.Style>
@@ -228,8 +231,21 @@
 						Padding="6,2"
 						BorderThickness="0"
 						Background="Transparent"
-						Command="{Binding TogglePanicBlurCommand}"
-						ToolTip="Quick Blur / Boss Key (F9)">
+						bf:ShortcutUI.ToolTipActionId="Global.ToggleFullscreen"
+						bf:ShortcutUI.ToolTipPrefix="Toggle Fullscreen"
+						Command="{Binding ToggleFullscreenCommand}">
+						<bf:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="{Binding FullscreenButtonIcon}" Opacity="0.8"/>
+					</Button>
+
+					<Button
+						Style="{StaticResource ButtonDefault.Small}"
+						Margin="0,0,4,0"
+						Padding="6,2"
+						BorderThickness="0"
+						Background="Transparent"
+						bf:ShortcutUI.ToolTipActionId="Global.BossKey"
+						bf:ShortcutUI.ToolTipPrefix="Quick Blur / Boss Key"
+						Command="{Binding TogglePanicBlurCommand}">
 						<bf:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="EyeOpen" Opacity="0.8"/>
 					</Button>
 
