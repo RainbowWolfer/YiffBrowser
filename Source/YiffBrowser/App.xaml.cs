@@ -25,12 +25,6 @@ using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.Views;
 using YiffBrowser.Services;
-#if WPF_INSPECTOR
-using WpfVisualTreeMcp.Inspector;
-#endif
-#if DEBUG
-using MAX.MCP.WpfProbe;
-#endif
 
 namespace YiffBrowser;
 
@@ -40,9 +34,6 @@ public partial class App : ApplicationBase {
 	private static readonly Stopwatch startupStopWatch = Stopwatch.StartNew();
 
 	private ModuleNavigationActions? moduleNavigationActions;
-#if DEBUG
-	private ProbeHost? wpfBuddyProbe;
-#endif
 
 	static App() {
 		DebugConfig.Print = o => Debug.WriteLine(o);
@@ -135,11 +126,8 @@ public partial class App : ApplicationBase {
 	}
 
 	protected override void BeforeTotalShutdown() {
-#if WPF_INSPECTOR
-		StopWpfVisualTreeInspector();
-#endif
 #if DEBUG
-		StopWpfBuddyProbe();
+		StopMcpProbes();
 #endif
 		AppLog.For<App>().Info("Shutting down");
 		FlushSessionState();
@@ -185,11 +173,8 @@ public partial class App : ApplicationBase {
 
 	protected override void BeforeLoadingModules() {
 		base.BeforeLoadingModules();
-#if WPF_INSPECTOR
-		StartWpfVisualTreeInspector();
-#endif
 #if DEBUG
-		StartWpfBuddyProbe();
+		StartMcpProbes();
 #endif
 
 		// Remove design-time-only HandyControl static dictionaries by URI so runtime ThemeResources governs theming.
@@ -203,47 +188,6 @@ public partial class App : ApplicationBase {
 			}
 		}
 	}
-
-#if WPF_INSPECTOR
-	private void StartWpfVisualTreeInspector() {
-		try {
-			InspectorService.Initialize(Process.GetCurrentProcess().Id);
-		} catch (Exception ex) {
-			AppLog.For<App>().Warn(ex, "Failed to start WPF visual tree inspector");
-			Debug.WriteLine(ex);
-		}
-	}
-
-	private void StopWpfVisualTreeInspector() {
-		try {
-			InspectorService.Instance?.Dispose();
-		} catch (Exception ex) {
-			AppLog.For<App>().Warn(ex, "Failed to stop WPF visual tree inspector");
-			Debug.WriteLine(ex);
-		}
-	}
-#endif
-
-#if DEBUG
-	private void StartWpfBuddyProbe() {
-		try {
-			wpfBuddyProbe = ProbeHost.Start();
-		} catch (Exception ex) {
-			AppLog.For<App>().Warn(ex, "Failed to start WpfBuddy MCP probe");
-			Debug.WriteLine(ex);
-		}
-	}
-
-	private void StopWpfBuddyProbe() {
-		try {
-			wpfBuddyProbe?.Dispose();
-			wpfBuddyProbe = null;
-		} catch (Exception ex) {
-			AppLog.For<App>().Warn(ex, "Failed to stop WpfBuddy MCP probe");
-			Debug.WriteLine(ex);
-		}
-	}
-#endif
 
 	protected override void AfterLoadingModules() {
 		base.AfterLoadingModules();

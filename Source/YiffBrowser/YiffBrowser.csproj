@@ -22,17 +22,9 @@
 		<ProjectReference Include="..\YiffBrowser.Redist\YiffBrowser.Redist.csproj" />
 	</ItemGroup>
 
-	<PropertyGroup>
-		<UseWpfInspector Condition="'$(Configuration)' == 'Debug'">true</UseWpfInspector>
-		<DefineConstants Condition="'$(UseWpfInspector)' == 'true'">$(DefineConstants);WPF_INSPECTOR</DefineConstants>
-	</PropertyGroup>
-
-	<ItemGroup Condition="'$(UseWpfInspector)' == 'true'">
-		<PackageReference Include="WpfVisualTreeMcp.Inspector" Version="$(WpfVisualTreeMcp_Inspector_Version)" />
-	</ItemGroup>
-
 	<ItemGroup Condition="'$(Configuration)' == 'Debug'">
-		<PackageReference Include="MAX.MCP.WpfProbe" Version="$(MAX_MCP_WpfProbe_Version)" />
+		<PackageReference Include="MAX.MCP.WpfProbe" Version="0.1.0" />
+		<PackageReference Include="MAX.MCP.WpfVisualTreeInspector" Version="0.21.0" />
 	</ItemGroup>
 
 	<!--<ItemGroup>

@@ -21,8 +21,6 @@
 		<InformationalVersion>$(Version)-build.$(BuildTime)-$(Configuration)</InformationalVersion>
 
 		<RW_Common_Version>1.0.56</RW_Common_Version>
-		<WpfVisualTreeMcp_Inspector_Version>0.21.0</WpfVisualTreeMcp_Inspector_Version>
-		<MAX_MCP_WpfProbe_Version>0.1.0</MAX_MCP_WpfProbe_Version>
 
 	</PropertyGroup>
 
