@@ -520,7 +520,60 @@
 										Visibility="Collapsed"
 										Value="{TemplateBinding LoadingProgress}"/>
 
-									<c:TypeHintControl Margin="4" Post="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Post}"/>
+									<Grid Margin="4">
+										<Border
+											x:Name="LoadingInfoPill"
+											Padding="7,2"
+											HorizontalAlignment="Left"
+											VerticalAlignment="Top"
+											Background="#B816161A"
+											BorderBrush="#40FFFFFF"
+											BorderThickness="1"
+											CornerRadius="4"
+											IsHitTestVisible="False"
+											Visibility="Collapsed">
+											<TextBlock
+												FontFamily="Cascadia Mono, Consolas, Segoe UI"
+												FontSize="10.5"
+												Foreground="#F2FFFFFF"
+												Text="{TemplateBinding LoadingStageText}"
+												TextTrimming="CharacterEllipsis"/>
+										</Border>
+
+										<Button
+											x:Name="LoadingErrorPill"
+											Padding="7,2"
+											HorizontalAlignment="Left"
+											VerticalAlignment="Top"
+											Background="#CC7A1E24"
+											BorderBrush="#88FF6B6B"
+											BorderThickness="1"
+											Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=RetryLoadCommand}"
+											Cursor="Hand"
+											Focusable="False"
+											ToolTip="{TemplateBinding LoadingErrorMessage}"
+											Visibility="Collapsed">
+											<Button.Template>
+												<ControlTemplate TargetType="Button">
+													<Border
+														Padding="{TemplateBinding Padding}"
+														Background="{TemplateBinding Background}"
+														BorderBrush="{TemplateBinding BorderBrush}"
+														BorderThickness="{TemplateBinding BorderThickness}"
+														CornerRadius="4">
+														<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+													</Border>
+												</ControlTemplate>
+											</Button.Template>
+											<TextBlock
+												FontFamily="Cascadia Mono, Consolas, Segoe UI"
+												FontSize="10.5"
+												Foreground="White"
+												Text="{TemplateBinding LoadingStageText}"/>
+										</Button>
+
+										<c:TypeHintControl Post="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Post}"/>
+									</Grid>
 								</StackPanel>
 
 								<Border x:Name="SelectionBadge"
@@ -557,18 +610,26 @@
 						<Trigger Property="LoadingStatus" Value="HasCompleted">
 							<Setter TargetName="LoadingProgressBar" Property="Visibility" Value="Collapsed"/>
 							<Setter TargetName="LoadingProgressBar" Property="IsIndeterminate" Value="False"/>
+							<Setter TargetName="LoadingInfoPill" Property="Visibility" Value="Collapsed"/>
+							<Setter TargetName="LoadingErrorPill" Property="Visibility" Value="Collapsed"/>
 						</Trigger>
 						<Trigger Property="LoadingStatus" Value="HasError">
 							<Setter TargetName="LoadingProgressBar" Property="Visibility" Value="Collapsed"/>
 							<Setter TargetName="LoadingProgressBar" Property="IsIndeterminate" Value="False"/>
+							<Setter TargetName="LoadingInfoPill" Property="Visibility" Value="Collapsed"/>
+							<Setter TargetName="LoadingErrorPill" Property="Visibility" Value="Visible"/>
 						</Trigger>
 						<Trigger Property="LoadingStatus" Value="Loading">
 							<Setter TargetName="LoadingProgressBar" Property="Visibility" Value="Visible"/>
 							<Setter TargetName="LoadingProgressBar" Property="IsIndeterminate" Value="False"/>
+							<Setter TargetName="LoadingInfoPill" Property="Visibility" Value="Visible"/>
+							<Setter TargetName="LoadingErrorPill" Property="Visibility" Value="Collapsed"/>
 						</Trigger>
 						<Trigger Property="LoadingStatus" Value="NotStarted">
 							<Setter TargetName="LoadingProgressBar" Property="Visibility" Value="Visible"/>
 							<Setter TargetName="LoadingProgressBar" Property="IsIndeterminate" Value="True"/>
+							<Setter TargetName="LoadingInfoPill" Property="Visibility" Value="Visible"/>
+							<Setter TargetName="LoadingErrorPill" Property="Visibility" Value="Collapsed"/>
 						</Trigger>
 
 					</ControlTemplate.Triggers>

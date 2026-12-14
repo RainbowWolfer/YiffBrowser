@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using Xunit;
 using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Shortcuts;
 
@@ -229,5 +230,24 @@ public class ShortcutSystemTests {
 		Assert.Equal(2, dstProfile.Model.QuickSearchPresets!.Count);
 		Assert.Equal("dest_user", dstProfile.Model.ModuleTagLists[0].SyncedUser);
 		Assert.Equal(2, dstProfile.Model.ModuleTagLists[0].BlockGroups[0].Rules.Count);
+	}
+
+	[Fact]
+	public void CacheLoadingModel_FormatsStagesAndByteSizes() {
+		Assert.Equal("512 B", CacheLoadingModel.FormatBytes(512));
+		Assert.Equal("48.5 KB", CacheLoadingModel.FormatBytes(49664));
+		Assert.Equal("2.5 MB", CacheLoadingModel.FormatBytes(2621440));
+
+		CacheLoadingModel queued = new(false, false, false, 0, null, CacheLoadingStage.Queued);
+		Assert.Equal("Preview · Queued", queued.FormatStageText("Preview"));
+
+		CacheLoadingModel connecting = new(false, false, false, 0, null, CacheLoadingStage.Connecting);
+		Assert.Equal("Sample · Initializing...", connecting.FormatStageText("Sample"));
+
+		CacheLoadingModel downloading = new(true, false, false, 40, null, CacheLoadingStage.Downloading, 49152, 122880);
+		Assert.Equal("Preview · 48 KB / 120 KB (40%)", downloading.FormatStageText("Preview"));
+
+		CacheLoadingModel decoding = new(true, false, false, 100, null, CacheLoadingStage.Decoding, 245760, 245760);
+		Assert.Equal("Sample · Decoding (240 KB)...", decoding.FormatStageText("Sample"));
 	}
 }

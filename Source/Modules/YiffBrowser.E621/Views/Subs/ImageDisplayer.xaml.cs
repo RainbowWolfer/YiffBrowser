@@ -503,10 +503,14 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		} else if (args.HasError) {
 			LoadingStatus.Error($"Loading Error : {args.Exception?.Message}");
 		} else {
-			double progress = args.Progress / 100d;
-			long downloaded = (long)(fileSize * (args.Progress / 100d));
-			string downloadInfo = $"{downloaded.FileSizeToKB()} / {fileSize.FileSizeToKB()}";
-
+			long totalBytes = args.TotalBytes > 0 ? args.TotalBytes : fileSize;
+			double? progress = args.Stage == CacheLoadingStage.Downloading && totalBytes > 0
+				? args.Progress / 100d
+				: null;
+			CacheLoadingModel displayModel = totalBytes > 0 && args.TotalBytes <= 0
+				? args with { TotalBytes = totalBytes, BytesReceived = (long)(totalBytes * (args.Progress / 100d)) }
+				: args;
+			string downloadInfo = displayModel.FormatStageText();
 			LoadingStatus.SetProgress(progress, downloadInfo);
 		}
 	}

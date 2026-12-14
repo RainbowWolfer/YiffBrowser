@@ -117,6 +117,42 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 
 	public static readonly DependencyProperty LoadingProgressProperty = LoadingProgressPropertyKey.DependencyProperty;
 
+	public string LoadingStageText {
+		get => (string)GetValue(LoadingStageTextProperty);
+		private set => SetValue(LoadingStageTextPropertyKey, value);
+	}
+
+	private static readonly DependencyPropertyKey LoadingStageTextPropertyKey = DependencyProperty.RegisterReadOnly(
+		nameof(LoadingStageText),
+		typeof(string),
+		typeof(PostCardControl),
+		new PropertyMetadata("Waiting...")
+	);
+
+	public static readonly DependencyProperty LoadingStageTextProperty = LoadingStageTextPropertyKey.DependencyProperty;
+
+	public string LoadingErrorMessage {
+		get => (string)GetValue(LoadingErrorMessageProperty);
+		private set => SetValue(LoadingErrorMessagePropertyKey, value);
+	}
+
+	private static readonly DependencyPropertyKey LoadingErrorMessagePropertyKey = DependencyProperty.RegisterReadOnly(
+		nameof(LoadingErrorMessage),
+		typeof(string),
+		typeof(PostCardControl),
+		new PropertyMetadata(string.Empty)
+	);
+
+	public static readonly DependencyProperty LoadingErrorMessageProperty = LoadingErrorMessagePropertyKey.DependencyProperty;
+
+	private DelegateCommand? retryLoadCommand;
+	public IDelegateCommand RetryLoadCommand => retryLoadCommand ??= new(() => {
+		LoadingErrorMessage = string.Empty;
+		LoadingStageText = "Retrying...";
+		LoadingStatus = PostLoadingStatus.NotStarted;
+		ImageLoader.Retry();
+	});
+
 
 
 	public GifImage? GifImage {
@@ -278,9 +314,14 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 			if (e.NewValue is false) {
 				inViewport = false;
 				UpdateLoad();
+			} else if (e.NewValue is true) {
+				FindParent<PostCardListBox>(this)?.ScheduleRefreshDownloadVisibility();
 			}
 		};
-		Loaded += (_, _) => HookParentPressed();
+		Loaded += (_, _) => {
+			HookParentPressed();
+			FindParent<PostCardListBox>(this)?.ScheduleRefreshDownloadVisibility();
+		};
 		Unloaded += (_, _) => {
 			UnhookParentPressed();
 			inViewport = false;
@@ -290,6 +331,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		CalculateSpans();
 		SyncListActive();
 		IsSelectionMode = parentViewModel.IsMultiSelecting;
+		ImageLoader.TryApplyCachedImmediately();
 	}
 
 	public void Dispose() {
@@ -461,15 +503,25 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 			Dispatcher.Invoke(ImageLoader_Progress, sender, args);
 			return;
 		}
+
+		string tier = ImageLoader.GetTierLabel(sender);
 		if (args.HasError) {
 			LoadingStatus = PostLoadingStatus.HasError;
+			LoadingErrorMessage = args.Exception?.Message ?? "Failed to load image";
+			LoadingStageText = args.FormatStageText(tier);
 		} else if (args.HasCompleted) {
 			LoadingStatus = PostLoadingStatus.HasCompleted;
+			LoadingErrorMessage = string.Empty;
+			LoadingStageText = string.Empty;
 		} else if (!args.HasStarted) {
 			LoadingStatus = PostLoadingStatus.NotStarted;
+			LoadingErrorMessage = string.Empty;
+			LoadingStageText = args.FormatStageText(tier);
 		} else {
 			LoadingStatus = PostLoadingStatus.Loading;
+			LoadingErrorMessage = string.Empty;
 			LoadingProgress = NumberHelper.Remap(args.Progress, 0, 100, 5, 95);
+			LoadingStageText = args.FormatStageText(tier);
 		}
 	}
 

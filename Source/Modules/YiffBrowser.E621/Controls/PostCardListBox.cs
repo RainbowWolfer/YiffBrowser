@@ -27,13 +27,24 @@ public class PostCardListBox : VariableSizedWrapGridView {
 	private ScrollViewer? scrollViewer;
 	private int keyboardCursorIndex = -1;
 	private PostCardListBoxItem? activeCursorContainer;
+	private bool refreshVisibilityScheduled;
 
 	public ScrollViewer? ScrollViewer => scrollViewer;
 	public int KeyboardCursorIndex => keyboardCursorIndex;
 
 	public PostCardListBox() {
-		SizeChanged += (_, _) => RefreshDownloadVisibility();
-		Loaded += (_, _) => RefreshDownloadVisibility();
+		SizeChanged += (_, _) => ScheduleRefreshDownloadVisibility();
+		Loaded += (_, _) => ScheduleRefreshDownloadVisibility();
+		IsVisibleChanged += (_, e) => {
+			if (e.NewValue is true) {
+				ScheduleRefreshDownloadVisibility();
+			}
+		};
+		ItemContainerGenerator.StatusChanged += (_, _) => {
+			if (ItemContainerGenerator.Status == GeneratorStatus.ContainersGenerated) {
+				ScheduleRefreshDownloadVisibility();
+			}
+		};
 	}
 
 	public override void OnApplyTemplate() {
@@ -42,6 +53,7 @@ public class PostCardListBox : VariableSizedWrapGridView {
 
 		scrollViewer = GetTemplateChild("PART_ScrollViewer") as ScrollViewer;
 		scrollViewer?.ScrollChanged += ScrollViewer_ScrollChanged;
+		ScheduleRefreshDownloadVisibility();
 	}
 
 	protected override void OnItemsChanged(NotifyCollectionChangedEventArgs e) {
@@ -51,10 +63,21 @@ public class PostCardListBox : VariableSizedWrapGridView {
 		} else if (keyboardCursorIndex >= Items.Count) {
 			SetKeyboardCursorIndex(Items.Count - 1, bringIntoView: false, focusContainer: false);
 		}
-		Dispatcher.BeginInvoke(RefreshDownloadVisibility, DispatcherPriority.Loaded);
+		ScheduleRefreshDownloadVisibility();
 	}
 
 	private void ScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e) => RefreshDownloadVisibility();
+
+	internal void ScheduleRefreshDownloadVisibility() {
+		if (refreshVisibilityScheduled) {
+			return;
+		}
+		refreshVisibilityScheduled = true;
+		Dispatcher.BeginInvoke(() => {
+			refreshVisibilityScheduled = false;
+			RefreshDownloadVisibility();
+		}, DispatcherPriority.Loaded);
+	}
 
 	public void ClearKeyboardCursor() {
 		if (activeCursorContainer != null) {
@@ -221,7 +244,9 @@ public class PostCardListBox : VariableSizedWrapGridView {
 	}
 
 	public void RefreshDownloadVisibility() {
-		if (scrollViewer == null) {
+		scrollViewer ??= GetTemplateChild("PART_ScrollViewer") as ScrollViewer
+			?? LeftHandNavigationHelper.FindFirstVisibleDescendant<ScrollViewer>(this);
+		if (scrollViewer == null || !IsVisible) {
 			return;
 		}
 

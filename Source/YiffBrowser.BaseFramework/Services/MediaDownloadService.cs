@@ -3,8 +3,16 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Models;
 
 namespace YiffBrowser.BaseFramework.Services;
+
+public readonly record struct MediaDownloadProgress(
+	CacheLoadingStage Stage,
+	long BytesReceived,
+	long TotalBytes,
+	int Percent
+);
 
 /// <summary>
 /// Shared download path for post media (previews, samples, files, gifs).
@@ -56,13 +64,33 @@ public static class MediaDownloadService {
 	public static Task<byte[]> DownloadAsync(Uri uri, Action<int>? progress = null, CancellationToken token = default) => DownloadAsync(uri, MediaDownloadPriority.Background, progress, token);
 
 	/// <param name="progress">Reports 0-100, only when the content length is known.</param>
-	public static async Task<byte[]> DownloadAsync(
+	public static Task<byte[]> DownloadAsync(
 		Uri uri,
 		MediaDownloadPriority priority,
 		Action<int>? progress = null,
 		CancellationToken token = default
+	) => DownloadDetailedAsync(
+		uri,
+		priority,
+		progress == null ? null : p => {
+			if (p.Stage == CacheLoadingStage.Downloading && p.TotalBytes > 0) {
+				progress(p.Percent);
+			}
+		},
+		token);
+
+	public static async Task<byte[]> DownloadDetailedAsync(
+		Uri uri,
+		MediaDownloadPriority priority,
+		Action<MediaDownloadProgress>? progress = null,
+		CancellationToken token = default
 	) {
-		using IDisposable slot = await PriorityGate.AcquireAsync(uri, priority, token).ConfigureAwait(false);
+		Task<IDisposable> slotTask = PriorityGate.AcquireAsync(uri, priority, token);
+		if (!slotTask.IsCompleted) {
+			progress?.Invoke(new MediaDownloadProgress(CacheLoadingStage.Queued, 0, 0, 0));
+		}
+		using IDisposable slot = await slotTask.ConfigureAwait(false);
+		progress?.Invoke(new MediaDownloadProgress(CacheLoadingStage.Connecting, 0, 0, 0));
 		return await ReadAllBytesAsync(uri, progress, token).ConfigureAwait(false);
 	}
 
@@ -82,7 +110,7 @@ public static class MediaDownloadService {
 
 	public static void RaisePriority(Uri uri, MediaDownloadPriority priority) => PriorityGate.RaisePriority(uri, priority);
 
-	private static async Task<byte[]> ReadAllBytesAsync(Uri uri, Action<int>? progress, CancellationToken token) {
+	private static async Task<byte[]> ReadAllBytesAsync(Uri uri, Action<MediaDownloadProgress>? progress, CancellationToken token) {
 		using HttpRequestMessage request = new(HttpMethod.Get, uri);
 		request.Headers.UserAgent.ParseAdd(NetCode.UserAgent);
 
@@ -93,6 +121,8 @@ public static class MediaDownloadService {
 		response.EnsureSuccessStatusCode();
 
 		long length = response.Content.Headers.ContentLength ?? 0;
+		progress?.Invoke(new MediaDownloadProgress(CacheLoadingStage.Downloading, 0, length, 0));
+
 		using Stream stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
 		int initialCapacity = length is > 0 and <= 16 * 1024 * 1024 ? (int)length : 0;
 		using MemoryStream buffer = initialCapacity > 0 ? new(initialCapacity) : new MemoryStream();
@@ -105,8 +135,9 @@ public static class MediaDownloadService {
 				await buffer.WriteAsync(chunk.AsMemory(0, read), token).ConfigureAwait(false);
 				total += read;
 
-				if (progress != null && length > 0) {
-					progress(Math.Clamp((int)(total * 100 / length), 0, 100));
+				if (progress != null) {
+					int pct = length > 0 ? Math.Clamp((int)(total * 100 / length), 0, 100) : 0;
+					progress(new MediaDownloadProgress(CacheLoadingStage.Downloading, total, length, pct));
 				}
 			}
 		} finally {

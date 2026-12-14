@@ -54,43 +54,121 @@ public class PostImageLoader : IDisposable {
 
 	private bool disposed;
 
+	public string GetTierLabel(BitmapCacheItem item) =>
+		ReferenceEquals(item, Sample) ? "Sample" : "Preview";
+
 	private void Preview_Updated(BitmapCacheItem sender, CacheLoadingModel args) {
-		Progress?.Invoke(sender, args);
+		if (disposed) {
+			return;
+		}
+
+		bool sampleAlreadyDone = LoadSample && Sample.HasCompleted;
+		if (!sampleAlreadyDone) {
+			Progress?.Invoke(sender, args);
+		}
+
 		if (args.HasCompleted) {
-			if (!(LoadSample && Sample.HasCompleted)) {
+			if (!sampleAlreadyDone) {
 				RaiseImageChanged(sender);
 			}
-			if (LoadSample) {
+			if (LoadSample && !Sample.IsNull) {
 				Sample.Initialize(lastPriority);
 			}
+		} else if (args.HasError && LoadSample && !Sample.IsNull && !Sample.HasCompleted) {
+			// Fall back to Sample if Preview failed.
+			Sample.Initialize(lastPriority);
 		}
 	}
 
 	private void Sample_Updated(BitmapCacheItem sender, CacheLoadingModel args) {
+		if (disposed) {
+			return;
+		}
+
+		if (args.HasError && Preview.HasCompleted) {
+			// Preview is already visible; treat Sample failure gracefully as completed preview.
+			Progress?.Invoke(Preview, new CacheLoadingModel(true, false, true, 100, null, CacheLoadingStage.Completed));
+			return;
+		}
+
 		Progress?.Invoke(sender, args);
 		if (args.HasCompleted) {
 			RaiseImageChanged(sender);
 		}
 	}
 
+	/// <summary>
+	/// Immediately displays any already-decoded cached image (e.g. a post already viewed in another tab)
+	/// without waiting for a viewport visibility pass.
+	/// </summary>
+	public bool TryApplyCachedImmediately() {
+		if (disposed) {
+			return false;
+		}
+
+		if (LoadSample && Sample.HasCompleted) {
+			Progress?.Invoke(Sample, new CacheLoadingModel(true, false, true, 100, null, CacheLoadingStage.Completed));
+			RaiseImageChanged(Sample);
+			return true;
+		}
+
+		if (Preview.HasCompleted) {
+			RaiseImageChanged(Preview);
+			if (!LoadSample || Sample.IsNull) {
+				Progress?.Invoke(Preview, new CacheLoadingModel(true, false, true, 100, null, CacheLoadingStage.Completed));
+			}
+			return true;
+		}
+
+		return false;
+	}
+
 	public void Initialize(MediaDownloadPriority priority = MediaDownloadPriority.Visible) {
+		if (disposed) {
+			return;
+		}
+
 		lastPriority = priority;
 		if (LoadSample && Sample.HasCompleted) {
-			Progress?.Invoke(Sample, new CacheLoadingModel(true, false, true, 100));
+			Progress?.Invoke(Sample, new CacheLoadingModel(true, false, true, 100, null, CacheLoadingStage.Completed));
 			RaiseImageChanged(Sample);
 			return;
 		}
 
 		if (Preview.HasCompleted) {
-			Progress?.Invoke(Preview, new CacheLoadingModel(true, false, true, 100));
 			RaiseImageChanged(Preview);
-			if (LoadSample) {
+			if (LoadSample && !Sample.IsNull) {
 				Sample.Initialize(priority);
+			} else {
+				Progress?.Invoke(Preview, new CacheLoadingModel(true, false, true, 100, null, CacheLoadingStage.Completed));
+			}
+			return;
+		}
+
+		if (Preview.IsNull) {
+			if (!Sample.IsNull) {
+				Sample.Initialize(priority);
+			} else {
+				Progress?.Invoke(Preview, new CacheLoadingModel(true, true, false, 0, new InvalidOperationException("No preview URL available."), CacheLoadingStage.Error));
 			}
 			return;
 		}
 
 		Preview.Initialize(priority);
+	}
+
+	public void Retry() {
+		if (disposed) {
+			return;
+		}
+
+		if (Preview.HasError) {
+			Preview.Clear();
+		}
+		if (Sample.HasError) {
+			Sample.Clear();
+		}
+		Initialize(lastPriority);
 	}
 
 	public void Pause() {

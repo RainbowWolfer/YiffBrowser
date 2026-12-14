@@ -166,6 +166,9 @@ public class BitmapCacheItem(string? url) {
 	public Exception? Error { get; private set; }
 
 	private int lastProgress = 0;
+	private long lastBytesReceived = 0;
+	private long lastTotalBytes = 0;
+	private CacheLoadingStage lastStage = CacheLoadingStage.Pending;
 
 	/// <summary>Bumped by <see cref="Clear"/> so a download started before it is discarded.</summary>
 	private int generation = 0;
@@ -214,13 +217,14 @@ public class BitmapCacheItem(string? url) {
 		CancellationToken token;
 		lock (stateLock) {
 			if (HasCompleted) {
-				RaiseUpdated(new CacheLoadingModel(true, false, true, 100));
+				RaiseUpdated(new CacheLoadingModel(true, false, true, 100, null, CacheLoadingStage.Completed, lastTotalBytes, lastTotalBytes));
 				return;
 			}
 
 			if (IsLoading) {
 				MediaDownloadService.RaisePriority(Uri, priority);
-				RaiseUpdated(new CacheLoadingModel(true, false, false, lastProgress));
+				bool started = lastStage is CacheLoadingStage.Downloading or CacheLoadingStage.Decoding or CacheLoadingStage.ReadingCache;
+				RaiseUpdated(new CacheLoadingModel(started, false, false, lastProgress, null, lastStage, lastBytesReceived, lastTotalBytes));
 				return;
 			}
 
@@ -231,13 +235,16 @@ public class BitmapCacheItem(string? url) {
 
 			IsLoading = true;
 			lastProgress = 0;
+			lastBytesReceived = 0;
+			lastTotalBytes = 0;
+			lastStage = CacheLoadingStage.Connecting;
 			DisposeLoadCts_NoLock();
 			loadCts = new CancellationTokenSource();
 			token = loadCts.Token;
 			startedGeneration = generation;
 		}
 
-		RaiseUpdated(new CacheLoadingModel(false, false, false, 0));
+		RaiseUpdated(new CacheLoadingModel(false, false, false, 0, null, CacheLoadingStage.Connecting, 0, 0));
 		_ = LoadAsync(Uri, startedGeneration, priority, token);
 	}
 
@@ -257,6 +264,10 @@ public class BitmapCacheItem(string? url) {
 
 			generation++;
 			IsLoading = false;
+			lastProgress = 0;
+			lastBytesReceived = 0;
+			lastTotalBytes = 0;
+			lastStage = CacheLoadingStage.Pending;
 			ctsToCancel = loadCts;
 			loadCts = null;
 		}
@@ -274,8 +285,13 @@ public class BitmapCacheItem(string? url) {
 				if (!retriedDisk && cacheKey != null && MediaDiskCache.TryRead(cacheKey, out byte[] cached)) {
 					data = cached;
 					fromDisk = true;
+					ReportStage(startedGeneration, CacheLoadingStage.ReadingCache, data.Length, data.Length, 100, hasStarted: true);
 				} else {
-					data = await MediaDownloadService.DownloadAsync(uri, priority, OnProgress, token).ConfigureAwait(false);
+					data = await MediaDownloadService.DownloadDetailedAsync(
+						uri,
+						priority,
+						p => OnDetailedProgress(startedGeneration, p),
+						token).ConfigureAwait(false);
 					if (cacheKey != null) {
 						MediaDiskCache.TryStore(cacheKey, data);
 					}
@@ -284,6 +300,8 @@ public class BitmapCacheItem(string? url) {
 				if (Volatile.Read(ref generation) != startedGeneration) {
 					return;
 				}
+
+				ReportStage(startedGeneration, CacheLoadingStage.Decoding, data.Length, data.Length, 100, hasStarted: true);
 
 				BitmapImage? decodedImage = null;
 				GifImage? decodedGif = null;
@@ -309,6 +327,9 @@ public class BitmapCacheItem(string? url) {
 					Error = null;
 					HasCompleted = true;
 					lastProgress = 100;
+					lastBytesReceived = data.Length;
+					lastTotalBytes = data.Length;
+					lastStage = CacheLoadingStage.Completed;
 					DisposeLoadCts_NoLock();
 				}
 
@@ -316,12 +337,13 @@ public class BitmapCacheItem(string? url) {
 					MediaMemoryCache.NotifyBitmapDecoded(UrlString, EstimatedBytes);
 				}
 
-				RaiseUpdated(new CacheLoadingModel(true, false, true, 100));
+				RaiseUpdated(new CacheLoadingModel(true, false, true, 100, null, CacheLoadingStage.Completed, data.Length, data.Length));
 				return;
 			} catch (OperationCanceledException) when (token.IsCancellationRequested) {
 				lock (stateLock) {
 					if (startedGeneration == generation) {
 						IsLoading = false;
+						lastStage = CacheLoadingStage.Pending;
 						DisposeLoadCts_NoLock();
 					}
 				}
@@ -341,11 +363,12 @@ public class BitmapCacheItem(string? url) {
 						IsLoading = false;
 						HasError = true;
 						Error = ex;
+						lastStage = CacheLoadingStage.Error;
 						DisposeLoadCts_NoLock();
 					}
 				}
 				if (shouldNotify) {
-					RaiseUpdated(new CacheLoadingModel(true, true, false, 0, ex));
+					RaiseUpdated(new CacheLoadingModel(true, true, false, 0, ex, CacheLoadingStage.Error, lastBytesReceived, lastTotalBytes));
 				}
 				return;
 			}
@@ -370,14 +393,43 @@ public class BitmapCacheItem(string? url) {
 		return image;
 	}
 
-	private void OnProgress(int percent) {
-		// Every report crosses to the UI thread, so only forward meaningful steps.
-		if (percent < 100 && percent - lastProgress < 5) {
-			return;
+	private void ReportStage(int startedGeneration, CacheLoadingStage stage, long bytesReceived, long totalBytes, int percent, bool hasStarted) {
+		lock (stateLock) {
+			if (startedGeneration != generation) {
+				return;
+			}
+			lastStage = stage;
+			lastBytesReceived = bytesReceived;
+			lastTotalBytes = totalBytes;
+			lastProgress = percent;
+		}
+		RaiseUpdated(new CacheLoadingModel(hasStarted, false, false, percent, null, stage, bytesReceived, totalBytes));
+	}
+
+	private void OnDetailedProgress(int startedGeneration, MediaDownloadProgress p) {
+		bool stageChanged;
+		lock (stateLock) {
+			if (startedGeneration != generation) {
+				return;
+			}
+			stageChanged = p.Stage != lastStage || (p.TotalBytes > 0 && lastTotalBytes == 0);
+			if (!stageChanged && p.Stage == CacheLoadingStage.Downloading) {
+				if (p.TotalBytes > 0) {
+					if (p.Percent < 100 && p.Percent - lastProgress < 4) {
+						return;
+					}
+				} else if (p.BytesReceived - lastBytesReceived < 32 * 1024) {
+					return;
+				}
+			}
+			lastStage = p.Stage;
+			lastBytesReceived = p.BytesReceived;
+			lastTotalBytes = p.TotalBytes;
+			lastProgress = p.Percent;
 		}
 
-		lastProgress = percent;
-		RaiseUpdated(new CacheLoadingModel(true, false, false, percent));
+		bool hasStarted = p.Stage == CacheLoadingStage.Downloading && p.TotalBytes > 0;
+		RaiseUpdated(new CacheLoadingModel(hasStarted, false, false, p.Percent, null, p.Stage, p.BytesReceived, p.TotalBytes));
 	}
 
 	/// <summary>
@@ -493,6 +545,9 @@ public class BitmapCacheItem(string? url) {
 		GifImage = null;
 		HasCompleted = false;
 		lastProgress = 0;
+		lastBytesReceived = 0;
+		lastTotalBytes = 0;
+		lastStage = CacheLoadingStage.Pending;
 	}
 
 	public static BitmapCacheItem Null => new(null);
