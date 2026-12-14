@@ -210,7 +210,20 @@ internal sealed class HighlightRuleItem : BindableBase {
 		State = state;
 		this.notifyChanged = notifyChanged;
 		tagsTextDraft = string.Join(" ", state.Tags);
+		TagMatcher.ValidateExpression(tagsTextDraft, out string? error);
+		TagsValidationError = error;
 	}
+
+	public string? TagsValidationError {
+		get => GetProperty(() => TagsValidationError);
+		private set {
+			if (SetProperty(() => TagsValidationError, value)) {
+				RaisePropertyChanged(() => HasTagsValidationError);
+			}
+		}
+	}
+
+	public bool HasTagsValidationError => !string.IsNullOrEmpty(TagsValidationError);
 
 	public HighlightGroupState Group { get; set; }
 	public HighlightRuleState State { get; }
@@ -255,7 +268,10 @@ internal sealed class HighlightRuleItem : BindableBase {
 			tagsTextDraft = next;
 			RaisePropertyChanged(() => TagsText);
 
-			string[] tokens = [.. TagMatcher.SplitTokens(next).Select(t => t.ToLowerInvariant())];
+			TagMatcher.ValidateExpression(next, out string? validationError);
+			TagsValidationError = validationError;
+
+			string[] tokens = TagMatcher.NormalizeExpressionTokens(next);
 			if (tokens.SequenceEqual(State.Tags, StringComparer.Ordinal)) {
 				return;
 			}

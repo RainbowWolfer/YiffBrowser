@@ -138,6 +138,13 @@
 			</Setter>
 		</Style>
 
+		<Style x:Key="RuleAutocompleteListBoxItem" TargetType="ListBoxItem" BasedOn="{StaticResource ListBoxItem.SearchTags}">
+			<Setter Property="Focusable" Value="False"/>
+			<Setter Property="IsTabStop" Value="False"/>
+			<Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
+			<EventSetter Event="PreviewMouseLeftButtonDown" Handler="AutocompleteItem_PreviewMouseLeftButtonDown"/>
+		</Style>
+
 		<DataTemplate x:Key="GroupDragAdorner">
 			<Border
 				MaxWidth="220"
@@ -438,14 +445,71 @@
 										ToolTip="Add rule">
 										<bf:IconText Icon="Add"/>
 									</Button>
-									<hc:TextBox
-										Height="26"
-										MinHeight="0"
-										Padding="6,0"
-										hc:InfoElement.MinContentHeight="0"
-										hc:InfoElement.Placeholder="Add rule (Enter), e.g. tag -exclude rating:e"
-										KeyDown="NewBlockRuleBox_KeyDown"
-										Text="{Binding NewBlockRuleText, UpdateSourceTrigger=PropertyChanged}"/>
+									<Grid>
+										<hc:TextBox x:Name="NewBlockRuleBox"
+											Height="26"
+											MinHeight="0"
+											Padding="6,0"
+											hc:InfoElement.MinContentHeight="0"
+											hc:InfoElement.Placeholder="Add rule (Enter), e.g. (tag1 | tag2) -exclude rating:e"
+											GotKeyboardFocus="NewBlockRuleBox_GotKeyboardFocus"
+											KeyDown="NewBlockRuleBox_KeyDown"
+											LostKeyboardFocus="NewBlockRuleBox_LostKeyboardFocus"
+											PreviewKeyDown="NewBlockRuleBox_PreviewKeyDown"
+											SelectionChanged="NewBlockRuleBox_SelectionChanged"
+											Text="{Binding NewBlockRuleText, UpdateSourceTrigger=PropertyChanged}"
+											TextChanged="NewBlockRuleBox_TextChanged"/>
+										<Popup x:Name="BlockRulePopup"
+											AllowsTransparency="True"
+											Focusable="False"
+											IsOpen="{Binding IsBlockAutocompleteOpen, Mode=OneWay}"
+											Placement="Top"
+											PlacementTarget="{Binding ElementName=NewBlockRuleBox}"
+											PopupAnimation="Fade"
+											StaysOpen="True"
+											VerticalOffset="-4">
+											<Border
+												Width="380"
+												MinWidth="260"
+												MaxWidth="460"
+												MaxHeight="240"
+												Padding="2"
+												BorderThickness="1"
+												BorderBrush="{DynamicResource BorderBrush}"
+												Background="{DynamicResource RegionBrush}"
+												CornerRadius="6">
+												<Border.Effect>
+													<DropShadowEffect BlurRadius="12" Direction="270" Opacity="0.35" ShadowDepth="2" Color="Black"/>
+												</Border.Effect>
+												<DockPanel>
+													<ProgressBar
+														Height="3"
+														Margin="2,2,2,2"
+														BorderThickness="0"
+														DockPanel.Dock="Top"
+														IsIndeterminate="True"
+														Visibility="{Binding IsAutocompleteLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+													<ListBox x:Name="BlockAutocompleteListBox"
+														MaxHeight="226"
+														Padding="0"
+														BorderThickness="0"
+														Background="Transparent"
+														Focusable="False"
+														IsTabStop="False"
+														ItemContainerStyle="{StaticResource RuleAutocompleteListBoxItem}"
+														ItemsSource="{Binding AutocompleteSuggestions}"
+														ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+														SelectedItem="{Binding SelectedAutocompleteSuggestion, Mode=TwoWay}">
+														<ListBox.ItemTemplate>
+															<DataTemplate>
+																<c:SearchTagItemControl AutoComplete="{Binding AutoComplete}" IsSelected="{Binding IsSelected, Mode=TwoWay}"/>
+															</DataTemplate>
+														</ListBox.ItemTemplate>
+													</ListBox>
+												</DockPanel>
+											</Border>
+										</Popup>
+									</Grid>
 								</DockPanel>
 							</DockPanel>
 						</Border>
@@ -933,18 +997,88 @@
 									</StackPanel>
 
 									<StackPanel Grid.Column="3">
+										<DockPanel Margin="0,0,0,3">
+											<TextBlock
+												DockPanel.Dock="Right"
+												FontSize="11"
+												Opacity="0.5"
+												Text="Space/AND · |/OR/~ · -/!/NOT · ( )"/>
+											<TextBlock
+												FontSize="12"
+												Opacity="0.65"
+												Text="Tags"/>
+										</DockPanel>
+										<Grid>
+											<hc:TextBox x:Name="HighlightTagsBox"
+												Height="28"
+												MinHeight="0"
+												Padding="6,0"
+												hc:InfoElement.Placeholder="(tag1 | tag2) tag3 -exclude"
+												FontFamily="Cascadia Mono, Consolas"
+												GotKeyboardFocus="HighlightTagsBox_GotKeyboardFocus"
+												LostKeyboardFocus="HighlightTagsBox_LostKeyboardFocus"
+												PreviewKeyDown="HighlightTagsBox_PreviewKeyDown"
+												SelectionChanged="HighlightTagsBox_SelectionChanged"
+												Text="{Binding SelectedHighlightRule.TagsText, UpdateSourceTrigger=PropertyChanged}"
+												TextChanged="HighlightTagsBox_TextChanged"/>
+											<Popup x:Name="HighlightTagsPopup"
+												AllowsTransparency="True"
+												Focusable="False"
+												IsOpen="{Binding IsHighlightAutocompleteOpen, Mode=OneWay}"
+												Placement="Top"
+												PlacementTarget="{Binding ElementName=HighlightTagsBox}"
+												PopupAnimation="Fade"
+												StaysOpen="True"
+												VerticalOffset="-4">
+												<Border
+													Width="400"
+													MinWidth="260"
+													MaxWidth="480"
+													MaxHeight="240"
+													Padding="2"
+													BorderThickness="1"
+													BorderBrush="{DynamicResource BorderBrush}"
+													Background="{DynamicResource RegionBrush}"
+													CornerRadius="6">
+													<Border.Effect>
+														<DropShadowEffect BlurRadius="12" Direction="270" Opacity="0.35" ShadowDepth="2" Color="Black"/>
+													</Border.Effect>
+													<DockPanel>
+														<ProgressBar
+															Height="3"
+															Margin="2,2,2,2"
+															BorderThickness="0"
+															DockPanel.Dock="Top"
+															IsIndeterminate="True"
+															Visibility="{Binding IsAutocompleteLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+														<ListBox x:Name="HighlightAutocompleteListBox"
+															MaxHeight="226"
+															Padding="0"
+															BorderThickness="0"
+															Background="Transparent"
+															Focusable="False"
+															IsTabStop="False"
+															ItemContainerStyle="{StaticResource RuleAutocompleteListBoxItem}"
+															ItemsSource="{Binding AutocompleteSuggestions}"
+															ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+															SelectedItem="{Binding SelectedAutocompleteSuggestion, Mode=TwoWay}">
+															<ListBox.ItemTemplate>
+																<DataTemplate>
+																	<c:SearchTagItemControl AutoComplete="{Binding AutoComplete}" IsSelected="{Binding IsSelected, Mode=TwoWay}"/>
+																</DataTemplate>
+															</ListBox.ItemTemplate>
+														</ListBox>
+													</DockPanel>
+												</Border>
+											</Popup>
+										</Grid>
 										<TextBlock
-											Margin="0,0,0,3"
-											FontSize="12"
-											Opacity="0.65"
-											Text="Tags"/>
-										<hc:TextBox
-											Height="28"
-											MinHeight="0"
-											Padding="6,0"
-											hc:InfoElement.Placeholder="tag1 tag2 -exclude"
-											FontFamily="Cascadia Mono, Consolas"
-											Text="{Binding SelectedHighlightRule.TagsText, UpdateSourceTrigger=PropertyChanged}"/>
+											Margin="2,3,0,0"
+											FontSize="11"
+											Foreground="{DynamicResource DangerBrush}"
+											Text="{Binding SelectedHighlightRule.TagsValidationError}"
+											TextTrimming="CharacterEllipsis"
+											Visibility="{Binding SelectedHighlightRule.HasTagsValidationError, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 									</StackPanel>
 								</Grid>
 

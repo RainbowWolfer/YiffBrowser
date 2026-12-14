@@ -702,7 +702,10 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 	public IDelegateCommand SearchHighlightRuleCommand => searchHighlightRuleCommand ??= new(SearchHighlightRule, b => b is { HasSearchableTags: true });
 	private void SearchHighlightRule(HighlightBadge? badge) {
 		if (badge is { Tags.Count: > 0 }) {
-			ParentViewModel?.TabItem.ParentViewModel.SearchSubmit([.. badge.Tags]);
+			string[] searchTokens = TagMatcher.ToE621SearchTokens(badge.Tags);
+			if (searchTokens.Length > 0) {
+				ParentViewModel?.TabItem.ParentViewModel.SearchSubmit(searchTokens);
+			}
 		}
 	}
 

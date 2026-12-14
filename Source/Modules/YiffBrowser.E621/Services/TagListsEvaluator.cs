@@ -63,16 +63,8 @@ public static class TagListsEvaluator {
 		};
 	}
 
-	public static IEnumerable<string> ExtractPositivePlainTags(IEnumerable<string> tokens) {
-		foreach (string raw in tokens) {
-			string token = raw.Trim();
-			if (token.Length == 0 || token[0] == '-' || token.Contains(':')) {
-				continue;
-			}
-
-			yield return token.ToLowerInvariant();
-		}
-	}
+	public static IEnumerable<string> ExtractPositivePlainTags(IEnumerable<string> tokens) =>
+		TagMatcher.ExtractPositivePlainTags(tokens);
 
 	public static Dictionary<string, List<HighlightBadge>> BuildHighlightBadgesByTag(PostTagAppearance appearance) {
 		Dictionary<string, List<HighlightBadge>> map = new(StringComparer.OrdinalIgnoreCase);
@@ -93,8 +85,7 @@ public static class TagListsEvaluator {
 	public static Dictionary<string, List<string>> BuildBlockLinesByTag(PostTagAppearance appearance) {
 		Dictionary<string, List<string>> map = new(StringComparer.OrdinalIgnoreCase);
 		foreach (string line in appearance.MatchedBlockLines) {
-			string[] tokens = TagMatcher.SplitTokens(line);
-			foreach (string tag in ExtractPositivePlainTags(tokens).Distinct(StringComparer.OrdinalIgnoreCase)) {
+			foreach (string tag in TagMatcher.ExtractPositivePlainTags(line).Distinct(StringComparer.OrdinalIgnoreCase)) {
 				if (!map.TryGetValue(tag, out List<string>? list)) {
 					list = [];
 					map[tag] = list;

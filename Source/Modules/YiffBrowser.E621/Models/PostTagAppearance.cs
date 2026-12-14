@@ -1,3 +1,4 @@
+using RW.Icons;
 using System.Windows.Media;
 
 namespace YiffBrowser.E621.Models;
@@ -86,16 +87,65 @@ public static class TagListDefaults {
 	public const string DefaultGlyph = "\uE753";
 
 	public static readonly HighlightGlyphOption[] Glyphs = [
+		// Core (original 10 preserved with legacy Unicode glyph codes for profile compatibility)
 		new("\uE753", "Cloud"),
 		new("\uE734", "Star"),
 		new("\uEB52", "Heart"),
 		new("\uE7C1", "Flag"),
 		new("\uE7BA", "Warning"),
 		new("\uE8A5", "Bookmark"),
-		new("\uE945", "Incident"),
+		new("\uE945", "Flash"),
 		new("\uEA80", "Light"),
 		new("\uE19F", "Pin"),
 		new("\uE8F1", "Tag"),
+
+		// Awards, Emphasis & Badges
+		new(nameof(IconNameEnum.Premium), "Diamond"),
+		new(nameof(IconNameEnum.Trophy), "Trophy"),
+		new(nameof(IconNameEnum.RibbonStar), "Ribbon"),
+		new(nameof(IconNameEnum.CheckmarkStarburst), "Verified"),
+		new(nameof(IconNameEnum.StarEmphasis), "Sparkle"),
+		new(nameof(IconNameEnum.ThumbLike), "Like"),
+		new(nameof(IconNameEnum.Gift), "Gift"),
+		new(nameof(IconNameEnum.Balloon), "Balloon"),
+		new(nameof(IconNameEnum.Sticker), "Sticker"),
+		new(nameof(IconNameEnum.Target), "Target"),
+
+		// Animals, Characters & Fun
+		new(nameof(IconNameEnum.AnimalCat), "Cat"),
+		new(nameof(IconNameEnum.AnimalDog), "Dog"),
+		new(nameof(IconNameEnum.AnimalRabbit), "Rabbit"),
+		new(nameof(IconNameEnum.AnimalTurtle), "Turtle"),
+		new(nameof(IconNameEnum.Teddy), "Teddy"),
+		new(nameof(IconNameEnum.Bot), "Bot"),
+		new(nameof(IconNameEnum.Bug), "Bug"),
+		new(nameof(IconNameEnum.Games), "Games"),
+		new(nameof(IconNameEnum.Rocket), "Rocket"),
+		new(nameof(IconNameEnum.EmojiLaugh), "Laugh"),
+
+		// Media, Art & People
+		new(nameof(IconNameEnum.Image), "Image"),
+		new(nameof(IconNameEnum.Video), "Video"),
+		new(nameof(IconNameEnum.Gif), "GIF"),
+		new(nameof(IconNameEnum.Camera), "Camera"),
+		new(nameof(IconNameEnum.MusicNote2), "Music"),
+		new(nameof(IconNameEnum.Headphones), "Audio"),
+		new(nameof(IconNameEnum.PaintBrush), "Art"),
+		new(nameof(IconNameEnum.BookOpen), "Comic"),
+		new(nameof(IconNameEnum.PersonFilled), "Person"),
+		new(nameof(IconNameEnum.People), "Group"),
+
+		// Nature, Food & Status
+		new(nameof(IconNameEnum.WeatherSunny), "Sun"),
+		new(nameof(IconNameEnum.WeatherMoon), "Moon"),
+		new(nameof(IconNameEnum.WeatherSnowflake), "Snow"),
+		new(nameof(IconNameEnum.LeafTwo), "Leaf"),
+		new(nameof(IconNameEnum.Drop), "Drop"),
+		new(nameof(IconNameEnum.FoodCake), "Cake"),
+		new(nameof(IconNameEnum.DrinkCoffee), "Coffee"),
+		new(nameof(IconNameEnum.EyeOpen), "Eye"),
+		new(nameof(IconNameEnum.ShieldBadge), "Shield"),
+		new(nameof(IconNameEnum.LockClosed), "Lock"),
 	];
 
 	public static readonly string[] Colors = [

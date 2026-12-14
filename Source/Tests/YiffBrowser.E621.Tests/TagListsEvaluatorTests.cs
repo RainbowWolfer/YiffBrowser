@@ -1,4 +1,6 @@
+using RW.Icons;
 using Xunit;
+using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Models.E621;
@@ -193,5 +195,56 @@ public class TagListsEvaluatorTests {
 		Assert.False(map.ContainsKey("mild"));
 		Assert.False(map.ContainsKey("rating:e"));
 		Assert.False(map.ContainsKey("scat"));
+	}
+
+	[Fact]
+	public void Boolean_Highlight_Rule_Matches_And_Maps_Positive_Tags_Only() {
+		ModuleTagListsState state = new() {
+			HighlightGroups = [
+				new HighlightGroupState {
+					Id = "g1",
+					Name = "Canines",
+					IsEnabled = true,
+					Rules = [
+						new HighlightRuleState {
+							Id = "r1",
+							Name = "Anthro Canine",
+							Tags = ["(wolf", "|", "fox)", "anthro", "-(feral", "|", "cub)"],
+						},
+					],
+				},
+			],
+		};
+
+		PostTagAppearance hit = TagListsEvaluator.Evaluate(state, Tags("fox", "anthro"), E621Rating.Safe);
+		Assert.Single(hit.Highlights);
+
+		Dictionary<string, List<HighlightBadge>> byTag = TagListsEvaluator.BuildHighlightBadgesByTag(hit);
+		Assert.True(byTag.ContainsKey("wolf"));
+		Assert.True(byTag.ContainsKey("fox"));
+		Assert.True(byTag.ContainsKey("anthro"));
+		Assert.False(byTag.ContainsKey("feral"));
+		Assert.False(byTag.ContainsKey("cub"));
+		Assert.False(byTag.ContainsKey("|"));
+
+		PostTagAppearance excluded = TagListsEvaluator.Evaluate(state, Tags("fox", "anthro", "feral"), E621Rating.Safe);
+		Assert.Empty(excluded.Highlights);
+	}
+
+	[Fact]
+	public void TagListDefaults_Glyphs_All_Resolve_To_Unique_Valid_Icons() {
+		Assert.True(TagListDefaults.Glyphs.Length >= 40);
+		HashSet<string> glyphs = new(StringComparer.OrdinalIgnoreCase);
+		HashSet<IconNameEnum> icons = [];
+
+		foreach (HighlightGlyphOption option in TagListDefaults.Glyphs) {
+			Assert.False(string.IsNullOrWhiteSpace(option.Glyph));
+			Assert.False(string.IsNullOrWhiteSpace(option.Name));
+			Assert.True(glyphs.Add(option.Glyph), $"Duplicate glyph: {option.Glyph}");
+
+			IconNameEnum icon = FluentGlyphMap.FromGlyph(option.Glyph);
+			Assert.NotEqual(IconNameEnum.Empty, icon);
+			Assert.True(icons.Add(icon), $"Duplicate resolved icon: {icon} ({option.Name})");
+		}
 	}
 }

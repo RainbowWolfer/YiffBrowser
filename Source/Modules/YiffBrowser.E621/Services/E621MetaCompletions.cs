@@ -27,7 +27,44 @@ public static class E621MetaCompletions {
 		new("rating:e", "Explicit"),
 	];
 
-	public static E621AutoComplete[] Match(string? word) {
+	private static readonly Entry[] RuleEntries = [
+		new("rating:safe", "Safe"),
+		new("rating:questionable", "Questionable"),
+		new("rating:explicit", "Explicit"),
+		new("rating:s", "Safe"),
+		new("rating:q", "Questionable"),
+		new("rating:e", "Explicit"),
+		new("type:jpg", "JPEG"),
+		new("type:png", "PNG"),
+		new("type:gif", "GIF"),
+		new("type:webp", "WebP"),
+		new("type:webm", "WebM"),
+		new("type:mp4", "MP4"),
+		new("type:anim", "Flash"),
+		new("type:swf", "Flash (SWF)"),
+		new("score:>=", "Minimum score"),
+		new("score:<=", "Maximum score"),
+		new("favcount:>=", "Minimum favorites"),
+		new("user:", "Uploader name"),
+		new("status:pending", "Pending posts"),
+		new("status:flagged", "Flagged posts"),
+		new("status:active", "Active posts"),
+		new("pool:any", "In any pool"),
+		new("pool:none", "Not in a pool"),
+		new("parent:any", "Has parent post"),
+		new("parent:none", "No parent post"),
+		new("duration:>=", "Video duration (sec)"),
+		new("filesize:>=", "File size (e.g. 5mb)"),
+		new("width:>=", "Minimum width"),
+		new("height:>=", "Minimum height"),
+		new("tagcount:>=", "Minimum tag count"),
+	];
+
+	public static E621AutoComplete[] Match(string? word) => MatchEntries(Entries, word);
+
+	public static E621AutoComplete[] MatchForRules(string? word) => MatchEntries(RuleEntries, word);
+
+	private static E621AutoComplete[] MatchEntries(Entry[] source, string? word) {
 		if (string.IsNullOrWhiteSpace(word)) {
 			return [];
 		}
@@ -40,9 +77,12 @@ public static class E621MetaCompletions {
 		}
 
 		List<E621AutoComplete> matches = [];
-		foreach (Entry entry in Entries) {
-			string value = entry.Name[(entry.Name.IndexOf(':') + 1)..];
-			if (!entry.Name.StartsWith(query, StringComparison.Ordinal) && !value.StartsWith(query, StringComparison.Ordinal)) {
+		foreach (Entry entry in source) {
+			int colon = entry.Name.IndexOf(':');
+			string value = colon >= 0 ? entry.Name[(colon + 1)..] : entry.Name;
+			bool prefixMatch = entry.Name.StartsWith(query, StringComparison.Ordinal);
+			bool valueMatch = value.Length > 0 && value.StartsWith(query, StringComparison.Ordinal);
+			if (!prefixMatch && !valueMatch) {
 				continue;
 			}
 

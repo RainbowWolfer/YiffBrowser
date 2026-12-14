@@ -167,4 +167,133 @@ public class TagMatcherTests {
 		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "filesize:>=1mb", post));
 		Assert.True(TagMatcher.MatchesBlacklistLine(tags, post.Rating, "tagcount:3", post));
 	}
+
+	[Theory]
+	[InlineData("wolf | fox", new[] { "wolf" }, true)]
+	[InlineData("wolf | fox", new[] { "fox" }, true)]
+	[InlineData("wolf | fox", new[] { "cat" }, false)]
+	[InlineData("wolf || fox", new[] { "fox" }, true)]
+	[InlineData("wolf OR fox", new[] { "wolf" }, true)]
+	[InlineData("wolf or fox", new[] { "cat" }, false)]
+	[InlineData("wolf AND fox", new[] { "wolf", "fox" }, true)]
+	[InlineData("wolf AND fox", new[] { "wolf" }, false)]
+	[InlineData("wolf && fox", new[] { "wolf", "fox" }, true)]
+	[InlineData("wolf&fox", new[] { "wolf", "fox" }, true)]
+	[InlineData("wolf fox | cat", new[] { "cat" }, true)]
+	[InlineData("wolf fox | cat", new[] { "wolf", "fox" }, true)]
+	[InlineData("wolf fox | cat", new[] { "wolf" }, false)]
+	[InlineData("(wolf | fox) anthro", new[] { "fox", "anthro" }, true)]
+	[InlineData("(wolf | fox) anthro", new[] { "fox" }, false)]
+	[InlineData("(wolf|fox)&anthro", new[] { "wolf", "anthro" }, true)]
+	[InlineData("wolf !feral", new[] { "wolf" }, true)]
+	[InlineData("wolf !feral", new[] { "wolf", "feral" }, false)]
+	[InlineData("wolf NOT feral", new[] { "wolf" }, true)]
+	[InlineData("wolf -(feral | cub)", new[] { "wolf", "anthro" }, true)]
+	[InlineData("wolf -(feral | cub)", new[] { "wolf", "feral" }, false)]
+	[InlineData("wolf !(feral | cub)", new[] { "wolf", "cub" }, false)]
+	[InlineData("NOT (feral OR cub)", new[] { "wolf" }, true)]
+	[InlineData("~wolf ~fox anthro", new[] { "wolf", "anthro" }, true)]
+	[InlineData("~wolf ~fox anthro", new[] { "fox", "anthro" }, true)]
+	[InlineData("~wolf ~fox anthro", new[] { "cat", "anthro" }, false)]
+	[InlineData("~wolf ~fox anthro", new[] { "wolf" }, false)]
+	[InlineData("(~wolf ~fox) (~male ~female)", new[] { "fox", "female" }, true)]
+	[InlineData("(~wolf ~fox) (~male ~female)", new[] { "fox" }, false)]
+	[InlineData("~(wolf fox) ~cat", new[] { "cat" }, true)]
+	[InlineData("~(wolf fox) ~cat", new[] { "wolf", "fox" }, true)]
+	[InlineData("~(wolf fox) ~cat", new[] { "wolf" }, false)]
+	public void Boolean_Expressions_Evaluate_Correctly(string expression, string[] postTags, bool expected) {
+		HashSet<string> tags = Tags(postTags);
+		Assert.Equal(expected, TagMatcher.MatchesExpression(tags, expression));
+		Assert.Equal(expected, TagMatcher.MatchesAllTags(tags, TagMatcher.SplitTokens(expression)));
+	}
+
+	[Fact]
+	public void Tags_With_Internal_Parentheses_And_Hyphens_Are_Preserved() {
+		HashSet<string> tags = Tags("link_(legend_of_zelda)", "sci-fi");
+		Assert.True(TagMatcher.MatchesExpression(tags, "(link_(legend_of_zelda) | zelda_(legend_of_zelda)) sci-fi -comic"));
+		Assert.False(TagMatcher.MatchesExpression(tags, "(link_(legend_of_zelda) | zelda_(legend_of_zelda)) -sci-fi"));
+	}
+
+	[Fact]
+	public void Metatags_Work_Inside_Boolean_Expressions() {
+		E621Post webmHigh = new() {
+			Rating = E621Rating.Safe,
+			Score = new Score { Total = 150 },
+			File = new YiffBrowser.E621.Models.E621.File { Ext = "webm" },
+			Tags = new Tags { General = ["wolf"] },
+		};
+		E621Post pngLow = new() {
+			Rating = E621Rating.Safe,
+			Score = new Score { Total = 20 },
+			File = new YiffBrowser.E621.Models.E621.File { Ext = "png" },
+			Tags = new Tags { General = ["wolf"] },
+		};
+
+		const string expr = "(type:webm | type:gif) score:>=100";
+		Assert.True(TagMatcher.MatchesExpression(webmHigh.Tags.GetAllTags(), expr, webmHigh));
+		Assert.False(TagMatcher.MatchesExpression(pngLow.Tags.GetAllTags(), expr, pngLow));
+	}
+
+	[Theory]
+	[InlineData("(wolf | fox")]
+	[InlineData("wolf | fox)")]
+	[InlineData("()")]
+	[InlineData("wolf |")]
+	[InlineData("| wolf")]
+	[InlineData("wolf AND")]
+	[InlineData("wolf -")]
+	[InlineData("wolf ~")]
+	public void Invalid_Boolean_Expressions_Fail_Validation_And_Never_Match(string invalid) {
+		Assert.False(TagMatcher.ValidateExpression(invalid, out string? error));
+		Assert.False(string.IsNullOrWhiteSpace(error));
+		Assert.False(TagMatcher.MatchesExpression(Tags("wolf", "fox"), invalid));
+	}
+
+	[Fact]
+	public void ToE621SearchTokens_Converts_Boolean_Expressions_When_Possible() {
+		string[] converted = TagMatcher.ToE621SearchTokens(["(wolf", "|", "fox)", "anthro", "!feral"]);
+		Assert.Equal(["~wolf", "~fox", "anthro", "-feral"], converted);
+	}
+
+	[Fact]
+	public void TagAutocompleteTextHelper_Extracts_Tokens_Across_Boolean_Operators() {
+		TagTokenSpan? afterParen = TagAutocompleteTextHelper.GetCurrentToken("(wol", 4);
+		Assert.NotNull(afterParen);
+		Assert.Equal("", afterParen.Value.Prefix);
+		Assert.Equal("wol", afterParen.Value.Query);
+
+		TagTokenSpan? afterPipe = TagAutocompleteTextHelper.GetCurrentToken("wolf|fo", 7);
+		Assert.NotNull(afterPipe);
+		Assert.Equal("", afterPipe.Value.Prefix);
+		Assert.Equal("fo", afterPipe.Value.Query);
+
+		TagTokenSpan? negated = TagAutocompleteTextHelper.GetCurrentToken("(wolf | -fer)", 12);
+		Assert.NotNull(negated);
+		Assert.Equal("-", negated.Value.Prefix);
+		Assert.Equal("fer", negated.Value.Query);
+
+		TagTokenSpan? internalParen = TagAutocompleteTextHelper.GetCurrentToken("(link_(zel", 10);
+		Assert.NotNull(internalParen);
+		Assert.Equal("link_(zel", internalParen.Value.Query);
+
+		Assert.Null(TagAutocompleteTextHelper.GetCurrentToken("wolf OR", 7));
+		Assert.Null(TagAutocompleteTextHelper.GetCurrentToken("wolf AND", 8));
+	}
+
+	[Fact]
+	public void TagAutocompleteTextHelper_Replaces_Token_Preserving_Operators_And_Prefixes() {
+		TagTokenSpan span = TagAutocompleteTextHelper.GetCurrentToken("(wolf | -fer)", 12)!.Value;
+		(string text, int caret) = TagAutocompleteTextHelper.ReplaceToken("(wolf | -fer)", span, "feral");
+		Assert.Equal("(wolf | -feral)", text);
+		Assert.Equal(14, caret);
+
+		TagTokenSpan endSpan = TagAutocompleteTextHelper.GetCurrentToken("wolf | fo", 9)!.Value;
+		(string endText, int endCaret) = TagAutocompleteTextHelper.ReplaceToken("wolf | fo", endSpan, "fox");
+		Assert.Equal("wolf | fox ", endText);
+		Assert.Equal(endText.Length, endCaret);
+
+		TagTokenSpan metaSpan = TagAutocompleteTextHelper.GetCurrentToken("sco", 3)!.Value;
+		(string metaText, _) = TagAutocompleteTextHelper.ReplaceToken("sco", metaSpan, "score:>=");
+		Assert.Equal("score:>=", metaText);
+	}
 }
