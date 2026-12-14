@@ -548,6 +548,8 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 
 			SetProperty(() => SelectedBlockGroup, value);
 			RaisePropertyChanged(() => HasSelectedBlockGroup);
+			RaisePropertyChanged(() => IsSelectedBlockGroupSyncing);
+			RaisePropertyChanged(() => CanEditSelectedBlockGroup);
 			NewBlockRuleText = string.Empty;
 			CloseAutocomplete();
 			RaiseCommandStates();
@@ -587,6 +589,8 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 
 			SetProperty(() => SelectedHighlightGroup, value);
 			RaisePropertyChanged(() => HasSelectedHighlightGroup);
+			RaisePropertyChanged(() => IsSelectedHighlightGroupSyncing);
+			RaisePropertyChanged(() => CanEditSelectedHighlightGroup);
 			SelectedHighlightRule = value?.Rules.FirstOrDefault();
 			RaiseCommandStates();
 		}
@@ -614,10 +618,22 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	public bool HasSelectedHighlightRule => SelectedHighlightRule != null;
 
 	public bool IsLoggedIn => service?.IsLoggedIn == true;
+	public bool IsAccountSyncing => service?.IsAccountSyncing == true;
+	public string AccountSyncStatusText => service?.AccountSyncStatusText ?? string.Empty;
+	public bool CanSyncAccount => IsLoggedIn && !IsAccountSyncing;
+	public bool IsSelectedBlockGroupSyncing => SelectedBlockGroup?.IsAccount == true && IsAccountSyncing;
+	public bool CanEditSelectedBlockGroup => SelectedBlockGroup != null && !IsSelectedBlockGroupSyncing;
+
+	public bool IsFollowSyncing => service?.IsFollowSyncing == true;
+	public string FollowSyncStatusText => service?.FollowSyncStatusText ?? string.Empty;
+	public bool CanSyncFollow => IsLoggedIn && !IsFollowSyncing;
+	public bool IsSelectedHighlightGroupSyncing => SelectedHighlightGroup?.IsFollow == true && IsFollowSyncing;
+	public bool CanEditSelectedHighlightGroup => SelectedHighlightGroup != null && !IsSelectedHighlightGroupSyncing;
+
 	public string? BlacklistSyncError => service?.BlacklistSyncError;
 	public string? FollowSyncError => service?.FollowSyncError;
-	public bool CanUndoAccountPull => service?.CanUndoAccountPull == true;
-	public bool CanUndoFollowPull => service?.CanUndoFollowPull == true;
+	public bool CanUndoAccountPull => service?.CanUndoAccountPull == true && !IsAccountSyncing;
+	public bool CanUndoFollowPull => service?.CanUndoFollowPull == true && !IsFollowSyncing;
 	public string UndoAccountPullToolTip => service?.CanUndoAccountPull == true
 		? $"Undo last pull (restore {service.AccountUndoRuleCount} {(service.AccountUndoRuleCount == 1 ? "rule" : "rules")})"
 		: "Undo last pull";
@@ -635,11 +651,13 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 
 		if (service != null) {
 			service.Changed -= OnServiceChanged;
+			service.SyncStateChanged -= OnServiceSyncStateChanged;
 		}
 
 		api = E621API.GetAPI(ViewParameter.ModuleType);
 		service = TagListsService.Get(ViewParameter.ModuleType);
 		service.Changed += OnServiceChanged;
+		service.SyncStateChanged += OnServiceSyncStateChanged;
 		if (pendingFocus is { } target) {
 			pendingFocus = null;
 			SelectedTabIndex = target.TabIndex;
@@ -664,6 +682,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		CloseAutocomplete();
 		if (service != null) {
 			service.Changed -= OnServiceChanged;
+			service.SyncStateChanged -= OnServiceSyncStateChanged;
 			service = null;
 		}
 
@@ -671,14 +690,13 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		base.Dispose();
 	}
 
+	private void OnServiceSyncStateChanged(object? sender, EventArgs e) {
+		RaiseSyncProperties();
+		RaiseCommandStates();
+	}
+
 	private void OnServiceChanged(object? sender, EventArgs e) {
-		RaisePropertyChanged(() => IsLoggedIn);
-		RaisePropertyChanged(() => BlacklistSyncError);
-		RaisePropertyChanged(() => FollowSyncError);
-		RaisePropertyChanged(() => CanUndoAccountPull);
-		RaisePropertyChanged(() => CanUndoFollowPull);
-		RaisePropertyChanged(() => UndoAccountPullToolTip);
-		RaisePropertyChanged(() => UndoFollowPullToolTip);
+		RaiseSyncProperties();
 		RaisePropertyChanged(() => TotalBlockRuleCount);
 		RaisePropertyChanged(() => TotalHighlightRuleCount);
 		RaiseCommandStates();
@@ -688,6 +706,31 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		}
 
 		RebuildAll();
+	}
+
+	private void RaiseSyncProperties() {
+		RaisePropertyChanged(() => IsLoggedIn);
+		RaisePropertyChanged(() => IsAccountSyncing);
+		RaisePropertyChanged(() => AccountSyncStatusText);
+		RaisePropertyChanged(() => CanSyncAccount);
+		RaisePropertyChanged(() => IsSelectedBlockGroupSyncing);
+		RaisePropertyChanged(() => CanEditSelectedBlockGroup);
+		RaisePropertyChanged(() => IsFollowSyncing);
+		RaisePropertyChanged(() => FollowSyncStatusText);
+		RaisePropertyChanged(() => CanSyncFollow);
+		RaisePropertyChanged(() => IsSelectedHighlightGroupSyncing);
+		RaisePropertyChanged(() => CanEditSelectedHighlightGroup);
+		RaisePropertyChanged(() => BlacklistSyncError);
+		RaisePropertyChanged(() => FollowSyncError);
+		RaisePropertyChanged(() => CanUndoAccountPull);
+		RaisePropertyChanged(() => CanUndoFollowPull);
+		RaisePropertyChanged(() => UndoAccountPullToolTip);
+		RaisePropertyChanged(() => UndoFollowPullToolTip);
+	}
+
+	private void CancelPendingHighlightEditNotify() {
+		highlightEditDebounceTimer?.Stop();
+		pendingHighlightEditUploadFollow = false;
 	}
 
 	private void ScheduleHighlightEditNotify(bool uploadFollow) {
@@ -762,13 +805,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		RaisePropertyChanged(() => HasSelectedHighlightRule);
 
 		SyncPickerSelections();
-		RaisePropertyChanged(() => IsLoggedIn);
-		RaisePropertyChanged(() => BlacklistSyncError);
-		RaisePropertyChanged(() => FollowSyncError);
-		RaisePropertyChanged(() => CanUndoAccountPull);
-		RaisePropertyChanged(() => CanUndoFollowPull);
-		RaisePropertyChanged(() => UndoAccountPullToolTip);
-		RaisePropertyChanged(() => UndoFollowPullToolTip);
+		RaiseSyncProperties();
 		RaisePropertyChanged(() => TotalBlockRuleCount);
 		RaisePropertyChanged(() => TotalHighlightRuleCount);
 		RaiseCommandStates();
@@ -794,6 +831,8 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		deleteBlockGroupCommand?.RaiseCanExecuteChanged();
 		duplicateBlockGroupCommand?.RaiseCanExecuteChanged();
 		addBlockRuleCommand?.RaiseCanExecuteChanged();
+		removeBlockRuleCommand?.RaiseCanExecuteChanged();
+		beginEditBlockRuleCommand?.RaiseCanExecuteChanged();
 		pullAccountCommand?.RaiseCanExecuteChanged();
 		pushAccountCommand?.RaiseCanExecuteChanged();
 		undoAccountPullCommand?.RaiseCanExecuteChanged();
@@ -802,6 +841,8 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		addHighlightRuleCommand?.RaiseCanExecuteChanged();
 		deleteHighlightRuleCommand?.RaiseCanExecuteChanged();
 		duplicateHighlightRuleCommand?.RaiseCanExecuteChanged();
+		setHighlightColorCommand?.RaiseCanExecuteChanged();
+		setHighlightGlyphCommand?.RaiseCanExecuteChanged();
 		pullFollowCommand?.RaiseCanExecuteChanged();
 		pushFollowCommand?.RaiseCanExecuteChanged();
 		undoFollowPullCommand?.RaiseCanExecuteChanged();
@@ -874,26 +915,26 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	private DelegateCommand? addBlockRuleCommand;
 	public IDelegateCommand AddBlockRuleCommand => addBlockRuleCommand ??= new(AddBlockRule, CanAddBlockRule);
 	private void AddBlockRule() {
-		if (SelectedBlockGroup == null || string.IsNullOrWhiteSpace(NewBlockRuleText)) {
+		if (!CanAddBlockRule()) {
 			return;
 		}
 
-		SelectedBlockGroup.AddRule(NewBlockRuleText);
+		SelectedBlockGroup!.AddRule(NewBlockRuleText);
 		NewBlockRuleText = string.Empty;
 	}
-	private bool CanAddBlockRule() => SelectedBlockGroup != null && !string.IsNullOrWhiteSpace(NewBlockRuleText);
+	private bool CanAddBlockRule() => CanEditSelectedBlockGroup && !string.IsNullOrWhiteSpace(NewBlockRuleText);
 
 	private DelegateCommand<BlockRuleItem?>? removeBlockRuleCommand;
 	public IDelegateCommand RemoveBlockRuleCommand => removeBlockRuleCommand ??= new(item => {
-		if (item != null && SelectedBlockGroup != null) {
+		if (item != null && CanEditSelectedBlockGroup && SelectedBlockGroup != null) {
 			SelectedBlockGroup.RemoveRule(item);
 		}
-	});
+	}, item => item != null && CanEditSelectedBlockGroup);
 
 	private DelegateCommand<BlockRuleItem?>? beginEditBlockRuleCommand;
-	public IDelegateCommand BeginEditBlockRuleCommand => beginEditBlockRuleCommand ??= new(BeginEditBlockRule);
+	public IDelegateCommand BeginEditBlockRuleCommand => beginEditBlockRuleCommand ??= new(BeginEditBlockRule, item => item != null && CanEditSelectedBlockGroup);
 	public void BeginEditBlockRule(BlockRuleItem? item) {
-		if (item == null || SelectedBlockGroup == null) {
+		if (item == null || SelectedBlockGroup == null || !CanEditSelectedBlockGroup) {
 			return;
 		}
 
@@ -907,7 +948,14 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		item.IsEditing = true;
 	}
 
-	public void CommitEditBlockRule(BlockRuleItem item) => SelectedBlockGroup?.CommitRuleEdit(item);
+	public void CommitEditBlockRule(BlockRuleItem item) {
+		if (!CanEditSelectedBlockGroup) {
+			CancelEditBlockRule(item);
+			return;
+		}
+
+		SelectedBlockGroup?.CommitRuleEdit(item);
+	}
 
 	public void CancelEditBlockRule(BlockRuleItem item) {
 		item.DraftText = item.Text;
@@ -921,29 +969,58 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		}
 	});
 
-	private AsyncCommand? pullAccountCommand;
-	public IDelegateCommand PullAccountCommand => pullAccountCommand ??= new(PullAccountAsync, () => service?.IsLoggedIn == true);
-	private async Task PullAccountAsync() {
-		if (service != null) {
-			await service.PullAccountAsync();
-			RebuildAll();
+	private void FinishActiveBlockInlineEdits(bool commit) {
+		if (SelectedBlockGroup == null) {
+			return;
 		}
+
+		foreach (BlockRuleItem rule in SelectedBlockGroup.Rules.ToArray()) {
+			if (!rule.IsEditing) {
+				continue;
+			}
+
+			if (commit) {
+				SelectedBlockGroup.CommitRuleEdit(rule);
+			} else {
+				CancelEditBlockRule(rule);
+			}
+		}
+	}
+
+	private AsyncCommand? pullAccountCommand;
+	public IDelegateCommand PullAccountCommand => pullAccountCommand ??= new(PullAccountAsync, () => CanSyncAccount);
+	private async Task PullAccountAsync() {
+		if (service == null || !CanSyncAccount) {
+			return;
+		}
+
+		CloseAutocomplete();
+		FinishActiveBlockInlineEdits(commit: false);
+		await service.PullAccountAsync();
 	}
 
 	private AsyncCommand? pushAccountCommand;
-	public IDelegateCommand PushAccountCommand => pushAccountCommand ??= new(PushAccountAsync, () => service?.IsLoggedIn == true);
+	public IDelegateCommand PushAccountCommand => pushAccountCommand ??= new(PushAccountAsync, () => CanSyncAccount);
 	private async Task PushAccountAsync() {
-		if (service != null) {
-			await service.UploadAccountAsync();
+		if (service == null || !CanSyncAccount) {
+			return;
 		}
+
+		CloseAutocomplete();
+		FinishActiveBlockInlineEdits(commit: true);
+		await service.UploadAccountAsync();
 	}
 
 	private DelegateCommand? undoAccountPullCommand;
-	public IDelegateCommand UndoAccountPullCommand => undoAccountPullCommand ??= new(UndoAccountPull, () => service?.CanUndoAccountPull == true);
+	public IDelegateCommand UndoAccountPullCommand => undoAccountPullCommand ??= new(UndoAccountPull, () => CanUndoAccountPull);
 	private void UndoAccountPull() {
-		if (service?.UndoAccountPull() == true) {
-			RebuildAll();
+		if (service == null || !CanUndoAccountPull) {
+			return;
 		}
+
+		CloseAutocomplete();
+		FinishActiveBlockInlineEdits(commit: false);
+		service.UndoAccountPull();
 	}
 
 	// Highlight commands
@@ -990,9 +1067,9 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	private bool CanDeleteHighlightGroup(HighlightGroupItem? group) => (group ?? SelectedHighlightGroup)?.CanDelete == true;
 
 	private DelegateCommand? addHighlightRuleCommand;
-	public IDelegateCommand AddHighlightRuleCommand => addHighlightRuleCommand ??= new(AddHighlightRule, () => service != null && SelectedHighlightGroup != null);
+	public IDelegateCommand AddHighlightRuleCommand => addHighlightRuleCommand ??= new(AddHighlightRule, () => service != null && CanEditSelectedHighlightGroup);
 	private void AddHighlightRule() {
-		if (service == null || SelectedHighlightGroup == null) {
+		if (service == null || SelectedHighlightGroup == null || !CanEditSelectedHighlightGroup) {
 			return;
 		}
 
@@ -1012,11 +1089,11 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	}
 
 	private DelegateCommand<HighlightRuleItem?>? deleteHighlightRuleCommand;
-	public IDelegateCommand DeleteHighlightRuleCommand => deleteHighlightRuleCommand ??= new(DeleteHighlightRule, r => (r ?? SelectedHighlightRule) != null);
+	public IDelegateCommand DeleteHighlightRuleCommand => deleteHighlightRuleCommand ??= new(DeleteHighlightRule, r => (r ?? SelectedHighlightRule) != null && CanEditSelectedHighlightGroup);
 	private void DeleteHighlightRule(HighlightRuleItem? rule) {
 		HighlightRuleItem? target = rule ?? SelectedHighlightRule;
 		HighlightGroupItem? group = SelectedHighlightGroup;
-		if (service == null || target == null || group == null) {
+		if (service == null || target == null || group == null || !CanEditSelectedHighlightGroup) {
 			return;
 		}
 
@@ -1040,11 +1117,11 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	}
 
 	private DelegateCommand<HighlightRuleItem?>? duplicateHighlightRuleCommand;
-	public IDelegateCommand DuplicateHighlightRuleCommand => duplicateHighlightRuleCommand ??= new(DuplicateHighlightRule, r => (r ?? SelectedHighlightRule) != null);
+	public IDelegateCommand DuplicateHighlightRuleCommand => duplicateHighlightRuleCommand ??= new(DuplicateHighlightRule, r => (r ?? SelectedHighlightRule) != null && CanEditSelectedHighlightGroup);
 	private void DuplicateHighlightRule(HighlightRuleItem? rule) {
 		HighlightRuleItem? source = rule ?? SelectedHighlightRule;
 		HighlightGroupItem? group = SelectedHighlightGroup;
-		if (service == null || source == null || group == null) {
+		if (service == null || source == null || group == null || !CanEditSelectedHighlightGroup) {
 			return;
 		}
 
@@ -1068,43 +1145,54 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 
 	private DelegateCommand<string>? setHighlightColorCommand;
 	public IDelegateCommand SetHighlightColorCommand => setHighlightColorCommand ??= new(color => {
-		if (SelectedHighlightRule != null && color.IsNotBlank()) {
+		if (SelectedHighlightRule != null && CanEditSelectedHighlightGroup && color.IsNotBlank()) {
 			SelectedHighlightRule.Color = color;
 			SyncPickerSelections();
 		}
-	});
+	}, _ => CanEditSelectedHighlightGroup);
 
 	private DelegateCommand<string>? setHighlightGlyphCommand;
 	public IDelegateCommand SetHighlightGlyphCommand => setHighlightGlyphCommand ??= new(glyph => {
-		if (SelectedHighlightRule != null && glyph.IsNotBlank()) {
+		if (SelectedHighlightRule != null && CanEditSelectedHighlightGroup && glyph.IsNotBlank()) {
 			SelectedHighlightRule.Glyph = glyph;
 			SyncPickerSelections();
 		}
-	});
+	}, _ => CanEditSelectedHighlightGroup);
 
 	private AsyncCommand? pullFollowCommand;
-	public IDelegateCommand PullFollowCommand => pullFollowCommand ??= new(PullFollowAsync, () => service?.IsLoggedIn == true);
+	public IDelegateCommand PullFollowCommand => pullFollowCommand ??= new(PullFollowAsync, () => CanSyncFollow);
 	private async Task PullFollowAsync() {
-		if (service != null) {
-			await service.PullFollowAsync();
-			RebuildAll();
+		if (service == null || !CanSyncFollow) {
+			return;
 		}
+
+		CloseAutocomplete();
+		CancelPendingHighlightEditNotify();
+		await service.PullFollowAsync();
 	}
 
 	private AsyncCommand? pushFollowCommand;
-	public IDelegateCommand PushFollowCommand => pushFollowCommand ??= new(PushFollowAsync, () => service?.IsLoggedIn == true);
+	public IDelegateCommand PushFollowCommand => pushFollowCommand ??= new(PushFollowAsync, () => CanSyncFollow);
 	private async Task PushFollowAsync() {
-		if (service != null) {
-			await service.UploadFollowAsync();
+		if (service == null || !CanSyncFollow) {
+			return;
 		}
+
+		CloseAutocomplete();
+		FlushPendingHighlightEditNotify();
+		await service.UploadFollowAsync();
 	}
 
 	private DelegateCommand? undoFollowPullCommand;
-	public IDelegateCommand UndoFollowPullCommand => undoFollowPullCommand ??= new(UndoFollowPull, () => service?.CanUndoFollowPull == true);
+	public IDelegateCommand UndoFollowPullCommand => undoFollowPullCommand ??= new(UndoFollowPull, () => CanUndoFollowPull);
 	private void UndoFollowPull() {
-		if (service?.UndoFollowPull() == true) {
-			RebuildAll();
+		if (service == null || !CanUndoFollowPull) {
+			return;
 		}
+
+		CloseAutocomplete();
+		CancelPendingHighlightEditNotify();
+		service.UndoFollowPull();
 	}
 
 	// Drag-and-drop operations
@@ -1132,7 +1220,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	}
 
 	public void ReorderHighlightRule(HighlightRuleItem moving, HighlightRuleItem target, bool before) {
-		if (service == null || SelectedHighlightGroup == null || ReferenceEquals(moving, target)) {
+		if (service == null || SelectedHighlightGroup == null || ReferenceEquals(moving, target) || !CanEditSelectedHighlightGroup) {
 			return;
 		}
 
@@ -1147,6 +1235,9 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		}
 
 		bool followTouched = moving.Group.IsFollow || destination.IsFollow;
+		if (followTouched && IsFollowSyncing) {
+			return;
+		}
 		moving.Group.Rules.Remove(moving.State);
 		destination.State.Rules.Add(moving.State);
 		moving.Group = destination.State;

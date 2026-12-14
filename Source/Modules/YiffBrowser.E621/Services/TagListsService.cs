@@ -64,8 +64,8 @@ internal sealed class TagListsService {
 	private readonly DebouncedAction saveDebounce;
 	private readonly DebouncedAction uploadDebounce;
 	private readonly DebouncedAction followUploadDebounce;
-	private readonly SemaphoreSlim accountUploadGate = new(1, 1);
-	private readonly SemaphoreSlim followUploadGate = new(1, 1);
+	private readonly SemaphoreSlim accountSyncGate = new(1, 1);
+	private readonly SemaphoreSlim followSyncGate = new(1, 1);
 	private readonly HashSet<int> revealedPostIds = [];
 	private readonly Stack<List<string>> accountPullUndoStack = new();
 	private readonly Stack<List<HighlightRuleState>> followPullUndoStack = new();
@@ -99,9 +99,21 @@ internal sealed class TagListsService {
 
 	public string? FollowSyncError => followSyncError;
 
+	public bool IsAccountPulling { get; private set; }
+
 	public bool IsAccountUploading { get; private set; }
 
+	public bool IsAccountSyncing => IsAccountPulling || IsAccountUploading;
+
+	public string AccountSyncStatusText => IsAccountPulling ? "Pulling..." : IsAccountUploading ? "Pushing..." : string.Empty;
+
+	public bool IsFollowPulling { get; private set; }
+
 	public bool IsFollowUploading { get; private set; }
+
+	public bool IsFollowSyncing => IsFollowPulling || IsFollowUploading;
+
+	public string FollowSyncStatusText => IsFollowPulling ? "Pulling..." : IsFollowUploading ? "Pushing..." : string.Empty;
 
 	public bool CanUndoAccountPull => accountPullUndoStack.Count > 0;
 
@@ -122,6 +134,12 @@ internal sealed class TagListsService {
 	public bool IsLoggedIn => userService.LoggedInUser != null;
 
 	public event EventHandler? Changed;
+
+	/// <summary>
+	/// Raised when cloud sync progress or error state changes without altering local tag rules.
+	/// UI views should update status/loading indicators without rebuilding rule lists or re-evaluating posts.
+	/// </summary>
+	public event EventHandler? SyncStateChanged;
 
 	public ModuleTagListsState EnsureLoaded() {
 		if (loaded) {
@@ -439,43 +457,63 @@ internal sealed class TagListsService {
 
 	public async Task PullAccountAsync() {
 		EnsureLoaded();
-		if (userService.LoggedInUser is null) {
-			blacklistSyncError = "Sign in to sync the account blacklist.";
-			RaiseChanged();
+		if (IsAccountSyncing) {
 			return;
 		}
 
-		(string? username, string? apiKey) = IoC.GetService<IE621ProfileService>().GetUser(ModuleType);
-		if (username.IsBlank() || apiKey.IsBlank()) {
-			blacklistSyncError = "Missing login credentials.";
-			RaiseChanged();
-			return;
-		}
-
+		await accountSyncGate.WaitAsync();
 		try {
-			E621User? user = await userService.Api.GetUserAsync(username, apiKey);
-			if (user == null) {
-				blacklistSyncError = "Unable to load account blacklist.";
-				RaiseChanged();
+			if (userService.LoggedInUser is null) {
+				blacklistSyncError = "Sign in to sync the account blacklist.";
+				RaiseSyncStateChanged();
 				return;
 			}
 
-			PushAccountUndoSnapshot();
-			ReplaceAccountRules(user);
-			State.AccountPendingUpload = false;
-			State.SyncedUser = user.Name;
+			(string? username, string? apiKey) = IoC.GetService<IE621ProfileService>().GetUser(ModuleType);
+			if (username.IsBlank() || apiKey.IsBlank()) {
+				blacklistSyncError = "Missing login credentials.";
+				RaiseSyncStateChanged();
+				return;
+			}
+
+			uploadDebounce.Cancel();
+			IsAccountPulling = true;
 			blacklistSyncError = null;
-			saveDebounce.Schedule();
-			RaiseChanged();
-		} catch (Exception ex) {
-			blacklistSyncError = ex.Message;
-			RaiseChanged();
+			RaiseSyncStateChanged();
+
+			bool rulesChanged = false;
+			try {
+				E621User? user = await userService.Api.GetUserAsync(username, apiKey);
+				if (user == null) {
+					blacklistSyncError = "Unable to load account blacklist.";
+					return;
+				}
+
+				PushAccountUndoSnapshot();
+				ReplaceAccountRules(user);
+				State.AccountPendingUpload = false;
+				State.SyncedUser = user.Name;
+				blacklistSyncError = null;
+				saveDebounce.Schedule();
+				rulesChanged = true;
+			} catch (Exception ex) {
+				blacklistSyncError = ex.Message;
+			} finally {
+				IsAccountPulling = false;
+				if (rulesChanged) {
+					RaiseChanged();
+				} else {
+					RaiseSyncStateChanged();
+				}
+			}
+		} finally {
+			accountSyncGate.Release();
 		}
 	}
 
 	public bool UndoAccountPull() {
 		EnsureLoaded();
-		if (accountPullUndoStack.Count == 0) {
+		if (IsAccountSyncing || accountPullUndoStack.Count == 0) {
 			return false;
 		}
 
@@ -488,43 +526,63 @@ internal sealed class TagListsService {
 
 	public async Task PullFollowAsync() {
 		EnsureLoaded();
-		if (userService.LoggedInUser is null) {
-			followSyncError = "Sign in to sync followed tags.";
-			RaiseChanged();
+		if (IsFollowSyncing) {
 			return;
 		}
 
-		(string? username, string? apiKey) = IoC.GetService<IE621ProfileService>().GetUser(ModuleType);
-		if (username.IsBlank() || apiKey.IsBlank()) {
-			followSyncError = "Missing login credentials.";
-			RaiseChanged();
-			return;
-		}
-
+		await followSyncGate.WaitAsync();
 		try {
-			E621User? user = await userService.Api.GetUserAsync(username, apiKey);
-			if (user == null) {
-				followSyncError = "Unable to load followed tags.";
-				RaiseChanged();
+			if (userService.LoggedInUser is null) {
+				followSyncError = "Sign in to sync followed tags.";
+				RaiseSyncStateChanged();
 				return;
 			}
 
-			PushFollowUndoSnapshot();
-			ReplaceFollowRules(user);
-			State.FollowPendingUpload = false;
-			State.SyncedUser = user.Name;
+			(string? username, string? apiKey) = IoC.GetService<IE621ProfileService>().GetUser(ModuleType);
+			if (username.IsBlank() || apiKey.IsBlank()) {
+				followSyncError = "Missing login credentials.";
+				RaiseSyncStateChanged();
+				return;
+			}
+
+			followUploadDebounce.Cancel();
+			IsFollowPulling = true;
 			followSyncError = null;
-			saveDebounce.Schedule();
-			RaiseChanged();
-		} catch (Exception ex) {
-			followSyncError = ex.Message;
-			RaiseChanged();
+			RaiseSyncStateChanged();
+
+			bool rulesChanged = false;
+			try {
+				E621User? user = await userService.Api.GetUserAsync(username, apiKey);
+				if (user == null) {
+					followSyncError = "Unable to load followed tags.";
+					return;
+				}
+
+				PushFollowUndoSnapshot();
+				ReplaceFollowRules(user);
+				State.FollowPendingUpload = false;
+				State.SyncedUser = user.Name;
+				followSyncError = null;
+				saveDebounce.Schedule();
+				rulesChanged = true;
+			} catch (Exception ex) {
+				followSyncError = ex.Message;
+			} finally {
+				IsFollowPulling = false;
+				if (rulesChanged) {
+					RaiseChanged();
+				} else {
+					RaiseSyncStateChanged();
+				}
+			}
+		} finally {
+			followSyncGate.Release();
 		}
 	}
 
 	public bool UndoFollowPull() {
 		EnsureLoaded();
-		if (followPullUndoStack.Count == 0) {
+		if (IsFollowSyncing || followPullUndoStack.Count == 0) {
 			return false;
 		}
 
@@ -552,7 +610,8 @@ internal sealed class TagListsService {
 
 	public async Task UploadAccountAsync() {
 		EnsureLoaded();
-		await accountUploadGate.WaitAsync();
+		uploadDebounce.Cancel();
+		await accountSyncGate.WaitAsync();
 		try {
 			if (userService.LoggedInUser?.Name is not string username || username.IsBlank()) {
 				return;
@@ -560,7 +619,8 @@ internal sealed class TagListsService {
 
 			int version = accountEditVersion;
 			IsAccountUploading = true;
-			RaiseChanged();
+			blacklistSyncError = null;
+			RaiseSyncStateChanged();
 			try {
 				string[] lines = [.. AccountGroup().Rules];
 				bool ok = await userService.Api.UploadBlacklistTags(username, lines);
@@ -572,16 +632,17 @@ internal sealed class TagListsService {
 				blacklistSyncError = ex.Message;
 			} finally {
 				IsAccountUploading = false;
-				RaiseChanged();
+				RaiseSyncStateChanged();
 			}
 		} finally {
-			accountUploadGate.Release();
+			accountSyncGate.Release();
 		}
 	}
 
 	public async Task UploadFollowAsync() {
 		EnsureLoaded();
-		await followUploadGate.WaitAsync();
+		followUploadDebounce.Cancel();
+		await followSyncGate.WaitAsync();
 		try {
 			if (userService.LoggedInUser?.Name is not string username || username.IsBlank()) {
 				return;
@@ -589,7 +650,8 @@ internal sealed class TagListsService {
 
 			int version = followEditVersion;
 			IsFollowUploading = true;
-			RaiseChanged();
+			followSyncError = null;
+			RaiseSyncStateChanged();
 			try {
 				bool ok = await userService.Api.UploadFavoriteTags(username, FollowedTags());
 				followSyncError = ok ? null : "Failed to upload followed tags.";
@@ -600,10 +662,10 @@ internal sealed class TagListsService {
 				followSyncError = ex.Message;
 			} finally {
 				IsFollowUploading = false;
-				RaiseChanged();
+				RaiseSyncStateChanged();
 			}
 		} finally {
-			followUploadGate.Release();
+			followSyncGate.Release();
 		}
 	}
 
@@ -878,7 +940,21 @@ internal sealed class TagListsService {
 	}
 
 	private void RaiseChanged() {
-		void Invoke() => Changed?.Invoke(this, EventArgs.Empty);
+		void Invoke() {
+			Changed?.Invoke(this, EventArgs.Empty);
+			SyncStateChanged?.Invoke(this, EventArgs.Empty);
+		}
+
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			Invoke();
+		} else {
+			dispatcher.BeginInvoke(Invoke);
+		}
+	}
+
+	private void RaiseSyncStateChanged() {
+		void Invoke() => SyncStateChanged?.Invoke(this, EventArgs.Empty);
 
 		Dispatcher? dispatcher = Application.Current?.Dispatcher;
 		if (dispatcher == null || dispatcher.CheckAccess()) {

@@ -341,11 +341,18 @@
 											Icon="ErrorCircle"
 											ToolTip="{Binding BlacklistSyncError}"
 											Visibility="{Binding BlacklistSyncError, Converter={StaticResource String2VisibilityConverter}}"/>
+										<TextBlock
+											Margin="0,0,6,0"
+											VerticalAlignment="Center"
+											FontSize="11"
+											Foreground="{DynamicResource PrimaryBrush}"
+											Text="{Binding AccountSyncStatusText}"
+											Visibility="{Binding IsAccountSyncing, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 										<Button
 											x:Name="PullAccountButton"
 											Style="{StaticResource CompactIconButton}"
 											Margin="0,0,4,0"
-											IsEnabled="{Binding IsLoggedIn}"
+											IsEnabled="{Binding CanSyncAccount}"
 											ToolTip="Pull blacklist from cloud">
 											<bf:IconText Icon="ArrowDownload"/>
 										</Button>
@@ -353,7 +360,7 @@
 											x:Name="PushAccountButton"
 											Style="{StaticResource CompactIconButton}"
 											Margin="0,0,4,0"
-											IsEnabled="{Binding IsLoggedIn}"
+											IsEnabled="{Binding CanSyncAccount}"
 											ToolTip="Push blacklist to cloud">
 											<bf:IconText Icon="ArrowUpload"/>
 										</Button>
@@ -453,6 +460,7 @@
 											hc:InfoElement.MinContentHeight="0"
 											hc:InfoElement.Placeholder="Add rule (Enter), e.g. (tag1 | tag2) -exclude rating:e"
 											GotKeyboardFocus="NewBlockRuleBox_GotKeyboardFocus"
+											IsEnabled="{Binding CanEditSelectedBlockGroup}"
 											KeyDown="NewBlockRuleBox_KeyDown"
 											LostKeyboardFocus="NewBlockRuleBox_LostKeyboardFocus"
 											PreviewKeyDown="NewBlockRuleBox_PreviewKeyDown"
@@ -511,8 +519,16 @@
 							</DockPanel>
 						</Border>
 
+						<!-- Sync Loading Progress Bar (Account Cloud Sync) -->
+						<ProgressBar
+							Height="3"
+							BorderThickness="0"
+							DockPanel.Dock="Top"
+							IsIndeterminate="{Binding IsSelectedBlockGroupSyncing}"
+							Visibility="{Binding IsSelectedBlockGroupSyncing, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+
 						<!-- Main Content: List Mode or Raw Text Mode -->
-						<Grid>
+						<Grid IsEnabled="{Binding CanEditSelectedBlockGroup}">
 							<!-- List Mode -->
 							<Grid Visibility="{Binding IsBlockListMode, Converter={StaticResource Boolean2VisibilityConverter}}">
 								<ListBox
@@ -775,11 +791,18 @@
 											Icon="ErrorCircle"
 											ToolTip="{Binding FollowSyncError}"
 											Visibility="{Binding FollowSyncError, Converter={StaticResource String2VisibilityConverter}}"/>
+										<TextBlock
+											Margin="0,0,6,0"
+											VerticalAlignment="Center"
+											FontSize="11"
+											Foreground="{DynamicResource PrimaryBrush}"
+											Text="{Binding FollowSyncStatusText}"
+											Visibility="{Binding IsFollowSyncing, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 										<Button
 											x:Name="PullFollowButton"
 											Style="{StaticResource CompactIconButton}"
 											Margin="0,0,4,0"
-											IsEnabled="{Binding IsLoggedIn}"
+											IsEnabled="{Binding CanSyncFollow}"
 											ToolTip="Pull followed tags from cloud">
 											<bf:IconText Icon="ArrowDownload"/>
 										</Button>
@@ -787,7 +810,7 @@
 											x:Name="PushFollowButton"
 											Style="{StaticResource CompactIconButton}"
 											Margin="0,0,4,0"
-											IsEnabled="{Binding IsLoggedIn}"
+											IsEnabled="{Binding CanSyncFollow}"
 											ToolTip="Push followed tags to cloud">
 											<bf:IconText Icon="ArrowUpload"/>
 										</Button>
@@ -865,7 +888,15 @@
 							</DockPanel>
 						</Border>
 
-						<Grid>
+						<!-- Sync Loading Progress Bar (Followed Cloud Sync) -->
+						<ProgressBar
+							Height="3"
+							BorderThickness="0"
+							DockPanel.Dock="Top"
+							IsIndeterminate="{Binding IsSelectedHighlightGroupSyncing}"
+							Visibility="{Binding IsSelectedHighlightGroupSyncing, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+
+						<Grid IsEnabled="{Binding CanEditSelectedHighlightGroup}">
 							<ListBox
 								Style="{StaticResource ListBox.Custom}"
 								BorderThickness="0"
@@ -957,6 +988,7 @@
 						<hc:ScrollViewer
 							Padding="12,10"
 							hc:ScrollViewerAttach.AutoHide="False"
+							IsEnabled="{Binding CanEditSelectedHighlightGroup}"
 							VerticalScrollBarVisibility="Auto"
 							Visibility="{Binding HasSelectedHighlightRule, Converter={StaticResource Boolean2VisibilityConverter}}">
 							<StackPanel>
