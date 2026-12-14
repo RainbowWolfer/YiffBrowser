@@ -13,6 +13,7 @@ using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Helpers;
@@ -220,6 +221,18 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		DisposeNotesCts();
 		ImageViewer.Clear();
 	}
+
+	internal bool TryEndReadingNote() => EndReading();
+
+	internal void ZoomIn() => ImageViewer.ZoomIn();
+	internal void ZoomOut() => ImageViewer.ZoomOut();
+	internal void PanBy(double deltaX, double deltaY) => ImageViewer.PanBy(deltaX, deltaY);
+	internal void ToggleFitOrActual() => ImageViewer.ToggleFitOrActual();
+	internal void FitToWindow() => ImageViewer.Initialize();
+	internal void ActualSize() => ImageViewer.Actual();
+	internal void RotateLeft() => ImageViewer.RotateLeft();
+	internal void RotateRight() => ImageViewer.RotateRight();
+	internal bool OpenContextMenu() => LeftHandNavigationHelper.TryOpenContextMenu(ImageViewer, System.Windows.Controls.Primitives.PlacementMode.Center);
 
 	private void ImageDisplayer_PreviewKeyDown(object sender, KeyEventArgs e) {
 		if (e.Key == Key.Escape && EndReading()) {

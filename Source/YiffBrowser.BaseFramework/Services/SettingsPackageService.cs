@@ -1,0 +1,515 @@
+using Newtonsoft.Json;
+using RW.Base.WPF.DependencyInjections;
+using RW.Base.WPF.Events;
+using System.IO;
+using YiffBrowser.BaseFramework.Events;
+using YiffBrowser.BaseFramework.Shortcuts;
+
+namespace YiffBrowser.BaseFramework.Services;
+
+[Flags]
+public enum SettingsPackageSections {
+	None = 0,
+	GeneralSettings = 1 << 0,
+	Shortcuts = 1 << 1,
+	VideoControls = 1 << 2,
+	Bookmarks = 1 << 3,
+	TagLists = 1 << 4,
+	QuickSearchPresets = 1 << 5,
+	All = GeneralSettings | Shortcuts | VideoControls | Bookmarks | TagLists | QuickSearchPresets,
+}
+
+public enum ListImportMode {
+	MergeDeduplicate,
+	Replace,
+}
+
+[JsonObject(MemberSerialization.OptIn)]
+public sealed class SettingsPackageModel {
+	public const string ExpectedFormat = "YiffBrowser.SettingsPackage";
+	public const int CurrentVersion = 1;
+
+	[JsonProperty]
+	public string Format { get; set; } = ExpectedFormat;
+
+	[JsonProperty]
+	public int Version { get; set; } = CurrentVersion;
+
+	[JsonProperty]
+	public DateTime ExportedAtUtc { get; set; } = DateTime.UtcNow;
+
+	[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+	public AppSettingsModel? GeneralSettings { get; set; }
+
+	[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+	public ShortcutSettingsModel? Shortcuts { get; set; }
+
+	[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+	public VideoControlsState? VideoControls { get; set; }
+
+	[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+	public List<ModuleBookmarksState>? Bookmarks { get; set; }
+
+	[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+	public List<ModuleTagListsState>? TagLists { get; set; }
+
+	[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+	public List<QuickSearchPresetState>? QuickSearchPresets { get; set; }
+
+	public SettingsPackageSections GetAvailableSections() {
+		SettingsPackageSections sections = SettingsPackageSections.None;
+		if (GeneralSettings != null) {
+			sections |= SettingsPackageSections.GeneralSettings;
+		}
+		if (Shortcuts != null) {
+			sections |= SettingsPackageSections.Shortcuts;
+		}
+		if (VideoControls != null) {
+			sections |= SettingsPackageSections.VideoControls;
+		}
+		if (Bookmarks != null) {
+			sections |= SettingsPackageSections.Bookmarks;
+		}
+		if (TagLists != null) {
+			sections |= SettingsPackageSections.TagLists;
+		}
+		if (QuickSearchPresets != null) {
+			sections |= SettingsPackageSections.QuickSearchPresets;
+		}
+		return sections;
+	}
+}
+
+public sealed record SettingsImportSummary(
+	SettingsPackageSections ImportedSections,
+	int ShortcutActionsUpdated,
+	ListImportMode ListMode
+) {
+	public string ToDisplayMessage() {
+		List<string> items = [];
+		if (ImportedSections.HasFlag(SettingsPackageSections.GeneralSettings)) {
+			items.Add("General settings");
+		}
+		if (ImportedSections.HasFlag(SettingsPackageSections.Shortcuts)) {
+			items.Add($"Shortcuts ({ShortcutActionsUpdated} action(s))");
+		}
+		if (ImportedSections.HasFlag(SettingsPackageSections.VideoControls)) {
+			items.Add("Video preferences");
+		}
+		string modeText = ListMode == ListImportMode.MergeDeduplicate ? "merged" : "replaced";
+		if (ImportedSections.HasFlag(SettingsPackageSections.Bookmarks)) {
+			items.Add($"Bookmarks ({modeText})");
+		}
+		if (ImportedSections.HasFlag(SettingsPackageSections.TagLists)) {
+			items.Add($"Tag rules & highlights ({modeText})");
+		}
+		if (ImportedSections.HasFlag(SettingsPackageSections.QuickSearchPresets)) {
+			items.Add($"Quick search presets ({modeText})");
+		}
+
+		return items.Count == 0
+			? "No sections were imported."
+			: $"Imported successfully:\n• {string.Join("\n• ", items)}";
+	}
+}
+
+public interface ISettingsPackageService {
+	SettingsPackageModel CreatePackage(SettingsPackageSections sections);
+	string SerializePackage(SettingsPackageModel package);
+	SettingsPackageModel DeserializePackage(string json);
+	void ExportToFile(string filePath, SettingsPackageSections sections);
+	SettingsPackageModel LoadFromFile(string filePath);
+	SettingsImportSummary ImportPackage(SettingsPackageModel package, SettingsPackageSections sections, ListImportMode listMode);
+}
+
+public sealed class SettingsPackageService(
+	IAppSettingsService appSettingsService,
+	IAppProfileService appProfileService,
+	IVideoControlsService videoControlsService,
+	IShortcutService shortcutService,
+	IEventAggregator? eventAggregator = null
+) : ISettingsPackageService, ISingletonDependency {
+	private static readonly JsonSerializerSettings SerializerSettings = new() {
+		Formatting = Formatting.Indented,
+		NullValueHandling = NullValueHandling.Ignore,
+	};
+
+	public SettingsPackageModel CreatePackage(SettingsPackageSections sections) {
+		SettingsPackageModel package = new() {
+			ExportedAtUtc = DateTime.UtcNow,
+		};
+
+		if (sections.HasFlag(SettingsPackageSections.GeneralSettings)) {
+			AppSettingsModel clone = DeepClone(appSettingsService.Model);
+			// Keep shortcuts independent and never export proxy credentials.
+			clone.Shortcuts = new ShortcutSettingsModel();
+			clone.ProxyUsername = string.Empty;
+			clone.ProxyPassword = string.Empty;
+			package.GeneralSettings = clone;
+		}
+
+		if (sections.HasFlag(SettingsPackageSections.Shortcuts)) {
+			IReadOnlyDictionary<string, ShortcutBindingPair> snapshot = shortcutService.CreateEffectiveSnapshot();
+			ShortcutSettingsModel exportedShortcuts = new();
+			foreach ((string id, ShortcutBindingPair pair) in snapshot) {
+				exportedShortcuts.Bindings[id] = pair.Clone();
+			}
+			package.Shortcuts = exportedShortcuts;
+		}
+
+		if (sections.HasFlag(SettingsPackageSections.VideoControls)) {
+			VideoControlsState videoState = new();
+			videoControlsService.Parameters.WriteTo(videoState);
+			package.VideoControls = videoState;
+		}
+
+		if (sections.HasFlag(SettingsPackageSections.Bookmarks)) {
+			package.Bookmarks = DeepClone(appProfileService.Model.ModuleBookmarks ?? []);
+		}
+
+		if (sections.HasFlag(SettingsPackageSections.TagLists)) {
+			List<ModuleTagListsState> cloned = DeepClone(appProfileService.Model.ModuleTagLists ?? []);
+			// Strip account sync metadata so credentials / account ownership never leak.
+			foreach (ModuleTagListsState state in cloned) {
+				state.SyncedUser = null;
+				state.AccountPendingUpload = false;
+				state.FollowPendingUpload = false;
+			}
+			package.TagLists = cloned;
+		}
+
+		if (sections.HasFlag(SettingsPackageSections.QuickSearchPresets)) {
+			package.QuickSearchPresets = DeepClone(appProfileService.Model.QuickSearchPresets ?? []);
+		}
+
+		return package;
+	}
+
+	public string SerializePackage(SettingsPackageModel package) =>
+		JsonConvert.SerializeObject(package, SerializerSettings);
+
+	public SettingsPackageModel DeserializePackage(string json) {
+		if (string.IsNullOrWhiteSpace(json)) {
+			throw new InvalidDataException("The selected file is empty.");
+		}
+
+		SettingsPackageModel? package = JsonConvert.DeserializeObject<SettingsPackageModel>(json);
+		if (package == null) {
+			throw new InvalidDataException("Could not parse the settings package.");
+		}
+		if (!string.Equals(package.Format, SettingsPackageModel.ExpectedFormat, StringComparison.Ordinal)) {
+			throw new InvalidDataException("This file is not a valid YiffBrowser settings package.");
+		}
+		if (package.GetAvailableSections() == SettingsPackageSections.None) {
+			throw new InvalidDataException("This settings package contains no importable sections.");
+		}
+		return package;
+	}
+
+	public void ExportToFile(string filePath, SettingsPackageSections sections) {
+		SettingsPackageModel package = CreatePackage(sections);
+		string json = SerializePackage(package);
+		File.WriteAllText(filePath, json);
+	}
+
+	public SettingsPackageModel LoadFromFile(string filePath) {
+		string json = File.ReadAllText(filePath);
+		return DeserializePackage(json);
+	}
+
+	public SettingsImportSummary ImportPackage(
+		SettingsPackageModel package,
+		SettingsPackageSections sections,
+		ListImportMode listMode
+	) {
+		SettingsPackageSections applied = SettingsPackageSections.None;
+		int shortcutCount = 0;
+		bool settingsChanged = false;
+		bool profileChanged = false;
+
+		if (sections.HasFlag(SettingsPackageSections.GeneralSettings) && package.GeneralSettings != null) {
+			AppSettingsModel incoming = DeepClone(package.GeneralSettings);
+			// Preserve existing shortcuts and proxy credentials when importing general settings.
+			ShortcutSettingsModel currentShortcuts = appSettingsService.Model.Shortcuts?.Clone() ?? new ShortcutSettingsModel();
+			string currentProxyUser = appSettingsService.Model.ProxyUsername;
+			string currentProxyPass = appSettingsService.Model.ProxyPassword;
+
+			CopyGeneralSettings(incoming, appSettingsService.Model);
+			appSettingsService.Model.Shortcuts = currentShortcuts;
+			if (string.IsNullOrEmpty(incoming.ProxyUsername)) {
+				appSettingsService.Model.ProxyUsername = currentProxyUser;
+			}
+			if (string.IsNullOrEmpty(incoming.ProxyPassword)) {
+				appSettingsService.Model.ProxyPassword = currentProxyPass;
+			}
+
+			applied |= SettingsPackageSections.GeneralSettings;
+			settingsChanged = true;
+		}
+
+		if (sections.HasFlag(SettingsPackageSections.Shortcuts) && package.Shortcuts != null) {
+			// Update only action IDs present in the imported package; any new actions keep defaults.
+			Dictionary<string, ShortcutBindingPair> current = new(shortcutService.CreateEffectiveSnapshot(), StringComparer.Ordinal);
+			foreach ((string id, ShortcutBindingPair pair) in package.Shortcuts.Bindings ?? []) {
+				if (ShortcutRegistry.Find(id) == null || pair == null) {
+					continue;
+				}
+				current[id] = pair.Clone();
+				shortcutCount++;
+			}
+			ShortcutSettingsModel overrides = ShortcutService.ExtractOverrides(current);
+			shortcutService.ApplyOverrides(overrides, saveSettings: false);
+			applied |= SettingsPackageSections.Shortcuts;
+			settingsChanged = true;
+		}
+
+		if (sections.HasFlag(SettingsPackageSections.VideoControls) && package.VideoControls != null) {
+			VideoControlsState incomingVideo = DeepClone(package.VideoControls);
+			videoControlsService.Parameters.Apply(incomingVideo);
+			videoControlsService.Parameters.WriteTo(appProfileService.Model.VideoControls);
+			applied |= SettingsPackageSections.VideoControls;
+			profileChanged = true;
+		}
+
+		if (sections.HasFlag(SettingsPackageSections.Bookmarks) && package.Bookmarks != null) {
+			List<ModuleBookmarksState> incoming = DeepClone(package.Bookmarks);
+			if (listMode == ListImportMode.Replace) {
+				appProfileService.Model.ModuleBookmarks = incoming;
+			} else {
+				appProfileService.Model.ModuleBookmarks ??= [];
+				MergeBookmarks(appProfileService.Model.ModuleBookmarks, incoming);
+			}
+			applied |= SettingsPackageSections.Bookmarks;
+			profileChanged = true;
+		}
+
+		if (sections.HasFlag(SettingsPackageSections.TagLists) && package.TagLists != null) {
+			List<ModuleTagListsState> incoming = DeepClone(package.TagLists);
+			if (listMode == ListImportMode.Replace) {
+				ReplaceTagListsPreservingSync(appProfileService.Model.ModuleTagLists ??= [], incoming);
+			} else {
+				appProfileService.Model.ModuleTagLists ??= [];
+				MergeTagLists(appProfileService.Model.ModuleTagLists, incoming);
+			}
+			applied |= SettingsPackageSections.TagLists;
+			profileChanged = true;
+		}
+
+		if (sections.HasFlag(SettingsPackageSections.QuickSearchPresets) && package.QuickSearchPresets != null) {
+			List<QuickSearchPresetState> incoming = DeepClone(package.QuickSearchPresets);
+			if (listMode == ListImportMode.Replace) {
+				appProfileService.Model.QuickSearchPresets = incoming;
+			} else {
+				appProfileService.Model.QuickSearchPresets ??= [];
+				MergeQuickSearchPresets(appProfileService.Model.QuickSearchPresets, incoming);
+			}
+			applied |= SettingsPackageSections.QuickSearchPresets;
+			profileChanged = true;
+		}
+
+		if (settingsChanged) {
+			appSettingsService.SaveSettings();
+			eventAggregator?.GetEvent<AppSettingsChangedEvent>().Publish(new AppSettingsChangedEventArgs(appSettingsService.Model));
+		}
+
+		if (profileChanged) {
+			appProfileService.SaveSettings();
+			eventAggregator?.GetEvent<ProfileDataImportedEvent>().Publish(new ProfileDataImportedEventArgs(applied));
+		}
+
+		return new SettingsImportSummary(applied, shortcutCount, listMode);
+	}
+
+	private static void CopyGeneralSettings(AppSettingsModel src, AppSettingsModel dst) {
+		dst.EnableTrayIcon = src.EnableTrayIcon;
+		dst.ThemeMode = src.ThemeMode;
+		dst.PostItemWidth = src.PostItemWidth;
+		dst.ShowImageNotes = src.ShowImageNotes;
+		dst.DownloadFolderPath = src.DownloadFolderPath ?? string.Empty;
+		dst.MaxConcurrentDownloads = Math.Clamp(src.MaxConcurrentDownloads, 1, 10);
+		dst.FileCollisionBehavior = src.FileCollisionBehavior;
+		dst.IsGroupBySearchedTags = src.IsGroupBySearchedTags;
+		dst.IsGroupByAuthorTagOnly = src.IsGroupByAuthorTagOnly;
+		dst.FileNameTemplate = string.IsNullOrWhiteSpace(src.FileNameTemplate) ? "<id>" : src.FileNameTemplate;
+		dst.PreviewQuality = src.PreviewQuality;
+		dst.EnableMediaCache = src.EnableMediaCache;
+		dst.MediaCacheFolder = src.MediaCacheFolder ?? string.Empty;
+		dst.MediaCacheMaxBytes = src.MediaCacheMaxBytes;
+		dst.MediaMemoryLimitMegabytes = Math.Clamp(src.MediaMemoryLimitMegabytes, 0, MediaMemoryCache.MaxLimitMegabytes);
+		dst.GifAutoPlayType = src.GifAutoPlayType;
+		dst.BlacklistDisplayMode = src.BlacklistDisplayMode;
+		dst.SeparateTaskbarIcons = src.SeparateTaskbarIcons;
+		dst.ProxyMode = src.ProxyMode;
+		dst.ProxyHost = src.ProxyHost ?? "127.0.0.1";
+		dst.ProxyPort = Math.Clamp(src.ProxyPort, 1, 65535);
+	}
+
+	private static void MergeBookmarks(List<ModuleBookmarksState> target, List<ModuleBookmarksState> incoming) {
+		foreach (ModuleBookmarksState incMod in incoming) {
+			if (string.IsNullOrWhiteSpace(incMod.Module)) {
+				continue;
+			}
+			ModuleBookmarksState? existing = target.FirstOrDefault(m => string.Equals(m.Module, incMod.Module, StringComparison.OrdinalIgnoreCase));
+			if (existing == null) {
+				target.Add(incMod);
+				continue;
+			}
+			MergeBookmarkNodes(existing.Roots, incMod.Roots ?? []);
+		}
+	}
+
+	private static void MergeBookmarkNodes(List<BookmarkNodeState> target, List<BookmarkNodeState> incoming) {
+		foreach (BookmarkNodeState node in incoming) {
+			bool isFolder = node.Tags == null || node.Tags.Length == 0;
+			if (isFolder) {
+				BookmarkNodeState? existingFolder = target.FirstOrDefault(n =>
+					(n.Tags == null || n.Tags.Length == 0)
+					&& string.Equals(n.Name, node.Name, StringComparison.OrdinalIgnoreCase));
+				if (existingFolder == null) {
+					target.Add(node);
+				} else {
+					MergeBookmarkNodes(existingFolder.Children, node.Children ?? []);
+				}
+			} else {
+				string key = NormalizeTagArrayKey(node.Tags);
+				bool duplicate = target.Any(n =>
+					n.Tags is { Length: > 0 }
+					&& string.Equals(n.Name, node.Name, StringComparison.OrdinalIgnoreCase)
+					&& n.Page == node.Page
+					&& string.Equals(NormalizeTagArrayKey(n.Tags), key, StringComparison.OrdinalIgnoreCase));
+				if (!duplicate) {
+					target.Add(node);
+				}
+			}
+		}
+	}
+
+	private static void ReplaceTagListsPreservingSync(List<ModuleTagListsState> target, List<ModuleTagListsState> incoming) {
+		Dictionary<string, (string? SyncedUser, bool AccountPending, bool FollowPending)> syncMeta = target
+			.Where(m => !string.IsNullOrWhiteSpace(m.Module))
+			.GroupBy(m => m.Module, StringComparer.OrdinalIgnoreCase)
+			.ToDictionary(g => g.Key, g => {
+				ModuleTagListsState first = g.First();
+				return (first.SyncedUser, first.AccountPendingUpload, first.FollowPendingUpload);
+			}, StringComparer.OrdinalIgnoreCase);
+
+		target.Clear();
+		foreach (ModuleTagListsState inc in incoming) {
+			if (syncMeta.TryGetValue(inc.Module, out var meta)) {
+				inc.SyncedUser = meta.SyncedUser;
+				inc.AccountPendingUpload = meta.AccountPending;
+				inc.FollowPendingUpload = meta.FollowPending;
+			}
+			target.Add(inc);
+		}
+	}
+
+	private static void MergeTagLists(List<ModuleTagListsState> target, List<ModuleTagListsState> incoming) {
+		foreach (ModuleTagListsState incMod in incoming) {
+			if (string.IsNullOrWhiteSpace(incMod.Module)) {
+				continue;
+			}
+			ModuleTagListsState? existing = target.FirstOrDefault(m => string.Equals(m.Module, incMod.Module, StringComparison.OrdinalIgnoreCase));
+			if (existing == null) {
+				target.Add(incMod);
+				continue;
+			}
+
+			foreach (TagBlockGroupState incGroup in incMod.BlockGroups ?? []) {
+				TagBlockGroupState? existingGroup = existing.BlockGroups.FirstOrDefault(g =>
+					g.IsAccount == incGroup.IsAccount
+					&& string.Equals(g.Name, incGroup.Name, StringComparison.OrdinalIgnoreCase));
+				if (existingGroup == null) {
+					existing.BlockGroups.Add(incGroup);
+				} else {
+					HashSet<string> known = new(existingGroup.Rules.Select(r => r.Trim()), StringComparer.OrdinalIgnoreCase);
+					foreach (string rule in incGroup.Rules ?? []) {
+						string trimmed = rule.Trim();
+						if (trimmed.Length > 0 && known.Add(trimmed)) {
+							existingGroup.Rules.Add(trimmed);
+						}
+					}
+				}
+			}
+
+			foreach (HighlightGroupState incGroup in incMod.HighlightGroups ?? []) {
+				HighlightGroupState? existingGroup = existing.HighlightGroups.FirstOrDefault(g =>
+					g.IsFollow == incGroup.IsFollow
+					&& string.Equals(g.Name, incGroup.Name, StringComparison.OrdinalIgnoreCase));
+				if (existingGroup == null) {
+					existing.HighlightGroups.Add(incGroup);
+				} else {
+					foreach (HighlightRuleState rule in incGroup.Rules ?? []) {
+						string ruleKey = NormalizeTagListKey(rule.Tags);
+						bool duplicate = existingGroup.Rules.Any(r =>
+							string.Equals(r.Name, rule.Name, StringComparison.OrdinalIgnoreCase)
+							&& string.Equals(NormalizeTagListKey(r.Tags), ruleKey, StringComparison.OrdinalIgnoreCase));
+						if (!duplicate) {
+							existingGroup.Rules.Add(rule);
+						}
+					}
+				}
+			}
+
+			MergeTagBookmarkNodes(existing.BookmarkRoots, incMod.BookmarkRoots ?? []);
+		}
+	}
+
+	private static void MergeTagBookmarkNodes(List<TagBookmarkNodeState> target, List<TagBookmarkNodeState> incoming) {
+		foreach (TagBookmarkNodeState node in incoming) {
+			bool isFolder = node.Tags == null || node.Tags.Length == 0;
+			if (isFolder) {
+				TagBookmarkNodeState? existingFolder = target.FirstOrDefault(n =>
+					(n.Tags == null || n.Tags.Length == 0)
+					&& string.Equals(n.Name, node.Name, StringComparison.OrdinalIgnoreCase));
+				if (existingFolder == null) {
+					target.Add(node);
+				} else {
+					MergeTagBookmarkNodes(existingFolder.Children, node.Children ?? []);
+				}
+			} else {
+				string key = NormalizeTagArrayKey(node.Tags);
+				bool duplicate = target.Any(n =>
+					n.Tags is { Length: > 0 }
+					&& string.Equals(n.Name, node.Name, StringComparison.OrdinalIgnoreCase)
+					&& string.Equals(NormalizeTagArrayKey(n.Tags), key, StringComparison.OrdinalIgnoreCase));
+				if (!duplicate) {
+					target.Add(node);
+				}
+			}
+		}
+	}
+
+	private static void MergeQuickSearchPresets(List<QuickSearchPresetState> target, List<QuickSearchPresetState> incoming) {
+		foreach (QuickSearchPresetState preset in incoming) {
+			string normTags = NormalizeWhitespaceKey(preset.Tags);
+			if (normTags.Length == 0) {
+				continue;
+			}
+			string normName = (preset.Name ?? string.Empty).Trim();
+			bool duplicate = target.Any(existing =>
+				string.Equals((existing.Name ?? string.Empty).Trim(), normName, StringComparison.OrdinalIgnoreCase)
+				&& string.Equals(NormalizeWhitespaceKey(existing.Tags), normTags, StringComparison.OrdinalIgnoreCase));
+			if (!duplicate) {
+				if (string.IsNullOrWhiteSpace(preset.Id)) {
+					preset.Id = Guid.NewGuid().ToString("N");
+				}
+				target.Add(preset);
+			}
+		}
+	}
+
+	private static string NormalizeTagArrayKey(string[]? tags) =>
+		tags == null ? string.Empty : string.Join(' ', tags.Select(t => t.Trim()).Where(t => t.Length > 0));
+
+	private static string NormalizeTagListKey(List<string>? tags) =>
+		tags == null ? string.Empty : string.Join(' ', tags.Select(t => t.Trim()).Where(t => t.Length > 0));
+
+	private static string NormalizeWhitespaceKey(string? text) =>
+		string.IsNullOrWhiteSpace(text)
+			? string.Empty
+			: string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+	private static T DeepClone<T>(T value) =>
+		JsonConvert.DeserializeObject<T>(JsonConvert.SerializeObject(value))!;
+}

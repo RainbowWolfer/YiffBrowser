@@ -46,8 +46,6 @@
 		<b:DispatcherServiceEx/>
 
 		<bf:AppSettingsDialogService/>
-
-		<dxmvvm:KeyToCommand Command="{Binding DismissDownloadCommand}" KeyGesture="Esc"/>
 	</dxmvvm:Interaction.Behaviors>
 
 	<Grid>
@@ -122,8 +120,9 @@
 											Style="{StaticResource Button.Custom.Icon}"
 											Width="30"
 											Height="30"
-											Command="{Binding RefreshCommand}"
-											ToolTip="Refresh">
+											bf:ShortcutUI.ToolTipActionId="Posts.Refresh"
+											bf:ShortcutUI.ToolTipPrefix="Refresh"
+											Command="{Binding RefreshCommand}">
 											<bf:IconText Icon="ArrowClockwise"/>
 										</Button>
 
@@ -133,9 +132,10 @@
 											Style="{StaticResource Button.Custom.Icon}"
 											Width="30"
 											Height="30"
+											bf:ShortcutUI.ToolTipActionId="Posts.PreviousPage"
+											bf:ShortcutUI.ToolTipPrefix="Previous Page"
 											Command="{Binding PreviousPageCommand}"
-											IsEnabled="{Binding CanGoLeft}"
-											ToolTip="Previous Page">
+											IsEnabled="{Binding CanGoLeft}">
 											<bf:IconText Icon="ChevronLeft"/>
 										</Button>
 
@@ -144,7 +144,8 @@
 											Height="30"
 											MinWidth="30"
 											Padding="8,0"
-											ToolTip="Current Page">
+											bf:ShortcutUI.ToolTipActionId="Posts.JumpPage"
+											bf:ShortcutUI.ToolTipPrefix="Jump to Page">
 											<TextBlock d:Text="99" FontSize="16" Text="{Binding CurrentPage}"/>
 										</Button>
 
@@ -152,8 +153,9 @@
 											Style="{StaticResource Button.Custom.Icon}"
 											Width="30"
 											Height="30"
-											Command="{Binding NextPageCommand}"
-											ToolTip="Next Page">
+											bf:ShortcutUI.ToolTipActionId="Posts.NextPage"
+											bf:ShortcutUI.ToolTipPrefix="Next Page"
+											Command="{Binding NextPageCommand}">
 											<bf:IconText Icon="ChevronRight"/>
 										</Button>
 
@@ -181,8 +183,9 @@
 											<ToggleButton
 												Style="{StaticResource ToggleButton.Split.Left}"
 												Padding="6,0"
-												IsChecked="{Binding IsMultiSelecting, Mode=TwoWay}"
-												ToolTip="Toggle Selection">
+												bf:ShortcutUI.ToolTipActionId="Posts.ToggleMultiSelect"
+												bf:ShortcutUI.ToolTipPrefix="Toggle Selection"
+												IsChecked="{Binding IsMultiSelecting, Mode=TwoWay}">
 												<DockPanel>
 													<bf:IconText DockPanel.Dock="Left" Icon="SelectAllOn"/>
 													<TextBlock
@@ -321,17 +324,30 @@
 											<Setter Property="Template">
 												<Setter.Value>
 													<ControlTemplate TargetType="c1:PostCardListBoxItem">
-														<Border
-															Margin="{TemplateBinding Padding}"
-															BorderThickness="{TemplateBinding BorderThickness}"
-															BorderBrush="{TemplateBinding BorderBrush}"
-															Background="{TemplateBinding Background}">
-															<ContentPresenter
-																HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-																VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-																SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-																UseLayoutRounding="{TemplateBinding UseLayoutRounding}"/>
-														</Border>
+														<Grid Margin="{TemplateBinding Padding}">
+															<Border
+																BorderThickness="{TemplateBinding BorderThickness}"
+																BorderBrush="{TemplateBinding BorderBrush}"
+																Background="{TemplateBinding Background}">
+																<ContentPresenter
+																	HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+																	VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+																	SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
+																	UseLayoutRounding="{TemplateBinding UseLayoutRounding}"/>
+															</Border>
+															<Border
+																x:Name="KeyboardCursorBorder"
+																BorderThickness="2.5"
+																BorderBrush="{DynamicResource PrimaryBrush}"
+																CornerRadius="5"
+																IsHitTestVisible="False"
+																Visibility="Collapsed"/>
+														</Grid>
+														<ControlTemplate.Triggers>
+															<Trigger Property="IsKeyboardCursor" Value="True">
+																<Setter TargetName="KeyboardCursorBorder" Property="Visibility" Value="Visible"/>
+															</Trigger>
+														</ControlTemplate.Triggers>
 													</ControlTemplate>
 												</Setter.Value>
 											</Setter>
@@ -340,11 +356,13 @@
 													<ContextMenu Style="{DynamicResource ContextMenu.Custom}" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
 														<MenuItem
 															bf:IconExtension.Icon="Open"
+															bf:ShortcutUI.ActionId="Nav.Confirm"
 															Command="{StaticResource OpenPostCommand}"
 															CommandParameter="{Binding Post}"
 															Header="Open"/>
 														<MenuItem
 															bf:IconExtension.Icon="Globe"
+															bf:ShortcutUI.ActionId="Posts.OpenInBrowser"
 															Command="{StaticResource OpenPostInBrowserCommand}"
 															CommandParameter="{Binding Post}"
 															Header="Open in Browser"/>
@@ -353,6 +371,7 @@
 
 														<MenuItem
 															bf:IconExtension.Icon="ArrowDownload"
+															bf:ShortcutUI.ActionId="Posts.Download"
 															Command="{StaticResource DownloadPostCommand}"
 															CommandParameter="{Binding Post}"
 															Header="Quick Download"/>
@@ -371,12 +390,14 @@
 
 														<MenuItem
 															bf:IconExtension.Icon="SelectAllOn"
+															bf:ShortcutUI.ActionId="Posts.ToggleSelectCard"
 															Command="{StaticResource SelectPostCommand}"
 															CommandParameter="{Binding}"
 															Header="Select"
 															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 														<MenuItem
 															bf:IconExtension.Icon="Checkmark"
+															bf:ShortcutUI.ActionId="Posts.ToggleSelectCard"
 															Command="{StaticResource DeselectPostCommand}"
 															CommandParameter="{Binding}"
 															Header="Deselect"
@@ -391,6 +412,7 @@
 															Header="Copy Post ID"/>
 														<MenuItem
 															bf:IconExtension.Icon="Link"
+															bf:ShortcutUI.ActionId="Posts.CopyLink"
 															Command="{StaticResource CopyPostLinkCommand}"
 															CommandParameter="{Binding Post}"
 															Header="Copy Post Link"/>

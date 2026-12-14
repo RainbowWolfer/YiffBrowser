@@ -11,31 +11,32 @@
 	DataContext="{Binding RelativeSource={RelativeSource Mode=Self}}"
 	mc:Ignorable="d">
 
-	<MenuItem f:IconExtension.Icon="Copy" Command="{Binding Displayer.DataContext.CopyPostUrlCommand}" Header="Copy Post URL"/>
-	<MenuItem f:IconExtension.Icon="Globe" Command="{Binding Displayer.DataContext.OpenPostInBrowserCommand}" Header="Open in Browser"/>
+	<MenuItem f:IconExtension.Icon="Copy" f:ShortcutUI.ActionId="Detail.CopyUrl" Command="{Binding Displayer.DataContext.CopyPostUrlCommand}" Header="Copy Post URL"/>
+	<MenuItem f:IconExtension.Icon="Globe" f:ShortcutUI.ActionId="Detail.OpenInBrowser" Command="{Binding Displayer.DataContext.OpenPostInBrowserCommand}" Header="Open in Browser"/>
 
 	<Separator/>
 
-	<MenuItem f:IconExtension.Icon="ArrowDownload" Command="{Binding Displayer.DataContext.DownloadPostCommand}" Header="Quick Download"/>
+	<MenuItem f:IconExtension.Icon="ArrowDownload" f:ShortcutUI.ActionId="Detail.Download" Command="{Binding Displayer.DataContext.DownloadPostCommand}" Header="Quick Download"/>
 	<MenuItem
 		f:IconExtension.Icon="SelectAllOn"
+		f:ShortcutUI.ActionId="Detail.ToggleSelect"
 		Header="Toggle Select"
 		IsCheckable="True"
 		IsChecked="{Binding Displayer.DataContext.IsCurrentPostSelected, Mode=TwoWay}"/>
-	<MenuItem f:IconExtension.Icon="ArrowClockwise" Command="{Binding Displayer.ReloadCommand}" Header="Reload"/>
+	<MenuItem f:IconExtension.Icon="ArrowClockwise" f:ShortcutUI.ActionId="Detail.Reload" Command="{Binding Displayer.ReloadCommand}" Header="Reload"/>
 
 	<Separator/>
 
-	<MenuItem f:IconExtension.Icon="ArrowLeft" Command="{Binding Displayer.DataContext.ParentViewModel.PreviousPostCommand}" Header="Previous Post"/>
-	<MenuItem f:IconExtension.Icon="ArrowRight" Command="{Binding Displayer.DataContext.ParentViewModel.NextPostCommand}" Header="Next Post"/>
-	<MenuItem f:IconExtension.Icon="ChevronLeft" Command="{Binding Displayer.DataContext.ParentViewModel.QuitPostDetailViewCommand}" Header="Back to List"/>
+	<MenuItem f:IconExtension.Icon="ArrowLeft" f:ShortcutUI.ActionId="Detail.PreviousPost" Command="{Binding Displayer.DataContext.ParentViewModel.PreviousPostCommand}" Header="Previous Post"/>
+	<MenuItem f:IconExtension.Icon="ArrowRight" f:ShortcutUI.ActionId="Detail.NextPost" Command="{Binding Displayer.DataContext.ParentViewModel.NextPostCommand}" Header="Next Post"/>
+	<MenuItem f:IconExtension.Icon="ChevronLeft" f:ShortcutUI.ActionId="Nav.Back" Command="{Binding Displayer.DataContext.ParentViewModel.QuitPostDetailViewCommand}" Header="Back to List"/>
 
 	<Separator/>
 
 	<MenuItem f:IconExtension.Icon="Play" Header="Slideshow">
 		<MenuItem
+			f:ShortcutUI.ActionId="Detail.ToggleSlideshow"
 			Header="Play Slideshow"
-			InputGestureText="S"
 			IsCheckable="True"
 			IsChecked="{Binding Displayer.DataContext.IsSlideshowRunning, Mode=TwoWay}"/>
 		<MenuItem
@@ -54,24 +55,27 @@
 
 	<Separator/>
 
-	<MenuItem Command="{Binding Displayer.DataContext.ToggleLeftPanelCommand}" Header="Toggle Left Panel" InputGestureText="Ctrl+B"/>
-	<MenuItem Command="{Binding Displayer.DataContext.ToggleRightPanelCommand}" Header="Toggle Right Panel" InputGestureText="Ctrl+Shift+B"/>
-	<MenuItem Header="Toggle Slide Panel" IsCheckable="True" IsChecked="{Binding Displayer.DataContext.ShowSlidePanel, Mode=TwoWay}"/>
+	<MenuItem f:ShortcutUI.ActionId="Detail.ToggleLeftPanel" Command="{Binding Displayer.DataContext.ToggleLeftPanelCommand}" Header="Toggle Left Panel"/>
+	<MenuItem f:ShortcutUI.ActionId="Detail.ToggleRightPanel" Command="{Binding Displayer.DataContext.ToggleRightPanelCommand}" Header="Toggle Right Panel"/>
+	<MenuItem f:ShortcutUI.ActionId="Detail.ToggleSlidePanel" Header="Toggle Slide Panel" IsCheckable="True" IsChecked="{Binding Displayer.DataContext.ShowSlidePanel, Mode=TwoWay}"/>
 
 	<Separator Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 
 	<MenuItem
 		f:IconExtension.Icon="FullScreenMaximize"
+		f:ShortcutUI.ActionId="Image.FitToWindow"
 		Command="{Binding ImageDisplayer.FitToWindowCommand}"
 		Header="Fit to Window"
 		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 	<MenuItem
 		f:IconExtension.Icon="FullScreenMaximize"
+		f:ShortcutUI.ActionId="Image.ActualSize"
 		Command="{Binding ImageDisplayer.ActualSizeCommand}"
 		Header="Actual Size"
 		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 	<MenuItem
 		f:IconExtension.Icon="Copy"
+		f:ShortcutUI.ActionId="Image.CopyImage"
 		Command="{Binding ImageDisplayer.CopyImageCommand}"
 		Header="Copy Image"
 		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>

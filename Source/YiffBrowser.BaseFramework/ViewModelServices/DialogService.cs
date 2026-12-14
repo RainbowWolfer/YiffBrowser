@@ -4,8 +4,10 @@ using RW.Common.WPF.Extensions;
 using RW.Common.WPF.Helpers;
 using System.Diagnostics;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Data;
 using YiffBrowser.BaseFramework.Controls;
+using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.ViewModels;
 
 namespace YiffBrowser.BaseFramework.ViewModelServices;
@@ -182,7 +184,12 @@ public class DialogService : ServiceBase, IDialogServiceEx {
 			});
 
 			if (dialogViewModel.DialogWindowParameter.EscapeToClose) {
-				WindowHotKeyActionsHelper.PopupWindowEscape(window);
+				window.KeyDown += (_, e) => {
+					if (!e.Handled && e.Key == Key.Escape && !ShortcutInputGuard.IsCapturingShortcut(Keyboard.FocusedElement as DependencyObject)) {
+						e.Handled = true;
+						window.Close();
+					}
+				};
 			}
 
 			ViewModelExtensions.SetParentViewModel(frameworkElement, parentViewModel ?? new object());// to avoid null

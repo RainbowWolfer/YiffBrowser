@@ -2,6 +2,7 @@
 using RW.Base.WPF.DependencyInjections;
 using RW.Base.WPF.Services;
 using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Shortcuts;
 
 namespace YiffBrowser.BaseFramework.Services;
 
@@ -74,5 +75,7 @@ public class AppSettingsModel {
 	public int ProxyPort { get; set; } = 7890;
 	public string ProxyUsername { get; set; } = string.Empty;
 	public string ProxyPassword { get; set; } = string.Empty;
+
+	public ShortcutSettingsModel Shortcuts { get; set; } = new();
 }
 

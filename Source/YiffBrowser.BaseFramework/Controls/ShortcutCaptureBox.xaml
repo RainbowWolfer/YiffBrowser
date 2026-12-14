@@ -1,0 +1,69 @@
+<UserControl
+	x:Class="YiffBrowser.BaseFramework.Controls.ShortcutCaptureBox"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:c="clr-namespace:YiffBrowser.BaseFramework.Controls"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	Focusable="True"
+	FocusVisualStyle="{x:Null}"
+	SnapsToDevicePixels="True"
+	mc:Ignorable="d">
+
+	<Grid Height="28">
+		<Grid.ColumnDefinitions>
+			<ColumnDefinition Width="*"/>
+			<ColumnDefinition Width="Auto"/>
+		</Grid.ColumnDefinitions>
+
+		<Border
+			x:Name="CaptureBorder"
+			Grid.Column="0"
+			Padding="8,0"
+			BorderThickness="1"
+			CornerRadius="5"
+			Cursor="Hand"
+			MouseLeftButtonDown="CaptureBorder_MouseLeftButtonDown">
+			<Border.Style>
+				<Style TargetType="Border">
+					<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+					<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+					<Style.Triggers>
+						<DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True">
+							<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+						</DataTrigger>
+						<DataTrigger Binding="{Binding HasConflict, RelativeSource={RelativeSource AncestorType=c:ShortcutCaptureBox}}" Value="True">
+							<Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+						</DataTrigger>
+						<DataTrigger Binding="{Binding IsRecording, RelativeSource={RelativeSource AncestorType=c:ShortcutCaptureBox}}" Value="True">
+							<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+							<Setter Property="BorderThickness" Value="1.5"/>
+						</DataTrigger>
+					</Style.Triggers>
+				</Style>
+			</Border.Style>
+
+			<TextBlock
+				x:Name="DisplayText"
+				HorizontalAlignment="Center"
+				VerticalAlignment="Center"
+				FontFamily="Cascadia Mono, Consolas, Segoe UI"
+				FontSize="12"
+				TextTrimming="CharacterEllipsis"/>
+		</Border>
+
+		<Button
+			x:Name="ClearButton"
+			Grid.Column="1"
+			Style="{StaticResource Button.Custom.Icon}"
+			Width="24"
+			Height="28"
+			Margin="3,0,0,0"
+			Padding="0"
+			Focusable="False"
+			ToolTip="Clear shortcut"
+			Click="ClearButton_Click">
+			<c:IconText FontSize="11" Icon="Dismiss"/>
+		</Button>
+	</Grid>
+</UserControl>

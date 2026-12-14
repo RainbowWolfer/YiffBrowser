@@ -189,10 +189,17 @@
 						HorizontalAlignment="Center"
 						FontSize="12"
 						Opacity="0.7"
-						Text="Click anywhere or press F9 to resume"/>
+						Text="{Binding PanicBlurResumeHint}"/>
 				</StackPanel>
 			</Border>
 		</Grid>
+
+		<!-- Live Keyboard Shortcut Cheat Sheet Overlay (F1 / ?) -->
+		<bf:ShortcutCheatSheetOverlay
+			x:Name="ShortcutCheatSheetOverlay"
+			CloseRequested="ShortcutCheatSheetOverlay_CloseRequested"
+			OpenSettingsRequested="ShortcutCheatSheetOverlay_OpenSettingsRequested"
+			Visibility="{Binding IsShortcutCheatSheetVisible, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 		</Grid>
 	</hc:ConfettiCannonContainer>
 

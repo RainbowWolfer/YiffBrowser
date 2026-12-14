@@ -332,16 +332,9 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 		return fallback;
 	}
 
-	protected override void OnPreviewKeyDown(KeyEventArgs e) {
-		base.OnPreviewKeyDown(e);
-		if (e.Key == Key.Home) {
-			FitToView();
-			e.Handled = true;
-		} else if ((e.Key == Key.D0 || e.Key == Key.NumPad0) && Keyboard.Modifiers == ModifierKeys.Control) {
-			ResetZoom_Click(this, new RoutedEventArgs());
-			e.Handled = true;
-		}
-	}
+	internal void FitToViewFromShortcut() => FitToView();
+
+	internal void ResetZoomFromShortcut() => ResetZoom_Click(this, new RoutedEventArgs());
 }
 
 internal class RelationsGraphViewModel : ViewModelBase, IDisposable {

@@ -1,4 +1,5 @@
 using RW.Base.WPF.Extensions;
+using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Services;
 
 namespace YiffBrowser.E621.Services;
@@ -11,7 +12,15 @@ internal sealed class QuickSearchPresetsService {
 
 	public event EventHandler? Changed;
 
-	private QuickSearchPresetsService() { }
+	private QuickSearchPresetsService() {
+		IoC.EventAggregator.GetEvent<ProfileDataImportedEvent>().Subscribe(args => {
+			if (args.ImportedSections.HasFlag(SettingsPackageSections.QuickSearchPresets)) {
+				loaded = false;
+				EnsureLoaded();
+				Changed?.Invoke(this, EventArgs.Empty);
+			}
+		});
+	}
 
 	public static List<QuickSearchPresetState> CreateDefaults() => [
 		new() { Name = "Hot", Tags = "order:rank" },

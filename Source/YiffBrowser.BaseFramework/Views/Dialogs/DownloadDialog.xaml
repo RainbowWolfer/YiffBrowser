@@ -498,10 +498,7 @@
 								</wpf:ClippingBorder>
 							</ToolTip>
 						</Border.ToolTip>
-						<Border
-							CornerRadius="3"
-							RenderOptions.BitmapScalingMode="HighQuality"
-							Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
+						<Border CornerRadius="3" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
 							<Border.Background>
 								<ImageBrush
 									AlignmentX="Center"
@@ -675,10 +672,7 @@
 								</wpf:ClippingBorder>
 							</ToolTip>
 						</Border.ToolTip>
-						<Border
-							CornerRadius="2"
-							RenderOptions.BitmapScalingMode="HighQuality"
-							Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
+						<Border CornerRadius="2" RenderOptions.BitmapScalingMode="HighQuality" Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
 							<Border.Background>
 								<ImageBrush
 									AlignmentX="Center"
@@ -714,7 +708,6 @@
 						HorizontalAlignment="Right"
 						wpf:ToolTipExtension.FastToolTip="True"
 						Text="{Binding CompletionSummary}"
-						TextAlignment="Right"
 						ToolTip="{Binding CompletionReason}"
 						Visibility="{Binding CompletionSummary, Converter={StaticResource String2VisibilityConverter}}"/>
 
@@ -727,7 +720,6 @@
 						wpf:ToolTipExtension.FastToolTip="True"
 						Foreground="{DynamicResource DangerBrush}"
 						Text="{Binding Status.ErrorMessage}"
-						TextAlignment="Right"
 						TextTrimming="CharacterEllipsis"
 						TextWrapping="NoWrap"
 						ToolTip="{Binding Status.ToolTip}"

@@ -1,0 +1,132 @@
+<c:WindowBase
+	x:Class="YiffBrowser.BaseFramework.Views.Dialogs.SettingsPackageDialog"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:c="clr-namespace:YiffBrowser.BaseFramework.Controls"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	Width="530"
+	SizeToContent="Height"
+	ResizeMode="NoResize"
+	WindowStartupLocation="CenterOwner"
+	Background="{DynamicResource RegionBrush}"
+	Foreground="{DynamicResource PrimaryTextBrush}"
+	SnapsToDevicePixels="True"
+	UseLayoutRounding="True"
+	mc:Ignorable="d">
+
+	<Grid Margin="20,16,20,16">
+		<Grid.RowDefinitions>
+			<RowDefinition Height="Auto"/>
+			<RowDefinition Height="Auto"/>
+			<RowDefinition Height="Auto"/>
+			<RowDefinition Height="Auto"/>
+			<RowDefinition Height="Auto"/>
+		</Grid.RowDefinitions>
+
+		<!-- Header -->
+		<StackPanel Grid.Row="0" Margin="0,0,0,12">
+			<TextBlock x:Name="HeaderTitle" FontSize="17" FontWeight="SemiBold"/>
+			<TextBlock
+				x:Name="HeaderSubtitle"
+				Margin="0,4,0,0"
+				FontSize="12"
+				Opacity="0.68"
+				TextWrapping="Wrap"/>
+		</StackPanel>
+
+		<!-- Quick selection chips -->
+		<StackPanel Grid.Row="1" Margin="0,0,0,8" Orientation="Horizontal">
+			<Button Style="{StaticResource ButtonDefault}" Height="24" MinHeight="0" Padding="8,0" FontSize="12" Content="Select All" Click="SelectAll_Click"/>
+			<Button Style="{StaticResource ButtonDefault}" Height="24" MinHeight="0" Margin="6,0,0,0" Padding="8,0" FontSize="12" Content="Shortcuts Only" Click="SelectShortcutsOnly_Click"/>
+			<Button Style="{StaticResource ButtonDefault}" Height="24" MinHeight="0" Margin="6,0,0,0" Padding="8,0" FontSize="12" Content="Clear All" Click="ClearAll_Click"/>
+		</StackPanel>
+
+		<!-- Section Checkboxes -->
+		<Border
+			Grid.Row="2"
+			Padding="12,10"
+			BorderThickness="1"
+			BorderBrush="{DynamicResource BorderBrush}"
+			Background="{DynamicResource SecondaryRegionBrush}"
+			CornerRadius="8">
+			<StackPanel>
+				<CheckBox x:Name="CbGeneral" Margin="0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
+					<StackPanel>
+						<TextBlock FontSize="13" FontWeight="Medium" Text="General Settings"/>
+						<TextBlock FontSize="11" Opacity="0.62" Text="Appearance, browsing, download folder &amp; naming, cache, proxy host (passwords excluded)" TextWrapping="Wrap"/>
+					</StackPanel>
+				</CheckBox>
+
+				<CheckBox x:Name="CbShortcuts" Margin="0,8,0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
+					<StackPanel>
+						<TextBlock FontSize="13" FontWeight="Medium" Text="Keyboard &amp; Mouse Shortcuts"/>
+						<TextBlock FontSize="11" Opacity="0.62" Text="All primary &amp; secondary bindings (new actions keep defaults on import)" TextWrapping="Wrap"/>
+					</StackPanel>
+				</CheckBox>
+
+				<CheckBox x:Name="CbVideo" Margin="0,8,0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
+					<StackPanel>
+						<TextBlock FontSize="13" FontWeight="Medium" Text="Video Preferences"/>
+						<TextBlock FontSize="11" Opacity="0.62" Text="Volume, mute, loop, control bar, scrubber bar, and time format" TextWrapping="Wrap"/>
+					</StackPanel>
+				</CheckBox>
+
+				<Border Height="1" Margin="0,8" Background="{DynamicResource BorderBrush}" Opacity="0.5"/>
+
+				<CheckBox x:Name="CbBookmarks" Margin="0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
+					<StackPanel>
+						<TextBlock FontSize="13" FontWeight="Medium" Text="Tab Bookmarks"/>
+						<TextBlock FontSize="11" Opacity="0.62" Text="Saved bookmark folders and tagged pages across sites" TextWrapping="Wrap"/>
+					</StackPanel>
+				</CheckBox>
+
+				<CheckBox x:Name="CbTagLists" Margin="0,8,0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
+					<StackPanel>
+						<TextBlock FontSize="13" FontWeight="Medium" Text="Tag Rules (Blacklist, Highlights &amp; Tag Bookmarks)"/>
+						<TextBlock FontSize="11" Opacity="0.62" Text="Local block groups, highlight rules, and saved tag trees" TextWrapping="Wrap"/>
+					</StackPanel>
+				</CheckBox>
+
+				<CheckBox x:Name="CbQuickPresets" Margin="0,8,0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
+					<StackPanel>
+						<TextBlock FontSize="13" FontWeight="Medium" Text="Quick Search Presets"/>
+						<TextBlock FontSize="11" Opacity="0.62" Text="Custom quick-search chips in the search popup" TextWrapping="Wrap"/>
+					</StackPanel>
+				</CheckBox>
+			</StackPanel>
+		</Border>
+
+		<!-- Import Merge/Replace mode -->
+		<Border
+			x:Name="ListModePanel"
+			Grid.Row="3"
+			Margin="0,12,0,0"
+			Padding="12,10"
+			BorderThickness="1"
+			BorderBrush="{DynamicResource BorderBrush}"
+			Background="{DynamicResource SecondaryRegionBrush}"
+			CornerRadius="8"
+			Visibility="Collapsed">
+			<StackPanel>
+				<TextBlock FontSize="12" FontWeight="SemiBold" Opacity="0.8" Text="LIST DATA STRATEGY (BOOKMARKS / TAG RULES / PRESETS)"/>
+				<RadioButton x:Name="RbMerge" Margin="0,8,0,4" IsChecked="True" Content="Merge &amp; deduplicate (keep existing items and add new ones)"/>
+				<RadioButton x:Name="RbReplace" Content="Replace existing data in selected list modules"/>
+			</StackPanel>
+		</Border>
+
+		<!-- Footer Buttons -->
+		<DockPanel Grid.Row="4" Margin="0,16,0,0" LastChildFill="False">
+			<TextBlock
+				VerticalAlignment="Center"
+				DockPanel.Dock="Left"
+				FontSize="11"
+				Opacity="0.58"
+				Text="Site login credentials are always excluded."/>
+			<StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+				<Button Style="{StaticResource ButtonDefault}" MinWidth="84" Padding="12,0" Content="Cancel" IsCancel="True"/>
+				<Button x:Name="ConfirmButton" Style="{StaticResource ButtonPrimary}" MinWidth="92" Margin="8,0,0,0" Padding="14,0" IsDefault="True" Click="ConfirmButton_Click"/>
+			</StackPanel>
+		</DockPanel>
+	</Grid>
+</c:WindowBase>

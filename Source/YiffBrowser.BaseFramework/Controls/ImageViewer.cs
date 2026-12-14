@@ -411,13 +411,21 @@ public class ImageViewer : Control, IDisposable {
 		}
 	}
 
-	public void Reduce(object sender, RoutedEventArgs e) => ZoomAt(ViewportCenter(), 1 / ZoomPerNotch);
+	public void ZoomIn() => ZoomAt(ViewportCenter(), ZoomPerNotch);
 
-	public void Enlarge(object sender, RoutedEventArgs e) => ZoomAt(ViewportCenter(), ZoomPerNotch);
+	public void ZoomOut() => ZoomAt(ViewportCenter(), 1 / ZoomPerNotch);
 
-	public void RotateLeft(object sender, RoutedEventArgs e) => RotateImg(_imgActualRotate - 90);
+	public void RotateLeft() => RotateImg(_imgActualRotate - 90);
 
-	public void RotateRight(object sender, RoutedEventArgs e) => RotateImg(_imgActualRotate + 90);
+	public void RotateRight() => RotateImg(_imgActualRotate + 90);
+
+	public void Reduce(object sender, RoutedEventArgs e) => ZoomOut();
+
+	public void Enlarge(object sender, RoutedEventArgs e) => ZoomIn();
+
+	public void RotateLeft(object sender, RoutedEventArgs e) => RotateLeft();
+
+	public void RotateRight(object sender, RoutedEventArgs e) => RotateRight();
 
 	protected override void OnMouseMove(MouseEventArgs e) => MoveImg();
 
@@ -576,6 +584,20 @@ public class ImageViewer : Control, IDisposable {
 		}
 
 		return Math.Clamp(scale, min, max);
+	}
+
+	public bool IsZoomedIn => HasImage && !IsApproximatelyFitted();
+
+	public void PanBy(double deltaX, double deltaY) {
+		if (!HasImage || ActualWidth < 1 || ActualHeight < 1) {
+			return;
+		}
+		CancelViewAnimation();
+		ImageMargin = ClampMargin(new Thickness(
+			ImageMargin.Left + deltaX,
+			ImageMargin.Top + deltaY,
+			0, 0));
+		SyncActualFromCurrent();
 	}
 
 	private bool IsApproximatelyFitted() {

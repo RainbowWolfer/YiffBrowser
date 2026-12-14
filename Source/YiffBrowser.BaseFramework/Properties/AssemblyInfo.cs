@@ -12,6 +12,7 @@ using System.Windows.Markup;
 [assembly: XmlnsDefinition("YiffBrowser.BaseFramework", "YiffBrowser.BaseFramework.Models")]
 [assembly: XmlnsDefinition("YiffBrowser.BaseFramework", "YiffBrowser.BaseFramework.Resources")]
 [assembly: XmlnsDefinition("YiffBrowser.BaseFramework", "YiffBrowser.BaseFramework.Services")]
+[assembly: XmlnsDefinition("YiffBrowser.BaseFramework", "YiffBrowser.BaseFramework.Shortcuts")]
 [assembly: XmlnsDefinition("YiffBrowser.BaseFramework", "YiffBrowser.BaseFramework.Utilities")]
 [assembly: XmlnsDefinition("YiffBrowser.BaseFramework", "YiffBrowser.BaseFramework.ViewModels")]
 [assembly: XmlnsDefinition("YiffBrowser.BaseFramework", "YiffBrowser.BaseFramework.ViewModelServices")]

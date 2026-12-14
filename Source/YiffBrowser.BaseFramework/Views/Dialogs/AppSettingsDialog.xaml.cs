@@ -5,6 +5,7 @@ using RW.Base.WPF.Extensions;
 using RW.Base.WPF.Interfaces;
 using RW.Base.WPF.Services;
 using RW.Common.Helpers;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -15,6 +16,7 @@ using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Resources;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.Utilities;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.Resources.Icons;
@@ -61,6 +63,8 @@ public class AppSettingsDialogViewModel(
 	IAppSettingsService appSettingsService,
 	IVideoControlsService videoControlsService,
 	IDownloadService downloadService,
+	IShortcutService shortcutService,
+	ISettingsPackageService settingsPackageService,
 	IMapper mapper,
 	AppManagerEx appManager,
 	AppFolderConfig appFolderConfig
@@ -71,6 +75,63 @@ public class AppSettingsDialogViewModel(
 	public VideoControlsParameters VideoControls { get; } = new();
 
 	public ISaveFileDialogService SaveFileDialogService => GetService<ISaveFileDialogService>();
+	public IOpenFileDialogService OpenFileDialogService => GetService<IOpenFileDialogService>();
+
+	public int SelectedTabIndex {
+		get => GetProperty(() => SelectedTabIndex);
+		set => SetProperty(() => SelectedTabIndex, value);
+	}
+
+	private readonly List<ShortcutEditorItemViewModel> allShortcutItems = [];
+	public ObservableCollection<ShortcutEditorItemViewModel> FilteredShortcutItems { get; } = [];
+
+	public IReadOnlyList<ShortcutScopeFilterOption> ShortcutScopeFilters { get; } = [
+		new(null, "All Scopes"),
+		new(ShortcutScope.Navigation, ShortcutRegistry.GetScopeDisplayName(ShortcutScope.Navigation)),
+		new(ShortcutScope.Global, ShortcutRegistry.GetScopeDisplayName(ShortcutScope.Global)),
+		new(ShortcutScope.PostsGrid, ShortcutRegistry.GetScopeDisplayName(ShortcutScope.PostsGrid)),
+		new(ShortcutScope.PostDetail, ShortcutRegistry.GetScopeDisplayName(ShortcutScope.PostDetail)),
+		new(ShortcutScope.ImageViewer, ShortcutRegistry.GetScopeDisplayName(ShortcutScope.ImageViewer)),
+		new(ShortcutScope.VideoPlayer, ShortcutRegistry.GetScopeDisplayName(ShortcutScope.VideoPlayer)),
+		new(ShortcutScope.RelationsGraph, ShortcutRegistry.GetScopeDisplayName(ShortcutScope.RelationsGraph)),
+	];
+
+	public ShortcutScopeFilterOption? SelectedShortcutScopeFilter {
+		get => GetProperty(() => SelectedShortcutScopeFilter);
+		set {
+			if (SetProperty(() => SelectedShortcutScopeFilter, value)) {
+				RefreshFilteredShortcuts();
+			}
+		}
+	}
+
+	public string ShortcutSearchText {
+		get => GetProperty(() => ShortcutSearchText) ?? string.Empty;
+		set {
+			if (SetProperty(() => ShortcutSearchText, value)) {
+				RefreshFilteredShortcuts();
+			}
+		}
+	}
+
+	public bool ShowConflictsOnly {
+		get => GetProperty(() => ShowConflictsOnly);
+		set {
+			if (SetProperty(() => ShowConflictsOnly, value)) {
+				RefreshFilteredShortcuts();
+			}
+		}
+	}
+
+	public bool HasShortcutConflicts {
+		get => GetProperty(() => HasShortcutConflicts);
+		private set => SetProperty(() => HasShortcutConflicts, value);
+	}
+
+	public string ShortcutConflictBannerText {
+		get => GetProperty(() => ShortcutConflictBannerText) ?? string.Empty;
+		private set => SetProperty(() => ShortcutConflictBannerText, value);
+	}
 
 	public IReadOnlyList<ServiceProviderInfo> ServiceProviders { get; } = [
 		new("E621", "e621.net", "https://e621.net", IconResources.Sites.E621_PNG, true),
@@ -231,6 +292,16 @@ public class AppSettingsDialogViewModel(
 
 		DialogTitle = $"{AppConfig.DisplayAppName} - Settings";
 
+		if (Parameter is string tabName && string.Equals(tabName, "Shortcuts", StringComparison.OrdinalIgnoreCase)) {
+			SelectedTabIndex = 1;
+		}
+		SelectedShortcutScopeFilter = ShortcutScopeFilters[0];
+		ReloadDraftFromServices();
+		IsPlaygroundVisible = AppConfig.IsPlaygroundUnlocked;
+		RaisePropertyChanged(() => HolidayOverride);
+	}
+
+	private void ReloadDraftFromServices() {
 		Model = mapper.Map<AppSettingsModel>(appSettingsService.Model);
 		ProxyMode = Model.ProxyMode;
 		FileNameTemplate = Model.FileNameTemplate.IsBlank() ? "<id>" : Model.FileNameTemplate;
@@ -239,8 +310,240 @@ public class AppSettingsDialogViewModel(
 		VideoControlsState videoSnapshot = new();
 		videoControlsService.Parameters.WriteTo(videoSnapshot);
 		VideoControls.Apply(videoSnapshot);
-		IsPlaygroundVisible = AppConfig.IsPlaygroundUnlocked;
-		RaisePropertyChanged(() => HolidayOverride);
+		LoadShortcutEditorItems();
+	}
+
+	private void LoadShortcutEditorItems() {
+		IReadOnlyDictionary<string, ShortcutBindingPair> effective = shortcutService.CreateEffectiveSnapshot();
+		allShortcutItems.Clear();
+		foreach (ShortcutActionDefinition def in ShortcutRegistry.All) {
+			ShortcutBindingPair pair = effective.TryGetValue(def.Id, out ShortcutBindingPair? existing)
+				? existing.Clone()
+				: def.CreateDefaultPair();
+			allShortcutItems.Add(new ShortcutEditorItemViewModel(
+				def,
+				pair,
+				OnShortcutSlotChanged,
+				OnOverrideShortcutConflicts,
+				OnSwapShortcutConflict));
+		}
+		RecomputeShortcutConflicts();
+		RefreshFilteredShortcuts();
+	}
+
+	private void OnShortcutSlotChanged(ShortcutEditorItemViewModel item, ShortcutSlot slot, ShortcutGesture? previous) {
+		RecomputeShortcutConflicts();
+		if (ShowConflictsOnly) {
+			RefreshFilteredShortcuts();
+		}
+	}
+
+	private void OnOverrideShortcutConflicts(ShortcutEditorItemViewModel source) {
+		Dictionary<string, ShortcutBindingPair> map = BuildDraftShortcutMap();
+		IReadOnlyList<ShortcutConflict> conflicts = ShortcutService.FindConflicts(map);
+		List<ShortcutConflict> mine = conflicts.Where(c => c.ActionId == source.Id).ToList();
+		foreach (ShortcutConflict conflict in mine) {
+			ShortcutEditorItemViewModel? other = allShortcutItems.FirstOrDefault(i => i.Id == conflict.ConflictingActionId);
+			other?.SetSlotSilently(conflict.ConflictingSlot, null);
+		}
+		RecomputeShortcutConflicts();
+		RefreshFilteredShortcuts();
+	}
+
+	private void OnSwapShortcutConflict(ShortcutEditorItemViewModel source) {
+		Dictionary<string, ShortcutBindingPair> map = BuildDraftShortcutMap();
+		IReadOnlyList<ShortcutConflict> conflicts = ShortcutService.FindConflicts(map);
+		ShortcutConflict? target = conflicts.FirstOrDefault(c => c.ActionId == source.Id && c.Slot == source.LastEditedSlot)
+			?? conflicts.FirstOrDefault(c => c.ActionId == source.Id);
+		if (target == null) {
+			return;
+		}
+		ShortcutEditorItemViewModel? other = allShortcutItems.FirstOrDefault(i => i.Id == target.ConflictingActionId);
+		if (other == null) {
+			return;
+		}
+		ShortcutGesture? previous = target.Slot == ShortcutSlot.Primary
+			? source.LastPreviousPrimary
+			: source.LastPreviousSecondary;
+		other.SetSlotSilently(target.ConflictingSlot, previous);
+		RecomputeShortcutConflicts();
+		RefreshFilteredShortcuts();
+	}
+
+	private Dictionary<string, ShortcutBindingPair> BuildDraftShortcutMap() {
+		Dictionary<string, ShortcutBindingPair> map = new(StringComparer.Ordinal);
+		foreach (ShortcutEditorItemViewModel item in allShortcutItems) {
+			map[item.Id] = item.ToPair();
+		}
+		return map;
+	}
+
+	private void RecomputeShortcutConflicts() {
+		Dictionary<string, ShortcutBindingPair> map = BuildDraftShortcutMap();
+		IReadOnlyList<ShortcutConflict> conflicts = ShortcutService.FindConflicts(map);
+		ILookup<string, ShortcutConflict> byAction = conflicts.ToLookup(c => c.ActionId, StringComparer.Ordinal);
+
+		int conflictedRows = 0;
+		foreach (ShortcutEditorItemViewModel item in allShortcutItems) {
+			List<ShortcutConflict> list = [.. byAction[item.Id]];
+			bool primaryConflict = list.Any(c => c.Slot == ShortcutSlot.Primary);
+			bool secondaryConflict = list.Any(c => c.Slot == ShortcutSlot.Secondary);
+			string summary = string.Empty;
+			if (list.Count > 0) {
+				conflictedRows++;
+				IEnumerable<string> descriptions = list.Select(c => {
+					ShortcutActionDefinition? other = ShortcutRegistry.Find(c.ConflictingActionId);
+					string otherTitle = other?.Title ?? c.ConflictingActionId;
+					return $"{c.Gesture.ToDisplayString()} conflicts with \"{otherTitle}\"";
+				}).Distinct();
+				summary = string.Join("; ", descriptions);
+			}
+			item.ApplyConflictState(primaryConflict, secondaryConflict, summary);
+		}
+
+		HasShortcutConflicts = conflictedRows > 0;
+		ShortcutConflictBannerText = conflictedRows > 0
+			? $"{conflictedRows} shortcut action(s) have conflicting bindings within overlapping scopes."
+			: string.Empty;
+		if (!HasShortcutConflicts && ShowConflictsOnly) {
+			ShowConflictsOnly = false;
+		}
+	}
+
+	private void RefreshFilteredShortcuts() {
+		ShortcutScope? scopeFilter = SelectedShortcutScopeFilter?.Scope;
+		string query = (ShortcutSearchText ?? string.Empty).Trim();
+
+		FilteredShortcutItems.Clear();
+		foreach (ShortcutEditorItemViewModel item in allShortcutItems) {
+			if (scopeFilter.HasValue && item.Scope != scopeFilter.Value) {
+				continue;
+			}
+			if (ShowConflictsOnly && !item.HasAnyConflict) {
+				continue;
+			}
+			if (query.Length > 0) {
+				bool match = item.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
+					|| item.Description.Contains(query, StringComparison.OrdinalIgnoreCase)
+					|| item.ScopeName.Contains(query, StringComparison.OrdinalIgnoreCase)
+					|| (item.Primary?.ToDisplayString().Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
+					|| (item.Secondary?.ToDisplayString().Contains(query, StringComparison.OrdinalIgnoreCase) ?? false);
+				if (!match) {
+					continue;
+				}
+			}
+			FilteredShortcutItems.Add(item);
+		}
+	}
+
+	private DelegateCommand? resetAllShortcutsCommand;
+	public IDelegateCommand ResetAllShortcutsCommand => resetAllShortcutsCommand ??= new(ResetAllShortcuts);
+	private void ResetAllShortcuts() {
+		MessageResult confirm = MessageBoxService.Show(
+			"Reset all keyboard and mouse shortcuts to their left-hand defaults?\n\nYou can still click Cancel on the Settings window to discard this change.",
+			"Reset all shortcuts?",
+			MessageButton.YesNo,
+			MessageIcon.Question,
+			MessageResult.No);
+		if (confirm != MessageResult.Yes) {
+			return;
+		}
+
+		foreach (ShortcutEditorItemViewModel item in allShortcutItems) {
+			item.SetSilently(item.Definition.CreateDefaultPair());
+		}
+		RecomputeShortcutConflicts();
+		RefreshFilteredShortcuts();
+	}
+
+	private DelegateCommand? exportSettingsPackageCommand;
+	public IDelegateCommand ExportSettingsPackageCommand => exportSettingsPackageCommand ??= new(() => ExportPackage(SettingsPackageSections.All));
+
+	private DelegateCommand? exportShortcutsPackageCommand;
+	public IDelegateCommand ExportShortcutsPackageCommand => exportShortcutsPackageCommand ??= new(() => ExportPackage(SettingsPackageSections.Shortcuts));
+
+	private void ExportPackage(SettingsPackageSections initialSelection) {
+		try {
+			SettingsPackageDialog picker = new(isImport: false, SettingsPackageSections.All, initialSelection) {
+				Owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow,
+			};
+			if (picker.ShowDialog() != true) {
+				return;
+			}
+
+			bool shortcutsOnly = picker.SelectedSections == SettingsPackageSections.Shortcuts;
+			SaveFileDialogService.Title = "Export Settings Package";
+			SaveFileDialogService.DefaultExt = "json";
+			SaveFileDialogService.DefaultFileName = shortcutsOnly
+				? $"YiffBrowser_Shortcuts_{DateTime.Now:yyyy_MM_dd}.json"
+				: $"YiffBrowser_Settings_{DateTime.Now:yyyy_MM_dd}.json";
+			SaveFileDialogService.Filter = "JSON Files (*.json)|*.json|All Files (*.*)|*.*";
+
+			if (!SaveFileDialogService.ShowDialog()) {
+				return;
+			}
+
+			string filePath = SaveFileDialogService.GetFullFileName();
+			settingsPackageService.ExportToFile(filePath, picker.SelectedSections);
+			MessageBoxService.Show(
+				$"Exported settings package successfully to:\n{filePath}",
+				"Export complete",
+				MessageButton.OK,
+				MessageIcon.Information,
+				MessageResult.OK);
+		} catch (Exception ex) {
+			DebugLog.LogHandledException(ex);
+			MessageBoxService.ShowError("Failed to export settings package", ex);
+		}
+	}
+
+	private DelegateCommand? importSettingsPackageCommand;
+	public IDelegateCommand ImportSettingsPackageCommand => importSettingsPackageCommand ??= new(ImportPackage);
+
+	private void ImportPackage() {
+		try {
+			OpenFileDialogService.Title = "Import Settings Package";
+			OpenFileDialogService.Filter = "JSON Files (*.json)|*.json|All Files (*.*)|*.*";
+			if (!OpenFileDialogService.ShowDialog()) {
+				return;
+			}
+
+			string filePath = OpenFileDialogService.GetFullFileName();
+			SettingsPackageModel package = settingsPackageService.LoadFromFile(filePath);
+			SettingsPackageSections available = package.GetAvailableSections();
+
+			SettingsPackageDialog picker = new(isImport: true, available, available, Path.GetFileName(filePath)) {
+				Owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow,
+			};
+			if (picker.ShowDialog() != true) {
+				return;
+			}
+
+			string replaceWarning = picker.SelectedListMode == ListImportMode.Replace
+				? "\n\nSelected list modules (bookmarks / tag rules / presets) will REPLACE existing data."
+				: string.Empty;
+			MessageResult confirm = MessageBoxService.Show(
+				$"Import the selected sections now? Changes take effect immediately.{replaceWarning}",
+				"Confirm import",
+				MessageButton.YesNo,
+				MessageIcon.Question,
+				MessageResult.Yes);
+			if (confirm != MessageResult.Yes) {
+				return;
+			}
+
+			SettingsImportSummary summary = settingsPackageService.ImportPackage(package, picker.SelectedSections, picker.SelectedListMode);
+			ReloadDraftFromServices();
+			MessageBoxService.Show(
+				summary.ToDisplayMessage(),
+				"Import complete",
+				MessageButton.OK,
+				MessageIcon.Information,
+				MessageResult.OK);
+		} catch (Exception ex) {
+			DebugLog.LogHandledException(ex);
+			MessageBoxService.ShowError("Failed to import settings package", ex);
+		}
 	}
 
 	protected override bool Validate(out string message) {
@@ -295,6 +598,8 @@ public class AppSettingsDialogViewModel(
 			}
 
 			mapper.Map(Model, appSettingsService.Model);
+			ShortcutSettingsModel draftShortcuts = ShortcutService.ExtractOverrides(BuildDraftShortcutMap());
+			shortcutService.ApplyOverrides(draftShortcuts, saveSettings: false);
 			appSettingsService.SaveSettings();
 			VideoControlsState updatedVideoControls = new();
 			VideoControls.WriteTo(updatedVideoControls);

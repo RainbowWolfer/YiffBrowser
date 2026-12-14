@@ -16,6 +16,7 @@ using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Controls;
 using YiffBrowser.E621.Enums;
@@ -708,6 +709,11 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		}
 	}
 
+	internal static event Action<Window, KeyEventArgs>? ForwardedKeyDown;
+	internal static event Action<Window, MouseButtonEventArgs>? ForwardedMouseDown;
+
+	private Window? hookedOverlayWindow;
+
 	private void AttachSurfaceHooks() {
 		if (surfaceHooksReady || FlyleafHost.Surface == null) {
 			return;
@@ -715,7 +721,15 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		surfaceHooksReady = true;
 		FlyleafHost.Surface.MouseDown += Surface_MouseDown;
 		FlyleafHost.Surface.MouseDoubleClick += Surface_MouseDoubleClick;
+		FlyleafHost.Surface.PreviewKeyDown += FlyleafWindow_PreviewKeyDown;
+		FlyleafHost.Surface.PreviewMouseDown += FlyleafWindow_PreviewMouseDown;
 		FlyleafHost.Surface.ContextMenu = CreateContextMenu();
+
+		if (FlyleafHost.Overlay != null && !ReferenceEquals(FlyleafHost.Overlay, FlyleafHost.Surface)) {
+			hookedOverlayWindow = FlyleafHost.Overlay;
+			hookedOverlayWindow.PreviewKeyDown += FlyleafWindow_PreviewKeyDown;
+			hookedOverlayWindow.PreviewMouseDown += FlyleafWindow_PreviewMouseDown;
+		}
 	}
 
 	private void DetachSurfaceHooks() {
@@ -726,8 +740,110 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		if (FlyleafHost.Surface != null) {
 			FlyleafHost.Surface.MouseDown -= Surface_MouseDown;
 			FlyleafHost.Surface.MouseDoubleClick -= Surface_MouseDoubleClick;
+			FlyleafHost.Surface.PreviewKeyDown -= FlyleafWindow_PreviewKeyDown;
+			FlyleafHost.Surface.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
 			FlyleafHost.Surface.ContextMenu = null;
 		}
+		if (hookedOverlayWindow != null) {
+			hookedOverlayWindow.PreviewKeyDown -= FlyleafWindow_PreviewKeyDown;
+			hookedOverlayWindow.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
+			hookedOverlayWindow = null;
+		}
+	}
+
+	private void FlyleafWindow_PreviewKeyDown(object sender, KeyEventArgs e) {
+		if (Window.GetWindow(this) is { } hostWindow) {
+			ForwardedKeyDown?.Invoke(hostWindow, e);
+		}
+	}
+
+	private void FlyleafWindow_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
+		if (ShortcutGesture.ToShortcutMouseButton(e.ChangedButton) != ShortcutMouseButton.None
+			&& Window.GetWindow(this) is { } hostWindow) {
+			ForwardedMouseDown?.Invoke(hostWindow, e);
+		}
+	}
+
+	internal void TogglePlayPause() {
+		if (Player is null || isBlockedByBlacklist) {
+			return;
+		}
+		pendingLoopPlay = false;
+		Player.TogglePlayPauseEx();
+		WindowsMediaSession.Update(this, claim: true);
+	}
+
+	internal void SeekBySeconds(double deltaSeconds) {
+		if (Player is null || isBlockedByBlacklist || Player.Duration <= 0) {
+			return;
+		}
+		pendingLoopPlay = false;
+		long curMs = Player.CurTime / TimeSpan.TicksPerMillisecond;
+		long maxMs = Math.Max(0, Player.Duration / TimeSpan.TicksPerMillisecond);
+		long targetMs = Math.Clamp(curMs + (long)Math.Round(deltaSeconds * 1000.0), 0, maxMs);
+		Player.SeekAccurate((int)Math.Min(int.MaxValue, targetMs));
+	}
+
+	internal void StepFrame(int delta) {
+		if (Player is null || isBlockedByBlacklist) {
+			return;
+		}
+		pendingLoopPlay = false;
+		if (delta < 0) {
+			Player.Commands.ShowFramePrev?.Execute(null);
+		} else if (delta > 0) {
+			Player.Commands.ShowFrameNext?.Execute(null);
+		}
+	}
+
+	internal void AdjustVolume(int delta) {
+		if (VideoControlsParameters != null) {
+			VideoControlsParameters.Volume = Math.Clamp(VideoControlsParameters.Volume + delta, 0, 100);
+			if (delta > 0 && VideoControlsParameters.IsMuted) {
+				VideoControlsParameters.IsMuted = false;
+			}
+		} else if (Player != null) {
+			Player.Audio.Volume = Math.Clamp(Player.Audio.Volume + delta, 0, 100);
+		}
+	}
+
+	internal void ToggleMute() {
+		if (VideoControlsParameters != null) {
+			VideoControlsParameters.IsMuted = !VideoControlsParameters.IsMuted;
+		} else if (Player != null) {
+			Player.Audio.Mute = !Player.Audio.Mute;
+		}
+	}
+
+	internal void ToggleLoop() {
+		if (VideoControlsParameters != null) {
+			VideoControlsParameters.LoopPlayback = !VideoControlsParameters.LoopPlayback;
+		} else if (Player != null) {
+			Player.LoopPlayback = !Player.LoopPlayback;
+		}
+	}
+
+	internal void ToggleReversePlayback() {
+		if (Player != null && !isBlockedByBlacklist) {
+			Player.ReversePlayback = !Player.ReversePlayback;
+		}
+	}
+
+	internal void ToggleControlsVisibility() {
+		ShowControls = !ShowControls;
+	}
+
+	internal bool OpenContextMenu() {
+		if (FlyleafHost.Surface?.ContextMenu is { } surfaceMenu) {
+			surfaceMenu.PlacementTarget = this;
+			surfaceMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Center;
+			surfaceMenu.IsOpen = true;
+			surfaceMenu.Dispatcher.BeginInvoke(() => {
+				LeftHandNavigationHelper.TryHandleOpenContextMenu(surfaceMenu, ShortcutActions.NavDown);
+			}, DispatcherPriority.Input);
+			return true;
+		}
+		return LeftHandNavigationHelper.TryOpenContextMenu(this, System.Windows.Controls.Primitives.PlacementMode.Center);
 	}
 
 	private void HideSurface() {

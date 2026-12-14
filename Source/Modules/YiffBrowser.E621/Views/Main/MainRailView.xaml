@@ -60,7 +60,8 @@
 						Style="{DynamicResource Button.Custom.Icon.Vertical.Primary}"
 						Width="32"
 						Height="32"
-						ToolTip="Search">
+						bf:ShortcutUI.ToolTipActionId="Global.Search"
+						bf:ShortcutUI.ToolTipPrefix="Search">
 						<bf:IconText Icon="Search"/>
 					</Button>
 
@@ -68,8 +69,9 @@
 						Style="{DynamicResource Button.Custom.Icon.Vertical}"
 						Width="32"
 						Height="32"
-						Command="{Binding OpenTagsManagementPanelCommand}"
-						ToolTip="Open Tags Management Panel">
+						bf:ShortcutUI.ToolTipActionId="Global.OpenTagsPanel"
+						bf:ShortcutUI.ToolTipPrefix="Open Tags Management Panel"
+						Command="{Binding OpenTagsManagementPanelCommand}">
 						<bf:IconText Icon="Manage"/>
 					</Button>
 
@@ -77,8 +79,9 @@
 						Style="{DynamicResource Button.Custom.Icon.Vertical}"
 						Width="32"
 						Height="32"
-						Command="{Binding OpenPoolsPanelCommand}"
-						ToolTip="Open Pools &amp; Sets Panel">
+						bf:ShortcutUI.ToolTipActionId="Global.OpenPoolsPanel"
+						bf:ShortcutUI.ToolTipPrefix="Open Pools &amp; Sets Panel"
+						Command="{Binding OpenPoolsPanelCommand}">
 						<bf:IconText Icon="Tag"/>
 					</Button>
 
@@ -86,8 +89,9 @@
 						Style="{DynamicResource Button.Custom.Icon.Vertical}"
 						Width="32"
 						Height="32"
-						Command="{Binding OpenSearchHistoryPanelCommand}"
-						ToolTip="Open Search History Panel">
+						bf:ShortcutUI.ToolTipActionId="Global.OpenSearchHistoryPanel"
+						bf:ShortcutUI.ToolTipPrefix="Open Search History Panel"
+						Command="{Binding OpenSearchHistoryPanelCommand}">
 						<bf:IconText Icon="History"/>
 					</Button>
 
@@ -95,8 +99,9 @@
 						Style="{DynamicResource Button.Custom.Icon.Vertical}"
 						Width="32"
 						Height="32"
-						Command="{Binding OpenClosedTabsPanelCommand}"
-						ToolTip="Open Closed Tabs Panel">
+						bf:ShortcutUI.ToolTipActionId="Global.OpenClosedTabsPanel"
+						bf:ShortcutUI.ToolTipPrefix="Open Closed Tabs Panel"
+						Command="{Binding OpenClosedTabsPanelCommand}">
 						<bf:IconText Icon="ArrowUndo"/>
 					</Button>
 
@@ -106,8 +111,9 @@
 						Style="{DynamicResource Button.Custom.Icon.Vertical}"
 						Width="32"
 						Height="32"
-						Command="{Binding OpenDownloadCommand}"
-						ToolTip="Open Download Panel">
+						bf:ShortcutUI.ToolTipActionId="Global.OpenDownloads"
+						bf:ShortcutUI.ToolTipPrefix="Open Download Panel"
+						Command="{Binding OpenDownloadCommand}">
 						<Grid Width="16" Height="16">
 							<bf:IconText Icon="ArrowDownload">
 								<bf:IconText.Style>
@@ -174,8 +180,9 @@
 						Style="{DynamicResource Button.Custom.Icon.Vertical}"
 						Width="32"
 						Height="32"
-						Command="{Binding SwitchThemeCommand}"
-						ToolTip="Switch Theme">
+						bf:ShortcutUI.ToolTipActionId="Global.SwitchTheme"
+						bf:ShortcutUI.ToolTipPrefix="Switch Theme"
+						Command="{Binding SwitchThemeCommand}">
 						<bf:IconText Icon="BlueLight"/>
 					</Button>
 
@@ -213,8 +220,9 @@
 						Style="{DynamicResource Button.Custom.Icon.Vertical}"
 						Width="32"
 						Height="32"
-						Command="{Binding ShowAppSettingsDialogCommand}"
-						ToolTip="Settings">
+						bf:ShortcutUI.ToolTipActionId="Global.OpenSettings"
+						bf:ShortcutUI.ToolTipPrefix="Settings"
+						Command="{Binding ShowAppSettingsDialogCommand}">
 						<bf:IconText Icon="Settings"/>
 					</Button>
 

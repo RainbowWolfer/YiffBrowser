@@ -53,6 +53,9 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		viewModel.Dispose();
 	}
 
+	internal PostsViewModel ViewModel => viewModel;
+	internal PostCardListBox ListBox => PostsListBox;
+
 	public int CurrentPage => viewModel.CurrentPage;
 
 	public void RefreshPosts() {
@@ -1166,13 +1169,103 @@ internal class PostsViewModel(
 	private DelegateCommand? quitPostDetailViewCommand;
 	public ICommand QuitPostDetailViewCommand => quitPostDetailViewCommand ??= new DelegateCommand(QuitPostDetailView);
 	public void QuitPostDetailView() {
-		if (CurrentPost != null) {
-			PostCardControl? item = FindCard(CurrentPost);
+		E621Post? leaving = CurrentPost;
+		CurrentPost = null;
+		if (leaving != null) {
+			PostCardControl? item = FindCard(leaving);
 			if (item != null && PostsListBoxService?.Object is { } listBox) {
-				listBox.ScrollIntoView(item);
+				DispatcherService?.Dispatcher.BeginInvoke(() => {
+					if (!disposed && CurrentPost == null) {
+						listBox.SetKeyboardCursorToItem(item, bringIntoView: true, focusContainer: true);
+					}
+				}, DispatcherPriority.Loaded);
 			}
 		}
-		CurrentPost = null;
+	}
+
+	internal PostCardControl? GetFocusedPostCard() {
+		if (PostsListBoxService?.Object is not { } listBox) {
+			return null;
+		}
+		if (listBox.GetKeyboardCursorItem() is PostCardControl current) {
+			return current;
+		}
+		if (listBox.EnsureKeyboardCursor(bringIntoView: true, focusContainer: true)
+			&& listBox.GetKeyboardCursorItem() is PostCardControl ensured) {
+			return ensured;
+		}
+		return null;
+	}
+
+	internal bool OpenFocusedPost() {
+		if (GetFocusedPostCard() is { Post: { } post }) {
+			ViewPostDetailDirect(post);
+			return true;
+		}
+		return false;
+	}
+
+	internal bool ToggleSelectFocusedCard() {
+		if (GetFocusedPostCard() is not { } card) {
+			return false;
+		}
+		if (!IsMultiSelecting) {
+			IsMultiSelecting = true;
+		}
+		card.IsSelected = !card.IsSelected;
+		return true;
+	}
+
+	internal bool DownloadFocusedOrSelected() {
+		if (IsMultiSelecting && SelectedItems.Count > 0 && CanDownloadSelected()) {
+			DownloadSelected();
+			return true;
+		}
+		if (GetFocusedPostCard() is { Post: { } post } && DownloadPostCommand.CanExecute(post)) {
+			DownloadPostCommand.Execute(post);
+			return true;
+		}
+		return false;
+	}
+
+	internal bool CopyFocusedPostLink() {
+		if (GetFocusedPostCard() is { Post: { } post } && CopyPostLinkCommand.CanExecute(post)) {
+			CopyPostLinkCommand.Execute(post);
+			return true;
+		}
+		return false;
+	}
+
+	internal bool OpenFocusedPostInBrowser() {
+		if (GetFocusedPostCard() is { Post: { } post } && OpenPostInBrowserCommand.CanExecute(post)) {
+			OpenPostInBrowserCommand.Execute(post);
+			return true;
+		}
+		return false;
+	}
+
+	internal bool OpenJumpPagePopup() {
+		if (PaginationButtonPopupService?.Object is { } popup) {
+			popup.Show();
+			return true;
+		}
+		return false;
+	}
+
+	internal bool TryDismissOverlay() {
+		if (IsCommonTagsOpen) {
+			IsCommonTagsOpen = false;
+			return true;
+		}
+		if (DownloadMode != DownloadMode.None) {
+			DismissDownloadCommand.Execute(null);
+			return true;
+		}
+		if (PaginationButtonPopupService?.Object is { IsOpen: true } popup) {
+			popup.Hide();
+			return true;
+		}
+		return false;
 	}
 
 
@@ -1243,7 +1336,7 @@ internal class PostsViewModel(
 	private void LocateLastViewed() {
 		if (CanLocateLastViewed()) {
 			if (Items.FirstOrDefault(x => x.Post.ID == LastViewedPost.ID) is { } found) {
-				PostsListBoxService.Object.ScrollIntoView(found);
+				PostsListBoxService.Object.SetKeyboardCursorToItem(found, bringIntoView: true, focusContainer: true);
 			}
 		}
 	}

@@ -1,5 +1,6 @@
 using DevExpress.Mvvm;
 using GongSolutions.Wpf.DragDrop;
+using RW.Base.WPF.Extensions;
 using RW.Base.WPF.Interfaces;
 using RW.Base.WPF.ViewModelServices;
 using RW.Common.Helpers;
@@ -12,8 +13,10 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework;
+using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.ViewModelServices;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Helpers;
@@ -123,6 +126,74 @@ internal partial class E621MainViewModel(
 	public bool IsPanicBlurActive {
 		get => GetProperty(() => IsPanicBlurActive);
 		set => SetProperty(() => IsPanicBlurActive, value);
+	}
+
+	public bool IsShortcutCheatSheetVisible {
+		get => GetProperty(() => IsShortcutCheatSheetVisible);
+		set => SetProperty(() => IsShortcutCheatSheetVisible, value);
+	}
+
+	public string PanicBlurResumeHint {
+		get {
+			string key = ShortcutUI.FormatCombined(ShortcutActions.GlobalBossKey);
+			return string.IsNullOrEmpty(key)
+				? "Click anywhere or press Back to resume"
+				: $"Click anywhere or press {key} to resume";
+		}
+	}
+
+	private DelegateCommand? toggleShortcutCheatSheetCommand;
+	public ICommand ToggleShortcutCheatSheetCommand => toggleShortcutCheatSheetCommand ??= new DelegateCommand(() => IsShortcutCheatSheetVisible = !IsShortcutCheatSheetVisible);
+
+	internal PostTabItem? ActiveTab => TabSelectedIndex >= 0 && TabSelectedIndex < Tabs.Count ? Tabs[TabSelectedIndex] : null;
+
+	internal void SelectNextTab() {
+		if (Tabs.Count <= 1) {
+			return;
+		}
+		if (IsTabOverviewVisible) {
+			ShowTabsManage = false;
+		}
+		TabSelectedIndex = (TabSelectedIndex + 1 + Tabs.Count) % Tabs.Count;
+	}
+
+	internal void SelectPreviousTab() {
+		if (Tabs.Count <= 1) {
+			return;
+		}
+		if (IsTabOverviewVisible) {
+			ShowTabsManage = false;
+		}
+		TabSelectedIndex = (TabSelectedIndex - 1 + Tabs.Count) % Tabs.Count;
+	}
+
+	internal void CloseActiveTab() {
+		if (ActiveTab is { } tab && CloseTabCommand.CanExecute(tab)) {
+			CloseTabCommand.Execute(tab);
+		}
+	}
+
+	internal void RestoreLatestClosedTab() {
+		if (recentClosedBatches.Count > 0 && RestoreClosedBatchCommand.CanExecute(recentClosedBatches[0])) {
+			RestoreClosedBatchCommand.Execute(recentClosedBatches[0]);
+		}
+	}
+
+	internal void ToggleTabOverview() {
+		if (IsTabOverviewVisible) {
+			if (BackToTabsCommand.CanExecute(null)) {
+				BackToTabsCommand.Execute(null);
+			}
+		} else {
+			TabsManageCommand.Execute(null);
+		}
+	}
+
+	internal void ToggleDockCollapse() {
+		if (!DockPanelManager.HasDockPanels) {
+			return;
+		}
+		IsDockPanelCollapsed = !IsDockPanelCollapsed;
 	}
 
 	private DelegateCommand? togglePanicBlurCommand;
@@ -352,11 +423,27 @@ internal partial class E621MainViewModel(
 		if (!downloadFeedbackSubscribed) {
 			downloadFeedbackSubscribed = true;
 			DownloadService.DownloadsQueued += OnDownloadsQueued;
+			IoC.EventAggregator.GetEvent<ProfileDataImportedEvent>().Subscribe(OnProfileDataImported);
+			if (ShortcutService.Instance is { } shortcutSvc) {
+				shortcutSvc.ShortcutsChanged += (_, _) => RaisePropertyChanged(() => PanicBlurResumeHint);
+			}
 		}
 		if (!holidayEventsSubscribed) {
 			holidayEventsSubscribed = true;
 			AppConfig.HolidayOverrideChanged += OnAppConfigHolidayOverrideChanged;
 			AppConfig.ConfettiRequested += OnAppConfigConfettiRequested;
+		}
+	}
+
+	private void OnProfileDataImported(ProfileDataImportedEventArgs args) {
+		if (!args.ImportedSections.HasFlag(SettingsPackageSections.Bookmarks)) {
+			return;
+		}
+		Dispatcher dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+		if (dispatcher.CheckAccess()) {
+			LoadBookmarks();
+		} else {
+			dispatcher.BeginInvoke(LoadBookmarks);
 		}
 	}
 
@@ -647,6 +734,12 @@ internal partial class E621MainViewModel(
 	});
 
 
+
+	internal void OpenShortcutsSettings() {
+		if (CanShowAppSettingsDialog()) {
+			AppSettingsDialog.ShowOKCancel(this, "Shortcuts");
+		}
+	}
 
 	private DelegateCommand? showAppSettingsDialogCommand;
 	public IDelegateCommand ShowAppSettingsDialogCommand => showAppSettingsDialogCommand ??= new(ShowAppSettingsDialog, CanShowAppSettingsDialog);

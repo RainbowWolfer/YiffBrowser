@@ -3,6 +3,7 @@ using RW.Common.Helpers;
 using System.Windows;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
@@ -76,6 +77,13 @@ internal sealed class TagListsService {
 		ModuleType = moduleType;
 		userService = E621UserService.GetUserService(moduleType);
 		userService.LoginChanged += UserService_LoginChanged;
+		IoC.EventAggregator.GetEvent<ProfileDataImportedEvent>().Subscribe(args => {
+			if (args.ImportedSections.HasFlag(SettingsPackageSections.TagLists)) {
+				loaded = false;
+				EnsureLoaded();
+				RaiseChanged();
+			}
+		});
 		saveDebounce = new DebouncedAction(TimeSpan.FromMilliseconds(400), PersistNow);
 		uploadDebounce = new DebouncedAction(TimeSpan.FromSeconds(1), () => _ = UploadAccountAsync());
 		followUploadDebounce = new DebouncedAction(TimeSpan.FromSeconds(1), () => _ = UploadFollowAsync());

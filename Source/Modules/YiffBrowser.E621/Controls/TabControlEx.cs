@@ -198,28 +198,7 @@ internal class TabControlEx : TabControl {
 
 	protected override void OnPreviewKeyDown(KeyEventArgs e) {
 		base.OnPreviewKeyDown(e);
-
-		// 逻辑：如果按下 Ctrl + Tab (正向) 或 Ctrl + Shift + Tab (反向)
-		if (e.Key == Key.Tab && Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) {
-			int count = Items.Count;
-			if (count <= 1) {
-				return;
-			}
-
-			int index = SelectedIndex;
-
-			if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)) {
-				// 反向切换：Ctrl + Shift + Tab
-				index = (index - 1 + count) % count;
-			} else {
-				// 正向切换：Ctrl + Tab
-				index = (index + 1) % count;
-			}
-
-			SelectedIndex = index;
-			e.Handled = true; // 拦截事件，不让焦点跳出内容区
-			return;
-		}
+		// Tab switching shortcuts are handled centrally by E621ShortcutDispatcher.
 	}
 
 	protected override bool IsItemItsOwnContainerOverride(object item) => item is TabItemEx;

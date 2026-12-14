@@ -11,6 +11,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models;
@@ -21,6 +22,10 @@ using YiffBrowser.E621.Views.Subs;
 namespace YiffBrowser.E621.Views;
 
 public partial class PostDetailView : UserControl {
+	internal Border LeftRegionHost => LeftSidePanelHost;
+	internal Border CenterRegionHost => CenterMediaHost;
+	internal Border RightRegionHost => RightSidePanelHost;
+
 	public PostDetailView() => InitializeComponent();
 
 	internal PostDetailViewModel? ViewModel => DataContext as PostDetailViewModel;
@@ -152,9 +157,15 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		}
 	}
 
-	public string SlideshowToolTip => IsSlideshowRunning
-		? $"Pause slideshow ({SlideshowIntervalSeconds:0}s{(SlideshowShuffle ? ", shuffle" : "")}) · Space / S"
-		: $"Start slideshow ({SlideshowIntervalSeconds:0}s{(SlideshowShuffle ? ", shuffle" : "")}) · S";
+	public string SlideshowToolTip {
+		get {
+			string key = ShortcutUI.FormatPrimary(ShortcutActions.DetailToggleSlideshow);
+			string keySuffix = string.IsNullOrEmpty(key) ? string.Empty : $" · {key}";
+			return IsSlideshowRunning
+				? $"Pause slideshow ({SlideshowIntervalSeconds:0}s{(SlideshowShuffle ? ", shuffle" : "")}){keySuffix}"
+				: $"Start slideshow ({SlideshowIntervalSeconds:0}s{(SlideshowShuffle ? ", shuffle" : "")}){keySuffix}";
+		}
+	}
 
 	public ObservableCollection<HighlightBadge> MatchedHighlights { get; } = [];
 	public ObservableCollection<HighlightBadge> ToolbarPreviewHighlights { get; } = [];
@@ -536,44 +547,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 	}, DispatcherPriority.Loaded);
 
 
-	private DelegateCommand<KeyEventArgs>? keyDownCommand;
-	public IDelegateCommand KeyDownCommand => keyDownCommand ??= new(KeyDown);
-	private void KeyDown(KeyEventArgs args) {
-		if (Keyboard.FocusedElement is TextBoxBase) {
-			return;
-		}
-		switch (args.Key) {
-			case Key.Escape: {
-				ParentViewModel?.QuitPostDetailView();
-				args.Handled = true;
-				break;
-			}
-			case Key.Left or Key.A: {
-				ParentViewModel?.PreviousPost();
-				args.Handled = true;
-				break;
-			}
-			case Key.Right or Key.D: {
-				ParentViewModel?.NextPost();
-				args.Handled = true;
-				break;
-			}
-			case Key.Space: {
-				if (DisplayType != PostDisplayType.Video && IsSlideshowRunning) {
-					StopSlideshow();
-					args.Handled = true;
-				}
-				break;
-			}
-			case Key.S: {
-				if (Keyboard.Modifiers == ModifierKeys.None) {
-					ToggleSlideshow();
-					args.Handled = true;
-				}
-				break;
-			}
-		}
-	}
+	// Keyboard shortcuts are dispatched centrally by E621ShortcutDispatcher.
 
 	private DelegateCommand? toggleSlideshowCommand;
 	public ICommand ToggleSlideshowCommand => toggleSlideshowCommand ??= new DelegateCommand(ToggleSlideshow);

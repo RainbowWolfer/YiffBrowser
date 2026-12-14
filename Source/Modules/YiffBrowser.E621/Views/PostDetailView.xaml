@@ -55,9 +55,6 @@
 	<dxmvvm:Interaction.Behaviors>
 		<b:DispatcherServiceEx/>
 		<b:TypedUIObjectService Name="UserControlService"/>
-
-		<dxmvvm:EventToCommand Command="{Binding KeyDownCommand}" EventName="KeyDown" PassEventArgsToCommand="True"/>
-
 	</dxmvvm:Interaction.Behaviors>
 
 	<Grid>
@@ -92,8 +89,9 @@
 								Width="30"
 								Height="30"
 								Padding="0"
-								IsChecked="{Binding ShowSlidePanel}"
-								ToolTip="Toggle Slide Panel">
+								bf:ShortcutUI.ToolTipActionId="Detail.ToggleSlidePanel"
+								bf:ShortcutUI.ToolTipPrefix="Toggle Slide Panel"
+								IsChecked="{Binding ShowSlidePanel}">
 								<bf:IconText Icon="TableStackAbove"/>
 							</ToggleButton>
 
@@ -101,8 +99,9 @@
 								Width="30"
 								Height="30"
 								Padding="0"
-								IsChecked="{Binding RightSideGrid.IsExpanded, Mode=TwoWay}"
-								ToolTip="Toggle details side panel (Ctrl+Shift+B)">
+								bf:ShortcutUI.ToolTipActionId="Detail.ToggleRightPanel"
+								bf:ShortcutUI.ToolTipPrefix="Toggle details side panel"
+								IsChecked="{Binding RightSideGrid.IsExpanded, Mode=TwoWay}">
 								<bf:BoolContent Bool="{Binding RightSideGrid.IsExpanded}">
 									<bf:BoolContent.TrueContent>
 										<bf:IconText Icon="PanelLeft"/>
@@ -122,8 +121,9 @@
 							Width="30"
 							Height="30"
 							Padding="0"
-							IsChecked="{Binding LeftSideGrid.IsExpanded, Mode=TwoWay}"
-							ToolTip="Toggle tags side panel (Ctrl+B)">
+							bf:ShortcutUI.ToolTipActionId="Detail.ToggleLeftPanel"
+							bf:ShortcutUI.ToolTipPrefix="Toggle tags side panel"
+							IsChecked="{Binding LeftSideGrid.IsExpanded, Mode=TwoWay}">
 							<bf:BoolContent Bool="{Binding LeftSideGrid.IsExpanded}">
 								<bf:BoolContent.TrueContent>
 									<bf:IconText Icon="PanelRight"/>
@@ -136,7 +136,7 @@
 
 						<Border Style="{StaticResource HorizontalSeparator}"/>
 
-						<Button Width="70" Height="30" Command="{Binding ParentViewModel.QuitPostDetailViewCommand}">
+						<Button Width="70" Height="30" bf:ShortcutUI.ToolTipActionId="Nav.Back" bf:ShortcutUI.ToolTipPrefix="Back to List" Command="{Binding ParentViewModel.QuitPostDetailViewCommand}">
 							<bf:HorizontalIconText IconName="ChevronLeft" Text="Back"/>
 						</Button>
 
@@ -144,8 +144,9 @@
 							Style="{StaticResource Button.Custom.Icon}"
 							Width="30"
 							Height="30"
-							Command="{Binding ParentViewModel.PreviousPostCommand}"
-							ToolTip="Previous Post">
+							bf:ShortcutUI.ToolTipActionId="Detail.PreviousPost"
+							bf:ShortcutUI.ToolTipPrefix="Previous Post"
+							Command="{Binding ParentViewModel.PreviousPostCommand}">
 							<!--<bf:HorizontalIconText IconName="ArrowLeft"/>-->
 							<bf:IconText Icon="ArrowLeft"/>
 						</Button>
@@ -154,8 +155,9 @@
 							Style="{StaticResource Button.Custom.Icon}"
 							Width="30"
 							Height="30"
-							Command="{Binding ParentViewModel.NextPostCommand}"
-							ToolTip="Next Post">
+							bf:ShortcutUI.ToolTipActionId="Detail.NextPost"
+							bf:ShortcutUI.ToolTipPrefix="Next Post"
+							Command="{Binding ParentViewModel.NextPostCommand}">
 							<!--<bf:HorizontalIconText IconName="ArrowRight"/>-->
 							<bf:IconText Icon="ArrowRight"/>
 						</Button>
@@ -813,11 +815,11 @@
 						<ColumnDefinition MaxWidth="500" bf:GridDefinitionExtension.Model="{Binding RightSideGrid}"/>
 					</Grid.ColumnDefinitions>
 
-					<Border Grid.Column="0" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource BorderBrush}">
-						<c:TagsListView ModuleType="{Binding ParentViewModel.ModuleType}" Post="{Binding Post}" Tags="{Binding Post.Tags}"/>
+					<Border x:Name="LeftSidePanelHost" Grid.Column="0" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource BorderBrush}">
+						<c:TagsListView x:Name="TagsPanel" ModuleType="{Binding ParentViewModel.ModuleType}" Post="{Binding Post}" Tags="{Binding Post.Tags}"/>
 					</Border>
 
-					<Border Grid.Column="1" ClipToBounds="True">
+					<Border x:Name="CenterMediaHost" Grid.Column="1" ClipToBounds="True">
 						<Grid>
 							<Border ClipToBounds="True">
 								<Border.Style>
@@ -859,8 +861,9 @@
 						</Grid>
 					</Border>
 
-					<Border Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}">
+					<Border x:Name="RightSidePanelHost" Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}">
 						<local:PostDetailDockView
+							x:Name="RightDockView"
 							CommentsTabRequest="{Binding ParentViewModel.CommentsTabRequestVersion}"
 							ModuleType="{Binding ParentViewModel.ModuleType}"
 							Post="{Binding Post}"

@@ -1,0 +1,228 @@
+using System.Windows;
+using System.Windows.Input;
+using Xunit;
+using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.BaseFramework.Shortcuts;
+
+namespace YiffBrowser.E621.Tests;
+
+public class ShortcutSystemTests {
+#pragma warning disable CS0067
+	private sealed class InMemorySettingsService : IAppSettingsService {
+		public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+		public string FilePath => string.Empty;
+		public AppSettingsModel Model { get; set; } = new();
+		public bool SaveCalled { get; private set; }
+		public AppSettingsModel GetDefaultModel() => new();
+		public void LoadSettings() { }
+		public Task LoadSettingsAsync() => Task.CompletedTask;
+		public void SaveSettings() => SaveCalled = true;
+		public Task SaveSettingsAsync() {
+			SaveCalled = true;
+			return Task.CompletedTask;
+		}
+		public void ResetSettings() => Model = new();
+	}
+
+	private sealed class InMemoryProfileService : IAppProfileService {
+		public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+		public string FilePath => string.Empty;
+		public AppProfileModel Model { get; set; } = new();
+		public bool SaveCalled { get; private set; }
+		public AppProfileModel GetDefaultModel() => new();
+		public void LoadSettings() { }
+		public Task LoadSettingsAsync() => Task.CompletedTask;
+		public void SaveSettings() => SaveCalled = true;
+		public Task SaveSettingsAsync() {
+			SaveCalled = true;
+			return Task.CompletedTask;
+		}
+		public void ResetSettings() => Model = new();
+		public void ScheduleSave() { }
+		public void FlushSave() { }
+	}
+
+	private sealed class InMemoryVideoControlsService : IVideoControlsService {
+		public VideoControlsParameters Parameters { get; } = new();
+	}
+
+	[Fact]
+	public void DefaultKeymap_HasUniqueIdsAndZeroConflicts() {
+		HashSet<string> ids = new(StringComparer.Ordinal);
+		foreach (ShortcutActionDefinition def in ShortcutRegistry.All) {
+			Assert.True(ids.Add(def.Id), $"Duplicate action ID: {def.Id}");
+			Assert.False(string.IsNullOrWhiteSpace(def.Title));
+			Assert.False(string.IsNullOrWhiteSpace(def.Description));
+		}
+
+		Dictionary<string, ShortcutBindingPair> effective = ShortcutService.BuildEffectiveMap(null);
+		IReadOnlyList<ShortcutConflict> conflicts = ShortcutService.FindConflicts(effective);
+		Assert.Empty(conflicts);
+	}
+
+	[Fact]
+	public void ShortcutGesture_KeyAndMouseMatchingAndDisplay() {
+		ShortcutGesture bareModifier = ShortcutGesture.FromKey(Key.LeftCtrl, ModifierKeys.Control);
+		Assert.True(bareModifier.IsEmpty);
+
+		ShortcutGesture chord = ShortcutGesture.FromKey(Key.B, ModifierKeys.Control | ModifierKeys.Shift);
+		Assert.False(chord.IsEmpty);
+		Assert.Equal("Ctrl+Shift+B", chord.ToDisplayString());
+		Assert.True(chord.MatchesKey(Key.B, ModifierKeys.Control | ModifierKeys.Shift));
+		Assert.False(chord.MatchesKey(Key.B, ModifierKeys.Control));
+
+		ShortcutGesture mouseFwd = ShortcutGesture.FromMouse(ShortcutMouseButton.XButton2);
+		Assert.Equal("Mouse Forward", mouseFwd.ToDisplayString());
+		Assert.True(mouseFwd.MatchesMouse(MouseButton.XButton2, ModifierKeys.None));
+		Assert.False(mouseFwd.MatchesMouse(MouseButton.XButton1, ModifierKeys.None));
+		Assert.False(mouseFwd.MatchesMouse(MouseButton.Left, ModifierKeys.None));
+	}
+
+	[Fact]
+	public void ShortcutService_RebindClearConflictAndReset() {
+		InMemorySettingsService settings = new();
+		ShortcutService svc = new(settings);
+
+		// Default NavUp is W / Up and supports repeat
+		Assert.True(svc.MatchesKey(ShortcutActions.NavUp, Key.W, ModifierKeys.None, isRepeat: true));
+		Assert.True(svc.MatchesKey(ShortcutActions.NavUp, Key.Up, ModifierKeys.None, isRepeat: true));
+		// Confirm does NOT support repeat
+		Assert.True(svc.MatchesKey(ShortcutActions.NavConfirm, Key.E, ModifierKeys.None, isRepeat: false));
+		Assert.False(svc.MatchesKey(ShortcutActions.NavConfirm, Key.E, ModifierKeys.None, isRepeat: true));
+
+		// Explicitly clear Secondary on NavUp and rebind Primary to I
+		Dictionary<string, ShortcutBindingPair> map = new(svc.CreateEffectiveSnapshot(), StringComparer.Ordinal);
+		map[ShortcutActions.NavUp] = new ShortcutBindingPair(ShortcutGesture.FromKey(Key.I), null);
+		ShortcutSettingsModel overrides = ShortcutService.ExtractOverrides(map);
+		svc.ApplyOverrides(overrides, saveSettings: true);
+
+		Assert.True(settings.SaveCalled);
+		Assert.True(svc.MatchesKey(ShortcutActions.NavUp, Key.I, ModifierKeys.None));
+		Assert.False(svc.MatchesKey(ShortcutActions.NavUp, Key.W, ModifierKeys.None));
+		Assert.False(svc.MatchesKey(ShortcutActions.NavUp, Key.Up, ModifierKeys.None));
+
+		// Introduce a conflict in overlapping scopes (PostDetail vs ImageViewer)
+		map[ShortcutActions.DetailToggleNotes] = new ShortcutBindingPair(ShortcutGesture.FromKey(Key.Z));
+		IReadOnlyList<ShortcutConflict> conflicts = ShortcutService.FindConflicts(map);
+		Assert.Contains(conflicts, c => c.ActionId == ShortcutActions.DetailToggleNotes && c.ConflictingActionId == ShortcutActions.ImageRotateLeft);
+
+		// Reset restores defaults and clears overrides
+		svc.ResetAll(saveSettings: true);
+		Assert.Empty(settings.Model.Shortcuts.Bindings);
+		Assert.True(svc.MatchesKey(ShortcutActions.NavUp, Key.W, ModifierKeys.None));
+	}
+
+	[Fact]
+	public void SpatialNeighbor_NavigatesMasonryGridAccurately() {
+		// 3-column masonry layout:
+		// Col 0: [0] (0,0,100,120), [3] (0,130,100,100)
+		// Col 1: [1] (110,0,100,80), [4] (110,90,100,140)
+		// Col 2: [2] (220,0,100,150), [5] (220,160,100,80)
+		Rect[] cards = [
+			new(0, 0, 100, 120),
+			new(110, 0, 100, 80),
+			new(220, 0, 100, 150),
+			new(0, 130, 100, 100),
+			new(110, 90, 100, 140),
+			new(220, 160, 100, 80),
+		];
+
+		Assert.Equal(3, LeftHandNavigationHelper.FindSpatialNeighbor(cards, 0, NavDirection.Down));
+		Assert.Equal(0, LeftHandNavigationHelper.FindSpatialNeighbor(cards, 3, NavDirection.Up));
+		Assert.Equal(1, LeftHandNavigationHelper.FindSpatialNeighbor(cards, 0, NavDirection.Right));
+		Assert.Equal(2, LeftHandNavigationHelper.FindSpatialNeighbor(cards, 1, NavDirection.Right));
+		Assert.Equal(0, LeftHandNavigationHelper.FindSpatialNeighbor(cards, 1, NavDirection.Left));
+		// Row edge Right on index 2 wraps linearly to index 3
+		Assert.Equal(3, LeftHandNavigationHelper.FindSpatialNeighbor(cards, 2, NavDirection.Right));
+	}
+
+	[Fact]
+	public void SettingsPackage_ExportExcludesCredentials_AndImportMergeVsReplaceWorks() {
+		InMemorySettingsService srcSettings = new();
+		srcSettings.Model.ThemeMode = AppThemeMode.Dark;
+		srcSettings.Model.ProxyUsername = "secret-user";
+		srcSettings.Model.ProxyPassword = "secret-password";
+		InMemoryProfileService srcProfile = new();
+		srcProfile.Model.QuickSearchPresets = [
+			new() { Name = "Hot", Tags = "order:rank" },
+			new() { Name = "Custom", Tags = "wolf score:>=50" },
+		];
+		srcProfile.Model.ModuleBookmarks = [
+			new() {
+				Module = "E621",
+				Roots = [new() { Name = "Wolves", Tags = ["wolf"], Page = 1 }],
+			},
+		];
+		srcProfile.Model.ModuleTagLists = [
+			new() {
+				Module = "E621",
+				SyncedUser = "my_account",
+				BlockGroups = [new() { Name = "Local", Rules = ["gore", "scat"] }],
+			},
+		];
+		InMemoryVideoControlsService srcVideo = new();
+		srcVideo.Parameters.Volume = 42;
+		ShortcutService srcShortcuts = new(srcSettings);
+		srcShortcuts.ApplyOverrides(new ShortcutSettingsModel {
+			Bindings = { [ShortcutActions.GlobalBossKey] = new ShortcutBindingPair(ShortcutGesture.FromKey(Key.F10)) },
+		}, saveSettings: false);
+
+		SettingsPackageService exporter = new(srcSettings, srcProfile, srcVideo, srcShortcuts);
+		SettingsPackageModel exported = exporter.CreatePackage(SettingsPackageSections.All);
+		string json = exporter.SerializePackage(exported);
+
+		// Sensitive fields must never leak
+		Assert.DoesNotContain("secret-password", json);
+		Assert.DoesNotContain("secret-user", json);
+		Assert.DoesNotContain("my_account", json);
+
+		// Import into destination with existing data using MergeDeduplicate
+		InMemorySettingsService dstSettings = new();
+		dstSettings.Model.ProxyPassword = "keep-my-password";
+		InMemoryProfileService dstProfile = new();
+		dstProfile.Model.QuickSearchPresets = [
+			new() { Name = "Hot", Tags = "order:rank" },
+			new() { Name = "Existing", Tags = "fox" },
+		];
+		dstProfile.Model.ModuleBookmarks = [
+			new() {
+				Module = "E621",
+				Roots = [new() { Name = "Foxes", Tags = ["fox"], Page = 1 }],
+			},
+		];
+		dstProfile.Model.ModuleTagLists = [
+			new() {
+				Module = "E621",
+				SyncedUser = "dest_user",
+				BlockGroups = [new() { Name = "Local", Rules = ["gore", "vore"] }],
+			},
+		];
+		InMemoryVideoControlsService dstVideo = new();
+		ShortcutService dstShortcuts = new(dstSettings);
+
+		SettingsPackageService importer = new(dstSettings, dstProfile, dstVideo, dstShortcuts);
+		SettingsPackageModel parsed = importer.DeserializePackage(json);
+		SettingsImportSummary summary = importer.ImportPackage(parsed, SettingsPackageSections.All, ListImportMode.MergeDeduplicate);
+
+		Assert.Equal(SettingsPackageSections.All, summary.ImportedSections);
+		Assert.Equal(AppThemeMode.Dark, dstSettings.Model.ThemeMode);
+		Assert.Equal("keep-my-password", dstSettings.Model.ProxyPassword);
+		Assert.True(dstShortcuts.MatchesKey(ShortcutActions.GlobalBossKey, Key.F10, ModifierKeys.None));
+		Assert.Equal(42, dstVideo.Parameters.Volume);
+
+		// Merged presets: Hot (deduped), Existing, Custom => 3 total
+		Assert.Equal(3, dstProfile.Model.QuickSearchPresets!.Count);
+		// Merged bookmarks: Foxes + Wolves => 2 roots
+		Assert.Equal(2, dstProfile.Model.ModuleBookmarks[0].Roots.Count);
+		// Merged block rules: gore (deduped), vore, scat => 3 rules, preserving SyncedUser
+		Assert.Equal("dest_user", dstProfile.Model.ModuleTagLists[0].SyncedUser);
+		Assert.Equal(3, dstProfile.Model.ModuleTagLists[0].BlockGroups[0].Rules.Count);
+
+		// Now test Replace mode preserves SyncedUser but replaces lists
+		importer.ImportPackage(parsed, SettingsPackageSections.TagLists | SettingsPackageSections.QuickSearchPresets, ListImportMode.Replace);
+		Assert.Equal(2, dstProfile.Model.QuickSearchPresets!.Count);
+		Assert.Equal("dest_user", dstProfile.Model.ModuleTagLists[0].SyncedUser);
+		Assert.Equal(2, dstProfile.Model.ModuleTagLists[0].BlockGroups[0].Rules.Count);
+	}
+}

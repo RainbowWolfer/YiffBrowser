@@ -1,10 +1,12 @@
 ﻿using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Controls;
+using YiffBrowser.BaseFramework.Shortcuts;
 
 namespace YiffBrowser.E621.Controls;
 
@@ -23,6 +25,11 @@ public class PostCardListBox : VariableSizedWrapGridView {
 	);
 
 	private ScrollViewer? scrollViewer;
+	private int keyboardCursorIndex = -1;
+	private PostCardListBoxItem? activeCursorContainer;
+
+	public ScrollViewer? ScrollViewer => scrollViewer;
+	public int KeyboardCursorIndex => keyboardCursorIndex;
 
 	public PostCardListBox() {
 		SizeChanged += (_, _) => RefreshDownloadVisibility();
@@ -39,10 +46,179 @@ public class PostCardListBox : VariableSizedWrapGridView {
 
 	protected override void OnItemsChanged(NotifyCollectionChangedEventArgs e) {
 		base.OnItemsChanged(e);
+		if (Items.Count == 0) {
+			ClearKeyboardCursor();
+		} else if (keyboardCursorIndex >= Items.Count) {
+			SetKeyboardCursorIndex(Items.Count - 1, bringIntoView: false, focusContainer: false);
+		}
 		Dispatcher.BeginInvoke(RefreshDownloadVisibility, DispatcherPriority.Loaded);
 	}
 
 	private void ScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e) => RefreshDownloadVisibility();
+
+	public void ClearKeyboardCursor() {
+		if (activeCursorContainer != null) {
+			activeCursorContainer.IsKeyboardCursor = false;
+			activeCursorContainer = null;
+		}
+		keyboardCursorIndex = -1;
+	}
+
+	public bool EnsureKeyboardCursor(bool bringIntoView = true, bool focusContainer = true) {
+		if (Items.Count == 0) {
+			ClearKeyboardCursor();
+			return false;
+		}
+
+		if (keyboardCursorIndex >= 0 && keyboardCursorIndex < Items.Count) {
+			SetKeyboardCursorIndex(keyboardCursorIndex, bringIntoView, focusContainer);
+			return true;
+		}
+
+		int firstVisible = FindFirstVisibleItemIndex();
+		SetKeyboardCursorIndex(firstVisible >= 0 ? firstVisible : 0, bringIntoView, focusContainer);
+		return true;
+	}
+
+	public bool MoveKeyboardCursor(NavDirection direction) {
+		if (Items.Count == 0) {
+			return false;
+		}
+
+		if (keyboardCursorIndex < 0 || keyboardCursorIndex >= Items.Count) {
+			int firstVisible = FindFirstVisibleItemIndex();
+			SetKeyboardCursorIndex(firstVisible >= 0 ? firstVisible : 0, bringIntoView: true, focusContainer: true);
+			return true;
+		}
+
+		List<Rect> bounds = [];
+		List<int> indexMap = [];
+		int currentMapped = -1;
+
+		for (int i = 0; i < Items.Count; i++) {
+			if (ItemContainerGenerator.ContainerFromIndex(i) is not FrameworkElement container
+				|| !container.IsVisible
+				|| container.ActualWidth < 1
+				|| container.ActualHeight < 1) {
+				continue;
+			}
+
+			try {
+				Visual reference = (Visual?)scrollViewer ?? this;
+				GeneralTransform transform = container.TransformToAncestor(reference);
+				Rect rect = transform.TransformBounds(new Rect(0, 0, container.ActualWidth, container.ActualHeight));
+				if (scrollViewer != null) {
+					rect.Offset(scrollViewer.HorizontalOffset, scrollViewer.VerticalOffset);
+				}
+				if (i == keyboardCursorIndex) {
+					currentMapped = bounds.Count;
+				}
+				bounds.Add(rect);
+				indexMap.Add(i);
+			} catch (InvalidOperationException) {
+				// Container not yet connected to visual tree.
+			}
+		}
+
+		if (bounds.Count == 0) {
+			return false;
+		}
+
+		int nextMapped = LeftHandNavigationHelper.FindSpatialNeighbor(bounds, currentMapped, direction);
+		if (nextMapped < 0 || nextMapped >= indexMap.Count) {
+			return false;
+		}
+
+		SetKeyboardCursorIndex(indexMap[nextMapped], bringIntoView: true, focusContainer: true);
+		return true;
+	}
+
+	public void SetKeyboardCursorToItem(object? item, bool bringIntoView = true, bool focusContainer = true) {
+		if (item == null) {
+			return;
+		}
+		int idx = Items.IndexOf(item);
+		if (idx >= 0) {
+			SetKeyboardCursorIndex(idx, bringIntoView, focusContainer);
+		}
+	}
+
+	public void SetKeyboardCursorIndex(int index, bool bringIntoView = true, bool focusContainer = true) {
+		if (index < 0 || index >= Items.Count) {
+			ClearKeyboardCursor();
+			return;
+		}
+
+		if (activeCursorContainer != null) {
+			activeCursorContainer.IsKeyboardCursor = false;
+			activeCursorContainer = null;
+		}
+
+		keyboardCursorIndex = index;
+		if (ItemContainerGenerator.ContainerFromIndex(index) is PostCardListBoxItem container) {
+			container.IsKeyboardCursor = true;
+			activeCursorContainer = container;
+			if (bringIntoView) {
+				LeftHandNavigationHelper.BringElementIntoView(container, scrollViewer, padding: 48.0);
+			}
+			if (focusContainer) {
+				container.Focus();
+			}
+		}
+	}
+
+	public object? GetKeyboardCursorItem() =>
+		keyboardCursorIndex >= 0 && keyboardCursorIndex < Items.Count
+			? Items[keyboardCursorIndex]
+			: null;
+
+	public bool OpenCursorContextMenu() {
+		if (!EnsureKeyboardCursor(bringIntoView: true, focusContainer: true)) {
+			return false;
+		}
+
+		if (ItemContainerGenerator.ContainerFromIndex(keyboardCursorIndex) is PostCardListBoxItem container) {
+			return LeftHandNavigationHelper.TryOpenContextMenu(container, PlacementMode.Right);
+		}
+		return false;
+	}
+
+	private int FindFirstVisibleItemIndex() {
+		if (scrollViewer == null) {
+			return Items.Count > 0 ? 0 : -1;
+		}
+
+		int bestIndex = -1;
+		double bestY = double.MaxValue;
+		double bestX = double.MaxValue;
+		Rect viewport = new(0, 0, scrollViewer.ViewportWidth, scrollViewer.ViewportHeight);
+
+		for (int i = 0; i < Items.Count; i++) {
+			if (ItemContainerGenerator.ContainerFromIndex(i) is not FrameworkElement container
+				|| !container.IsVisible
+				|| container.ActualWidth < 1
+				|| container.ActualHeight < 1) {
+				continue;
+			}
+
+			try {
+				Rect bounds = container.TransformToAncestor(scrollViewer)
+					.TransformBounds(new Rect(0, 0, container.ActualWidth, container.ActualHeight));
+				if (viewport.IntersectsWith(bounds) && bounds.Bottom > 24) {
+					double y = Math.Max(0, bounds.Top);
+					if (y < bestY - 12 || (Math.Abs(y - bestY) <= 12 && bounds.Left < bestX)) {
+						bestY = y;
+						bestX = bounds.Left;
+						bestIndex = i;
+					}
+				}
+			} catch (InvalidOperationException) {
+				// Ignore disconnected items.
+			}
+		}
+
+		return bestIndex;
+	}
 
 	public void RefreshDownloadVisibility() {
 		if (scrollViewer == null) {
@@ -79,7 +255,17 @@ public class PostCardListBox : VariableSizedWrapGridView {
 		}
 	}
 
-	protected override void PrepareContainerForItemOverride(DependencyObject element, object item) => base.PrepareContainerForItemOverride(element, item);
+	protected override void PrepareContainerForItemOverride(DependencyObject element, object item) {
+		base.PrepareContainerForItemOverride(element, item);
+		if (element is PostCardListBoxItem container) {
+			int idx = ItemContainerGenerator.IndexFromContainer(container);
+			bool isCursor = idx >= 0 && idx == keyboardCursorIndex;
+			container.IsKeyboardCursor = isCursor;
+			if (isCursor) {
+				activeCursorContainer = container;
+			}
+		}
+	}
 
 	protected override DependencyObject GetContainerForItemOverride() => new PostCardListBoxItem(this);
 
@@ -94,6 +280,17 @@ public class PostCardListBoxItem : ListBoxItemEx {
 			typeof(PostCardListBoxItem),
 			new FrameworkPropertyMetadata(typeof(PostCardListBoxItem)));
 
+	public static readonly DependencyProperty IsKeyboardCursorProperty = DependencyProperty.Register(
+		nameof(IsKeyboardCursor),
+		typeof(bool),
+		typeof(PostCardListBoxItem),
+		new PropertyMetadata(false));
+
+	public bool IsKeyboardCursor {
+		get => (bool)GetValue(IsKeyboardCursorProperty);
+		set => SetValue(IsKeyboardCursorProperty, value);
+	}
+
 	public PostCardListBoxItem(PostCardListBox parentListBox) => ParentListBox = parentListBox;
 
 	public PostCardListBox ParentListBox { get; }
@@ -102,7 +299,19 @@ public class PostCardListBoxItem : ListBoxItemEx {
 
 	protected override void OnUnselected(RoutedEventArgs e) => base.OnUnselected(e);
 
-	protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) => base.OnMouseLeftButtonDown(e);
+	protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) {
+		int idx = ParentListBox.ItemContainerGenerator.IndexFromContainer(this);
+		if (idx >= 0) {
+			ParentListBox.SetKeyboardCursorIndex(idx, bringIntoView: false, focusContainer: false);
+		}
+		base.OnMouseLeftButtonDown(e);
+	}
 
-	protected override void OnMouseRightButtonDown(MouseButtonEventArgs e) => base.OnMouseRightButtonDown(e);
+	protected override void OnMouseRightButtonDown(MouseButtonEventArgs e) {
+		int idx = ParentListBox.ItemContainerGenerator.IndexFromContainer(this);
+		if (idx >= 0) {
+			ParentListBox.SetKeyboardCursorIndex(idx, bringIntoView: false, focusContainer: false);
+		}
+		base.OnMouseRightButtonDown(e);
+	}
 }

@@ -1,0 +1,983 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Shortcuts;
+using YiffBrowser.E621.Controls;
+using YiffBrowser.E621.ViewModels;
+using YiffBrowser.E621.Views;
+using YiffBrowser.E621.Views.Subs;
+
+namespace YiffBrowser.E621.Helpers;
+
+/// <summary>
+/// Centralized left-hand keyboard & mouse-button shortcut dispatcher for an <see cref="E621MainView"/>.
+/// Handles Global, Navigation & Scroll, Posts Grid, Post Detail, Image Viewer, Video Player,
+/// Relations Graph, ContextMenu navigation, and cross-region focus cycling.
+/// </summary>
+internal sealed class E621ShortcutDispatcher {
+	private const double ImagePanStep = 100.0;
+	private const double VideoSeekStepSeconds = 5.0;
+	private const int VideoVolumeStep = 5;
+
+	private readonly E621MainView mainView;
+	private Window? hookedWindow;
+	private Border? activeRegionHighlight;
+	private Brush? savedRegionBorderBrush;
+	private Thickness savedRegionBorderThickness;
+
+	public E621ShortcutDispatcher(E621MainView mainView) {
+		this.mainView = mainView;
+	}
+
+	public void Attach(Window window) {
+		if (ReferenceEquals(hookedWindow, window)) {
+			return;
+		}
+		Detach();
+		hookedWindow = window;
+		hookedWindow.PreviewKeyDown += Window_PreviewKeyDown;
+		hookedWindow.PreviewMouseDown += Window_PreviewMouseDown;
+		VideoDisplayer.ForwardedKeyDown += OnForwardedKeyDown;
+		VideoDisplayer.ForwardedMouseDown += OnForwardedMouseDown;
+	}
+
+	public void Detach() {
+		ClearRegionHighlight();
+		if (hookedWindow != null) {
+			hookedWindow.PreviewKeyDown -= Window_PreviewKeyDown;
+			hookedWindow.PreviewMouseDown -= Window_PreviewMouseDown;
+			hookedWindow = null;
+		}
+		VideoDisplayer.ForwardedKeyDown -= OnForwardedKeyDown;
+		VideoDisplayer.ForwardedMouseDown -= OnForwardedMouseDown;
+	}
+
+	private void OnForwardedKeyDown(Window hostWindow, KeyEventArgs e) {
+		if (ReferenceEquals(hostWindow, hookedWindow) && !e.Handled) {
+			Window_PreviewKeyDown(hostWindow, e);
+		}
+	}
+
+	private void OnForwardedMouseDown(Window hostWindow, MouseButtonEventArgs e) {
+		if (ReferenceEquals(hostWindow, hookedWindow) && !e.Handled) {
+			Window_PreviewMouseDown(hostWindow, e);
+		}
+	}
+
+	private IShortcutService? Service => ShortcutService.Instance;
+
+	private void Window_PreviewKeyDown(object sender, KeyEventArgs e) {
+		if (e.Handled || mainView.DataContext is not E621MainViewModel vm || Service is not { } svc) {
+			return;
+		}
+
+		Key key = ShortcutGesture.ResolveEventKey(e);
+		if (key == Key.None) {
+			return;
+		}
+
+		ModifierKeys mods = ShortcutGesture.NormalizeModifiers(Keyboard.Modifiers);
+		bool isRepeat = e.IsRepeat;
+
+		if (DispatchInput(vm, svc,
+			match: (scope) => svc.MatchKey(scope, key, mods, isRepeat),
+			matchesAction: (id) => svc.MatchesKey(id, key, mods, isRepeat),
+			isKey: true,
+			key: key,
+			mods: mods)) {
+			e.Handled = true;
+		}
+	}
+
+	private void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
+		if (e.Handled || mainView.DataContext is not E621MainViewModel vm || Service is not { } svc) {
+			return;
+		}
+
+		if (ShortcutGesture.ToShortcutMouseButton(e.ChangedButton) == ShortcutMouseButton.None) {
+			return;
+		}
+
+		ModifierKeys mods = ShortcutGesture.NormalizeModifiers(Keyboard.Modifiers);
+		if (DispatchInput(vm, svc,
+			match: (scope) => svc.MatchMouse(scope, e.ChangedButton, mods),
+			matchesAction: (id) => svc.MatchesMouse(id, e.ChangedButton, mods),
+			isKey: false,
+			key: Key.None,
+			mods: mods)) {
+			e.Handled = true;
+		}
+	}
+
+	private bool DispatchInput(
+		E621MainViewModel vm,
+		IShortcutService svc,
+		Func<ShortcutScope, IReadOnlyList<ShortcutActionDefinition>> match,
+		Func<string, bool> matchesAction,
+		bool isKey,
+		Key key,
+		ModifierKeys mods
+	) {
+		DependencyObject? focused = Keyboard.FocusedElement as DependencyObject;
+
+		// 1. Never intercept while a shortcut capture control is recording.
+		if (ShortcutInputGuard.IsCapturingShortcut(focused)) {
+			return false;
+		}
+
+		// 2. Boss Key / Panic Blur mode.
+		if (vm.IsPanicBlurActive) {
+			if (matchesAction(ShortcutActions.GlobalBossKey) || matchesAction(ShortcutActions.NavBack) || (isKey && key == Key.Escape)) {
+				vm.IsPanicBlurActive = false;
+			}
+			return true;
+		}
+
+		// 3. Shortcut Cheat Sheet overlay.
+		if (vm.IsShortcutCheatSheetVisible) {
+			if (isKey && ShortcutInputGuard.IsTextInputElement(focused) && key != Key.Escape && !matchesAction(ShortcutActions.GlobalCheatSheet)) {
+				return false;
+			}
+			if (matchesAction(ShortcutActions.GlobalCheatSheet) || matchesAction(ShortcutActions.NavBack) || (isKey && key == Key.Escape)) {
+				vm.IsShortcutCheatSheetVisible = false;
+				return true;
+			}
+			return false;
+		}
+
+		// 4. Open ContextMenu gets first-class WASD / Confirm / Back navigation.
+		if (LeftHandNavigationHelper.FindOpenContextMenu() is { } openMenu) {
+			foreach (string navId in new[] {
+				ShortcutActions.NavUp,
+				ShortcutActions.NavDown,
+				ShortcutActions.NavLeft,
+				ShortcutActions.NavRight,
+				ShortcutActions.NavConfirm,
+				ShortcutActions.NavBack,
+			}) {
+				if (matchesAction(navId) && LeftHandNavigationHelper.TryHandleOpenContextMenu(openMenu, navId)) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		// 5. Text input suppression guard.
+		if (isKey && ShortcutInputGuard.ShouldSuppressForTextInput(focused, key, mods)) {
+			return false;
+		}
+
+		// If focused inside a text box and Back (Escape) is pressed, clear focus back to main view.
+		if (isKey && ShortcutInputGuard.IsTextInputElement(focused) && key == Key.Escape) {
+			if (vm.SearchPopupService?.Object is { IsOpen: true } searchPopup) {
+				searchPopup.Hide();
+			}
+			FocusMainContent(vm);
+			return true;
+		}
+
+		// 6. Global shortcuts.
+		foreach (ShortcutActionDefinition def in match(ShortcutScope.Global)) {
+			if (ExecuteGlobalAction(vm, def.Id)) {
+				return true;
+			}
+		}
+
+		// 7. Close Tabs confirmation popup.
+		if (vm.IsCloseTabsConfirmOpen) {
+			if (matchesAction(ShortcutActions.NavBack)) {
+				vm.CancelCloseTabsConfirmCommand.Execute(null);
+				return true;
+			}
+			if (matchesAction(ShortcutActions.NavConfirm)) {
+				vm.ConfirmCloseTabsCommand.Execute(null);
+				return true;
+			}
+		}
+
+		// 8. Region focus cycling (Tab / Shift+Tab).
+		if (matchesAction(ShortcutActions.NavNextRegion)) {
+			return CycleFocusRegion(vm, +1);
+		}
+		if (matchesAction(ShortcutActions.NavPreviousRegion)) {
+			return CycleFocusRegion(vm, -1);
+		}
+
+		// 9. Resolve active tab / view context.
+		PostsView? activePostsView = GetActiveTabContent<PostsView>(vm);
+		RelationsGraphView? activeRelationsView = GetActiveTabContent<RelationsGraphView>(vm);
+		PostDetailView? activeDetailView = activePostsView?.ViewModel.CurrentHasPost == true
+			? LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailView>(activePostsView)
+			: null;
+
+		// Allow panel toggle shortcuts from anywhere inside PostDetailView (or TabOverview bookmarks).
+		if (matchesAction(ShortcutActions.DetailToggleLeftPanel)) {
+			if (vm.IsTabOverviewVisible) {
+				vm.ShowBookmarksPanel = !vm.ShowBookmarksPanel;
+				return true;
+			}
+			if (activeDetailView?.DataContext is PostDetailViewModel detailVm) {
+				detailVm.ToggleLeftPanelCommand.Execute(null);
+				return true;
+			}
+		}
+		if (matchesAction(ShortcutActions.DetailToggleRightPanel) && activeDetailView?.DataContext is PostDetailViewModel rightDetailVm) {
+			rightDetailVm.ToggleRightPanelCommand.Execute(null);
+			return true;
+		}
+
+		// 10. Check if keyboard focus is inside a Side Panel / Bottom Dock / Bookmarks Pane.
+		FrameworkElement? focusedPanel = FindFocusedSideOrDockPanel(focused, activeDetailView);
+		if (focusedPanel != null) {
+			if (matchesAction(ShortcutActions.NavBack)) {
+				ClearRegionHighlight();
+				FocusMainContent(vm);
+				return true;
+			}
+			if (TryHandleGenericPanelNavigation(focusedPanel, focused, matchesAction)) {
+				return true;
+			}
+		}
+
+		// 11. Tab Overview active.
+		if (vm.IsTabOverviewVisible) {
+			if (matchesAction(ShortcutActions.NavBack)) {
+				if (vm.IsTabsManageSelecting) {
+					vm.IsTabsManageSelecting = false;
+					return true;
+				}
+				if (vm.BackToTabsCommand.CanExecute(null)) {
+					vm.BackToTabsCommand.Execute(null);
+					return true;
+				}
+			}
+			if (TryHandleStandaloneScroll(focused, mainView.TabOverviewHost, matchesAction)) {
+				return true;
+			}
+			if (TryHandleDirectionalScrollOrList(focused, mainView.TabOverviewHost, matchesAction)) {
+				return true;
+			}
+			return false;
+		}
+
+		// 12. Relations Graph tab active.
+		if (activeRelationsView != null) {
+			foreach (ShortcutActionDefinition def in match(ShortcutScope.RelationsGraph)) {
+				if (def.Id == ShortcutActions.RelationsFitView) {
+					activeRelationsView.FitToViewFromShortcut();
+					return true;
+				}
+				if (def.Id == ShortcutActions.RelationsResetZoom) {
+					activeRelationsView.ResetZoomFromShortcut();
+					return true;
+				}
+			}
+		}
+
+		// 13. Post Detail view active (Center Media focus).
+		if (activeDetailView is { DataContext: PostDetailViewModel postDetailVm }) {
+			ImageDisplayer? imageDisplayer = LeftHandNavigationHelper.FindFirstVisibleDescendant<ImageDisplayer>(activeDetailView);
+			VideoDisplayer? videoDisplayer = LeftHandNavigationHelper.FindFirstVisibleDescendant<VideoDisplayer>(activeDetailView);
+
+			// 13a. ImageViewer scope.
+			if (imageDisplayer != null) {
+				foreach (ShortcutActionDefinition def in match(ShortcutScope.ImageViewer)) {
+					if (ExecuteImageAction(imageDisplayer, def.Id)) {
+						return true;
+					}
+				}
+			}
+
+			// 13b. VideoPlayer scope.
+			if (videoDisplayer != null) {
+				foreach (ShortcutActionDefinition def in match(ShortcutScope.VideoPlayer)) {
+					if (ExecuteVideoAction(videoDisplayer, def.Id)) {
+						return true;
+					}
+				}
+			}
+
+			// 13c. PostDetail scope.
+			foreach (ShortcutActionDefinition def in match(ShortcutScope.PostDetail)) {
+				if (ExecuteDetailAction(postDetailVm, imageDisplayer, videoDisplayer, def.Id)) {
+					return true;
+				}
+			}
+
+			// 13d. Navigation in PostDetail.
+			if (matchesAction(ShortcutActions.NavBack)) {
+				if (imageDisplayer?.TryEndReadingNote() == true) {
+					return true;
+				}
+				postDetailVm.ParentViewModel?.QuitPostDetailView();
+				return true;
+			}
+			if (matchesAction(ShortcutActions.NavContextMenu)) {
+				if (imageDisplayer?.OpenContextMenu() == true) {
+					return true;
+				}
+				if (videoDisplayer?.OpenContextMenu() == true) {
+					return true;
+				}
+			}
+			if (TryHandleStandaloneScroll(focused, activeDetailView, matchesAction)) {
+				return true;
+			}
+			return false;
+		}
+
+		// 14. Posts Grid view active.
+		if (activePostsView != null) {
+			PostsViewModel postsVm = activePostsView.ViewModel;
+			PostCardListBox listBox = activePostsView.ListBox;
+
+			// 14a. PostsGrid scope.
+			foreach (ShortcutActionDefinition def in match(ShortcutScope.PostsGrid)) {
+				if (ExecutePostsGridAction(postsVm, def.Id)) {
+					return true;
+				}
+			}
+
+			// 14b. Left-hand navigation in PostsGrid.
+			if (matchesAction(ShortcutActions.NavUp)) {
+				return listBox.MoveKeyboardCursor(NavDirection.Up);
+			}
+			if (matchesAction(ShortcutActions.NavDown)) {
+				return listBox.MoveKeyboardCursor(NavDirection.Down);
+			}
+			if (matchesAction(ShortcutActions.NavLeft)) {
+				return listBox.MoveKeyboardCursor(NavDirection.Left);
+			}
+			if (matchesAction(ShortcutActions.NavRight)) {
+				return listBox.MoveKeyboardCursor(NavDirection.Right);
+			}
+			if (matchesAction(ShortcutActions.NavConfirm)) {
+				return postsVm.OpenFocusedPost();
+			}
+			if (matchesAction(ShortcutActions.NavContextMenu)) {
+				return listBox.OpenCursorContextMenu();
+			}
+			if (matchesAction(ShortcutActions.NavForward)) {
+				if (postsVm.OpenLastViewedPostCommand.CanExecute(null)) {
+					postsVm.OpenLastViewedPostCommand.Execute(null);
+					return true;
+				}
+				return false;
+			}
+			if (matchesAction(ShortcutActions.NavBack)) {
+				if (postsVm.TryDismissOverlay()) {
+					return true;
+				}
+				if (postsVm.IsMultiSelecting) {
+					postsVm.IsMultiSelecting = false;
+					return true;
+				}
+				if (listBox.KeyboardCursorIndex >= 0) {
+					listBox.ClearKeyboardCursor();
+					return true;
+				}
+				return false;
+			}
+
+			// 14c. Standalone ScrollViewer scrolling in PostsGrid (doesn't change cursor).
+			if (TryHandleStandaloneScroll(listBox.ScrollViewer, matchesAction)) {
+				return true;
+			}
+		}
+
+		// 15. Fallback ScrollViewer / List navigation anywhere in the main window.
+		if (TryHandleStandaloneScroll(focused, mainView, matchesAction)) {
+			return true;
+		}
+		if (TryHandleDirectionalScrollOrList(focused, mainView, matchesAction)) {
+			return true;
+		}
+
+		return false;
+	}
+
+	#region Scope Executors
+
+	private bool ExecuteGlobalAction(E621MainViewModel vm, string actionId) {
+		switch (actionId) {
+			case ShortcutActions.GlobalBossKey:
+				vm.IsPanicBlurActive = !vm.IsPanicBlurActive;
+				return true;
+			case ShortcutActions.GlobalCheatSheet:
+				vm.IsShortcutCheatSheetVisible = !vm.IsShortcutCheatSheetVisible;
+				return true;
+			case ShortcutActions.GlobalSearch:
+				vm.ShowSearchPopup();
+				return true;
+			case ShortcutActions.GlobalNewTab:
+				vm.NewTabCommand.Execute(null);
+				return true;
+			case ShortcutActions.GlobalCloseTab:
+				vm.CloseActiveTab();
+				return true;
+			case ShortcutActions.GlobalReopenClosedTab:
+				vm.RestoreLatestClosedTab();
+				return true;
+			case ShortcutActions.GlobalNextTab:
+				vm.SelectNextTab();
+				return true;
+			case ShortcutActions.GlobalPreviousTab:
+				vm.SelectPreviousTab();
+				return true;
+			case ShortcutActions.GlobalTabOverview:
+				vm.ToggleTabOverview();
+				return true;
+			case ShortcutActions.GlobalOpenDownloads:
+				vm.OpenDownloadCommand.Execute(null);
+				return true;
+			case ShortcutActions.GlobalOpenSettings:
+				if (vm.ShowAppSettingsDialogCommand.CanExecute(null)) {
+					vm.ShowAppSettingsDialogCommand.Execute(null);
+				}
+				return true;
+			case ShortcutActions.GlobalSwitchTheme:
+				vm.SwitchThemeCommand.Execute(null);
+				return true;
+			case ShortcutActions.GlobalOpenTagsPanel:
+				vm.OpenTagsManagementPanelCommand.Execute(null);
+				FocusDockPanelSoon();
+				return true;
+			case ShortcutActions.GlobalOpenPoolsPanel:
+				vm.OpenPoolsPanelCommand.Execute(null);
+				FocusDockPanelSoon();
+				return true;
+			case ShortcutActions.GlobalOpenSearchHistoryPanel:
+				vm.OpenSearchHistoryPanelCommand.Execute(null);
+				FocusDockPanelSoon();
+				return true;
+			case ShortcutActions.GlobalOpenClosedTabsPanel:
+				vm.OpenClosedTabsPanelCommand.Execute(null);
+				FocusDockPanelSoon();
+				return true;
+			case ShortcutActions.GlobalToggleDockCollapse:
+				vm.ToggleDockCollapse();
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	private static bool ExecutePostsGridAction(PostsViewModel vm, string actionId) {
+		switch (actionId) {
+			case ShortcutActions.PostsToggleSelectCard:
+				return vm.ToggleSelectFocusedCard();
+			case ShortcutActions.PostsToggleMultiSelect:
+				vm.IsMultiSelecting = !vm.IsMultiSelecting;
+				return true;
+			case ShortcutActions.PostsSelectAll:
+				if (!vm.IsMultiSelecting) {
+					vm.IsMultiSelecting = true;
+				}
+				if (vm.SelectAllCommand.CanExecute(null)) {
+					vm.SelectAllCommand.Execute(null);
+					return true;
+				}
+				return false;
+			case ShortcutActions.PostsInvertSelection:
+				if (!vm.IsMultiSelecting) {
+					vm.IsMultiSelecting = true;
+				}
+				if (vm.ToggleSelectionCommand.CanExecute(null)) {
+					vm.ToggleSelectionCommand.Execute(null);
+					return true;
+				}
+				return false;
+			case ShortcutActions.PostsClearSelection:
+				if (vm.ClearSelectionCommand.CanExecute(null)) {
+					vm.ClearSelectionCommand.Execute(null);
+					return true;
+				}
+				return false;
+			case ShortcutActions.PostsPreviousPage:
+				if (vm.CanGoLeft && vm.PreviousPageCommand.CanExecute(null)) {
+					vm.PreviousPageCommand.Execute(null);
+					return true;
+				}
+				return false;
+			case ShortcutActions.PostsNextPage:
+				if (vm.NextPageCommand.CanExecute(null)) {
+					vm.NextPageCommand.Execute(null);
+					return true;
+				}
+				return false;
+			case ShortcutActions.PostsJumpPage:
+				return vm.OpenJumpPagePopup();
+			case ShortcutActions.PostsRefresh:
+				if (vm.RefreshCommand.CanExecute(null)) {
+					vm.RefreshCommand.Execute(null);
+					return true;
+				}
+				return false;
+			case ShortcutActions.PostsDownload:
+				return vm.DownloadFocusedOrSelected();
+			case ShortcutActions.PostsLocateLastViewed:
+				if (vm.LocateLastViewedCommand.CanExecute(null)) {
+					vm.LocateLastViewedCommand.Execute(null);
+					return true;
+				}
+				return false;
+			case ShortcutActions.PostsCopyLink:
+				return vm.CopyFocusedPostLink();
+			case ShortcutActions.PostsOpenInBrowser:
+				return vm.OpenFocusedPostInBrowser();
+			default:
+				return false;
+		}
+	}
+
+	private static bool ExecuteDetailAction(
+		PostDetailViewModel vm,
+		ImageDisplayer? imageDisplayer,
+		VideoDisplayer? videoDisplayer,
+		string actionId
+	) {
+		switch (actionId) {
+			case ShortcutActions.DetailPreviousPost:
+				vm.ParentViewModel?.PreviousPost();
+				return true;
+			case ShortcutActions.DetailNextPost:
+				vm.ParentViewModel?.NextPost();
+				return true;
+			case ShortcutActions.DetailToggleLeftPanel:
+				vm.ToggleLeftPanelCommand.Execute(null);
+				return true;
+			case ShortcutActions.DetailToggleRightPanel:
+				vm.ToggleRightPanelCommand.Execute(null);
+				return true;
+			case ShortcutActions.DetailToggleSlidePanel:
+				vm.ShowSlidePanel = !vm.ShowSlidePanel;
+				return true;
+			case ShortcutActions.DetailToggleSlideshow:
+				vm.ToggleSlideshowCommand.Execute(null);
+				return true;
+			case ShortcutActions.DetailToggleNotes:
+				if (vm.HasNotes) {
+					vm.ShowNotes = !vm.ShowNotes;
+					return true;
+				}
+				return false;
+			case ShortcutActions.DetailToggleFavorite:
+				if (vm.ToggleFavoriteCommand.CanExecute(null)) {
+					vm.ToggleFavoriteCommand.Execute(null);
+					return true;
+				}
+				return false;
+			case ShortcutActions.DetailVoteUp:
+				if (vm.VoteUpCommand.CanExecute(null)) {
+					vm.VoteUpCommand.Execute(null);
+					return true;
+				}
+				return false;
+			case ShortcutActions.DetailVoteDown:
+				if (vm.VoteDownCommand.CanExecute(null)) {
+					vm.VoteDownCommand.Execute(null);
+					return true;
+				}
+				return false;
+			case ShortcutActions.DetailDownload:
+				if (vm.DownloadPostCommand.CanExecute(null)) {
+					vm.DownloadPostCommand.Execute(null);
+					return true;
+				}
+				return false;
+			case ShortcutActions.DetailToggleSelect:
+				vm.IsCurrentPostSelected = !vm.IsCurrentPostSelected;
+				return true;
+			case ShortcutActions.DetailCopyUrl:
+				if (vm.CopyPostUrlCommand.CanExecute(null)) {
+					vm.CopyPostUrlCommand.Execute(null);
+					return true;
+				}
+				return false;
+			case ShortcutActions.DetailOpenInBrowser:
+				if (vm.OpenPostInBrowserCommand.CanExecute(null)) {
+					vm.OpenPostInBrowserCommand.Execute(null);
+					return true;
+				}
+				return false;
+			case ShortcutActions.DetailReload:
+				if (imageDisplayer?.ReloadCommand.CanExecute(null) == true) {
+					imageDisplayer.ReloadCommand.Execute(null);
+					return true;
+				}
+				if (videoDisplayer?.ReloadCommand.CanExecute(null) == true) {
+					videoDisplayer.ReloadCommand.Execute(null);
+					return true;
+				}
+				return false;
+			default:
+				return false;
+		}
+	}
+
+	private static bool ExecuteImageAction(ImageDisplayer displayer, string actionId) {
+		switch (actionId) {
+			case ShortcutActions.ImageZoomIn:
+				displayer.ZoomIn();
+				return true;
+			case ShortcutActions.ImageZoomOut:
+				displayer.ZoomOut();
+				return true;
+			case ShortcutActions.ImagePanUp:
+				displayer.PanBy(0, ImagePanStep);
+				return true;
+			case ShortcutActions.ImagePanDown:
+				displayer.PanBy(0, -ImagePanStep);
+				return true;
+			case ShortcutActions.ImagePanLeft:
+				displayer.PanBy(ImagePanStep, 0);
+				return true;
+			case ShortcutActions.ImagePanRight:
+				displayer.PanBy(-ImagePanStep, 0);
+				return true;
+			case ShortcutActions.ImageToggleFitActual:
+				displayer.ToggleFitOrActual();
+				return true;
+			case ShortcutActions.ImageFitToWindow:
+				displayer.FitToWindow();
+				return true;
+			case ShortcutActions.ImageActualSize:
+				displayer.ActualSize();
+				return true;
+			case ShortcutActions.ImageRotateLeft:
+				displayer.RotateLeft();
+				return true;
+			case ShortcutActions.ImageRotateRight:
+				displayer.RotateRight();
+				return true;
+			case ShortcutActions.ImageCopyImage:
+				if (displayer.CopyImageCommand.CanExecute(null)) {
+					displayer.CopyImageCommand.Execute(null);
+					return true;
+				}
+				return false;
+			default:
+				return false;
+		}
+	}
+
+	private static bool ExecuteVideoAction(VideoDisplayer displayer, string actionId) {
+		switch (actionId) {
+			case ShortcutActions.VideoPlayPause:
+				displayer.TogglePlayPause();
+				return true;
+			case ShortcutActions.VideoSeekBackward:
+				displayer.SeekBySeconds(-VideoSeekStepSeconds);
+				return true;
+			case ShortcutActions.VideoSeekForward:
+				displayer.SeekBySeconds(VideoSeekStepSeconds);
+				return true;
+			case ShortcutActions.VideoPreviousFrame:
+				displayer.StepFrame(-1);
+				return true;
+			case ShortcutActions.VideoNextFrame:
+				displayer.StepFrame(1);
+				return true;
+			case ShortcutActions.VideoVolumeUp:
+				displayer.AdjustVolume(VideoVolumeStep);
+				return true;
+			case ShortcutActions.VideoVolumeDown:
+				displayer.AdjustVolume(-VideoVolumeStep);
+				return true;
+			case ShortcutActions.VideoToggleMute:
+				displayer.ToggleMute();
+				return true;
+			case ShortcutActions.VideoToggleLoop:
+				displayer.ToggleLoop();
+				return true;
+			case ShortcutActions.VideoToggleReverse:
+				displayer.ToggleReversePlayback();
+				return true;
+			case ShortcutActions.VideoToggleControls:
+				displayer.ToggleControlsVisibility();
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	#endregion
+
+	#region Panel & Scroll Helpers
+
+	private static bool TryHandleGenericPanelNavigation(
+		FrameworkElement panel,
+		DependencyObject? focused,
+		Func<string, bool> matchesAction
+	) {
+		if (TryHandleStandaloneScroll(focused, panel, matchesAction)) {
+			return true;
+		}
+
+		ListBox? listBox = LeftHandNavigationHelper.FindAncestor<ListBox>(focused)
+			?? LeftHandNavigationHelper.FindFirstVisibleDescendant<ListBox>(panel);
+
+		if (listBox != null && listBox.Items.Count > 0) {
+			if (matchesAction(ShortcutActions.NavUp)) {
+				return LeftHandNavigationHelper.TryNavigateListBox(listBox, NavDirection.Up);
+			}
+			if (matchesAction(ShortcutActions.NavDown)) {
+				return LeftHandNavigationHelper.TryNavigateListBox(listBox, NavDirection.Down);
+			}
+			if (matchesAction(ShortcutActions.NavContextMenu)) {
+				FrameworkElement? target = listBox.SelectedItem != null
+					? listBox.ItemContainerGenerator.ContainerFromItem(listBox.SelectedItem) as FrameworkElement
+					: listBox;
+				return LeftHandNavigationHelper.TryOpenContextMenu(target ?? listBox, PlacementMode.Right);
+			}
+		}
+
+		return TryHandleDirectionalScrollOrList(focused, panel, matchesAction);
+	}
+
+	private static bool TryHandleStandaloneScroll(
+		DependencyObject? focused,
+		DependencyObject? fallbackRoot,
+		Func<string, bool> matchesAction
+	) {
+		ScrollViewer? sv = LeftHandNavigationHelper.FindActiveScrollViewer(focused, fallbackRoot);
+		return TryHandleStandaloneScroll(sv, matchesAction);
+	}
+
+	private static bool TryHandleStandaloneScroll(ScrollViewer? sv, Func<string, bool> matchesAction) {
+		if (sv == null) {
+			return false;
+		}
+		if (matchesAction(ShortcutActions.NavScrollUp)) {
+			return LeftHandNavigationHelper.ScrollBy(sv, 0, -LeftHandNavigationHelper.StandaloneScrollStep);
+		}
+		if (matchesAction(ShortcutActions.NavScrollDown)) {
+			return LeftHandNavigationHelper.ScrollBy(sv, 0, LeftHandNavigationHelper.StandaloneScrollStep);
+		}
+		if (matchesAction(ShortcutActions.NavScrollLeft)) {
+			return LeftHandNavigationHelper.ScrollBy(sv, -LeftHandNavigationHelper.StandaloneScrollStep, 0);
+		}
+		if (matchesAction(ShortcutActions.NavScrollRight)) {
+			return LeftHandNavigationHelper.ScrollBy(sv, LeftHandNavigationHelper.StandaloneScrollStep, 0);
+		}
+		if (matchesAction(ShortcutActions.NavScrollTop)) {
+			return LeftHandNavigationHelper.ScrollToTop(sv);
+		}
+		if (matchesAction(ShortcutActions.NavScrollBottom)) {
+			return LeftHandNavigationHelper.ScrollToBottom(sv);
+		}
+		return false;
+	}
+
+	private static bool TryHandleDirectionalScrollOrList(
+		DependencyObject? focused,
+		DependencyObject? fallbackRoot,
+		Func<string, bool> matchesAction
+	) {
+		ScrollViewer? sv = LeftHandNavigationHelper.FindActiveScrollViewer(focused, fallbackRoot);
+		if (sv == null) {
+			return false;
+		}
+		if (matchesAction(ShortcutActions.NavUp)) {
+			return LeftHandNavigationHelper.ScrollBy(sv, 0, -LeftHandNavigationHelper.DirectionalScrollStep);
+		}
+		if (matchesAction(ShortcutActions.NavDown)) {
+			return LeftHandNavigationHelper.ScrollBy(sv, 0, LeftHandNavigationHelper.DirectionalScrollStep);
+		}
+		if (matchesAction(ShortcutActions.NavLeft)) {
+			return LeftHandNavigationHelper.ScrollBy(sv, -LeftHandNavigationHelper.DirectionalScrollStep, 0);
+		}
+		if (matchesAction(ShortcutActions.NavRight)) {
+			return LeftHandNavigationHelper.ScrollBy(sv, LeftHandNavigationHelper.DirectionalScrollStep, 0);
+		}
+		return false;
+	}
+
+	#endregion
+
+	#region Cross-Region Focus Cycling
+
+	private bool CycleFocusRegion(E621MainViewModel vm, int delta) {
+		List<(FrameworkElement Target, Border? Highlight)> regions = CollectVisibleRegions(vm);
+		if (regions.Count == 0) {
+			return false;
+		}
+
+		DependencyObject? focused = Keyboard.FocusedElement as DependencyObject;
+		int currentIdx = -1;
+		for (int i = 0; i < regions.Count; i++) {
+			if (IsDescendantOrSelf(focused, regions[i].Target)) {
+				currentIdx = i;
+				break;
+			}
+		}
+
+		int nextIdx = currentIdx < 0
+			? (delta > 0 ? 0 : regions.Count - 1)
+			: (currentIdx + delta + regions.Count) % regions.Count;
+
+		var (target, highlight) = regions[nextIdx];
+		FocusRegion(target, highlight);
+		return true;
+	}
+
+	private List<(FrameworkElement Target, Border? Highlight)> CollectVisibleRegions(E621MainViewModel vm) {
+		List<(FrameworkElement Target, Border? Highlight)> list = [];
+
+		PostsView? activePostsView = GetActiveTabContent<PostsView>(vm);
+		PostDetailView? activeDetailView = activePostsView?.ViewModel.CurrentHasPost == true
+			? LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailView>(activePostsView)
+			: null;
+
+		if (activeDetailView != null) {
+			list.Add((activeDetailView.CenterRegionHost, activeDetailView.CenterRegionHost));
+			if (activeDetailView.DataContext is PostDetailViewModel detailVm) {
+				if (detailVm.LeftSideGrid.IsExpanded && activeDetailView.LeftRegionHost.ActualWidth > 10) {
+					list.Add((activeDetailView.LeftRegionHost, activeDetailView.LeftRegionHost));
+				}
+				if (detailVm.RightSideGrid.IsExpanded && activeDetailView.RightRegionHost.ActualWidth > 10) {
+					list.Add((activeDetailView.RightRegionHost, activeDetailView.RightRegionHost));
+				}
+			}
+		} else if (activePostsView != null) {
+			list.Add((activePostsView.ListBox, null));
+		} else if (vm.IsTabOverviewVisible) {
+			list.Add((mainView.TabOverviewHost, null));
+		}
+
+		if (vm.DockPanelManager.HasDockPanels && !vm.IsDockPanelCollapsed) {
+			MainDockView? dockView = LeftHandNavigationHelper.FindFirstVisibleDescendant<MainDockView>(mainView);
+			if (dockView != null) {
+				Border? dockBorder = dockView.Content as Border;
+				list.Add((dockView, dockBorder));
+			}
+		}
+
+		return list;
+	}
+
+	private void FocusRegion(FrameworkElement target, Border? highlightBorder) {
+		ApplyRegionHighlight(highlightBorder);
+
+		if (target is PostCardListBox postListBox) {
+			postListBox.EnsureKeyboardCursor(bringIntoView: true, focusContainer: true);
+			return;
+		}
+
+		if (LeftHandNavigationHelper.FindFirstVisibleDescendant<ListBox>(target) is { } listBox && listBox.Items.Count > 0) {
+			if (listBox.SelectedIndex < 0) {
+				listBox.SelectedIndex = 0;
+			}
+			if (listBox.ItemContainerGenerator.ContainerFromIndex(listBox.SelectedIndex) is FrameworkElement itemContainer) {
+				itemContainer.Focus();
+				return;
+			}
+			listBox.Focus();
+			return;
+		}
+
+		target.Focusable = true;
+		target.Focus();
+		Keyboard.Focus(target);
+	}
+
+	private void FocusMainContent(E621MainViewModel vm) {
+		ClearRegionHighlight();
+		PostsView? activePostsView = GetActiveTabContent<PostsView>(vm);
+		if (activePostsView != null) {
+			if (activePostsView.ViewModel.CurrentHasPost) {
+				if (LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailView>(activePostsView) is { } detailView) {
+					detailView.CenterRegionHost.Focusable = true;
+					detailView.CenterRegionHost.Focus();
+					Keyboard.Focus(detailView.CenterRegionHost);
+					return;
+				}
+			} else {
+				activePostsView.ListBox.EnsureKeyboardCursor(bringIntoView: false, focusContainer: true);
+				return;
+			}
+		}
+
+		mainView.Focusable = true;
+		mainView.Focus();
+		Keyboard.Focus(mainView);
+	}
+
+	private void FocusDockPanelSoon() {
+		mainView.Dispatcher.BeginInvoke(() => {
+			if (LeftHandNavigationHelper.FindFirstVisibleDescendant<MainDockView>(mainView) is { } dockView) {
+				FocusRegion(dockView, dockView.Content as Border);
+			}
+		}, DispatcherPriority.Loaded);
+	}
+
+	private void ApplyRegionHighlight(Border? border) {
+		ClearRegionHighlight();
+		if (border == null) {
+			return;
+		}
+
+		activeRegionHighlight = border;
+		savedRegionBorderBrush = border.BorderBrush;
+		savedRegionBorderThickness = border.BorderThickness;
+		border.SetResourceReference(Border.BorderBrushProperty, "PrimaryBrush");
+		border.BorderThickness = new Thickness(1.5);
+	}
+
+	private void ClearRegionHighlight() {
+		if (activeRegionHighlight != null) {
+			activeRegionHighlight.BorderBrush = savedRegionBorderBrush;
+			activeRegionHighlight.BorderThickness = savedRegionBorderThickness;
+			activeRegionHighlight = null;
+			savedRegionBorderBrush = null;
+		}
+	}
+
+	private FrameworkElement? FindFocusedSideOrDockPanel(DependencyObject? focused, PostDetailView? activeDetailView) {
+		if (focused == null) {
+			return null;
+		}
+		if (activeDetailView != null) {
+			if (IsDescendantOrSelf(focused, activeDetailView.LeftRegionHost)) {
+				return activeDetailView.LeftRegionHost;
+			}
+			if (IsDescendantOrSelf(focused, activeDetailView.RightRegionHost)) {
+				return activeDetailView.RightRegionHost;
+			}
+		}
+		if (LeftHandNavigationHelper.FindAncestor<MainDockView>(focused) is { } dockView) {
+			return dockView;
+		}
+		if (LeftHandNavigationHelper.FindAncestor<BookmarkPaneView>(focused) is { } bookmarkPane) {
+			return bookmarkPane;
+		}
+		return null;
+	}
+
+	private T? GetActiveTabContent<T>(E621MainViewModel vm) where T : DependencyObject {
+		if (vm.IsTabOverviewVisible) {
+			return null;
+		}
+		return LeftHandNavigationHelper.FindFirstVisibleDescendant<T>(mainView);
+	}
+
+	private static bool IsDescendantOrSelf(DependencyObject? node, DependencyObject ancestor) {
+		DependencyObject? current = node;
+		while (current != null) {
+			if (ReferenceEquals(current, ancestor)) {
+				return true;
+			}
+			DependencyObject? parent = null;
+			if (current is Visual or System.Windows.Media.Media3D.Visual3D) {
+				parent = VisualTreeHelper.GetParent(current);
+			}
+			current = parent ?? LogicalTreeHelper.GetParent(current);
+		}
+		return false;
+	}
+
+	#endregion
+}
