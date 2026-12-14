@@ -329,6 +329,8 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	private TagTokenSpan? activeTokenSpan;
 	private string? lastCompletedText;
 	private int suppressAutocompleteDepth;
+	private System.Windows.Threading.DispatcherTimer? highlightEditDebounceTimer;
+	private bool pendingHighlightEditUploadFollow;
 
 	public ObservableCollection<BlockGroupItem> BlockGroups { get; } = [];
 	public ObservableCollection<HighlightGroupItem> HighlightGroups { get; } = [];
@@ -599,6 +601,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 				return;
 			}
 
+			FlushPendingHighlightEditNotify();
 			CloseAutocomplete();
 			lastCompletedText = null;
 			SetProperty(() => SelectedHighlightRule, value);
@@ -657,6 +660,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	}
 
 	public override void Dispose() {
+		FlushPendingHighlightEditNotify();
 		CloseAutocomplete();
 		if (service != null) {
 			service.Changed -= OnServiceChanged;
@@ -684,6 +688,30 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		}
 
 		RebuildAll();
+	}
+
+	private void ScheduleHighlightEditNotify(bool uploadFollow) {
+		pendingHighlightEditUploadFollow |= uploadFollow;
+		if (highlightEditDebounceTimer == null) {
+			highlightEditDebounceTimer = new System.Windows.Threading.DispatcherTimer {
+				Interval = TimeSpan.FromMilliseconds(220),
+			};
+			highlightEditDebounceTimer.Tick += (_, _) => FlushPendingHighlightEditNotify();
+		}
+
+		highlightEditDebounceTimer.Stop();
+		highlightEditDebounceTimer.Start();
+	}
+
+	private void FlushPendingHighlightEditNotify() {
+		if (highlightEditDebounceTimer is not { IsEnabled: true }) {
+			return;
+		}
+
+		highlightEditDebounceTimer.Stop();
+		bool uploadFollow = pendingHighlightEditUploadFollow;
+		pendingHighlightEditUploadFollow = false;
+		NotifyService(uploadFollow: uploadFollow);
 	}
 
 	private void NotifyService(bool uploadAccount = false, bool uploadFollow = false) {
@@ -720,7 +748,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 
 		HighlightGroups.Clear();
 		foreach (HighlightGroupState group in state.HighlightGroups) {
-			HighlightGroups.Add(new HighlightGroupItem(group, uploadFollow => NotifyService(uploadFollow: uploadFollow)));
+			HighlightGroups.Add(new HighlightGroupItem(group, ScheduleHighlightEditNotify));
 		}
 
 		SelectedBlockGroup = BlockGroups.FirstOrDefault(g => g.Id == targetBlockId) ?? BlockGroups.FirstOrDefault();
@@ -976,7 +1004,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 			suppressServiceRebuild--;
 		}
 
-		HighlightRuleItem item = new(SelectedHighlightGroup.State, rule, uploadFollow => NotifyService(uploadFollow: uploadFollow));
+		HighlightRuleItem item = new(SelectedHighlightGroup.State, rule, ScheduleHighlightEditNotify);
 		SelectedHighlightGroup.Rules.Add(item);
 		SelectedHighlightGroup.RaiseRuleCount();
 		SelectedHighlightRule = item;
@@ -1031,7 +1059,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 			suppressServiceRebuild--;
 		}
 
-		HighlightRuleItem item = new(group.State, copy, uploadFollow => NotifyService(uploadFollow: uploadFollow));
+		HighlightRuleItem item = new(group.State, copy, ScheduleHighlightEditNotify);
 		group.Rules.Add(item);
 		group.RaiseRuleCount();
 		SelectedHighlightRule = item;

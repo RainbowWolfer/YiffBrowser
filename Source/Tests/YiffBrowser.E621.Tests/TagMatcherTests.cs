@@ -296,4 +296,20 @@ public class TagMatcherTests {
 		(string metaText, _) = TagAutocompleteTextHelper.ReplaceToken("sco", metaSpan, "score:>=");
 		Assert.Equal("score:>=", metaText);
 	}
+
+	[Fact]
+	public void Large_Blacklist_Above_Old_Cache_Limit_Evaluates_Quickly() {
+		List<string> rules = [];
+		for (int i = 0; i < 900; i++) {
+			rules.Add(i % 10 == 0 ? $"(rule_a_{i} | rule_b_{i}) -safe_{i}" : $"blocked_tag_{i}");
+		}
+
+		HashSet<string> postTags = Tags("wolf", "fox", "anthro", "solo", "hi_res");
+		System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+		for (int p = 0; p < 200; p++) {
+			Assert.False(TagMatcher.MatchesBlacklistLines(postTags, E621Rating.Safe, rules));
+		}
+		sw.Stop();
+		Assert.True(sw.ElapsedMilliseconds < 500, $"Expected <500ms, took {sw.ElapsedMilliseconds}ms");
+	}
 }

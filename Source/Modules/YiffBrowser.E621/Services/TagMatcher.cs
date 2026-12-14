@@ -5,7 +5,7 @@ using YiffBrowser.E621.Models.E621;
 namespace YiffBrowser.E621.Services;
 
 public static class TagMatcher {
-	private const int MaxCachedExpressions = 512;
+	private const int MaxCachedExpressions = 8192;
 	private static readonly ConcurrentDictionary<string, ParsedExpression> ExpressionCache = new(StringComparer.Ordinal);
 
 	public static bool MatchesBlacklistLines(ISet<string> tags, E621Rating rating, IEnumerable<string>? lines, E621Post? post = null) {
@@ -30,6 +30,15 @@ public static class TagMatcher {
 			return false;
 		}
 
+		if (required is IReadOnlyList<string> list) {
+			if (list.Count == 0) {
+				return false;
+			}
+			if (list.Count == 1) {
+				return MatchesExpression(tags, list[0], post, rating ?? post?.Rating);
+			}
+		}
+
 		string expression = JoinTokens(required);
 		if (expression.Length == 0) {
 			return false;
@@ -43,12 +52,49 @@ public static class TagMatcher {
 			return false;
 		}
 
+		// Zero-allocation fast path for simple single plain tags (covers the vast majority of blacklist/highlight rules).
+		if (IsSimplePlainTag(expression, out string plainTag)) {
+			return tags.Contains(plainTag);
+		}
+
 		ParsedExpression parsed = GetOrParse(expression);
 		if (parsed.Root == null) {
 			return false;
 		}
 
 		return parsed.Root.Evaluate(tags, rating ?? post?.Rating, post);
+	}
+
+	private static bool IsSimplePlainTag(string expression, out string plainTag) {
+		ReadOnlySpan<char> span = expression.AsSpan().Trim();
+		if (span.Length == 0) {
+			plainTag = string.Empty;
+			return false;
+		}
+
+		char first = span[0];
+		if (first is '-' or '!' or '~' or '(' or ')') {
+			plainTag = string.Empty;
+			return false;
+		}
+
+		for (int i = 0; i < span.Length; i++) {
+			char c = span[i];
+			if (char.IsWhiteSpace(c) || c is '|' or '&' or ':' or '(' or ')') {
+				plainTag = string.Empty;
+				return false;
+			}
+		}
+
+		if (span.Equals("AND", StringComparison.OrdinalIgnoreCase)
+			|| span.Equals("OR", StringComparison.OrdinalIgnoreCase)
+			|| span.Equals("NOT", StringComparison.OrdinalIgnoreCase)) {
+			plainTag = string.Empty;
+			return false;
+		}
+
+		plainTag = span.Length == expression.Length ? expression : span.ToString();
+		return true;
 	}
 
 	public static bool ValidateExpression(string? expression, out string? error) {

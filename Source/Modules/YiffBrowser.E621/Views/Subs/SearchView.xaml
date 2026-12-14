@@ -515,7 +515,7 @@
 							Margin="0,4,0,0"
 							VerticalAlignment="Top"
 							BorderThickness="0"
-							IsIndeterminate="True"
+							IsIndeterminate="{Binding TagsSearchService.IsLoading}"
 							Visibility="{Binding TagsSearchService.IsLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 						<TextBlock

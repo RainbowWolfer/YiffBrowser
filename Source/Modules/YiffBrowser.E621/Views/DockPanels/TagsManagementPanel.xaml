@@ -478,16 +478,13 @@
 												BorderBrush="{DynamicResource BorderBrush}"
 												Background="{DynamicResource RegionBrush}"
 												CornerRadius="6">
-												<Border.Effect>
-													<DropShadowEffect BlurRadius="12" Direction="270" Opacity="0.35" ShadowDepth="2" Color="Black"/>
-												</Border.Effect>
 												<DockPanel>
 													<ProgressBar
 														Height="3"
 														Margin="2,2,2,2"
 														BorderThickness="0"
 														DockPanel.Dock="Top"
-														IsIndeterminate="True"
+														IsIndeterminate="{Binding IsAutocompleteLoading}"
 														Visibility="{Binding IsAutocompleteLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 													<ListBox x:Name="BlockAutocompleteListBox"
 														MaxHeight="226"
@@ -1040,16 +1037,13 @@
 													BorderBrush="{DynamicResource BorderBrush}"
 													Background="{DynamicResource RegionBrush}"
 													CornerRadius="6">
-													<Border.Effect>
-														<DropShadowEffect BlurRadius="12" Direction="270" Opacity="0.35" ShadowDepth="2" Color="Black"/>
-													</Border.Effect>
 													<DockPanel>
 														<ProgressBar
 															Height="3"
 															Margin="2,2,2,2"
 															BorderThickness="0"
 															DockPanel.Dock="Top"
-															IsIndeterminate="True"
+															IsIndeterminate="{Binding IsAutocompleteLoading}"
 															Visibility="{Binding IsAutocompleteLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 														<ListBox x:Name="HighlightAutocompleteListBox"
 															MaxHeight="226"
