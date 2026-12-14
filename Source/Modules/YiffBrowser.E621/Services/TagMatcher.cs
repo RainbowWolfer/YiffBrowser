@@ -1,11 +1,13 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Text;
 using YiffBrowser.E621.Models.E621;
 
 namespace YiffBrowser.E621.Services;
 
 public static class TagMatcher {
 	private const int MaxCachedExpressions = 8192;
+	public const int MaxNestingDepth = 64;
 	private static readonly ConcurrentDictionary<string, ParsedExpression> ExpressionCache = new(StringComparer.Ordinal);
 
 	public static bool MatchesBlacklistLines(ISet<string> tags, E621Rating rating, IEnumerable<string>? lines, E621Post? post = null) {
@@ -73,14 +75,14 @@ public static class TagMatcher {
 		}
 
 		char first = span[0];
-		if (first is '-' or '!' or '~' or '(' or ')') {
+		if (first is '-' or '!' or '~' or '(' or ')' or '"') {
 			plainTag = string.Empty;
 			return false;
 		}
 
 		for (int i = 0; i < span.Length; i++) {
 			char c = span[i];
-			if (char.IsWhiteSpace(c) || c is '|' or '&' or ':' or '(' or ')') {
+			if (char.IsWhiteSpace(c) || c is '|' or '&' or ':' or '(' or ')' or '"') {
 				plainTag = string.Empty;
 				return false;
 			}
@@ -227,7 +229,7 @@ public static class TagMatcher {
 	private static void CollectPositivePlainTags(ExprNode node, bool negated, List<string> results) {
 		switch (node) {
 			case TagNode tag:
-				if (!negated && !tag.Token.Contains(':')) {
+				if (!negated && tag.IsPlainTag) {
 					results.Add(tag.Token.ToLowerInvariant());
 				}
 				break;
@@ -286,7 +288,7 @@ public static class TagMatcher {
 		Tag,
 	}
 
-	private readonly record struct ExprToken(TokenKind Kind, string Text);
+	private readonly record struct ExprToken(TokenKind Kind, string Text, bool IsQuoted = false);
 
 	private sealed record ParsedExpression(ExprNode? Root, string? Error);
 
@@ -294,18 +296,144 @@ public static class TagMatcher {
 		public abstract bool Evaluate(ISet<string> tags, E621Rating? rating, E621Post? post);
 	}
 
-	private sealed class TagNode(string token) : ExprNode {
-		public string Token { get; } = token;
+	private enum MetaKind : byte {
+		PlainTag,
+		Rating,
+		User,
+		UserId,
+		Id,
+		Score,
+		FavCount,
+		CommentCount,
+		Width,
+		Height,
+		Mpixels,
+		FileType,
+		Status,
+		Pool,
+		Parent,
+		Duration,
+		FileSize,
+		TagCount,
+	}
 
-		public override bool Evaluate(ISet<string> tags, E621Rating? rating, E621Post? post) =>
-			MatchesPositiveToken(tags, rating, Token, post);
+	private enum NumberCompareOp : byte {
+		Invalid,
+		Equal,
+		GreaterThan,
+		GreaterOrEqual,
+		LessThan,
+		LessOrEqual,
+		Range,
+	}
+
+	private enum StatusTarget : byte {
+		Invalid,
+		Pending,
+		Flagged,
+		Deleted,
+		Active,
+		Any,
+	}
+
+	private enum RelationTarget : byte {
+		Invalid,
+		Any,
+		None,
+		SpecificId,
+	}
+
+	private readonly record struct NumberPredicate(NumberCompareOp Op, double Value, double MaxValue = 0d) {
+		public bool Matches(double actual) => Op switch {
+			NumberCompareOp.Equal => Math.Abs(actual - Value) < 0.0000001d,
+			NumberCompareOp.GreaterThan => actual > Value,
+			NumberCompareOp.GreaterOrEqual => actual >= Value,
+			NumberCompareOp.LessThan => actual < Value,
+			NumberCompareOp.LessOrEqual => actual <= Value,
+			NumberCompareOp.Range => actual >= Value && actual <= MaxValue,
+			_ => false,
+		};
+	}
+
+	private sealed class TagNode : ExprNode {
+		private readonly MetaKind kind;
+		private readonly E621Rating ratingTarget;
+		private readonly string stringArg;
+		private readonly NumberPredicate numberPredicate;
+		private readonly double fileSizeMultiplier;
+		private readonly bool isAnimType;
+		private readonly StatusTarget statusTarget;
+		private readonly RelationTarget relationTarget;
+		private readonly int relationId;
+
+		public string Token { get; }
+		public bool IsQuoted { get; }
+		public bool IsPlainTag => kind == MetaKind.PlainTag && (IsQuoted || !Token.Contains(':'));
+		public bool RequiresPost => kind is not MetaKind.PlainTag and not MetaKind.Rating;
+
+		public TagNode(string token, bool isQuoted = false) {
+			Token = token;
+			IsQuoted = isQuoted;
+			stringArg = string.Empty;
+			fileSizeMultiplier = 1d;
+
+			if (isQuoted) {
+				kind = MetaKind.PlainTag;
+				return;
+			}
+
+			if (TryParseRating(token, out E621Rating parsedRating)) {
+				kind = MetaKind.Rating;
+				ratingTarget = parsedRating;
+				return;
+			}
+
+			if (TryCompileMeta(
+				token,
+				out kind,
+				out stringArg,
+				out numberPredicate,
+				out fileSizeMultiplier,
+				out isAnimType,
+				out statusTarget,
+				out relationTarget,
+				out relationId)) {
+				return;
+			}
+
+			kind = MetaKind.PlainTag;
+		}
+
+		public override bool Evaluate(ISet<string> tags, E621Rating? rating, E621Post? post) => kind switch {
+			MetaKind.PlainTag => tags.Contains(Token),
+			MetaKind.Rating => rating.HasValue && rating.Value == ratingTarget,
+			MetaKind.User => post != null && string.Equals(post.UploaderName, stringArg, StringComparison.OrdinalIgnoreCase),
+			MetaKind.UserId => post != null && numberPredicate.Matches(post.UploaderId),
+			MetaKind.Id => post != null && numberPredicate.Matches(post.ID),
+			MetaKind.Score => post != null && numberPredicate.Matches(post.Score?.Total ?? 0),
+			MetaKind.FavCount => post != null && numberPredicate.Matches(post.FavCount),
+			MetaKind.CommentCount => post != null && numberPredicate.Matches(post.CommentCount),
+			MetaKind.Width => post?.File != null && numberPredicate.Matches(post.File.Width),
+			MetaKind.Height => post?.File != null && numberPredicate.Matches(post.File.Height),
+			MetaKind.Mpixels => post?.File != null && numberPredicate.Matches(post.File.Width * (double)post.File.Height / 1_000_000d),
+			MetaKind.FileType => post != null && MatchesCompiledFileType(post, stringArg, isAnimType),
+			MetaKind.Status => post != null && MatchesCompiledStatus(post, statusTarget),
+			MetaKind.Pool => post != null && MatchesCompiledPool(post, relationTarget, relationId),
+			MetaKind.Parent => post != null && MatchesCompiledParent(post, relationTarget, relationId),
+			MetaKind.Duration => post?.Duration != null
+				&& double.TryParse(post.Duration, NumberStyles.Float, CultureInfo.InvariantCulture, out double duration)
+				&& numberPredicate.Matches(duration),
+			MetaKind.FileSize => post?.File != null && numberPredicate.Matches(post.File.Size / fileSizeMultiplier),
+			MetaKind.TagCount => post != null && numberPredicate.Matches(post.Tags?.GetAllTags().Count ?? 0),
+			_ => false,
+		};
 	}
 
 	private sealed class NotNode(ExprNode operand) : ExprNode {
 		public ExprNode Operand { get; } = operand;
 
 		public override bool Evaluate(ISet<string> tags, E621Rating? rating, E621Post? post) {
-			if (Operand is TagNode tagNode && post == null && IsKnownMetaToken(tagNode.Token)) {
+			if (Operand is TagNode { RequiresPost: true } && post == null) {
 				return false;
 			}
 
@@ -339,7 +467,8 @@ public static class TagMatcher {
 		}
 	}
 
-	private static List<ExprToken> Tokenize(string input) {
+	private static List<ExprToken> Tokenize(string input, out string? lexError) {
+		lexError = null;
 		List<ExprToken> tokens = [];
 		int i = 0;
 		int n = input.Length;
@@ -403,6 +532,39 @@ public static class TagMatcher {
 				continue;
 			}
 
+			if (c == '"') {
+				i++;
+				StringBuilder sb = new();
+				bool closed = false;
+				while (i < n) {
+					char ch = input[i++];
+					if (ch == '\\' && i < n && input[i] is '"' or '\\') {
+						sb.Append(input[i++]);
+						continue;
+					}
+
+					if (ch == '"') {
+						closed = true;
+						break;
+					}
+
+					sb.Append(ch);
+				}
+
+				if (!closed) {
+					lexError = "Unterminated quoted tag";
+					return tokens;
+				}
+
+				if (sb.Length == 0) {
+					lexError = "Empty quoted tag";
+					return tokens;
+				}
+
+				tokens.Add(new ExprToken(TokenKind.Tag, sb.ToString(), IsQuoted: true));
+				continue;
+			}
+
 			int start = i;
 			int tagParenDepth = 0;
 			while (i < n) {
@@ -445,7 +607,7 @@ public static class TagMatcher {
 	}
 
 	private static IEnumerable<ExprToken> TokenizeFallback(string input) {
-		List<ExprToken> tokens = Tokenize(input);
+		List<ExprToken> tokens = Tokenize(input, out _);
 		bool skipNextTag = false;
 		foreach (ExprToken token in tokens) {
 			if (token.Kind == TokenKind.Not) {
@@ -468,7 +630,11 @@ public static class TagMatcher {
 	}
 
 	private static ParsedExpression ParseExpression(string input) {
-		List<ExprToken> tokens = Tokenize(input);
+		List<ExprToken> tokens = Tokenize(input, out string? lexError);
+		if (lexError != null) {
+			return new ParsedExpression(null, lexError);
+		}
+
 		if (tokens.Count == 0) {
 			return new ParsedExpression(null, null);
 		}
@@ -489,6 +655,7 @@ public static class TagMatcher {
 
 	private sealed class Parser(List<ExprToken> tokens) {
 		private int index;
+		private int depth;
 
 		public string? Error { get; private set; }
 		public bool IsAtEnd => index >= tokens.Count;
@@ -496,6 +663,17 @@ public static class TagMatcher {
 
 		private static bool CanStartItem(TokenKind kind) =>
 			kind is TokenKind.Tag or TokenKind.LParen or TokenKind.Not or TokenKind.Tilde;
+
+		private bool EnterDepth() {
+			if (++depth > MaxNestingDepth) {
+				Error = $"Expression nesting is too deep (max {MaxNestingDepth})";
+				return false;
+			}
+
+			return true;
+		}
+
+		private void ExitDepth() => depth--;
 
 		public ExprNode? ParseOr() {
 			ExprNode? left = ParseAnd();
@@ -606,12 +784,20 @@ public static class TagMatcher {
 					return null;
 				}
 
-				ExprNode? operand = ParseUnary();
-				if (Error != null || operand == null) {
+				if (!EnterDepth()) {
 					return null;
 				}
 
-				return new NotNode(operand);
+				try {
+					ExprNode? operand = ParseUnary();
+					if (Error != null || operand == null) {
+						return null;
+					}
+
+					return new NotNode(operand);
+				} finally {
+					ExitDepth();
+				}
 			}
 
 			return ParsePrimary();
@@ -626,7 +812,7 @@ public static class TagMatcher {
 			ExprToken token = Current;
 			if (token.Kind == TokenKind.Tag) {
 				index++;
-				return new TagNode(token.Text);
+				return new TagNode(token.Text, token.IsQuoted);
 			}
 
 			if (token.Kind == TokenKind.LParen) {
@@ -636,18 +822,26 @@ public static class TagMatcher {
 					return null;
 				}
 
-				ExprNode? inner = ParseOr();
-				if (Error != null || inner == null) {
+				if (!EnterDepth()) {
 					return null;
 				}
 
-				if (IsAtEnd || Current.Kind != TokenKind.RParen) {
-					Error = "Missing closing ')'";
-					return null;
-				}
+				try {
+					ExprNode? inner = ParseOr();
+					if (Error != null || inner == null) {
+						return null;
+					}
 
-				index++;
-				return inner;
+					if (IsAtEnd || Current.Kind != TokenKind.RParen) {
+						Error = "Missing closing ')'";
+						return null;
+					}
+
+					index++;
+					return inner;
+				} finally {
+					ExitDepth();
+				}
 			}
 
 			Error = $"Unexpected '{token.Text}'";
@@ -655,49 +849,7 @@ public static class TagMatcher {
 		}
 	}
 
-	private static bool IsKnownMetaToken(string token) {
-		int colon = token.IndexOf(':');
-		if (colon <= 0) {
-			return false;
-		}
-		string key = token[..colon];
-		return key.Equals("user", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("userid", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("id", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("score", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("favcount", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("fav_count", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("comm", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("comments", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("commentcount", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("comment_count", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("width", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("height", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("mpixels", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("type", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("ext", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("filetype", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("status", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("pool", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("parent", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("duration", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("filesize", StringComparison.OrdinalIgnoreCase)
-			|| key.Equals("tagcount", StringComparison.OrdinalIgnoreCase);
-	}
-
-	private static bool MatchesPositiveToken(ISet<string> tags, E621Rating? rating, string token, E621Post? post) {
-		if (TryMatchRating(token, out E621Rating required)) {
-			return rating.HasValue && rating.Value == required;
-		}
-
-		if (TryMatchMeta(token, post, out bool matched)) {
-			return matched;
-		}
-
-		return tags.Contains(token);
-	}
-
-	private static bool TryMatchRating(string token, out E621Rating rating) {
+	private static bool TryParseRating(string token, out E621Rating rating) {
 		rating = default;
 		if (!token.StartsWith("rating:", StringComparison.OrdinalIgnoreCase)) {
 			return false;
@@ -722,8 +874,25 @@ public static class TagMatcher {
 		return false;
 	}
 
-	private static bool TryMatchMeta(string token, E621Post? post, out bool matched) {
-		matched = false;
+	private static bool TryCompileMeta(
+		string token,
+		out MetaKind kind,
+		out string stringArg,
+		out NumberPredicate numberPredicate,
+		out double fileSizeMultiplier,
+		out bool isAnimType,
+		out StatusTarget statusTarget,
+		out RelationTarget relationTarget,
+		out int relationId) {
+		kind = MetaKind.PlainTag;
+		stringArg = string.Empty;
+		numberPredicate = default;
+		fileSizeMultiplier = 1d;
+		isAnimType = false;
+		statusTarget = StatusTarget.Invalid;
+		relationTarget = RelationTarget.Invalid;
+		relationId = 0;
+
 		int colon = token.IndexOf(':');
 		if (colon <= 0) {
 			return false;
@@ -736,27 +905,32 @@ public static class TagMatcher {
 		}
 
 		if (key.Equals("user", StringComparison.OrdinalIgnoreCase)) {
-			matched = post != null && string.Equals(post.UploaderName, value, StringComparison.OrdinalIgnoreCase);
+			kind = MetaKind.User;
+			stringArg = value;
 			return true;
 		}
 
 		if (key.Equals("userid", StringComparison.OrdinalIgnoreCase)) {
-			matched = post != null && TryCompareNumber(value, post.UploaderId);
+			kind = MetaKind.UserId;
+			numberPredicate = CompileNumberPredicate(value);
 			return true;
 		}
 
 		if (key.Equals("id", StringComparison.OrdinalIgnoreCase)) {
-			matched = post != null && TryCompareNumber(value, post.ID);
+			kind = MetaKind.Id;
+			numberPredicate = CompileNumberPredicate(value);
 			return true;
 		}
 
 		if (key.Equals("score", StringComparison.OrdinalIgnoreCase)) {
-			matched = post != null && TryCompareNumber(value, post.Score?.Total ?? 0);
+			kind = MetaKind.Score;
+			numberPredicate = CompileNumberPredicate(value);
 			return true;
 		}
 
 		if (key.Equals("favcount", StringComparison.OrdinalIgnoreCase) || key.Equals("fav_count", StringComparison.OrdinalIgnoreCase)) {
-			matched = post != null && TryCompareNumber(value, post.FavCount);
+			kind = MetaKind.FavCount;
+			numberPredicate = CompileNumberPredicate(value);
 			return true;
 		}
 
@@ -764,107 +938,100 @@ public static class TagMatcher {
 			|| key.Equals("comments", StringComparison.OrdinalIgnoreCase)
 			|| key.Equals("commentcount", StringComparison.OrdinalIgnoreCase)
 			|| key.Equals("comment_count", StringComparison.OrdinalIgnoreCase)) {
-			matched = post != null && TryCompareNumber(value, post.CommentCount);
+			kind = MetaKind.CommentCount;
+			numberPredicate = CompileNumberPredicate(value);
 			return true;
 		}
 
 		if (key.Equals("width", StringComparison.OrdinalIgnoreCase)) {
-			matched = post?.File != null && TryCompareNumber(value, post.File.Width);
+			kind = MetaKind.Width;
+			numberPredicate = CompileNumberPredicate(value);
 			return true;
 		}
 
 		if (key.Equals("height", StringComparison.OrdinalIgnoreCase)) {
-			matched = post?.File != null && TryCompareNumber(value, post.File.Height);
+			kind = MetaKind.Height;
+			numberPredicate = CompileNumberPredicate(value);
 			return true;
 		}
 
 		if (key.Equals("mpixels", StringComparison.OrdinalIgnoreCase)) {
-			if (post?.File == null) {
-				matched = false;
-				return true;
-			}
-
-			double mpixels = post.File.Width * (double)post.File.Height / 1_000_000d;
-			matched = TryCompareNumber(value, mpixels);
+			kind = MetaKind.Mpixels;
+			numberPredicate = CompileNumberPredicate(value);
 			return true;
 		}
 
 		if (key.Equals("type", StringComparison.OrdinalIgnoreCase)
 			|| key.Equals("ext", StringComparison.OrdinalIgnoreCase)
 			|| key.Equals("filetype", StringComparison.OrdinalIgnoreCase)) {
-			matched = post != null && MatchesFileType(post, value);
+			kind = MetaKind.FileType;
+			stringArg = NormalizeExt(value);
+			isAnimType = IsAnim(stringArg);
 			return true;
 		}
 
 		if (key.Equals("status", StringComparison.OrdinalIgnoreCase)) {
-			matched = post != null && MatchesStatus(post, value);
+			kind = MetaKind.Status;
+			statusTarget = value.ToLowerInvariant() switch {
+				"pending" => StatusTarget.Pending,
+				"flagged" => StatusTarget.Flagged,
+				"deleted" => StatusTarget.Deleted,
+				"active" => StatusTarget.Active,
+				"any" => StatusTarget.Any,
+				_ => StatusTarget.Invalid,
+			};
 			return true;
 		}
 
 		if (key.Equals("pool", StringComparison.OrdinalIgnoreCase)) {
-			if (post == null) {
-				matched = false;
-			} else if (value.Equals("any", StringComparison.OrdinalIgnoreCase)) {
-				matched = post.Pools is { Count: > 0 };
-			} else if (value.Equals("none", StringComparison.OrdinalIgnoreCase)) {
-				matched = post.Pools is not { Count: > 0 };
-			} else if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int poolId)) {
-				matched = post.Pools != null && post.Pools.Contains(poolId);
-			}
+			kind = MetaKind.Pool;
+			CompileRelationTarget(value, out relationTarget, out relationId);
 			return true;
 		}
 
 		if (key.Equals("parent", StringComparison.OrdinalIgnoreCase)) {
-			if (post == null) {
-				matched = false;
-			} else if (value.Equals("any", StringComparison.OrdinalIgnoreCase)) {
-				matched = post.Relationships?.ParentId is > 0;
-			} else if (value.Equals("none", StringComparison.OrdinalIgnoreCase)) {
-				matched = post.Relationships?.ParentId is null or <= 0;
-			} else if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parentId)) {
-				matched = post.Relationships?.ParentId == parentId || post.ID == parentId;
-			}
+			kind = MetaKind.Parent;
+			CompileRelationTarget(value, out relationTarget, out relationId);
 			return true;
 		}
 
 		if (key.Equals("duration", StringComparison.OrdinalIgnoreCase)) {
-			matched = post?.Duration != null
-				&& double.TryParse(post.Duration, NumberStyles.Float, CultureInfo.InvariantCulture, out double duration)
-				&& TryCompareNumber(value, duration);
+			kind = MetaKind.Duration;
+			numberPredicate = CompileNumberPredicate(value);
 			return true;
 		}
 
 		if (key.Equals("filesize", StringComparison.OrdinalIgnoreCase)) {
-			matched = post?.File != null && TryCompareFileSize(value, post.File.Size);
+			kind = MetaKind.FileSize;
+			CompileFileSizePredicate(value, out fileSizeMultiplier, out numberPredicate);
 			return true;
 		}
 
 		if (key.Equals("tagcount", StringComparison.OrdinalIgnoreCase)) {
-			int count = post?.Tags?.GetAllTags().Count ?? 0;
-			matched = post != null && TryCompareNumber(value, count);
+			kind = MetaKind.TagCount;
+			numberPredicate = CompileNumberPredicate(value);
 			return true;
 		}
 
 		return false;
 	}
 
-	private static bool MatchesStatus(E621Post post, string value) {
-		bool pending = post.Flags?.pending == true;
-		bool flagged = post.Flags?.flagged == true;
-		bool deleted = post.Flags?.deleted == true;
-		return value.ToLowerInvariant() switch {
-			"pending" => pending,
-			"flagged" => flagged,
-			"deleted" => deleted,
-			"active" => !pending && !deleted,
-			"any" => true,
-			_ => false,
-		};
+	private static void CompileRelationTarget(string value, out RelationTarget target, out int id) {
+		id = 0;
+		if (value.Equals("any", StringComparison.OrdinalIgnoreCase)) {
+			target = RelationTarget.Any;
+		} else if (value.Equals("none", StringComparison.OrdinalIgnoreCase)) {
+			target = RelationTarget.None;
+		} else if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out id)) {
+			target = RelationTarget.SpecificId;
+		} else {
+			target = RelationTarget.Invalid;
+		}
 	}
 
-	private static bool TryCompareFileSize(string value, long actualBytes) {
+	private static void CompileFileSizePredicate(string value, out double multiplier, out NumberPredicate predicate) {
 		string trimmed = value.Trim();
-		double multiplier = 1d;
+		multiplier = 1d;
 		if (trimmed.EndsWith("mb", StringComparison.OrdinalIgnoreCase)) {
 			multiplier = 1024d * 1024d;
 			trimmed = trimmed[..^2];
@@ -878,21 +1045,99 @@ public static class TagMatcher {
 			multiplier = 1024d;
 			trimmed = trimmed[..^1];
 		}
-		return TryCompareNumber(trimmed, actualBytes / multiplier);
+
+		predicate = CompileNumberPredicate(trimmed);
 	}
 
-	private static bool MatchesFileType(E621Post post, string value) {
-		string actual = NormalizeExt(post.File?.Ext);
-		string wanted = NormalizeExt(value);
-		if (actual.Length == 0 || wanted.Length == 0) {
+	private static NumberPredicate CompileNumberPredicate(string value) {
+		ReadOnlySpan<char> span = value.AsSpan().Trim();
+		int dots = span.IndexOf("..");
+		if (dots >= 0) {
+			ReadOnlySpan<char> left = span[..dots].Trim();
+			ReadOnlySpan<char> right = span[(dots + 2)..].Trim();
+			bool hasLeft = left.Length > 0;
+			bool hasRight = right.Length > 0;
+			if (!hasLeft && !hasRight) {
+				return default;
+			}
+			double min = double.NegativeInfinity;
+			double max = double.PositiveInfinity;
+			if (hasLeft && !double.TryParse(left, NumberStyles.Float, CultureInfo.InvariantCulture, out min)) {
+				return default;
+			}
+			if (hasRight && !double.TryParse(right, NumberStyles.Float, CultureInfo.InvariantCulture, out max)) {
+				return default;
+			}
+			return new NumberPredicate(NumberCompareOp.Range, min, max);
+		}
+
+		NumberCompareOp op = NumberCompareOp.Equal;
+		if (span.StartsWith(">=")) {
+			op = NumberCompareOp.GreaterOrEqual;
+			span = span[2..];
+		} else if (span.StartsWith("<=")) {
+			op = NumberCompareOp.LessOrEqual;
+			span = span[2..];
+		} else if (span.StartsWith('>')) {
+			op = NumberCompareOp.GreaterThan;
+			span = span[1..];
+		} else if (span.StartsWith('<')) {
+			op = NumberCompareOp.LessThan;
+			span = span[1..];
+		} else if (span.StartsWith('=')) {
+			span = span[1..];
+		}
+
+		if (!double.TryParse(span, NumberStyles.Float, CultureInfo.InvariantCulture, out double expected)) {
+			return default;
+		}
+
+		return new NumberPredicate(op, expected);
+	}
+
+	private static bool MatchesCompiledStatus(E621Post post, StatusTarget target) {
+		bool pending = post.Flags?.pending == true;
+		bool flagged = post.Flags?.flagged == true;
+		bool deleted = post.Flags?.deleted == true;
+		return target switch {
+			StatusTarget.Pending => pending,
+			StatusTarget.Flagged => flagged,
+			StatusTarget.Deleted => deleted,
+			StatusTarget.Active => !pending && !deleted,
+			StatusTarget.Any => true,
+			_ => false,
+		};
+	}
+
+	private static bool MatchesCompiledPool(E621Post post, RelationTarget target, int poolId) => target switch {
+		RelationTarget.Any => post.Pools is { Count: > 0 },
+		RelationTarget.None => post.Pools is not { Count: > 0 },
+		RelationTarget.SpecificId => post.Pools != null && post.Pools.Contains(poolId),
+		_ => false,
+	};
+
+	private static bool MatchesCompiledParent(E621Post post, RelationTarget target, int parentId) => target switch {
+		RelationTarget.Any => post.Relationships?.ParentId is > 0,
+		RelationTarget.None => post.Relationships?.ParentId is null or <= 0,
+		RelationTarget.SpecificId => post.Relationships?.ParentId == parentId || post.ID == parentId,
+		_ => false,
+	};
+
+	private static bool MatchesCompiledFileType(E621Post post, string wantedExt, bool wantedIsAnim) {
+		if (wantedExt.Length == 0) {
 			return false;
 		}
 
-		if (IsAnim(actual) && IsAnim(wanted)) {
+		string actual = NormalizeExt(post.File?.Ext);
+		if (actual.Length == 0) {
+			return false;
+		}
+
+		if (wantedIsAnim && IsAnim(actual)) {
 			return true;
 		}
 
-		return actual == wanted;
+		return actual == wantedExt;
 	}
 
 	private static string NormalizeExt(string? ext) {
@@ -908,56 +1153,4 @@ public static class TagMatcher {
 	}
 
 	private static bool IsAnim(string ext) => ext is "swf" or "anim";
-
-	private static bool TryCompareNumber(string value, double actual) {
-		ReadOnlySpan<char> span = value.AsSpan().Trim();
-		int dots = span.IndexOf("..");
-		if (dots >= 0) {
-			ReadOnlySpan<char> left = span[..dots].Trim();
-			ReadOnlySpan<char> right = span[(dots + 2)..].Trim();
-			bool hasLeft = left.Length > 0;
-			bool hasRight = right.Length > 0;
-			if (!hasLeft && !hasRight) {
-				return false;
-			}
-			double min = double.NegativeInfinity;
-			double max = double.PositiveInfinity;
-			if (hasLeft && !double.TryParse(left, NumberStyles.Float, CultureInfo.InvariantCulture, out min)) {
-				return false;
-			}
-			if (hasRight && !double.TryParse(right, NumberStyles.Float, CultureInfo.InvariantCulture, out max)) {
-				return false;
-			}
-			return actual >= min && actual <= max;
-		}
-
-		string op = "=";
-		if (span.StartsWith(">=")) {
-			op = ">=";
-			span = span[2..];
-		} else if (span.StartsWith("<=")) {
-			op = "<=";
-			span = span[2..];
-		} else if (span.StartsWith('>')) {
-			op = ">";
-			span = span[1..];
-		} else if (span.StartsWith('<')) {
-			op = "<";
-			span = span[1..];
-		} else if (span.StartsWith('=')) {
-			span = span[1..];
-		}
-
-		if (!double.TryParse(span, NumberStyles.Float, CultureInfo.InvariantCulture, out double expected)) {
-			return false;
-		}
-
-		return op switch {
-			">=" => actual >= expected,
-			"<=" => actual <= expected,
-			">" => actual > expected,
-			"<" => actual < expected,
-			_ => Math.Abs(actual - expected) < 0.0000001d,
-		};
-	}
 }

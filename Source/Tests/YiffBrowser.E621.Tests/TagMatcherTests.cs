@@ -312,4 +312,86 @@ public class TagMatcherTests {
 		sw.Stop();
 		Assert.True(sw.ElapsedMilliseconds < 500, $"Expected <500ms, took {sw.ElapsedMilliseconds}ms");
 	}
+
+	[Fact]
+	public void Deeply_Nested_Parentheses_And_Negations_Fail_Safely_Without_StackOverflow() {
+		string validNested = new string('(', 16) + "wolf" + new string(')', 16);
+		Assert.True(TagMatcher.ValidateExpression(validNested, out string? validErr));
+		Assert.Null(validErr);
+		Assert.True(TagMatcher.MatchesExpression(Tags("wolf"), validNested));
+
+		string deepParens = new string('(', 5000) + "wolf" + new string(')', 5000);
+		Assert.False(TagMatcher.ValidateExpression(deepParens, out string? parensErr));
+		Assert.Contains("too deep", parensErr, StringComparison.OrdinalIgnoreCase);
+		Assert.False(TagMatcher.MatchesExpression(Tags("wolf"), deepParens));
+
+		string deepNot = new string('!', 5000) + "wolf";
+		Assert.False(TagMatcher.ValidateExpression(deepNot, out string? notErr));
+		Assert.Contains("too deep", notErr, StringComparison.OrdinalIgnoreCase);
+		Assert.False(TagMatcher.MatchesExpression(Tags("wolf"), deepNot));
+	}
+
+	[Fact]
+	public void Quoted_Literals_Escape_Operators_Emoticons_Keywords_And_Metatags() {
+		Assert.True(TagMatcher.MatchesExpression(Tags("-_-", "wolf"), "wolf \"-_-\""));
+		Assert.False(TagMatcher.MatchesExpression(Tags("wolf"), "wolf \"-_-\""));
+		Assert.True(TagMatcher.MatchesExpression(Tags("(-_-)"), "(\"-_-\" | \"(-_-)\")"));
+
+		// Boolean keywords inside quotes act as literal tags, not operators.
+		Assert.True(TagMatcher.MatchesExpression(Tags("or", "and"), "\"or\" AND \"and\""));
+		Assert.False(TagMatcher.MatchesExpression(Tags("or"), "\"or\" AND \"and\""));
+
+		// Escaped quotes and backslashes inside quoted literals.
+		Assert.True(TagMatcher.MatchesExpression(Tags("a\"b"), "\"a\\\"b\""));
+		Assert.True(TagMatcher.MatchesExpression(Tags("a\\b"), "\"a\\\\b\""));
+
+		// Quoted metatag-like string matches literal tag directly without requiring post metadata.
+		Assert.True(TagMatcher.MatchesExpression(Tags("score:>=10"), "\"score:>=10\""));
+
+		// ExtractPositivePlainTags keeps positive quoted tags and skips negated ones.
+		string[] extracted = [.. TagMatcher.ExtractPositivePlainTags("\"-_-\" -\"(-_-)\" \"3:3\"")];
+		Assert.Equal(["-_-", "3:3"], extracted);
+	}
+
+	[Theory]
+	[InlineData("\"unterminated")]
+	[InlineData("wolf \"unterminated")]
+	[InlineData("\"\"")]
+	public void Invalid_Quoted_Literals_Fail_Validation_And_Never_Match(string expr) {
+		Assert.False(TagMatcher.ValidateExpression(expr, out string? error));
+		Assert.False(string.IsNullOrWhiteSpace(error));
+		Assert.False(TagMatcher.MatchesExpression(Tags("wolf", "unterminated"), expr));
+	}
+
+	[Fact]
+	public void Precompiled_Metatag_Rules_Evaluate_Quickly_At_Scale() {
+		E621Post post = new() {
+			ID = 42,
+			UploaderId = 7,
+			UploaderName = "Alice",
+			Rating = E621Rating.Safe,
+			FavCount = 120,
+			CommentCount = 15,
+			Score = new Score { Total = 250 },
+			Flags = new Flags { pending = false },
+			Pools = [42],
+			Relationships = new Relationships { ParentId = 10 },
+			Duration = "15.5",
+			File = new YiffBrowser.E621.Models.E621.File { Width = 1920, Height = 1080, Size = 3 * 1024 * 1024, Ext = "webm" },
+			Tags = new Tags { General = ["wolf", "anthro"] },
+		};
+		HashSet<string> postTags = post.Tags.GetAllTags();
+
+		List<string> rules = [];
+		for (int i = 0; i < 400; i++) {
+			rules.Add($"(score:>={1000 + i} | favcount:>={500 + i} | filesize:>={10 + i}mb | duration:{30 + i}..{60 + i} | user:nobody_{i} | type:png)");
+		}
+
+		System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+		for (int p = 0; p < 200; p++) {
+			Assert.False(TagMatcher.MatchesBlacklistLines(postTags, post.Rating, rules, post));
+		}
+		sw.Stop();
+		Assert.True(sw.ElapsedMilliseconds < 500, $"Expected <500ms, took {sw.ElapsedMilliseconds}ms");
+	}
 }
