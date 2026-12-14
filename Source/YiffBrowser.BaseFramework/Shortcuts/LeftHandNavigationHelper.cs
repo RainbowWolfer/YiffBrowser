@@ -37,6 +37,26 @@ public static class LeftHandNavigationHelper {
 			Keyboard.PreviewKeyDownEvent,
 			new KeyEventHandler(OnContextMenuPreviewKeyDown),
 			handledEventsToo: false);
+		EventManager.RegisterClassHandler(
+			typeof(ContextMenu),
+			Mouse.PreviewMouseDownEvent,
+			new MouseButtonEventHandler(OnContextMenuPreviewMouseDown),
+			handledEventsToo: false);
+	}
+
+	private static void OnContextMenuPreviewMouseDown(object sender, MouseButtonEventArgs e) {
+		if (e.Handled || sender is not ContextMenu { IsOpen: true } menu || ShortcutService.Instance is not { } svc) {
+			return;
+		}
+		if (ShortcutGesture.ToShortcutMouseButton(e.ChangedButton) == ShortcutMouseButton.None) {
+			return;
+		}
+		ModifierKeys mods = ShortcutGesture.NormalizeModifiers(Keyboard.Modifiers);
+		if ((svc.MatchesMouse(ShortcutActions.NavBack, e.ChangedButton, mods)
+			|| svc.MatchesMouse(ShortcutActions.NavCancel, e.ChangedButton, mods))
+			&& TryHandleOpenContextMenu(menu, ShortcutActions.NavBack)) {
+			e.Handled = true;
+		}
 	}
 
 	private static void OnContextMenuPreviewKeyDown(object sender, KeyEventArgs e) {
@@ -58,6 +78,7 @@ public static class LeftHandNavigationHelper {
 			ShortcutActions.NavRight,
 			ShortcutActions.NavConfirm,
 			ShortcutActions.NavBack,
+			ShortcutActions.NavCancel,
 		}) {
 			if (svc.MatchesKey(navId, key, mods, isRepeat)) {
 				if (TryHandleOpenContextMenu(menu, navId)) {
@@ -136,7 +157,8 @@ public static class LeftHandNavigationHelper {
 				}
 				return true;
 			}
-			case ShortcutActions.NavBack: {
+			case ShortcutActions.NavBack:
+			case ShortcutActions.NavCancel: {
 				if (activeContainer is MenuItem openParent) {
 					openParent.IsSubmenuOpen = false;
 					FocusMenuItem(openParent);

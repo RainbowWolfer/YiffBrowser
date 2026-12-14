@@ -123,6 +123,9 @@ internal sealed class E621ShortcutDispatcher {
 	) {
 		DependencyObject? focused = Keyboard.FocusedElement as DependencyObject;
 
+		static bool IsBackOrCancel(Func<string, bool> check) =>
+			check(ShortcutActions.NavBack) || check(ShortcutActions.NavCancel);
+
 		// 1. Never intercept while a shortcut capture control is recording.
 		if (ShortcutInputGuard.IsCapturingShortcut(focused)) {
 			return false;
@@ -130,7 +133,7 @@ internal sealed class E621ShortcutDispatcher {
 
 		// 2. Boss Key / Panic Blur mode.
 		if (vm.IsPanicBlurActive) {
-			if (matchesAction(ShortcutActions.GlobalBossKey) || matchesAction(ShortcutActions.NavBack) || (isKey && key == Key.Escape)) {
+			if (matchesAction(ShortcutActions.GlobalBossKey) || IsBackOrCancel(matchesAction) || (isKey && key == Key.Escape)) {
 				vm.IsPanicBlurActive = false;
 			}
 			return true;
@@ -141,7 +144,7 @@ internal sealed class E621ShortcutDispatcher {
 			if (isKey && ShortcutInputGuard.IsTextInputElement(focused) && key != Key.Escape && !matchesAction(ShortcutActions.GlobalCheatSheet)) {
 				return false;
 			}
-			if (matchesAction(ShortcutActions.GlobalCheatSheet) || matchesAction(ShortcutActions.NavBack) || (isKey && key == Key.Escape)) {
+			if (matchesAction(ShortcutActions.GlobalCheatSheet) || IsBackOrCancel(matchesAction) || (isKey && key == Key.Escape)) {
 				vm.IsShortcutCheatSheetVisible = false;
 				return true;
 			}
@@ -157,6 +160,7 @@ internal sealed class E621ShortcutDispatcher {
 				ShortcutActions.NavRight,
 				ShortcutActions.NavConfirm,
 				ShortcutActions.NavBack,
+				ShortcutActions.NavCancel,
 			}) {
 				if (matchesAction(navId) && LeftHandNavigationHelper.TryHandleOpenContextMenu(openMenu, navId)) {
 					return true;
@@ -170,8 +174,8 @@ internal sealed class E621ShortcutDispatcher {
 			return false;
 		}
 
-		// If focused inside a text box and Back (Escape) is pressed, clear focus back to main view.
-		if (isKey && ShortcutInputGuard.IsTextInputElement(focused) && key == Key.Escape) {
+		// If focused inside a text box and Cancel/Escape is pressed, clear focus back to main view.
+		if (isKey && ShortcutInputGuard.IsTextInputElement(focused) && (matchesAction(ShortcutActions.NavCancel) || key == Key.Escape)) {
 			if (vm.SearchPopupService?.Object is { IsOpen: true } searchPopup) {
 				searchPopup.Hide();
 			}
@@ -188,7 +192,7 @@ internal sealed class E621ShortcutDispatcher {
 
 		// 7. Close Tabs confirmation popup.
 		if (vm.IsCloseTabsConfirmOpen) {
-			if (matchesAction(ShortcutActions.NavBack)) {
+			if (IsBackOrCancel(matchesAction)) {
 				vm.CancelCloseTabsConfirmCommand.Execute(null);
 				return true;
 			}
@@ -232,7 +236,7 @@ internal sealed class E621ShortcutDispatcher {
 		// 10. Check if keyboard focus is inside a Side Panel / Bottom Dock / Bookmarks Pane.
 		FrameworkElement? focusedPanel = FindFocusedSideOrDockPanel(focused, activeDetailView);
 		if (focusedPanel != null) {
-			if (matchesAction(ShortcutActions.NavBack)) {
+			if (IsBackOrCancel(matchesAction)) {
 				ClearRegionHighlight();
 				FocusMainContent(vm);
 				return true;
@@ -244,7 +248,7 @@ internal sealed class E621ShortcutDispatcher {
 
 		// 11. Tab Overview active.
 		if (vm.IsTabOverviewVisible) {
-			if (matchesAction(ShortcutActions.NavBack)) {
+			if (IsBackOrCancel(matchesAction)) {
 				if (vm.IsTabsManageSelecting) {
 					vm.IsTabsManageSelecting = false;
 					return true;
@@ -308,7 +312,7 @@ internal sealed class E621ShortcutDispatcher {
 			}
 
 			// 13d. Navigation in PostDetail.
-			if (matchesAction(ShortcutActions.NavBack)) {
+			if (IsBackOrCancel(matchesAction)) {
 				if (imageDisplayer?.TryEndReadingNote() == true) {
 					return true;
 				}
@@ -367,7 +371,7 @@ internal sealed class E621ShortcutDispatcher {
 				}
 				return false;
 			}
-			if (matchesAction(ShortcutActions.NavBack)) {
+			if (IsBackOrCancel(matchesAction)) {
 				if (postsVm.TryDismissOverlay()) {
 					return true;
 				}

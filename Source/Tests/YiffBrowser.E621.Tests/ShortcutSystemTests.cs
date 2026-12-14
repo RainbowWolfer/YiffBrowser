@@ -87,6 +87,11 @@ public class ShortcutSystemTests {
 		// Default NavUp is W / Up and supports repeat
 		Assert.True(svc.MatchesKey(ShortcutActions.NavUp, Key.W, ModifierKeys.None, isRepeat: true));
 		Assert.True(svc.MatchesKey(ShortcutActions.NavUp, Key.Up, ModifierKeys.None, isRepeat: true));
+		// Default NavBack supports Q and Mouse Back (XButton1); NavCancel supports Esc; NavForward supports Mouse Forward (XButton2)
+		Assert.True(svc.MatchesKey(ShortcutActions.NavBack, Key.Q, ModifierKeys.None));
+		Assert.True(svc.MatchesMouse(ShortcutActions.NavBack, MouseButton.XButton1, ModifierKeys.None));
+		Assert.True(svc.MatchesKey(ShortcutActions.NavCancel, Key.Escape, ModifierKeys.None));
+		Assert.True(svc.MatchesMouse(ShortcutActions.NavForward, MouseButton.XButton2, ModifierKeys.None));
 		// Confirm does NOT support repeat
 		Assert.True(svc.MatchesKey(ShortcutActions.NavConfirm, Key.E, ModifierKeys.None, isRepeat: false));
 		Assert.False(svc.MatchesKey(ShortcutActions.NavConfirm, Key.E, ModifierKeys.None, isRepeat: true));

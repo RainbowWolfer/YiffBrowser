@@ -29,6 +29,7 @@ public static class ShortcutActions {
 	public const string NavRight = "Nav.Right";
 	public const string NavConfirm = "Nav.Confirm";
 	public const string NavBack = "Nav.Back";
+	public const string NavCancel = "Nav.Cancel";
 	public const string NavForward = "Nav.Forward";
 	public const string NavContextMenu = "Nav.ContextMenu";
 	public const string NavScrollUp = "Nav.ScrollUp";
@@ -115,7 +116,8 @@ public static class ShortcutRegistry {
 		new(ShortcutActions.NavLeft, ShortcutScope.Navigation, "Move Left / Collapse", "Move selection cursor left, close submenu, or scroll left.", K(Key.A), K(Key.Left), SupportsRepeat: true),
 		new(ShortcutActions.NavRight, ShortcutScope.Navigation, "Move Right / Expand", "Move selection cursor right, open submenu, or scroll right.", K(Key.D), K(Key.Right), SupportsRepeat: true),
 		new(ShortcutActions.NavConfirm, ShortcutScope.Navigation, "Confirm / Open", "Open focused post, execute focused menu item, or activate focused control.", K(Key.E), K(Key.Return)),
-		new(ShortcutActions.NavBack, ShortcutScope.Navigation, "Back / Cancel", "Smart layered back: close menu/popup/overlay, exit post detail, exit tab overview, or clear selection/focus.", K(Key.Q), K(Key.Escape)),
+		new(ShortcutActions.NavBack, ShortcutScope.Navigation, "Back", "Navigate back one level: close context menu, exit post detail, exit tab overview, or return focus to main content.", K(Key.Q), M(ShortcutMouseButton.XButton1)),
+		new(ShortcutActions.NavCancel, ShortcutScope.Navigation, "Cancel / Dismiss", "Dismiss menus, popups, overlays, selection, text focus, or exit the current view.", K(Key.Escape)),
 		new(ShortcutActions.NavForward, ShortcutScope.Navigation, "Forward (Reopen Last Post)", "Reopen the last viewed post when browsing the posts grid.", K(Key.E, ModifierKeys.Alt), M(ShortcutMouseButton.XButton2)),
 		new(ShortcutActions.NavContextMenu, ShortcutScope.Navigation, "Open Context Menu", "Open the context menu for the currently focused post, tag, or viewer.", K(Key.F), K(Key.Apps)),
 		new(ShortcutActions.NavScrollUp, ShortcutScope.Navigation, "Scroll Up", "Scroll the active ScrollViewer up without changing selection.", K(Key.W, ModifierKeys.Shift), K(Key.PageUp), SupportsRepeat: true),
