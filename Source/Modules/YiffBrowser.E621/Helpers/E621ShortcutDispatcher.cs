@@ -179,6 +179,9 @@ internal sealed class E621ShortcutDispatcher {
 			if (vm.SearchPopupService?.Object is { IsOpen: true } searchPopup) {
 				searchPopup.Hide();
 			}
+			if (vm.IsEditTabTagsPopupOpen) {
+				vm.CloseEditTabTagsPopup();
+			}
 			FocusMainContent(vm);
 			return true;
 		}

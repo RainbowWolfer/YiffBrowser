@@ -59,10 +59,12 @@ internal partial class E621MainViewModel {
 	public void ShowSearchPanel() {
 		SelectedDockPanelItem = DockPanelManager.ShowSingle<SearchPanelItem>();
 		SearchPopupService.Object.Hide();
+		CloseEditTabTagsPopup();
 		IsDockPanelCollapsed = false;
 	}
 
 	public void ShowSearchPopup(string[]? tags = null) {
+		CloseEditTabTagsPopup();
 		SearchPopupService.Object.Show();
 		void Fill() => SearchPopupViewModel?.Prefill(tags);
 
@@ -73,6 +75,7 @@ internal partial class E621MainViewModel {
 	public void ShowSearchHistoryPanel() {
 		SelectedDockPanelItem = DockPanelManager.ShowSingle<SearchHistoryPanelItem>();
 		SearchPopupService.Object.Hide();
+		CloseEditTabTagsPopup();
 		IsDockPanelCollapsed = false;
 	}
 

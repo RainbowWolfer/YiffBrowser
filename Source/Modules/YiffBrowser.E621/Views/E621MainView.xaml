@@ -75,7 +75,7 @@
 						</Grid.RowDefinitions>
 
 						<Grid Grid.Row="0">
-							<local:PostTabControlView Visibility="{Binding IsTabOverviewVisible, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+							<local:PostTabControlView x:Name="PostTabControlView" Visibility="{Binding IsTabOverviewVisible, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 							<ContentControl x:Name="TabOverviewHost" Visibility="{Binding IsTabOverviewVisible, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 						</Grid>
 
@@ -151,6 +151,25 @@
 						</wpf:SpacingStackPanel>
 					</Border>
 				</wpf:SpacingStackPanel>
+			</Border>
+		</wpf:CustomPopup>
+
+		<wpf:CustomPopup
+			x:Name="EditTabTagsPopup"
+			d:IsHidden="True"
+			d:IsOpen="False"
+			Closed="EditTabTagsPopup_Closed"
+			Opened="EditTabTagsPopup_Opened"
+			Placement="Bottom"
+			PlacementTarget="{Binding ElementName=MainRoot}"
+			StaysOpen="False"
+			VerticalOffset="4">
+			<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="380">
+				<subs:SearchView
+					x:Name="EditTabTagsSearchView"
+					IsTabEditHost="True"
+					dxmvvm:ViewModelExtensions.ParentViewModel="{Binding Source={StaticResource ViewModel}, Path=Data}"
+					ex:ViewInitializeExtension.ViewParameter="{Binding Source={StaticResource ViewModel}, Path=Data.ViewParameter}"/>
 			</Border>
 		</wpf:CustomPopup>
 

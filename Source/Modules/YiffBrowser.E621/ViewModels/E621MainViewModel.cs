@@ -214,7 +214,16 @@ internal partial class E621MainViewModel(
 
 	public IUIObjectService<ButtonPopup> SearchPopupService => GetService<ITypedUIObjectService>(nameof(SearchPopupService)).As<ButtonPopup>();
 	internal SearchViewModel? SearchPopupViewModel { get; set; }
+	internal SearchViewModel? EditTabSearchPopupViewModel { get; set; }
 	public IUIObjectService<ButtonPopup> SitePopupService => GetService<ITypedUIObjectService>(nameof(SitePopupService)).As<ButtonPopup>();
+
+	internal event Action<PostTabItem>? EditTabTagsRequested;
+	internal event Action? CloseEditTabTagsRequested;
+
+	public bool IsEditTabTagsPopupOpen {
+		get => GetProperty(() => IsEditTabTagsPopupOpen);
+		internal set => SetProperty(() => IsEditTabTagsPopupOpen, value);
+	}
 
 	public IDialogServiceEx AppSettingsDialog => GetService<IDialogServiceEx>(nameof(AppSettingsDialog));
 	public IDialogServiceEx DownloadDialog => GetService<IDialogServiceEx>(nameof(DownloadDialog));
@@ -705,6 +714,7 @@ internal partial class E621MainViewModel(
 
 	public void SearchSubmit(string[] tags) {
 		SearchPopupService.Object.Hide();
+		CloseEditTabTagsPopup();
 
 		if (ViewParameter != null) {
 
@@ -720,6 +730,49 @@ internal partial class E621MainViewModel(
 			SessionStatsService.Instance.RecordSearch();
 		}
 
+	}
+
+	public void ReplaceTabTags(PostTabItem target, string[] tags) {
+		SearchPopupService.Object.Hide();
+		CloseEditTabTagsPopup();
+
+		if (ViewParameter == null) {
+			return;
+		}
+
+		int index = Tabs.IndexOf(target);
+		if (index < 0) {
+			SearchSubmit(tags);
+			return;
+		}
+
+		PostTabItem replacement = CreateTabItem(tags);
+		Tabs[index] = replacement;
+
+		if (ShowTabsManage) {
+			IsTabsManageSelecting = false;
+			ShowTabsManage = false;
+		}
+
+		if (TabSelectedIndex == index) {
+			RaisePropertyChanged(() => TabSelectedIndex);
+		} else {
+			TabSelectedIndex = index;
+		}
+
+		target.Dispose();
+
+		DispatcherService.Dispatcher.BeginInvoke(() => {
+			UserControl.Focus();
+		}, DispatcherPriority.Loaded);
+
+		searchRecordHistoryService.AddRecord(SearchTagsRecord.Create(tags), ViewParameter.ModuleType);
+		SessionStatsService.Instance.RecordSearch();
+	}
+
+	public void CloseEditTabTagsPopup() {
+		EditTabSearchPopupViewModel?.ClearEditTab();
+		CloseEditTabTagsRequested?.Invoke();
 	}
 
 	private void UserService_LoginChanged(E621User? sender, E621Post? args) {
@@ -782,6 +835,7 @@ internal partial class E621MainViewModel(
 		downloadIconFeedbackTimer?.Stop();
 		downloadToastTimer?.Stop();
 		SearchPopupViewModel?.Dispose();
+		EditTabSearchPopupViewModel?.Dispose();
 		DockPanelManager.DisposeAll();
 		foreach (PostTabItem tab in Tabs.ToArray()) {
 			tab.Dispose();

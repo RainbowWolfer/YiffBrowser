@@ -87,6 +87,40 @@
 
 	<Grid KeyboardNavigation.DirectionalNavigation="None">
 		<StackPanel>
+			<!-- Context header shown only when editing an existing tab's tags in-place -->
+			<DockPanel
+				Margin="0,0,0,6"
+				Visibility="{Binding IsEditingTab, Converter={StaticResource Boolean2VisibilityConverter}}">
+				<Button
+					Style="{StaticResource PresetIconActionButton}"
+					Command="{Binding CancelEditTabCommand}"
+					DockPanel.Dock="Right"
+					ToolTip="Cancel (Esc)">
+					<bf:IconText FontSize="11" Icon="Dismiss"/>
+				</Button>
+				<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+					<bf:IconText
+						Margin="0,0,5,0"
+						FontSize="12"
+						Foreground="{DynamicResource PrimaryBrush}"
+						Icon="Edit"/>
+					<TextBlock
+						VerticalAlignment="Center"
+						FontSize="12"
+						FontWeight="SemiBold"
+						Foreground="{DynamicResource PrimaryBrush}"
+						Text="Edit Tab Tags"/>
+					<TextBlock
+						MaxWidth="210"
+						Margin="6,0,0,0"
+						VerticalAlignment="Center"
+						FontSize="11"
+						Opacity="0.6"
+						Text="{Binding EditingTabTitle}"
+						TextTrimming="CharacterEllipsis"/>
+				</StackPanel>
+			</DockPanel>
+
 			<Grid KeyboardNavigation.DirectionalNavigation="None">
 				<Grid.ColumnDefinitions>
 					<ColumnDefinition Width="*"/>
@@ -116,8 +150,8 @@
 						Padding="0"
 						Command="{Binding SubmitCommand}"
 						DockPanel.Dock="Right"
-						ToolTip="Search">
-						<bf:IconText Icon="Search"/>
+						ToolTip="{Binding SubmitToolTip}">
+						<bf:IconText Icon="{Binding SubmitIcon}"/>
 					</Button>
 
 					<Button

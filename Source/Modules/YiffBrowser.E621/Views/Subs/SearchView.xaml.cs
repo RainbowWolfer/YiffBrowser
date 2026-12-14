@@ -3,6 +3,7 @@ using RW.Base.WPF.Events;
 using RW.Base.WPF.ViewModelServices;
 using RW.Common.Helpers;
 using RW.Common.WPF.Models;
+using RW.Icons;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
@@ -20,7 +21,31 @@ using YiffBrowser.E621.ViewModels;
 namespace YiffBrowser.E621.Views.Subs;
 
 public partial class SearchView : UserControl {
-	public SearchView() => InitializeComponent();
+	public static readonly DependencyProperty IsTabEditHostProperty = DependencyProperty.Register(
+		nameof(IsTabEditHost),
+		typeof(bool),
+		typeof(SearchView),
+		new PropertyMetadata(false, OnIsTabEditHostChanged));
+
+	public bool IsTabEditHost {
+		get => (bool)GetValue(IsTabEditHostProperty);
+		set => SetValue(IsTabEditHostProperty, value);
+	}
+
+	private static void OnIsTabEditHostChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is SearchView view && view.DataContext is SearchViewModel vm) {
+			vm.IsTabEditHost = (bool)e.NewValue;
+		}
+	}
+
+	public SearchView() {
+		InitializeComponent();
+		DataContextChanged += (_, _) => {
+			if (DataContext is SearchViewModel vm) {
+				vm.IsTabEditHost = IsTabEditHost;
+			}
+		};
+	}
 
 	private void NewPresetBox_KeyDown(object sender, KeyEventArgs e) {
 		if (e.Key == Key.Enter && DataContext is SearchViewModel vm && vm.AddQuickPresetCommand.CanExecute(null)) {
@@ -84,6 +109,61 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 	public E621API? Api { get; private set; }
 
 	private E621MainViewModel? parentViewModel;
+	private bool isTabEditHost;
+	private PostTabItem? editingTab;
+
+	public bool IsTabEditHost {
+		get => isTabEditHost;
+		set {
+			if (isTabEditHost == value) {
+				return;
+			}
+
+			isTabEditHost = value;
+			RegisterWithParent();
+		}
+	}
+
+	public PostTabItem? EditingTab {
+		get => editingTab;
+		private set {
+			if (ReferenceEquals(editingTab, value)) {
+				return;
+			}
+
+			editingTab = value;
+			RaisePropertyChanged(() => EditingTab);
+			RaisePropertyChanged(() => IsEditingTab);
+			RaisePropertyChanged(() => EditingTabTitle);
+			RaisePropertyChanged(() => SubmitToolTip);
+			RaisePropertyChanged(() => SubmitIcon);
+		}
+	}
+
+	public bool IsEditingTab => editingTab != null;
+
+	public string EditingTabTitle => editingTab?.Title ?? string.Empty;
+
+	public string SubmitToolTip => IsEditingTab ? "Update tab tags (Enter)" : "Search";
+
+	public IconNameEnum SubmitIcon => IsEditingTab ? IconNameEnum.Checkmark : IconNameEnum.Search;
+
+	public void BeginEditTab(PostTabItem tab) {
+		EditingTab = tab;
+		IsQuickPresetsOpen = false;
+		Prefill(tab.Tags);
+	}
+
+	public void ClearEditTab() {
+		EditingTab = null;
+		IsQuickPresetsOpen = false;
+	}
+
+	private DelegateCommand? cancelEditTabCommand;
+	public ICommand CancelEditTabCommand => cancelEditTabCommand ??= new DelegateCommand(() => {
+		IsQuickPresetsOpen = false;
+		parentViewModel?.CloseEditTabTagsPopup();
+	});
 
 	protected override void OnInitialize() {
 		Api = E621API.GetAPI(ViewParameter.ModuleType);
@@ -159,7 +239,22 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 	protected override void OnParentViewModelChanged(object parentViewModel) {
 		base.OnParentViewModelChanged(parentViewModel);
 		this.parentViewModel = (E621MainViewModel?)parentViewModel;
-		this.parentViewModel?.SearchPopupViewModel = this;
+		RegisterWithParent();
+	}
+
+	private void RegisterWithParent() {
+		if (parentViewModel == null) {
+			return;
+		}
+
+		if (isTabEditHost) {
+			if (ReferenceEquals(parentViewModel.SearchPopupViewModel, this)) {
+				parentViewModel.SearchPopupViewModel = null;
+			}
+			parentViewModel.EditTabSearchPopupViewModel = this;
+		} else {
+			parentViewModel.SearchPopupViewModel = this;
+		}
 	}
 
 	private DelegateCommand? loadedCommand;
@@ -170,7 +265,11 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 	private void Submit() {
 		string[] tags = TagsSearchService.GetSearchTags();
 		IsQuickPresetsOpen = false;
-		parentViewModel?.SearchSubmit(tags);
+		if (editingTab is { } target) {
+			parentViewModel?.ReplaceTabTags(target, tags);
+		} else {
+			parentViewModel?.SearchSubmit(tags);
+		}
 	}
 
 	public ICommand FeelingLuckyCommand => field ??= new DelegateCommand(FeelingLucky);
@@ -180,7 +279,11 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 			.Append("order:random")
 			.ToArray();
 		IsQuickPresetsOpen = false;
-		parentViewModel?.SearchSubmit(tags);
+		if (editingTab is { } target) {
+			parentViewModel?.ReplaceTabTags(target, tags);
+		} else {
+			parentViewModel?.SearchSubmit(tags);
+		}
 	}
 
 	public ICommand OnSearchTextSelectionChangedCommand => field ??= new DelegateCommand<RoutedEventArgs>(_ => {
@@ -208,8 +311,14 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 				if (IsQuickPresetsOpen) {
 					IsQuickPresetsOpen = false;
 					e.Handled = true;
-				} else {
+				} else if (TagsSearchService.SelectedItem != null) {
 					mainListBox.UnselectAll();
+					e.Handled = true;
+				} else if (IsEditingTab) {
+					parentViewModel?.CloseEditTabTagsPopup();
+					e.Handled = true;
+				} else {
+					parentViewModel?.SearchPopupService?.Object?.Hide();
 					e.Handled = true;
 				}
 			}
@@ -252,11 +361,11 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 			}
 
 			box.Focus();
+			Keyboard.Focus(box);
 			box.CaretIndex = TagsSearchService.SearchText.Length;
 			box.SelectionLength = 0;
 		}
 
-		FocusSearchBox();
 		DispatcherService.Dispatcher.BeginInvoke(Apply, DispatcherPriority.Loaded);
 		DispatcherService.Dispatcher.BeginInvoke(Apply, DispatcherPriority.Input);
 	}
@@ -302,7 +411,11 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 		}
 
 		IsQuickPresetsOpen = false;
-		parentViewModel?.SearchSubmit(tags);
+		if (editingTab is { } target) {
+			parentViewModel?.ReplaceTabTags(target, tags);
+		} else {
+			parentViewModel?.SearchSubmit(tags);
+		}
 	});
 
 	private DelegateCommand? saveCurrentPresetCommand;

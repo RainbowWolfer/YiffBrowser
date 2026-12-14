@@ -2,15 +2,20 @@ using RW.Base.WPF.Extensions;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.ViewModels;
+using YiffBrowser.E621.Views.Subs;
 
 namespace YiffBrowser.E621.Views;
 
 public partial class E621MainView : UserControl {
 	private readonly E621ShortcutDispatcher shortcutDispatcher;
+	private Window? hostWindow;
 
 	public E621MainView(ViewParameter viewParameter) {
 		InitializeComponent();
@@ -22,6 +27,8 @@ public partial class E621MainView : UserControl {
 		DataContext = viewModel;
 		HandyControl.Controls.ConfettiCannon.SetToken(ConfettiContainer, viewModel.ConfettiToken);
 		viewModel.PropertyChanged += ViewModel_PropertyChanged;
+		viewModel.EditTabTagsRequested += ViewModel_EditTabTagsRequested;
+		viewModel.CloseEditTabTagsRequested += ViewModel_CloseEditTabTagsRequested;
 		EnsureTabOverview(viewModel);
 
 		Loaded += E621MainView_Loaded;
@@ -29,12 +36,132 @@ public partial class E621MainView : UserControl {
 	}
 
 	private void E621MainView_Loaded(object sender, RoutedEventArgs e) {
+		DetachHostWindow();
 		if (Window.GetWindow(this) is { } window) {
+			hostWindow = window;
+			hostWindow.Deactivated += HostWindow_DismissEditTabPopup;
+			hostWindow.LocationChanged += HostWindow_DismissEditTabPopup;
 			shortcutDispatcher.Attach(window);
 		}
 	}
 
-	private void E621MainView_Unloaded(object sender, RoutedEventArgs e) => shortcutDispatcher.Detach();
+	private void E621MainView_Unloaded(object sender, RoutedEventArgs e) {
+		DetachHostWindow();
+		EditTabTagsPopup.IsOpen = false;
+		shortcutDispatcher.Detach();
+	}
+
+	private void DetachHostWindow() {
+		if (hostWindow != null) {
+			hostWindow.Deactivated -= HostWindow_DismissEditTabPopup;
+			hostWindow.LocationChanged -= HostWindow_DismissEditTabPopup;
+			hostWindow = null;
+		}
+	}
+
+	private void HostWindow_DismissEditTabPopup(object? sender, EventArgs e) {
+		if (EditTabTagsPopup.IsOpen) {
+			EditTabTagsPopup.IsOpen = false;
+		}
+	}
+
+	private void ViewModel_EditTabTagsRequested(PostTabItem tab) {
+		if (DataContext is not E621MainViewModel viewModel) {
+			return;
+		}
+
+		EditTabTagsPopup.IsOpen = false;
+
+		(UIElement anchor, PlacementMode placement, double hOffset, double vOffset) = ResolveEditTabAnchor(viewModel, tab);
+		EditTabTagsPopup.PlacementTarget = anchor;
+		EditTabTagsPopup.Placement = placement;
+		EditTabTagsPopup.HorizontalOffset = hOffset;
+		EditTabTagsPopup.VerticalOffset = vOffset;
+
+		Dispatcher.BeginInvoke(() => {
+			if (!viewModel.Tabs.Contains(tab)) {
+				return;
+			}
+
+			EditTabTagsPopup.StaysOpen = true;
+			EditTabTagsPopup.IsOpen = true;
+
+			void Fill() {
+				if (EditTabTagsPopup.IsOpen && EditTabTagsSearchView.DataContext is SearchViewModel searchVm) {
+					searchVm.BeginEditTab(tab);
+				}
+			}
+
+			Fill();
+			Dispatcher.BeginInvoke(Fill, DispatcherPriority.Loaded);
+			Dispatcher.BeginInvoke(() => {
+				if (EditTabTagsPopup.IsOpen) {
+					EditTabTagsPopup.StaysOpen = false;
+				}
+			}, DispatcherPriority.Input);
+		}, DispatcherPriority.Input);
+	}
+
+	private void ViewModel_CloseEditTabTagsRequested() {
+		EditTabTagsPopup.StaysOpen = false;
+		EditTabTagsPopup.IsOpen = false;
+	}
+
+	private void EditTabTagsPopup_Opened(object? sender, EventArgs e) {
+		if (DataContext is E621MainViewModel viewModel) {
+			viewModel.IsEditTabTagsPopupOpen = true;
+		}
+	}
+
+	private void EditTabTagsPopup_Closed(object? sender, EventArgs e) {
+		EditTabTagsPopup.StaysOpen = false;
+		if (EditTabTagsSearchView.DataContext is SearchViewModel searchVm) {
+			searchVm.ClearEditTab();
+		}
+		if (DataContext is E621MainViewModel viewModel) {
+			viewModel.IsEditTabTagsPopupOpen = false;
+		}
+	}
+
+	private (UIElement Target, PlacementMode Placement, double HorizontalOffset, double VerticalOffset) ResolveEditTabAnchor(
+		E621MainViewModel viewModel,
+		PostTabItem tab) {
+		if (!viewModel.IsTabOverviewVisible) {
+			FrameworkElement? header = PostTabControlView.GetTabHeaderElement(tab);
+			if (header is { IsVisible: true }) {
+				return viewModel.ViewConfigService.TabDock switch {
+					Dock.Bottom => (header, PlacementMode.Top, 0, -4),
+					Dock.Left => (header, PlacementMode.Right, 4, 0),
+					Dock.Right => (header, PlacementMode.Left, -4, 0),
+					_ => (header, PlacementMode.Bottom, 0, 4),
+				};
+			}
+		} else if (TabOverviewHost.Content is DependencyObject overviewRoot) {
+			FrameworkElement? card = FindVisibleCardForTab(overviewRoot, tab);
+			if (card != null) {
+				return (card, PlacementMode.Bottom, 0, 4);
+			}
+		}
+
+		return (MainRoot, PlacementMode.MousePoint, 0, 8);
+	}
+
+	private static FrameworkElement? FindVisibleCardForTab(DependencyObject root, PostTabItem tab) {
+		int count = VisualTreeHelper.GetChildrenCount(root);
+		for (int i = 0; i < count; i++) {
+			DependencyObject child = VisualTreeHelper.GetChild(root, i);
+			if (child is Button { IsVisible: true } btn && ReferenceEquals(btn.DataContext, tab)) {
+				return btn;
+			}
+
+			FrameworkElement? nested = FindVisibleCardForTab(child, tab);
+			if (nested != null) {
+				return nested;
+			}
+		}
+
+		return null;
+	}
 
 	private void ShortcutCheatSheetOverlay_CloseRequested(object? sender, EventArgs e) {
 		if (DataContext is E621MainViewModel vm) {

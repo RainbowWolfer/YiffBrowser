@@ -287,7 +287,8 @@ internal partial class E621MainViewModel {
 			return;
 		}
 
-		ShowSearchPopup(item.Tags);
+		SearchPopupService.Object.Hide();
+		EditTabTagsRequested?.Invoke(item);
 	}
 	private bool CanEditTags(PostTabItem item) => item is { Kind: PostTabKind.Search };
 

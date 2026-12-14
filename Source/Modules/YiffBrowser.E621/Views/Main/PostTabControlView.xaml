@@ -60,6 +60,7 @@
 	</UserControl.Resources>
 	<Border Visibility="{Binding Tabs.Count, Converter={StaticResource IListToVisibilityConverter}}">
 		<c:TabControlEx
+			x:Name="MainTabControl"
 			Style="{StaticResource TabControl.Custom.Main}"
 			Margin="0"
 			Padding="0"
