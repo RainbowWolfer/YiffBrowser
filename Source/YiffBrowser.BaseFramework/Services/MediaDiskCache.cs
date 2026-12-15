@@ -117,20 +117,27 @@ public static class MediaDiskCache {
 		long expectedLength,
 		Action<int>? progress,
 		CancellationToken token = default,
-		MediaDownloadPriority priority = MediaDownloadPriority.Background
+		MediaDownloadPriority priority = MediaDownloadPriority.Background,
+		TrafficCategory? category = null
 	) {
 		if (!IsEnabled || !TryGetPath(key, out string path)) {
 			return null;
 		}
 
 		if (TryGetExistingFile(key, expectedLength, out string existing)) {
+			try {
+				long existingBytes = new FileInfo(existing).Length;
+				NetworkTrafficService.Instance.RecordCacheHit(existingBytes);
+			} catch {
+			}
 			return existing;
 		}
 
 		Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 		string partial = NewPartialPath(path);
 		try {
-			await MediaDownloadService.DownloadToFileAsync(uri, partial, priority, progress, token).ConfigureAwait(false);
+			TrafficCategory resolvedCategory = category ?? NetworkTrafficService.ResolveMediaCategory(key.Variant, uri);
+			await MediaDownloadService.DownloadToFileAsync(uri, partial, priority, progress, token, resolvedCategory).ConfigureAwait(false);
 			FileInfo written = new(partial);
 			if (expectedLength > 0 && written.Length != expectedLength) {
 				throw new IOException($"Cached download is {written.Length} bytes, expected {expectedLength}.");

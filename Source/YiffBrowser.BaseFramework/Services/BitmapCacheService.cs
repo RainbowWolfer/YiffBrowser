@@ -195,7 +195,8 @@ public class BitmapCacheItem(string? url) {
 		MediaCacheKey key = cacheKey;
 		_ = Task.Run(async () => {
 			try {
-				byte[] data = await MediaDownloadService.DownloadAsync(uri, MediaDownloadPriority.Background).ConfigureAwait(false);
+				TrafficCategory cat = NetworkTrafficService.ResolveMediaCategory(key.Variant, uri);
+				byte[] data = await MediaDownloadService.DownloadAsync(uri, MediaDownloadPriority.Background, category: cat).ConfigureAwait(false);
 				MediaDiskCache.TryStore(key, data);
 			} catch (Exception ex) {
 				BitmapCacheService.Log?.Warn(ex, "Image disk backfill failed: {Url}", uri);
@@ -285,13 +286,16 @@ public class BitmapCacheItem(string? url) {
 				if (!retriedDisk && cacheKey != null && MediaDiskCache.TryRead(cacheKey, out byte[] cached)) {
 					data = cached;
 					fromDisk = true;
+					NetworkTrafficService.Instance.RecordCacheHit(cached.Length);
 					ReportStage(startedGeneration, CacheLoadingStage.ReadingCache, data.Length, data.Length, 100, hasStarted: true);
 				} else {
+					TrafficCategory cat = NetworkTrafficService.ResolveMediaCategory(cacheKey?.Variant, uri);
 					data = await MediaDownloadService.DownloadDetailedAsync(
 						uri,
 						priority,
 						p => OnDetailedProgress(startedGeneration, p),
-						token).ConfigureAwait(false);
+						token,
+						cat).ConfigureAwait(false);
 					if (cacheKey != null) {
 						MediaDiskCache.TryStore(cacheKey, data);
 					}

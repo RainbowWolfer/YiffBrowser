@@ -44,6 +44,7 @@ internal partial class E621MainViewModel(
 ) : ViewModelBase, IDisposable {
 	public IDownloadService DownloadService { get; } = downloadService;
 	public SessionStatsService SessionStats => SessionStatsService.Instance;
+	public NetworkTrafficService NetworkTraffic => NetworkTrafficService.Instance;
 
 	public string ConfettiToken { get; } = $"E621Main_{Guid.NewGuid():N}";
 
@@ -358,7 +359,14 @@ internal partial class E621MainViewModel(
 	public ICommand OpenSessionStatsCommand => openSessionStatsCommand ??= new DelegateCommand(OpenSessionStats);
 	private void OpenSessionStats() {
 		Window? owner = UserControl?.Object is { } uc ? Window.GetWindow(uc) : null;
-		SessionStatsWindow.ShowOrActivate(owner, SearchSubmit);
+		SessionStatsWindow.ShowOrActivate(owner, SearchSubmit, StatisticsTab.Session);
+	}
+
+	private DelegateCommand? openTrafficStatsCommand;
+	public ICommand OpenTrafficStatsCommand => openTrafficStatsCommand ??= new DelegateCommand(OpenTrafficStats);
+	private void OpenTrafficStats() {
+		Window? owner = UserControl?.Object is { } uc ? Window.GetWindow(uc) : null;
+		SessionStatsWindow.ShowOrActivate(owner, SearchSubmit, StatisticsTab.Traffic);
 	}
 
 	public IDispatcherServiceEx DispatcherService => GetService<IDispatcherServiceEx>();

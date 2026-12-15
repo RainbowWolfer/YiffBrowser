@@ -86,6 +86,8 @@ public partial class App : ApplicationBase {
 		AppProfileService = new AppProfileService(folderConfig);
 		AppProfileService.LoadSettings();
 
+		NetworkTrafficService.Instance.Initialize(folderConfig.TrafficStatsFilePath);
+
 		SystemTrayIconService = new SystemTrayIconService();
 
 		CustomInitialize.Initialize();
@@ -167,6 +169,13 @@ public partial class App : ApplicationBase {
 			IoC.Resolve<IDownloadService>()?.FlushPersistence();
 		} catch (Exception ex) {
 			AppLog.For<App>().Error(ex, "Failed to flush download persistence");
+			Debug.WriteLine(ex);
+		}
+
+		try {
+			NetworkTrafficService.Instance.FlushSave();
+		} catch (Exception ex) {
+			AppLog.For<App>().Error(ex, "Failed to flush network traffic stats");
 			Debug.WriteLine(ex);
 		}
 	}

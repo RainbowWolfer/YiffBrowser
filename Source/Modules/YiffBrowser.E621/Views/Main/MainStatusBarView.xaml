@@ -118,6 +118,66 @@
 						</StackPanel>
 					</Button>
 
+					<!-- Clickable Network Traffic Pill -->
+					<Button
+						x:Name="TrafficStatsPillButton"
+						Style="{x:Null}"
+						Margin="6,0,0,0"
+						Padding="7,2"
+						VerticalAlignment="Center"
+						Background="{DynamicResource RegionBrush}"
+						BorderBrush="{DynamicResource BorderBrush}"
+						BorderThickness="1"
+						Command="{Binding OpenTrafficStatsCommand}"
+						Cursor="Hand"
+						ToolTip="{Binding NetworkTraffic.DetailedToolTip}">
+						<Button.Template>
+							<ControlTemplate TargetType="Button">
+								<Border x:Name="TrafficPill"
+									Padding="{TemplateBinding Padding}"
+									Background="{TemplateBinding Background}"
+									BorderBrush="{TemplateBinding BorderBrush}"
+									BorderThickness="{TemplateBinding BorderThickness}"
+									CornerRadius="4">
+									<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+								</Border>
+								<ControlTemplate.Triggers>
+									<Trigger Property="IsMouseOver" Value="True">
+										<Setter TargetName="TrafficPill" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+									</Trigger>
+									<Trigger Property="IsPressed" Value="True">
+										<Setter TargetName="TrafficPill" Property="Opacity" Value="0.8"/>
+									</Trigger>
+								</ControlTemplate.Triggers>
+							</ControlTemplate>
+						</Button.Template>
+						<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+							<bf:IconText
+								Margin="0,0,5,0"
+								VerticalAlignment="Center"
+								FontSize="12"
+								Icon="Globe">
+								<bf:IconText.Style>
+									<Style TargetType="bf:IconText">
+										<Setter Property="Foreground" Value="#38BDF8"/>
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding NetworkTraffic.IsActiveTransfer}" Value="True">
+												<Setter Property="Foreground" Value="#22C55E"/>
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</bf:IconText.Style>
+							</bf:IconText>
+							<TextBlock
+								d:Text="128.4 MB · ↓ 3.2 MB/s"
+								VerticalAlignment="Center"
+								FontSize="12"
+								Foreground="{DynamicResource PrimaryTextBrush}"
+								Opacity="0.85"
+								Text="{Binding NetworkTraffic.CompactSummary}"/>
+						</StackPanel>
+					</Button>
+
 					<!-- Holiday Celebration Pill (visible on special dates / Force* flags) -->
 					<Button
 						Style="{x:Null}"

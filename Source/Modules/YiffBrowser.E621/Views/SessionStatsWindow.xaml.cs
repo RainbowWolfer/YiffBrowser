@@ -1,34 +1,52 @@
+using RW.Icons;
 using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Controls;
+using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Services;
 
 namespace YiffBrowser.E621.Views;
 
+public enum StatisticsTab {
+	Session,
+	Traffic,
+}
+
 public partial class SessionStatsWindow : WindowBase {
 	private static SessionStatsWindow? activeInstance;
 
+	private static readonly SolidColorBrush ActiveDotBrush = CreateFrozenBrush(0x22, 0xC5, 0x5E);
+	private static readonly SolidColorBrush IdleDotBrush = CreateFrozenBrush(0x64, 0x74, 0x8B);
+	private static readonly SolidColorBrush TrafficAccentBrush = CreateFrozenBrush(0x38, 0xBD, 0xF8);
+
 	private Action<string[]>? onSearchTag;
 	private readonly DispatcherTimer clockTimer;
+	private StatisticsTab currentTab = StatisticsTab.Session;
+	private TrafficTimeRange currentTrafficRange = TrafficTimeRange.Session;
+	private IReadOnlyList<long> lastSpeedHistory = [];
+	private bool liveUpdatesRegistered;
 
 	public SessionStatsWindow() {
 		InitializeComponent();
 
 		clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-		clockTimer.Tick += (_, _) => RefreshDurationOnly();
+		clockTimer.Tick += (_, _) => OnClockTick();
 
 		Loaded += OnLoaded;
 		Closed += OnClosed;
 	}
 
-	public static void ShowOrActivate(Window? owner, Action<string[]>? onSearchTag) {
+	public static void ShowOrActivate(Window? owner, Action<string[]>? onSearchTag, StatisticsTab initialTab = StatisticsTab.Session) {
 		if (activeInstance != null) {
 			activeInstance.onSearchTag = onSearchTag;
 			if (activeInstance.WindowState == WindowState.Minimized) {
 				activeInstance.WindowState = WindowState.Normal;
 			}
+			activeInstance.SelectTab(initialTab);
 			activeInstance.RefreshAll();
 			activeInstance.Activate();
 			return;
@@ -37,37 +55,131 @@ public partial class SessionStatsWindow : WindowBase {
 		SessionStatsWindow window = new() {
 			Owner = owner,
 			onSearchTag = onSearchTag,
+			currentTab = initialTab,
 		};
 		activeInstance = window;
+		window.SelectTab(initialTab);
 		window.Show();
 	}
 
+	public void SelectTab(StatisticsTab tab) {
+		currentTab = tab;
+		if (SessionTabRadio != null && TrafficTabRadio != null) {
+			SessionTabRadio.IsChecked = tab == StatisticsTab.Session;
+			TrafficTabRadio.IsChecked = tab == StatisticsTab.Traffic;
+		}
+		ApplyTabVisualState();
+	}
+
 	private void OnLoaded(object sender, RoutedEventArgs e) {
-		SessionStatsService.Instance.PropertyChanged += OnStatsChanged;
+		SessionStatsService.Instance.PropertyChanged += OnSessionStatsChanged;
+		NetworkTrafficService.Instance.PropertyChanged += OnTrafficStatsChanged;
+		if (!liveUpdatesRegistered) {
+			liveUpdatesRegistered = true;
+			NetworkTrafficService.Instance.BeginLiveUpdates();
+		}
+		ApplyTabVisualState();
 		RefreshAll();
 		clockTimer.Start();
 	}
 
 	private void OnClosed(object? sender, EventArgs e) {
 		clockTimer.Stop();
-		SessionStatsService.Instance.PropertyChanged -= OnStatsChanged;
+		SessionStatsService.Instance.PropertyChanged -= OnSessionStatsChanged;
+		NetworkTrafficService.Instance.PropertyChanged -= OnTrafficStatsChanged;
+		if (liveUpdatesRegistered) {
+			liveUpdatesRegistered = false;
+			NetworkTrafficService.Instance.EndLiveUpdates();
+		}
 		if (ReferenceEquals(activeInstance, this)) {
 			activeInstance = null;
 		}
 	}
 
-	private void OnStatsChanged(object? sender, PropertyChangedEventArgs e) => RefreshAll();
+	private void OnSessionStatsChanged(object? sender, PropertyChangedEventArgs e) {
+		if (currentTab == StatisticsTab.Session) {
+			RefreshSessionStats();
+		}
+	}
+
+	private void OnTrafficStatsChanged(object? sender, PropertyChangedEventArgs e) {
+		if (currentTab == StatisticsTab.Traffic && e.PropertyName == nameof(NetworkTrafficService.CompactSummary)) {
+			RefreshTrafficStats();
+		}
+	}
+
+	private void OnClockTick() {
+		RefreshDurationOnly();
+		if (currentTab == StatisticsTab.Traffic) {
+			RefreshTrafficStats();
+		}
+	}
+
+	private void MainTabRadio_Checked(object sender, RoutedEventArgs e) {
+		if (!IsInitialized) {
+			return;
+		}
+
+		currentTab = TrafficTabRadio.IsChecked == true ? StatisticsTab.Traffic : StatisticsTab.Session;
+		ApplyTabVisualState();
+		RefreshAll();
+	}
+
+	private void TrafficRangeRadio_Checked(object sender, RoutedEventArgs e) {
+		if (!IsInitialized) {
+			return;
+		}
+
+		if (RangeTodayRadio.IsChecked == true) {
+			currentTrafficRange = TrafficTimeRange.Today;
+		} else if (Range7DaysRadio.IsChecked == true) {
+			currentTrafficRange = TrafficTimeRange.Last7Days;
+		} else if (RangeAllTimeRadio.IsChecked == true) {
+			currentTrafficRange = TrafficTimeRange.AllTime;
+		} else {
+			currentTrafficRange = TrafficTimeRange.Session;
+		}
+
+		RefreshTrafficStats();
+	}
+
+	private void ApplyTabVisualState() {
+		if (!IsInitialized) {
+			return;
+		}
+
+		bool isTraffic = currentTab == StatisticsTab.Traffic;
+		SessionTabContent.Visibility = isTraffic ? Visibility.Collapsed : Visibility.Visible;
+		TrafficTabContent.Visibility = isTraffic ? Visibility.Visible : Visibility.Collapsed;
+		ResetSessionButton.Visibility = isTraffic ? Visibility.Collapsed : Visibility.Visible;
+		ResetTrafficButton.Visibility = isTraffic ? Visibility.Visible : Visibility.Collapsed;
+
+		HeaderTitleText.Text = isTraffic ? "Traffic Statistics" : "Session Statistics";
+		HeaderIcon.Icon = isTraffic ? IconNameEnum.Globe : IconNameEnum.DataBarVertical;
+		if (isTraffic) {
+			HeaderIcon.Foreground = TrafficAccentBrush;
+		} else {
+			HeaderIcon.SetResourceReference(TextBlock.ForegroundProperty, "PrimaryBrush");
+		}
+	}
 
 	private void RefreshDurationOnly() {
 		DateTime started = SessionStatsService.Instance.SessionStartedAt;
 		TimeSpan elapsed = DateTime.Now - started;
+		if (elapsed < TimeSpan.Zero) {
+			elapsed = TimeSpan.Zero;
+		}
 		DurationText.Text = $"Active for {(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00} · Started at {started.ToString("HH:mm:ss", CultureInfo.InvariantCulture)}";
 	}
 
 	private void RefreshAll() {
-		SessionStatsSnapshot snap = SessionStatsService.Instance.GetSnapshot();
-
 		RefreshDurationOnly();
+		RefreshSessionStats();
+		RefreshTrafficStats();
+	}
+
+	private void RefreshSessionStats() {
+		SessionStatsSnapshot snap = SessionStatsService.Instance.GetSnapshot();
 
 		ViewedCountText.Text = snap.UniquePostsViewed.ToString("N0", CultureInfo.InvariantCulture);
 		TotalViewsSubText.Text = $"{snap.TotalPostViews:N0} total opens";
@@ -113,9 +225,201 @@ public partial class SessionStatsWindow : WindowBase {
 		TagsEmptyText.Visibility = snap.TopTags.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 	}
 
-	private void ResetButton_Click(object sender, RoutedEventArgs e) {
+	private void RefreshTrafficStats() {
+		TrafficSnapshot snap = NetworkTrafficService.Instance.GetSnapshot(currentTrafficRange);
+
+		// Live transfer indicator
+		bool active = snap.ActiveTransferCount > 0 || snap.CurrentBytesPerSecond > 0;
+		TransferStatusDot.Fill = active ? ActiveDotBrush : IdleDotBrush;
+		TransferStatusText.Text = snap.ActiveTransferCount > 0
+			? $"{snap.ActiveTransferCount} active"
+			: snap.CurrentBytesPerSecond > 0
+				? "Transferring"
+				: "Idle";
+
+		// 4 KPI Cards
+		TrafficSpeedText.Text = NetworkTrafficService.FormatSpeed(snap.CurrentBytesPerSecond);
+		TrafficPeakSubText.Text = $"Peak {NetworkTrafficService.FormatSpeed(snap.PeakBytesPerSecond)}";
+
+		TrafficDownloadedText.Text = NetworkTrafficService.FormatBytes(snap.DownloadedBytes);
+		TrafficUploadedSubText.Text = $"↑ {NetworkTrafficService.FormatBytes(snap.UploadedBytes)} uploaded";
+
+		TrafficRequestsText.Text = snap.RequestCount.ToString("N0", CultureInfo.InvariantCulture);
+		TrafficAvgSpeedSubText.Text = currentTrafficRange == TrafficTimeRange.Session
+			? $"Avg {NetworkTrafficService.FormatSpeed(snap.AverageBytesPerSecond)}"
+			: $"Hit rate {snap.CacheHitRatio * 100.0:0.#}%";
+
+		TrafficCacheSavedText.Text = NetworkTrafficService.FormatBytes(snap.CacheSavedBytes);
+		TrafficCacheHitsSubText.Text = $"{snap.CacheHitCount:N0} disk hit{(snap.CacheHitCount == 1 ? "" : "s")}";
+
+		// 60s Live Speed Chart
+		lastSpeedHistory = snap.SpeedHistoryBytesPerSecond;
+		RenderSpeedChart(lastSpeedHistory);
+
+		// Category Stacked Bar + Rows
+		CategorySummaryText.Text = $"{NetworkTrafficService.FormatBytes(snap.DownloadedBytes)} total";
+		UpdateCategoryStackedBar(snap);
+		CategoryBreakdownList.ItemsSource = snap.CategoryBreakdown
+			.Select(c => new TrafficCategoryRow(c))
+			.ToList();
+
+		// Site Breakdown Pills
+		List<TrafficSiteRow> siteRows = snap.SiteBreakdown
+			.Select(s => new TrafficSiteRow(s))
+			.ToList();
+		TrafficSitesItemsControl.ItemsSource = siteRows;
+		TrafficSitesEmptyText.Visibility = siteRows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+	}
+
+	private void UpdateCategoryStackedBar(TrafficSnapshot snap) {
+		long total = snap.DownloadedBytes;
+		if (total <= 0) {
+			CatPreviewsCol.Width = new GridLength(1, GridUnitType.Star);
+			CatImagesCol.Width = new GridLength(0, GridUnitType.Star);
+			CatVideosCol.Width = new GridLength(0, GridUnitType.Star);
+			CatDownloadsCol.Width = new GridLength(0, GridUnitType.Star);
+			CatApiCol.Width = new GridLength(0, GridUnitType.Star);
+			CatPreviewsBar.Visibility = Visibility.Collapsed;
+			CatImagesBar.Visibility = Visibility.Collapsed;
+			CatVideosBar.Visibility = Visibility.Collapsed;
+			CatDownloadsBar.Visibility = Visibility.Collapsed;
+			CatApiBar.Visibility = Visibility.Collapsed;
+			return;
+		}
+
+		long GetBytes(TrafficCategory cat) => snap.CategoryBreakdown.FirstOrDefault(x => x.Category == cat)?.Bytes ?? 0;
+		long previews = GetBytes(TrafficCategory.Previews);
+		long images = GetBytes(TrafficCategory.Images);
+		long videos = GetBytes(TrafficCategory.Videos);
+		long downloads = GetBytes(TrafficCategory.Downloads);
+		long api = GetBytes(TrafficCategory.Api);
+
+		CatPreviewsCol.Width = new GridLength(previews, GridUnitType.Star);
+		CatImagesCol.Width = new GridLength(images, GridUnitType.Star);
+		CatVideosCol.Width = new GridLength(videos, GridUnitType.Star);
+		CatDownloadsCol.Width = new GridLength(downloads, GridUnitType.Star);
+		CatApiCol.Width = new GridLength(api, GridUnitType.Star);
+
+		CatPreviewsBar.Visibility = previews > 0 ? Visibility.Visible : Visibility.Collapsed;
+		CatImagesBar.Visibility = images > 0 ? Visibility.Visible : Visibility.Collapsed;
+		CatVideosBar.Visibility = videos > 0 ? Visibility.Visible : Visibility.Collapsed;
+		CatDownloadsBar.Visibility = downloads > 0 ? Visibility.Visible : Visibility.Collapsed;
+		CatApiBar.Visibility = api > 0 ? Visibility.Visible : Visibility.Collapsed;
+	}
+
+	private void SpeedChartCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => RenderSpeedChart(lastSpeedHistory);
+
+	private void RenderSpeedChart(IReadOnlyList<long> samples) {
+		double width = SpeedChartCanvas.ActualWidth;
+		double height = SpeedChartCanvas.ActualHeight;
+		if (width <= 4 || height <= 4 || samples.Count < 2) {
+			return;
+		}
+
+		// Update horizontal reference lines
+		SetHorizontalLine(GridLine25, width, height * 0.25);
+		SetHorizontalLine(GridLine50, width, height * 0.50);
+		SetHorizontalLine(GridLine75, width, height * 0.75);
+
+		long maxObserved = 0;
+		for (int i = 0; i < samples.Count; i++) {
+			if (samples[i] > maxObserved) {
+				maxObserved = samples[i];
+			}
+		}
+
+		long scaleMax = ComputeNiceSpeedScale(maxObserved);
+		SpeedChartScaleText.Text = $"Scale: {NetworkTrafficService.FormatSpeed(scaleMax)}";
+
+		const double topPad = 8.0;
+		const double bottomPad = 4.0;
+		double plotHeight = Math.Max(1.0, height - topPad - bottomPad);
+		double baselineY = height - bottomPad;
+		double stepX = width / (samples.Count - 1);
+
+		PointCollection linePoints = new(samples.Count);
+		PointCollection areaPoints = new(samples.Count + 2) {
+			new Point(0, baselineY),
+		};
+
+		double lastX = 0;
+		double lastY = baselineY;
+		for (int i = 0; i < samples.Count; i++) {
+			double x = i * stepX;
+			double ratio = Math.Clamp(samples[i] / (double)scaleMax, 0.0, 1.0);
+			double y = baselineY - (ratio * plotHeight);
+			Point pt = new(x, y);
+			linePoints.Add(pt);
+			areaPoints.Add(pt);
+			lastX = x;
+			lastY = y;
+		}
+		areaPoints.Add(new Point(width, baselineY));
+
+		SpeedLinePolyline.Points = linePoints;
+		SpeedAreaPolygon.Points = areaPoints;
+
+		if (samples[^1] > 0) {
+			SpeedLiveDot.Visibility = Visibility.Visible;
+			Canvas.SetLeft(SpeedLiveDot, Math.Clamp(lastX - SpeedLiveDot.Width / 2.0, 0, width - SpeedLiveDot.Width));
+			Canvas.SetTop(SpeedLiveDot, Math.Clamp(lastY - SpeedLiveDot.Height / 2.0, 0, height - SpeedLiveDot.Height));
+		} else {
+			SpeedLiveDot.Visibility = Visibility.Collapsed;
+		}
+	}
+
+	private static void SetHorizontalLine(System.Windows.Shapes.Line line, double width, double y) {
+		line.X1 = 0;
+		line.X2 = width;
+		line.Y1 = y;
+		line.Y2 = y;
+	}
+
+	private static long ComputeNiceSpeedScale(long maxObservedBytesPerSec) {
+		long[] steps = [
+			64L * 1024,
+			256L * 1024,
+			512L * 1024,
+			1L * 1024 * 1024,
+			2L * 1024 * 1024,
+			5L * 1024 * 1024,
+			10L * 1024 * 1024,
+			25L * 1024 * 1024,
+			50L * 1024 * 1024,
+			100L * 1024 * 1024,
+			250L * 1024 * 1024,
+		];
+
+		long target = (long)(maxObservedBytesPerSec * 1.15);
+		foreach (long step in steps) {
+			if (target <= step) {
+				return step;
+			}
+		}
+		return Math.Max(steps[^1], target);
+	}
+
+	private void ResetSessionButton_Click(object sender, RoutedEventArgs e) {
 		SessionStatsService.Instance.Reset();
-		RefreshAll();
+		RefreshSessionStats();
+	}
+
+	private void ResetTrafficButton_Click(object sender, RoutedEventArgs e) {
+		if (ResetTrafficButton.ContextMenu is { } menu) {
+			menu.PlacementTarget = ResetTrafficButton;
+			menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+			menu.IsOpen = true;
+		}
+	}
+
+	private void ResetTrafficSession_Click(object sender, RoutedEventArgs e) {
+		NetworkTrafficService.Instance.ResetSession();
+		RefreshTrafficStats();
+	}
+
+	private void ClearTrafficHistory_Click(object sender, RoutedEventArgs e) {
+		NetworkTrafficService.Instance.ClearHistory();
+		RefreshTrafficStats();
 	}
 
 	private void TagRow_Click(object sender, RoutedEventArgs e) {
@@ -123,5 +427,40 @@ public partial class SessionStatsWindow : WindowBase {
 			onSearchTag?.Invoke([tag.Name]);
 			Owner?.Activate();
 		}
+	}
+
+	private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b) {
+		SolidColorBrush brush = new(Color.FromRgb(r, g, b));
+		brush.Freeze();
+		return brush;
+	}
+
+	private static SolidColorBrush ParseFrozenBrush(string hex) {
+		try {
+			Color color = (Color)ColorConverter.ConvertFromString(hex);
+			SolidColorBrush brush = new(color);
+			brush.Freeze();
+			return brush;
+		} catch {
+			return IdleDotBrush;
+		}
+	}
+
+	private sealed class TrafficCategoryRow(TrafficCategoryStat stat) {
+		public string Name { get; } = stat.Name;
+		public SolidColorBrush AccentBrush { get; } = ParseFrozenBrush(stat.ColorHex);
+		public string SizeText { get; } = NetworkTrafficService.FormatBytes(stat.Bytes);
+		public string PercentText { get; } = stat.Bytes > 0
+			? string.Create(CultureInfo.InvariantCulture, $"{stat.Ratio * 100.0:0.#}%")
+			: "0%";
+		public GridLength FilledLength { get; } = new(Math.Max(0.0, stat.Ratio), GridUnitType.Star);
+		public GridLength RemainingLength { get; } = new(Math.Max(0.0001, 1.0 - stat.Ratio), GridUnitType.Star);
+	}
+
+	private sealed class TrafficSiteRow(TrafficSiteStat stat) {
+		public string Name { get; } = stat.Name;
+		public SolidColorBrush AccentBrush { get; } = ParseFrozenBrush(stat.ColorHex);
+		public string SizeText { get; } = NetworkTrafficService.FormatBytes(stat.Bytes);
+		public string PercentText { get; } = string.Create(CultureInfo.InvariantCulture, $"({stat.Ratio * 100.0:0.#}%)");
 	}
 }

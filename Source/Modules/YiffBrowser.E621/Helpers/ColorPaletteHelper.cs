@@ -2,6 +2,7 @@ using System.IO;
 using System.Net.Http;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using YiffBrowser.BaseFramework.Services;
 
 namespace YiffBrowser.E621.Helpers;
 
@@ -42,7 +43,9 @@ public static class ColorPaletteHelper {
 			return [];
 		}
 
+		NetworkTrafficService.Instance.RecordRequest(TrafficCategory.Previews, url);
 		byte[] bytes = await httpClient.GetByteArrayAsync(url, token).ConfigureAwait(false);
+		NetworkTrafficService.Instance.RecordDownloadBytes(TrafficCategory.Previews, url, bytes.Length);
 		token.ThrowIfCancellationRequested();
 
 		return await Task.Run(() => ExtractFromBytes(bytes, maxColors, token), token).ConfigureAwait(false);

@@ -68,7 +68,8 @@ public static class MediaDownloadService {
 		Uri uri,
 		MediaDownloadPriority priority,
 		Action<int>? progress = null,
-		CancellationToken token = default
+		CancellationToken token = default,
+		TrafficCategory? category = null
 	) => DownloadDetailedAsync(
 		uri,
 		priority,
@@ -77,13 +78,15 @@ public static class MediaDownloadService {
 				progress(p.Percent);
 			}
 		},
-		token);
+		token,
+		category);
 
 	public static async Task<byte[]> DownloadDetailedAsync(
 		Uri uri,
 		MediaDownloadPriority priority,
 		Action<MediaDownloadProgress>? progress = null,
-		CancellationToken token = default
+		CancellationToken token = default,
+		TrafficCategory? category = null
 	) {
 		Task<IDisposable> slotTask = PriorityGate.AcquireAsync(uri, priority, token);
 		if (!slotTask.IsCompleted) {
@@ -91,7 +94,7 @@ public static class MediaDownloadService {
 		}
 		using IDisposable slot = await slotTask.ConfigureAwait(false);
 		progress?.Invoke(new MediaDownloadProgress(CacheLoadingStage.Connecting, 0, 0, 0));
-		return await ReadAllBytesAsync(uri, progress, token).ConfigureAwait(false);
+		return await ReadAllBytesAsync(uri, progress, token, category).ConfigureAwait(false);
 	}
 
 	public static Task DownloadToFileAsync(Uri uri, string destination, Action<int>? progress = null, CancellationToken token = default) => DownloadToFileAsync(uri, destination, MediaDownloadPriority.Background, progress, token);
@@ -102,15 +105,21 @@ public static class MediaDownloadService {
 		string destination,
 		MediaDownloadPriority priority,
 		Action<int>? progress = null,
-		CancellationToken token = default
+		CancellationToken token = default,
+		TrafficCategory? category = null
 	) {
 		using IDisposable slot = await PriorityGate.AcquireAsync(uri, priority, token).ConfigureAwait(false);
-		await WriteToFileAsync(uri, destination, progress, token).ConfigureAwait(false);
+		await WriteToFileAsync(uri, destination, progress, token, category).ConfigureAwait(false);
 	}
 
 	public static void RaisePriority(Uri uri, MediaDownloadPriority priority) => PriorityGate.RaisePriority(uri, priority);
 
-	private static async Task<byte[]> ReadAllBytesAsync(Uri uri, Action<MediaDownloadProgress>? progress, CancellationToken token) {
+	private static async Task<byte[]> ReadAllBytesAsync(Uri uri, Action<MediaDownloadProgress>? progress, CancellationToken token, TrafficCategory? category) {
+		TrafficCategory resolvedCategory = category ?? NetworkTrafficService.ResolveMediaCategory(null, uri);
+		string site = NetworkTrafficService.ResolveSite(uri);
+		NetworkTrafficService.Instance.RecordRequest(resolvedCategory, uri);
+		using IDisposable transferLease = NetworkTrafficService.Instance.TrackActiveTransfer();
+
 		using HttpRequestMessage request = new(HttpMethod.Get, uri);
 		request.Headers.UserAgent.ParseAdd(NetCode.UserAgent);
 
@@ -132,6 +141,7 @@ public static class MediaDownloadService {
 			long total = 0;
 			int read;
 			while ((read = await stream.ReadAsync(chunk, token).ConfigureAwait(false)) > 0) {
+				NetworkTrafficService.Instance.RecordDownloadBytes(resolvedCategory, site, read);
 				await buffer.WriteAsync(chunk.AsMemory(0, read), token).ConfigureAwait(false);
 				total += read;
 
@@ -150,7 +160,12 @@ public static class MediaDownloadService {
 		return buffer.ToArray();
 	}
 
-	private static async Task WriteToFileAsync(Uri uri, string destination, Action<int>? progress, CancellationToken token) {
+	private static async Task WriteToFileAsync(Uri uri, string destination, Action<int>? progress, CancellationToken token, TrafficCategory? category) {
+		TrafficCategory resolvedCategory = category ?? NetworkTrafficService.ResolveMediaCategory(null, uri);
+		string site = NetworkTrafficService.ResolveSite(uri);
+		NetworkTrafficService.Instance.RecordRequest(resolvedCategory, uri);
+		using IDisposable transferLease = NetworkTrafficService.Instance.TrackActiveTransfer();
+
 		using HttpRequestMessage request = new(HttpMethod.Get, uri);
 		request.Headers.UserAgent.ParseAdd(NetCode.UserAgent);
 
@@ -169,6 +184,7 @@ public static class MediaDownloadService {
 			long total = 0;
 			int read;
 			while ((read = await stream.ReadAsync(chunk, token).ConfigureAwait(false)) > 0) {
+				NetworkTrafficService.Instance.RecordDownloadBytes(resolvedCategory, site, read);
 				await file.WriteAsync(chunk.AsMemory(0, read), token).ConfigureAwait(false);
 				total += read;
 

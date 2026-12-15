@@ -183,8 +183,18 @@ public static class NetCode {
 				try {
 					(HttpClientWrapper client, IDisposable lease) = AcquireClient(method, url);
 					using (lease) {
+						NetworkTrafficService.Instance.RecordRequest(TrafficCategory.Api, request.RequestUri);
+						if (content?.Headers.ContentLength is long uploadBytes and > 0) {
+							NetworkTrafficService.Instance.RecordUploadBytes(request.RequestUri, uploadBytes);
+						}
+						using IDisposable transferLease = NetworkTrafficService.Instance.TrackActiveTransfer();
 						response = await client.HttpClient.SendAsync(request, token).ConfigureAwait(false);
 						responseContent = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
+						long apiBytes = response.Content.Headers.ContentLength
+							?? (responseContent != null ? Encoding.UTF8.GetByteCount(responseContent) : 0);
+						if (apiBytes > 0) {
+							NetworkTrafficService.Instance.RecordDownloadBytes(TrafficCategory.Api, request.RequestUri, apiBytes);
+						}
 						code = response.StatusCode;
 
 						if (response.IsSuccessStatusCode) {

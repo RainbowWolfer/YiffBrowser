@@ -149,6 +149,14 @@ public class VideoCacheItem(string? url, long fileSize) {
 			}
 
 			if (cacheKey != null && MediaDiskCache.TryGetExistingFile(cacheKey, FileSize, out string existing)) {
+				long cachedBytes = FileSize;
+				if (cachedBytes <= 0) {
+					try {
+						cachedBytes = new FileInfo(existing).Length;
+					} catch {
+					}
+				}
+				NetworkTrafficService.Instance.RecordCacheHit(cachedBytes);
 				LocalPath = existing;
 				IsLoading = false;
 				HasError = false;
@@ -173,7 +181,7 @@ public class VideoCacheItem(string? url, long fileSize) {
 	private async Task LoadAsync(Uri uri, int startedGeneration, MediaDownloadPriority priority, CancellationToken token) {
 		try {
 			if (cacheKey != null && MediaDiskCache.IsEnabled) {
-				string? path = await MediaDiskCache.DownloadToFileAsync(cacheKey, uri, FileSize, OnProgress, token, priority).ConfigureAwait(false);
+				string? path = await MediaDiskCache.DownloadToFileAsync(cacheKey, uri, FileSize, OnProgress, token, priority, TrafficCategory.Videos).ConfigureAwait(false);
 				if (Volatile.Read(ref generation) != startedGeneration) {
 					return;
 				}
@@ -199,7 +207,7 @@ public class VideoCacheItem(string? url, long fileSize) {
 				}
 			}
 
-			byte[] data = await MediaDownloadService.DownloadAsync(uri, priority, OnProgress, token).ConfigureAwait(false);
+			byte[] data = await MediaDownloadService.DownloadAsync(uri, priority, OnProgress, token, TrafficCategory.Videos).ConfigureAwait(false);
 			bool memoryCompleted;
 			lock (stateLock) {
 				memoryCompleted = startedGeneration == generation;

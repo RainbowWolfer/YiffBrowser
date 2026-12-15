@@ -318,6 +318,10 @@ public class DownloadItem : BindableBase {
 				request.Headers.Range = new RangeHeaderValue(existingLength, null);
 			}
 
+			string trafficSite = NetworkTrafficService.ResolveSiteFromHint(FileUrl);
+			NetworkTrafficService.Instance.RecordRequest(TrafficCategory.Downloads, FileUrl);
+			using IDisposable transferLease = NetworkTrafficService.Instance.TrackActiveTransfer();
+
 			using HttpResponseMessage response = await CurrentHttpClient
 				.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
 				.ConfigureAwait(false);
@@ -378,6 +382,7 @@ public class DownloadItem : BindableBase {
 			}
 
 			while ((readBytes = await contentStream.ReadAsync(buffer, token).ConfigureAwait(false)) > 0) {
+				NetworkTrafficService.Instance.RecordDownloadBytes(TrafficCategory.Downloads, trafficSite, readBytes);
 				await fileStream.WriteAsync(buffer.AsMemory(0, readBytes), token).ConfigureAwait(false);
 				totalRead += readBytes;
 				UpdateProgress(totalRead, totalBytes, sessionStartOffset);
@@ -470,6 +475,7 @@ public class DownloadItem : BindableBase {
 		try {
 			using HttpRequestMessage request = new(HttpMethod.Head, FileUrl);
 			ApplyUserAgent(request);
+			NetworkTrafficService.Instance.RecordRequest(TrafficCategory.Downloads, FileUrl);
 			using HttpResponseMessage response = await CurrentHttpClient
 				.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token)
 				.ConfigureAwait(false);
