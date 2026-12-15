@@ -40,6 +40,10 @@
 		<wpf:CommandProxy x:Key="CloseAllBeforeTabsCommand" Command="{Binding CloseAllBeforeTabsCommand}"/>
 		<wpf:CommandProxy x:Key="CloseAllAfterTabsCommand" Command="{Binding CloseAllAfterTabsCommand}"/>
 		<wpf:CommandProxy x:Key="CloseAllOtherTabsCommand" Command="{Binding CloseAllOtherTabsCommand}"/>
+		<wpf:CommandProxy x:Key="ToggleOverviewSectionCommand" Command="{Binding ToggleOverviewSectionCommand}"/>
+		<wpf:CommandProxy x:Key="NewTabInGroupCommand" Command="{Binding NewTabInGroupCommand}"/>
+		<wpf:CommandProxy x:Key="UngroupCommand" Command="{Binding UngroupCommand}"/>
+		<wpf:CommandProxy x:Key="CloseGroupCommand" Command="{Binding CloseGroupCommand}"/>
 		<Style x:Key="RecentClosedMenuItemStyle" TargetType="MenuItem" BasedOn="{StaticResource MenuItem.Custom}">
 			<Setter Property="Header" Value="{Binding Header}"/>
 			<Setter Property="Command" Value="{Binding Command}"/>
@@ -168,208 +172,359 @@
 										ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
 								</ContextMenu>
 							</hc:ScrollViewer.ContextMenu>
-							<c:TabCardItemsControl
-								dd:DragDrop.DragAdornerMultiItemTemplate="{StaticResource TabDragAdorner}"
-								dd:DragDrop.DragAdornerTemplate="{StaticResource TabDragAdorner}"
-								dd:DragDrop.DragAdornerTranslation="16,16"
-								dd:DragDrop.DragMouseAnchorPoint="0,0"
-								dd:DragDrop.DragPreviewMaxItemsCount="30"
-								dd:DragDrop.IsDragSource="True"
-								dd:DragDrop.IsDropTarget="True"
-								dd:DragDrop.MinimumHorizontalDragDistance="12"
-								dd:DragDrop.MinimumVerticalDragDistance="12"
-								ItemsSource="{Binding Tabs}"
-								d:ItemsSource="{d:SampleData ItemCount=15}">
-
-								<ItemsControl.ItemsPanel>
-									<ItemsPanelTemplate>
-										<wpf:SpacingStackPanel
-											Margin="12"
-											ChildWrapping="True"
-											HorizontalSpacing="12"
-											Orientation="Horizontal"
-											VerticalSpacing="12"/>
-									</ItemsPanelTemplate>
-								</ItemsControl.ItemsPanel>
-
+							<ItemsControl
+								x:Name="TabOverviewSectionsControl"
+								Padding="12"
+								ItemsSource="{Binding TabOverviewSections}">
 								<ItemsControl.ItemTemplate>
 									<DataTemplate>
-										<Button
-											Width="200"
-											Height="220"
-											Padding="0"
-											HorizontalContentAlignment="Stretch"
-											VerticalContentAlignment="Stretch"
-											Command="{StaticResource TabCardClickCommand}"
-											CommandParameter="{Binding}">
+										<StackPanel Margin="0,0,0,14">
+											<!-- Collapsible Group / Ungrouped Section Header -->
+											<Border
+												Margin="0,0,0,8"
+												Padding="8,5"
+												Background="{DynamicResource SecondaryRegionBrush}"
+												BorderBrush="{DynamicResource BorderBrush}"
+												BorderThickness="1"
+												CornerRadius="6"
+												dd:DragDrop.DropHandler="{Binding Source={StaticResource ViewModel}, Path=Data.TabDropHandler}"
+												dd:DragDrop.IsDropTarget="True"
+												Visibility="{Binding ShowSectionHeader, Converter={StaticResource Boolean2VisibilityConverter}}">
+												<DockPanel LastChildFill="True">
+													<!-- Group Quick Actions (right side, grouped sections only) -->
+													<StackPanel
+														DockPanel.Dock="Right"
+														Orientation="Horizontal"
+														Visibility="{Binding IsGrouped, Converter={StaticResource Boolean2VisibilityConverter}}">
+														<Button
+															Width="24"
+															Height="24"
+															Margin="2,0,0,0"
+															Padding="0"
+															Background="Transparent"
+															BorderThickness="0"
+															Command="{StaticResource NewTabInGroupCommand}"
+															CommandParameter="{Binding Group}"
+															Cursor="Hand"
+															ToolTip="New tab in group">
+															<bf:IconText FontSize="12" Icon="TabAdd"/>
+														</Button>
+														<Button
+															Width="24"
+															Height="24"
+															Margin="2,0,0,0"
+															Padding="0"
+															Background="Transparent"
+															BorderThickness="0"
+															Click="OverviewEditGroupButton_Click"
+															Cursor="Hand"
+															Tag="{Binding Group}"
+															ToolTip="Edit group">
+															<bf:IconText FontSize="12" Icon="Edit"/>
+														</Button>
+														<Button
+															Width="24"
+															Height="24"
+															Margin="2,0,0,0"
+															Padding="0"
+															Background="Transparent"
+															BorderThickness="0"
+															Command="{StaticResource UngroupCommand}"
+															CommandParameter="{Binding Group}"
+															Cursor="Hand"
+															ToolTip="Ungroup">
+															<bf:IconText FontSize="12" Icon="SubtractCircle"/>
+														</Button>
+														<Button
+															Style="{DynamicResource CustomButtonStyle.Danger}"
+															Width="24"
+															Height="24"
+															Margin="2,0,0,0"
+															Padding="0"
+															Background="Transparent"
+															BorderThickness="0"
+															Command="{StaticResource CloseGroupCommand}"
+															CommandParameter="{Binding Group}"
+															Cursor="Hand"
+															ToolTip="Close group">
+															<bf:IconText FontSize="12" Icon="Delete"/>
+														</Button>
+													</StackPanel>
 
-											<Button.Style>
-												<Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
-													<Setter Property="BorderThickness" Value="1"/>
-													<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-													<Style.Triggers>
-														<DataTrigger Binding="{Binding IsManageSelected}" Value="True">
-															<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-															<Setter Property="BorderThickness" Value="2"/>
-														</DataTrigger>
-													</Style.Triggers>
-												</Style>
-											</Button.Style>
-
-											<Button.ContextMenu>
-												<ContextMenu>
-													<MenuItem
-														bf:IconExtension.Icon="Open"
-														Command="{StaticResource OpenTabCardCommand}"
+													<!-- Left clickable collapse/expand header -->
+													<Button
+														Padding="4,2"
+														HorizontalAlignment="Stretch"
+														HorizontalContentAlignment="Left"
+														Background="Transparent"
+														BorderThickness="0"
+														Command="{StaticResource ToggleOverviewSectionCommand}"
 														CommandParameter="{Binding}"
-														Header="Open"/>
-													<Separator/>
-													<MenuItem
-														bf:IconExtension.Icon="SelectAllOn"
-														Command="{StaticResource SelectTabCardCommand}"
-														CommandParameter="{Binding}"
-														Header="Select"/>
-													<MenuItem bf:IconExtension.Icon="SelectAllOn" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
-													<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
-													<Separator/>
-													<MenuItem
-														bf:IconExtension.Icon="Dismiss"
-														Command="{StaticResource CloseTabCommand}"
-														CommandParameter="{Binding}"
-														Header="Close"/>
-													<MenuItem
-														bf:IconExtension.Icon="Dismiss"
-														Command="{StaticResource CloseAllOtherTabsCommand}"
-														CommandParameter="{Binding}"
-														Header="Close Others"/>
-													<MenuItem
-														bf:IconExtension.Icon="ArrowUp"
-														Command="{StaticResource CloseAllBeforeTabsCommand}"
-														CommandParameter="{Binding}"
-														Header="Close All Before"/>
-													<MenuItem
-														bf:IconExtension.Icon="ArrowDown"
-														Command="{StaticResource CloseAllAfterTabsCommand}"
-														CommandParameter="{Binding}"
-														Header="Close All After"/>
-													<MenuItem bf:IconExtension.Icon="Delete" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
-													<Separator/>
-													<MenuItem
-														bf:IconExtension.Icon="Copy"
-														Command="{StaticResource CloneTabCommand}"
-														CommandParameter="{Binding}"
-														Header="Clone"/>
-													<MenuItem
-														bf:IconExtension.Icon="ArrowClockwise"
-														Command="{StaticResource RefreshTabCommand}"
-														CommandParameter="{Binding}"
-														Header="Refresh"/>
-													<MenuItem
-														bf:IconExtension.Icon="Edit"
-														Command="{StaticResource EditTagsCommand}"
-														CommandParameter="{Binding}"
-														Header="Edit Tags"/>
-													<MenuItem
-														bf:IconExtension.Icon="Copy"
-														Command="{StaticResource CopyTabTagsCommand}"
-														CommandParameter="{Binding}"
-														Header="Copy Tags"/>
-													<MenuItem
-														bf:IconExtension.Icon="Search"
-														Command="{StaticResource AppendSearchCommand}"
-														CommandParameter="{Binding}"
-														Header="Append Search"/>
-													<MenuItem
-														bf:IconExtension.Icon="ArrowUpload"
-														Command="{StaticResource MoveTabToFrontCommand}"
-														CommandParameter="{Binding}"
-														Header="Move to Front"/>
-													<Separator/>
-													<MenuItem
-														bf:IconExtension.Icon="Bookmark"
-														Command="{StaticResource AddTabToBookmarksCommand}"
-														CommandParameter="{Binding}"
-														Header="Add to Bookmarks"/>
-													<Separator/>
-													<MenuItem
-														bf:IconExtension.Icon="History"
-														Header="Recent Closed Tabs"
-														ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}"
-														ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
-												</ContextMenu>
-											</Button.ContextMenu>
-
-											<Grid>
-												<Grid.RowDefinitions>
-													<RowDefinition Height="auto"/>
-													<RowDefinition Height="*"/>
-												</Grid.RowDefinitions>
-
-												<wpf:ClippingBorder Grid.Row="0" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource BorderBrush}">
-													<Border.Style>
-														<Style TargetType="Border">
-															<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
-															<Style.Triggers>
-																<DataTrigger Binding="{Binding IsManageSelected}" Value="True">
-																	<Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
-																</DataTrigger>
-															</Style.Triggers>
-														</Style>
-													</Border.Style>
-													<DockPanel>
-														<Border
-															MinWidth="20"
-															VerticalAlignment="Stretch"
-															BorderThickness="0,0,0,0"
-															BorderBrush="{DynamicResource BorderBrush}"
-															CornerRadius="0,4,0,0"
-															DockPanel.Dock="Right">
-															<Border.Background>
-																<SolidColorBrush Opacity="0.3" Color="Black"/>
-															</Border.Background>
-															<TextBlock
-																Margin="4,0"
+														Cursor="Hand">
+														<StackPanel Orientation="Horizontal">
+															<bf:IconText
+																Margin="0,0,8,0"
 																VerticalAlignment="Center"
-																DockPanel.Dock="Right"
 																FontSize="12"
-																Opacity="0.8"
-																Text="{Binding CurrentPage, StringFormat=P{0}}"/>
-														</Border>
-														<TextBlock
-															Margin="4,2"
-															VerticalAlignment="Center"
-															Text="{Binding Title}"
-															TextTrimming="CharacterEllipsis"/>
-													</DockPanel>
-												</wpf:ClippingBorder>
+																Opacity="0.8">
+																<bf:IconText.Style>
+																	<Style TargetType="bf:IconText">
+																		<Setter Property="Icon" Value="ChevronDown"/>
+																		<Style.Triggers>
+																			<DataTrigger Binding="{Binding IsCollapsed}" Value="True">
+																				<Setter Property="Icon" Value="ChevronRight"/>
+																			</DataTrigger>
+																		</Style.Triggers>
+																	</Style>
+																</bf:IconText.Style>
+															</bf:IconText>
+															<Border
+																Width="10"
+																Height="10"
+																Margin="0,0,8,0"
+																VerticalAlignment="Center"
+																Background="{Binding AccentBrush}"
+																CornerRadius="5"
+																Visibility="{Binding IsGrouped, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+															<TextBlock
+																VerticalAlignment="Center"
+																FontSize="13"
+																FontWeight="SemiBold"
+																Foreground="{DynamicResource PrimaryTextBrush}"
+																Text="{Binding Title}"/>
+															<Border
+																Margin="8,0,0,0"
+																Padding="6,1"
+																VerticalAlignment="Center"
+																Background="{DynamicResource RegionBrush}"
+																BorderBrush="{DynamicResource BorderBrush}"
+																BorderThickness="1"
+																CornerRadius="10">
+																<TextBlock FontSize="11" Opacity="0.78" Text="{Binding CountLabel}"/>
+															</Border>
+														</StackPanel>
+													</Button>
+												</DockPanel>
+											</Border>
 
-												<wpf:ClippingBorder Grid.Row="1" Background="{DynamicResource ThirdlyRegionBrush}" CornerRadius="0,0,4,4">
-													<ItemsControl ItemsSource="{Binding CoverPreviewUrls}" d:ItemsSource="{d:SampleData ItemCount=4}">
-														<ItemsControl.ItemsPanel>
-															<ItemsPanelTemplate>
-																<UniformGrid Columns="2" Rows="2"/>
-															</ItemsPanelTemplate>
-														</ItemsControl.ItemsPanel>
-														<ItemsControl.ItemTemplate>
-															<DataTemplate>
-																<Border Margin="0.5" Background="{DynamicResource SecondaryRegionBrush}">
-																	<Image
-																		d:Source="{StaticResource Temp1_JPG}"
-																		Source="{Binding Converter={StaticResource NullImageSourceConverter}}"
-																		Stretch="UniformToFill"
-																		Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
-																</Border>
-															</DataTemplate>
-														</ItemsControl.ItemTemplate>
-													</ItemsControl>
-												</wpf:ClippingBorder>
+											<!-- Cards Grid for this section -->
+											<c:TabCardItemsControl
+												dd:DragDrop.DragAdornerMultiItemTemplate="{StaticResource TabDragAdorner}"
+												dd:DragDrop.DragAdornerTemplate="{StaticResource TabDragAdorner}"
+												dd:DragDrop.DragAdornerTranslation="16,16"
+												dd:DragDrop.DragMouseAnchorPoint="0,0"
+												dd:DragDrop.DragPreviewMaxItemsCount="30"
+												dd:DragDrop.DropHandler="{Binding Source={StaticResource ViewModel}, Path=Data.TabDropHandler}"
+												dd:DragDrop.IsDragSource="True"
+												dd:DragDrop.IsDropTarget="True"
+												dd:DragDrop.MinimumHorizontalDragDistance="12"
+												dd:DragDrop.MinimumVerticalDragDistance="12"
+												ItemsSource="{Binding Tabs}"
+												Visibility="{Binding IsCollapsed, Converter={StaticResource Boolean2VisibilityReConverter}}">
 
-											</Grid>
-										</Button>
+												<ItemsControl.ItemsPanel>
+													<ItemsPanelTemplate>
+														<wpf:SpacingStackPanel
+															Margin="0,0,0,4"
+															ChildWrapping="True"
+															HorizontalSpacing="12"
+															Orientation="Horizontal"
+															VerticalSpacing="12"/>
+													</ItemsPanelTemplate>
+												</ItemsControl.ItemsPanel>
+
+												<ItemsControl.ItemTemplate>
+													<DataTemplate>
+														<Button
+															Width="200"
+															Height="220"
+															Padding="0"
+															HorizontalContentAlignment="Stretch"
+															VerticalContentAlignment="Stretch"
+															Command="{StaticResource TabCardClickCommand}"
+															CommandParameter="{Binding}"
+															ContextMenuOpening="TabCardButton_ContextMenuOpening">
+
+															<Button.Style>
+																<Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+																	<Setter Property="BorderThickness" Value="1"/>
+																	<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+																	<Style.Triggers>
+																		<DataTrigger Binding="{Binding IsManageSelected}" Value="True">
+																			<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+																			<Setter Property="BorderThickness" Value="2"/>
+																		</DataTrigger>
+																	</Style.Triggers>
+																</Style>
+															</Button.Style>
+
+															<Button.ContextMenu>
+																<ContextMenu>
+																	<MenuItem
+																		bf:IconExtension.Icon="Open"
+																		Command="{StaticResource OpenTabCardCommand}"
+																		CommandParameter="{Binding}"
+																		Header="Open"/>
+																	<Separator/>
+																	<MenuItem
+																		bf:IconExtension.Icon="SelectAllOn"
+																		Command="{StaticResource SelectTabCardCommand}"
+																		CommandParameter="{Binding}"
+																		Header="Select"/>
+																	<MenuItem bf:IconExtension.Icon="SelectAllOn" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
+																	<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
+																	<Separator/>
+																	<MenuItem
+																		bf:IconExtension.Icon="Dismiss"
+																		Command="{StaticResource CloseTabCommand}"
+																		CommandParameter="{Binding}"
+																		Header="Close"/>
+																	<MenuItem
+																		bf:IconExtension.Icon="Dismiss"
+																		Command="{StaticResource CloseAllOtherTabsCommand}"
+																		CommandParameter="{Binding}"
+																		Header="Close Others"/>
+																	<MenuItem
+																		bf:IconExtension.Icon="ArrowUp"
+																		Command="{StaticResource CloseAllBeforeTabsCommand}"
+																		CommandParameter="{Binding}"
+																		Header="Close All Before"/>
+																	<MenuItem
+																		bf:IconExtension.Icon="ArrowDown"
+																		Command="{StaticResource CloseAllAfterTabsCommand}"
+																		CommandParameter="{Binding}"
+																		Header="Close All After"/>
+																	<MenuItem bf:IconExtension.Icon="Delete" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
+																	<Separator/>
+																	<MenuItem
+																		bf:IconExtension.Icon="Copy"
+																		Command="{StaticResource CloneTabCommand}"
+																		CommandParameter="{Binding}"
+																		Header="Clone"/>
+																	<MenuItem
+																		bf:IconExtension.Icon="ArrowClockwise"
+																		Command="{StaticResource RefreshTabCommand}"
+																		CommandParameter="{Binding}"
+																		Header="Refresh"/>
+																	<MenuItem
+																		bf:IconExtension.Icon="Edit"
+																		Command="{StaticResource EditTagsCommand}"
+																		CommandParameter="{Binding}"
+																		Header="Edit Tags"/>
+																	<MenuItem
+																		bf:IconExtension.Icon="Copy"
+																		Command="{StaticResource CopyTabTagsCommand}"
+																		CommandParameter="{Binding}"
+																		Header="Copy Tags"/>
+																	<MenuItem
+																		bf:IconExtension.Icon="Search"
+																		Command="{StaticResource AppendSearchCommand}"
+																		CommandParameter="{Binding}"
+																		Header="Append Search"/>
+																	<MenuItem
+																		bf:IconExtension.Icon="ArrowUpload"
+																		Command="{StaticResource MoveTabToFrontCommand}"
+																		CommandParameter="{Binding}"
+																		Header="Move to Front"/>
+																	<Separator/>
+																	<MenuItem
+																		bf:IconExtension.Icon="Bookmark"
+																		Command="{StaticResource AddTabToBookmarksCommand}"
+																		CommandParameter="{Binding}"
+																		Header="Add to Bookmarks"/>
+																	<Separator/>
+																	<MenuItem
+																		bf:IconExtension.Icon="History"
+																		Header="Recent Closed Tabs"
+																		ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}"
+																		ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
+																</ContextMenu>
+															</Button.ContextMenu>
+
+															<Grid>
+																<Grid.RowDefinitions>
+																	<RowDefinition Height="auto"/>
+																	<RowDefinition Height="auto"/>
+																	<RowDefinition Height="*"/>
+																</Grid.RowDefinitions>
+
+																<!-- Colored Group Top Accent Stripe -->
+																<Border
+																	Grid.Row="0"
+																	Height="3"
+																	Background="{Binding GroupAccentBrush}"
+																	CornerRadius="3,3,0,0"
+																	Visibility="{Binding IsInGroup, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+
+																<wpf:ClippingBorder Grid.Row="1" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource BorderBrush}">
+																	<Border.Style>
+																		<Style TargetType="Border">
+																			<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+																			<Style.Triggers>
+																				<DataTrigger Binding="{Binding IsManageSelected}" Value="True">
+																					<Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+																				</DataTrigger>
+																			</Style.Triggers>
+																		</Style>
+																	</Border.Style>
+																	<DockPanel>
+																		<Border
+																			MinWidth="20"
+																			VerticalAlignment="Stretch"
+																			BorderThickness="0,0,0,0"
+																			BorderBrush="{DynamicResource BorderBrush}"
+																			CornerRadius="0,4,0,0"
+																			DockPanel.Dock="Right">
+																			<Border.Background>
+																				<SolidColorBrush Opacity="0.3" Color="Black"/>
+																			</Border.Background>
+																			<TextBlock
+																				Margin="4,0"
+																				VerticalAlignment="Center"
+																				DockPanel.Dock="Right"
+																				FontSize="12"
+																				Opacity="0.8"
+																				Text="{Binding CurrentPage, StringFormat=P{0}}"/>
+																		</Border>
+																		<TextBlock
+																			Margin="4,2"
+																			VerticalAlignment="Center"
+																			Text="{Binding Title}"
+																			TextTrimming="CharacterEllipsis"/>
+																	</DockPanel>
+																</wpf:ClippingBorder>
+
+																<wpf:ClippingBorder Grid.Row="2" Background="{DynamicResource ThirdlyRegionBrush}" CornerRadius="0,0,4,4">
+																	<ItemsControl ItemsSource="{Binding CoverPreviewUrls}" d:ItemsSource="{d:SampleData ItemCount=4}">
+																		<ItemsControl.ItemsPanel>
+																			<ItemsPanelTemplate>
+																				<UniformGrid Columns="2" Rows="2"/>
+																			</ItemsPanelTemplate>
+																		</ItemsControl.ItemsPanel>
+																		<ItemsControl.ItemTemplate>
+																			<DataTemplate>
+																				<Border Margin="0.5" Background="{DynamicResource SecondaryRegionBrush}">
+																					<Image
+																						d:Source="{StaticResource Temp1_JPG}"
+																						Source="{Binding Converter={StaticResource NullImageSourceConverter}}"
+																						Stretch="UniformToFill"
+																						Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+																				</Border>
+																			</DataTemplate>
+																		</ItemsControl.ItemTemplate>
+																	</ItemsControl>
+																</wpf:ClippingBorder>
+
+															</Grid>
+														</Button>
+													</DataTemplate>
+												</ItemsControl.ItemTemplate>
+
+											</c:TabCardItemsControl>
+										</StackPanel>
 									</DataTemplate>
 								</ItemsControl.ItemTemplate>
-
-							</c:TabCardItemsControl>
+							</ItemsControl>
 						</hc:ScrollViewer>
 					</Border>
 
@@ -380,6 +535,81 @@
 						VerticalAlignment="Stretch"
 						Background="{DynamicResource BorderBrush}"
 						Visibility="{Binding ShowBookmarksPanel, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+
+					<!-- Inline Group Editor Popup for Overview Mode -->
+					<Popup
+						x:Name="OverviewGroupEditorPopup"
+						AllowsTransparency="True"
+						Placement="Bottom"
+						PopupAnimation="Fade"
+						StaysOpen="False"
+						Closed="OverviewGroupEditorPopup_Closed">
+						<Border
+							Width="236"
+							Margin="4"
+							Padding="10"
+							Background="{DynamicResource RegionBrush}"
+							BorderBrush="{DynamicResource BorderBrush}"
+							BorderThickness="1"
+							CornerRadius="8"
+							SnapsToDevicePixels="True">
+							<StackPanel>
+								<TextBox
+									x:Name="OverviewGroupNameTextBox"
+									Height="28"
+									Padding="8,0"
+									VerticalContentAlignment="Center"
+									hc:InfoElement.Placeholder="Name this group"
+									KeyDown="OverviewGroupNameTextBox_KeyDown"
+									TextChanged="OverviewGroupNameTextBox_TextChanged"/>
+
+								<ItemsControl
+									x:Name="OverviewGroupSwatches"
+									Margin="0,10,0,4"
+									ItemsSource="{Binding TabGroupColorPresets}">
+									<ItemsControl.ItemsPanel>
+										<ItemsPanelTemplate>
+											<UniformGrid Columns="5"/>
+										</ItemsPanelTemplate>
+									</ItemsControl.ItemsPanel>
+									<ItemsControl.ItemTemplate>
+										<DataTemplate>
+											<Button
+												Width="26"
+												Height="26"
+												Margin="0,3"
+												Padding="0"
+												HorizontalAlignment="Center"
+												VerticalAlignment="Center"
+												Background="Transparent"
+												BorderThickness="0"
+												Click="OverviewGroupColorSwatch_Click"
+												Cursor="Hand"
+												Tag="{Binding Hex}"
+												ToolTip="{Binding Name}">
+												<Grid Width="22" Height="22">
+													<Ellipse Fill="{Binding Brush}"/>
+													<Ellipse
+														x:Name="SelectionRing"
+														Stroke="{DynamicResource PrimaryTextBrush}"
+														StrokeThickness="2"
+														Visibility="Collapsed"/>
+													<bf:IconText
+														x:Name="SelectionCheck"
+														HorizontalAlignment="Center"
+														VerticalAlignment="Center"
+														FontSize="11"
+														Foreground="{Binding ForegroundBrush}"
+														Icon="Checkmark"
+														Visibility="Collapsed"/>
+												</Grid>
+											</Button>
+										</DataTemplate>
+									</ItemsControl.ItemTemplate>
+								</ItemsControl>
+							</StackPanel>
+						</Border>
+					</Popup>
 				</Grid>
 			</Border>
 

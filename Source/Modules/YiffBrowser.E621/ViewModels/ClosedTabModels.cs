@@ -18,6 +18,7 @@ internal sealed class ClosedTabRecord {
 	public string? CollectionId { get; init; }
 	public string? CustomTitle { get; init; }
 	public int[]? PinnedPostIds { get; init; }
+	public string? GroupId { get; init; }
 
 	public ClosedTabRecord() { }
 
@@ -31,6 +32,7 @@ internal sealed class ClosedTabRecord {
 		CollectionId = tab.CollectionId;
 		CustomTitle = tab.CustomTitle ?? tab.Title;
 		PinnedPostIds = tab.PinnedPostIds.Count > 0 ? [.. tab.PinnedPostIds] : null;
+		GroupId = tab.Group?.Id;
 	}
 
 	public ClosedTabRecord(string[] tags, int page) {
@@ -70,6 +72,7 @@ internal sealed class ClosedTabRecord {
 		CollectionId = CollectionId,
 		CustomTitle = CustomTitle,
 		PinnedPostIds = PinnedPostIds,
+		GroupId = GroupId,
 	};
 
 	public static ClosedTabRecord FromState(ClosedTabRecordState state) => new() {
@@ -83,6 +86,7 @@ internal sealed class ClosedTabRecord {
 		CollectionId = state.CollectionId,
 		CustomTitle = state.CustomTitle,
 		PinnedPostIds = state.PinnedPostIds,
+		GroupId = state.GroupId,
 	};
 }
 

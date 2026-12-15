@@ -806,25 +806,89 @@
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type c:TabItemEx}">
 					<Border Name="templateRoot" Background="Transparent" SnapsToDevicePixels="true">
-						<Border Name="mainBorder"
-							Margin="0"
-							VerticalAlignment="Bottom"
-							BorderThickness="0"
-							BorderBrush="Transparent"
-							Background="Transparent"
-							CornerRadius="0">
-							<ContentPresenter Name="contentPresenter"
-								Margin="{TemplateBinding Padding}"
-								HorizontalAlignment="Stretch"
-								VerticalAlignment="Stretch"
-								ContentSource="Header"
-								Focusable="False"
-								RecognizesAccessKey="True"
-								SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
-						</Border>
+						<StackPanel Name="tabLayoutPanel" Orientation="Horizontal">
+							<Border Name="PART_GroupPill"
+								Height="19"
+								Margin="4,0,2,2"
+								Padding="7,0,7,0"
+								VerticalAlignment="Bottom"
+								Background="{Binding GroupAccentBrush, FallbackValue=Transparent}"
+								CornerRadius="4"
+								Cursor="Hand"
+								SnapsToDevicePixels="True"
+								Tag="TabGroupPill"
+								Visibility="Collapsed">
+								<DockPanel LastChildFill="True">
+									<bf:IconText Name="groupPillChevron"
+										Margin="0,0,4,0"
+										VerticalAlignment="Center"
+										DockPanel.Dock="Left"
+										FontSize="10"
+										Foreground="{Binding GroupPillForegroundBrush, FallbackValue=White}"
+										Icon="ChevronDown"
+										Visibility="Collapsed"/>
+									<TextBlock Name="groupPillText"
+										MaxWidth="120"
+										VerticalAlignment="Center"
+										FontSize="11"
+										FontWeight="SemiBold"
+										Foreground="{Binding GroupPillForegroundBrush, FallbackValue=White}"
+										Text="{Binding GroupPillLabel, FallbackValue=''}"
+										TextTrimming="CharacterEllipsis"/>
+								</DockPanel>
+							</Border>
+
+							<Grid Name="tabBodyGrid">
+								<Border Name="mainBorder"
+									Margin="0"
+									VerticalAlignment="Bottom"
+									BorderThickness="0"
+									BorderBrush="Transparent"
+									Background="Transparent"
+									CornerRadius="0">
+									<ContentPresenter Name="contentPresenter"
+										Margin="{TemplateBinding Padding}"
+										HorizontalAlignment="Stretch"
+										VerticalAlignment="Stretch"
+										ContentSource="Header"
+										Focusable="False"
+										RecognizesAccessKey="True"
+										SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+								</Border>
+								<Border Name="groupAccentBar"
+									Height="2"
+									Margin="2,0,2,0"
+									HorizontalAlignment="Stretch"
+									VerticalAlignment="Bottom"
+									Background="{Binding GroupAccentBrush, FallbackValue=Transparent}"
+									CornerRadius="1"
+									IsHitTestVisible="False"
+									Visibility="Collapsed"/>
+							</Grid>
+						</StackPanel>
 					</Border>
 
 					<ControlTemplate.Triggers>
+
+						<DataTrigger Binding="{Binding IsFirstInGroup, FallbackValue=False}" Value="True">
+							<Setter TargetName="PART_GroupPill" Property="Visibility" Value="Visible"/>
+						</DataTrigger>
+
+						<DataTrigger Binding="{Binding IsTabHeaderHidden, FallbackValue=False}" Value="True">
+							<Setter TargetName="tabBodyGrid" Property="Visibility" Value="Collapsed"/>
+						</DataTrigger>
+
+						<DataTrigger Binding="{Binding IsInGroup, FallbackValue=False}" Value="True">
+							<Setter TargetName="groupAccentBar" Property="Visibility" Value="Visible"/>
+						</DataTrigger>
+
+						<DataTrigger Binding="{Binding IsTabHeaderHidden, FallbackValue=False}" Value="True">
+							<Setter TargetName="groupPillChevron" Property="Icon" Value="ChevronRight"/>
+						</DataTrigger>
+
+						<Trigger SourceName="PART_GroupPill" Property="IsMouseOver" Value="True">
+							<Setter TargetName="PART_GroupPill" Property="Opacity" Value="0.88"/>
+						</Trigger>
 
 						<Trigger Property="TabItem.IsSelected" Value="False">
 							<Setter TargetName="mainBorder" Property="Background" Value="Transparent"/>
@@ -848,28 +912,68 @@
 						</Trigger>
 
 						<DataTrigger Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType=TabControl}}" Value="Top">
+							<Setter TargetName="tabLayoutPanel" Property="Orientation" Value="Horizontal"/>
+							<Setter TargetName="PART_GroupPill" Property="VerticalAlignment" Value="Bottom"/>
+							<Setter TargetName="PART_GroupPill" Property="Margin" Value="4,0,2,2"/>
 							<Setter TargetName="mainBorder" Property="CornerRadius" Value="4,4,0,0"/>
 							<Setter TargetName="mainBorder" Property="Height" Value="21"/>
+							<Setter TargetName="mainBorder" Property="VerticalAlignment" Value="Bottom"/>
+							<Setter TargetName="groupAccentBar" Property="Height" Value="2"/>
+							<Setter TargetName="groupAccentBar" Property="VerticalAlignment" Value="Bottom"/>
+							<Setter TargetName="groupAccentBar" Property="Margin" Value="2,0,2,0"/>
 							<Setter TargetName="templateRoot" Property="Padding" Value="0,0,0,0"/>
 						</DataTrigger>
 
 						<DataTrigger Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType=TabControl}}" Value="Left">
+							<Setter TargetName="tabLayoutPanel" Property="Orientation" Value="Vertical"/>
+							<Setter TargetName="PART_GroupPill" Property="Height" Value="22"/>
+							<Setter TargetName="PART_GroupPill" Property="Margin" Value="2,3,2,2"/>
+							<Setter TargetName="PART_GroupPill" Property="Padding" Value="6,0,6,0"/>
+							<Setter TargetName="PART_GroupPill" Property="HorizontalAlignment" Value="Stretch"/>
+							<Setter TargetName="PART_GroupPill" Property="VerticalAlignment" Value="Center"/>
+							<Setter TargetName="groupPillChevron" Property="Visibility" Value="Visible"/>
+							<Setter TargetName="groupPillText" Property="MaxWidth" Value="1000"/>
 							<Setter TargetName="mainBorder" Property="CornerRadius" Value="4,0,0,4"/>
 							<Setter TargetName="mainBorder" Property="Height" Value="22"/>
 							<Setter TargetName="mainBorder" Property="Margin" Value="4,0,0,0"/>
+							<Setter TargetName="groupAccentBar" Property="Width" Value="3"/>
+							<Setter TargetName="groupAccentBar" Property="Height" Value="NaN"/>
+							<Setter TargetName="groupAccentBar" Property="HorizontalAlignment" Value="Left"/>
+							<Setter TargetName="groupAccentBar" Property="VerticalAlignment" Value="Stretch"/>
+							<Setter TargetName="groupAccentBar" Property="Margin" Value="2,2,0,2"/>
 							<Setter TargetName="templateRoot" Property="Padding" Value="0,1,0,1"/>
 						</DataTrigger>
 
 						<DataTrigger Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType=TabControl}}" Value="Bottom">
+							<Setter TargetName="tabLayoutPanel" Property="Orientation" Value="Horizontal"/>
+							<Setter TargetName="PART_GroupPill" Property="VerticalAlignment" Value="Top"/>
+							<Setter TargetName="PART_GroupPill" Property="Margin" Value="4,2,2,0"/>
 							<Setter TargetName="mainBorder" Property="CornerRadius" Value="0,0,4,4"/>
 							<Setter TargetName="mainBorder" Property="Height" Value="21"/>
+							<Setter TargetName="mainBorder" Property="VerticalAlignment" Value="Top"/>
+							<Setter TargetName="groupAccentBar" Property="Height" Value="2"/>
+							<Setter TargetName="groupAccentBar" Property="VerticalAlignment" Value="Top"/>
+							<Setter TargetName="groupAccentBar" Property="Margin" Value="2,0,2,0"/>
 							<Setter TargetName="templateRoot" Property="Padding" Value="0,0,0,0"/>
 						</DataTrigger>
 
 						<DataTrigger Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType=TabControl}}" Value="Right">
+							<Setter TargetName="tabLayoutPanel" Property="Orientation" Value="Vertical"/>
+							<Setter TargetName="PART_GroupPill" Property="Height" Value="22"/>
+							<Setter TargetName="PART_GroupPill" Property="Margin" Value="2,3,2,2"/>
+							<Setter TargetName="PART_GroupPill" Property="Padding" Value="6,0,6,0"/>
+							<Setter TargetName="PART_GroupPill" Property="HorizontalAlignment" Value="Stretch"/>
+							<Setter TargetName="PART_GroupPill" Property="VerticalAlignment" Value="Center"/>
+							<Setter TargetName="groupPillChevron" Property="Visibility" Value="Visible"/>
+							<Setter TargetName="groupPillText" Property="MaxWidth" Value="1000"/>
 							<Setter TargetName="mainBorder" Property="CornerRadius" Value="0,4,4,0"/>
 							<Setter TargetName="mainBorder" Property="Height" Value="22"/>
 							<Setter TargetName="mainBorder" Property="Margin" Value="0,0,4,0"/>
+							<Setter TargetName="groupAccentBar" Property="Width" Value="3"/>
+							<Setter TargetName="groupAccentBar" Property="Height" Value="NaN"/>
+							<Setter TargetName="groupAccentBar" Property="HorizontalAlignment" Value="Right"/>
+							<Setter TargetName="groupAccentBar" Property="VerticalAlignment" Value="Stretch"/>
+							<Setter TargetName="groupAccentBar" Property="Margin" Value="0,2,2,2"/>
 							<Setter TargetName="templateRoot" Property="Padding" Value="0,1,0,1"/>
 						</DataTrigger>
 
@@ -910,6 +1014,11 @@
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
+		<Style.Triggers>
+			<DataTrigger Binding="{Binding IsContainerCollapsed, FallbackValue=False}" Value="True">
+				<Setter Property="Visibility" Value="Collapsed"/>
+			</DataTrigger>
+		</Style.Triggers>
 	</Style>
 
 

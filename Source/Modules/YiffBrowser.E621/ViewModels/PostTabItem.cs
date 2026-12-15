@@ -1,7 +1,9 @@
 ﻿using DevExpress.Mvvm;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Media;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Enums;
@@ -96,10 +98,88 @@ internal class PostTabItem : BindableBase, IDisposable {
 		set => SetProperty(() => IsManageSelected, value);
 	}
 
+	private TabGroupItem? group;
+	public TabGroupItem? Group {
+		get => group;
+		internal set {
+			if (ReferenceEquals(group, value)) {
+				return;
+			}
+
+			if (group != null) {
+				group.PropertyChanged -= OnGroupPropertyChanged;
+			}
+
+			group = value;
+
+			if (group != null) {
+				group.PropertyChanged += OnGroupPropertyChanged;
+			}
+
+			RaiseGroupPropertiesChanged();
+		}
+	}
+
+	public bool IsInGroup => Group != null;
+
+	public bool IsFirstInGroup {
+		get => GetProperty(() => IsFirstInGroup);
+		private set {
+			if (SetProperty(() => IsFirstInGroup, value)) {
+				RaisePropertyChanged(() => IsContainerCollapsed);
+			}
+		}
+	}
+
+	public bool IsLastInGroup {
+		get => GetProperty(() => IsLastInGroup);
+		private set => SetProperty(() => IsLastInGroup, value);
+	}
+
+	public bool IsTabHeaderHidden => Group is { IsCollapsed: true };
+
+	public bool IsContainerCollapsed => Group is { IsCollapsed: true } && !IsFirstInGroup;
+
+	public SolidColorBrush GroupAccentBrush => Group?.AccentBrush ?? TabGroupColorPalette.Transparent;
+
+	public SolidColorBrush GroupTintBrush => Group?.TintBrush ?? TabGroupColorPalette.Transparent;
+
+	public SolidColorBrush GroupPillForegroundBrush => Group?.PillForegroundBrush ?? TabGroupColorPalette.Presets[0].ForegroundBrush;
+
+	public string GroupPillLabel => Group?.PillLabel ?? string.Empty;
+
+	public string GroupDisplayName => Group?.DisplayName ?? string.Empty;
+
+	internal void RefreshGroupVisualState(bool isFirst, bool isLast) {
+		IsFirstInGroup = isFirst;
+		IsLastInGroup = isLast;
+		RaiseGroupPropertiesChanged();
+	}
+
+	private void OnGroupPropertyChanged(object? sender, PropertyChangedEventArgs e) => RaiseGroupPropertiesChanged();
+
+	private void RaiseGroupPropertiesChanged() {
+		RaisePropertyChanged(() => Group);
+		RaisePropertyChanged(() => IsInGroup);
+		RaisePropertyChanged(() => IsTabHeaderHidden);
+		RaisePropertyChanged(() => IsContainerCollapsed);
+		RaisePropertyChanged(() => GroupAccentBrush);
+		RaisePropertyChanged(() => GroupTintBrush);
+		RaisePropertyChanged(() => GroupPillForegroundBrush);
+		RaisePropertyChanged(() => GroupPillLabel);
+		RaisePropertyChanged(() => GroupDisplayName);
+	}
+
 	public int CurrentPage {
 		get => GetProperty(() => CurrentPage);
-		set => SetProperty(() => CurrentPage, Math.Max(1, value));
+		set {
+			if (SetProperty(() => CurrentPage, Math.Max(1, value))) {
+				RaisePropertyChanged(() => ShowPageBadge);
+			}
+		}
 	}
+
+	public bool ShowPageBadge => CurrentPage > 1;
 
 	public bool IsVideoPlaying {
 		get => GetProperty(() => IsVideoPlaying);
@@ -339,9 +419,17 @@ internal class PostTabItem : BindableBase, IDisposable {
 
 	public int GetContentPage() => content.CurrentPage;
 
-	public TabSessionState CaptureSessionState() => content.CaptureSessionState(this);
+	public TabSessionState CaptureSessionState() {
+		TabSessionState state = content.CaptureSessionState(this);
+		state.GroupId = Group?.Id;
+		return state;
+	}
 
 	public void Dispose() {
+		if (group != null) {
+			group.PropertyChanged -= OnGroupPropertyChanged;
+			group = null;
+		}
 		Posts.CollectionChanged -= OnPostsCollectionChanged;
 		content.Dispose();
 	}

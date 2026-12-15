@@ -58,7 +58,7 @@
 		</Style>
 		<wpf:BindingProxy x:Key="ViewModel" Data="{Binding}"/>
 	</UserControl.Resources>
-	<Border Visibility="{Binding Tabs.Count, Converter={StaticResource IListToVisibilityConverter}}">
+	<Grid Visibility="{Binding Tabs.Count, Converter={StaticResource IListToVisibilityConverter}}">
 		<c:TabControlEx
 			x:Name="MainTabControl"
 			Style="{StaticResource TabControl.Custom.Main}"
@@ -66,6 +66,7 @@
 			Padding="0"
 			BorderThickness="0,0,0,0"
 			BorderBrush="{DynamicResource BorderBrush}"
+			dd:DragDrop.DropHandler="{Binding TabDropHandler}"
 			dd:DragDrop.IsDragSource="True"
 			dd:DragDrop.IsDropTarget="True"
 			Background="{DynamicResource RegionBrush}"
@@ -79,6 +80,15 @@
 			<c:TabControlEx.TabListItemTemplate>
 				<DataTemplate>
 					<DockPanel>
+						<Ellipse
+							Width="8"
+							Height="8"
+							Margin="0,0,6,0"
+							VerticalAlignment="Center"
+							DockPanel.Dock="Left"
+							Fill="{Binding GroupAccentBrush}"
+							ToolTip="{Binding GroupDisplayName}"
+							Visibility="{Binding IsInGroup, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 						<hc:CircleProgressBar
 							Width="14"
 							Height="14"
@@ -86,7 +96,7 @@
 							ArcThickness="2"
 							IsIndeterminate="{Binding LoadingStatus.ShowLoading}"
 							Visibility="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
-						<TextBlock VerticalAlignment="Center" Text="{Binding Title}"/>
+						<TextBlock VerticalAlignment="Center" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
 					</DockPanel>
 				</DataTemplate>
 			</c:TabControlEx.TabListItemTemplate>
@@ -116,6 +126,7 @@
 			<TabControl.ItemContainerStyle>
 				<Style TargetType="TabItem" BasedOn="{StaticResource TabItem.Custom.Main}">
 					<Setter Property="MinHeight" Value="0"/>
+					<EventSetter Event="ContextMenuOpening" Handler="TabItem_ContextMenuOpening"/>
 					<Setter Property="ContextMenu">
 						<Setter.Value>
 							<ContextMenu>
@@ -308,5 +319,249 @@
 			</TabControl.ContentTemplate>
 
 		</c:TabControlEx>
-	</Border>
+
+		<!-- Chrome/Edge-style inline Tab Group Editor Popup -->
+		<Popup
+			x:Name="GroupEditorPopup"
+			AllowsTransparency="True"
+			Placement="Bottom"
+			PopupAnimation="Fade"
+			StaysOpen="False"
+			Closed="GroupEditorPopup_Closed">
+			<Border
+				Width="236"
+				Margin="4"
+				Padding="10"
+				Background="{DynamicResource RegionBrush}"
+				BorderBrush="{DynamicResource BorderBrush}"
+				BorderThickness="1"
+				CornerRadius="8"
+				SnapsToDevicePixels="True">
+				<StackPanel>
+					<TextBox
+						x:Name="GroupEditorNameTextBox"
+						Height="28"
+						Padding="8,0"
+						VerticalContentAlignment="Center"
+						hc:InfoElement.Placeholder="Name this group"
+						KeyDown="GroupEditorNameTextBox_KeyDown"
+						TextChanged="GroupEditorNameTextBox_TextChanged"/>
+
+					<ItemsControl
+						x:Name="GroupEditorSwatches"
+						Margin="0,10,0,8"
+						ItemsSource="{Binding TabGroupColorPresets}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<UniformGrid Columns="5"/>
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+						<ItemsControl.ItemTemplate>
+							<DataTemplate>
+								<Button
+									Width="26"
+									Height="26"
+									Margin="0,3"
+									Padding="0"
+									HorizontalAlignment="Center"
+									VerticalAlignment="Center"
+									Background="Transparent"
+									BorderThickness="0"
+									Click="GroupColorSwatch_Click"
+									Cursor="Hand"
+									Tag="{Binding Hex}"
+									ToolTip="{Binding Name}">
+									<Grid Width="22" Height="22">
+										<Ellipse Fill="{Binding Brush}"/>
+										<Ellipse
+											x:Name="SelectionRing"
+											Stroke="{DynamicResource PrimaryTextBrush}"
+											StrokeThickness="2"
+											Visibility="Collapsed"/>
+										<bf:IconText
+											x:Name="SelectionCheck"
+											HorizontalAlignment="Center"
+											VerticalAlignment="Center"
+											FontSize="11"
+											Foreground="{Binding ForegroundBrush}"
+											Icon="Checkmark"
+											Visibility="Collapsed"/>
+									</Grid>
+								</Button>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
+
+					<Separator Margin="0,2,0,6"/>
+
+					<Button
+						HorizontalAlignment="Stretch"
+						HorizontalContentAlignment="Left"
+						Padding="8,5"
+						Background="Transparent"
+						BorderThickness="0"
+						Click="GroupEditorNewTab_Click"
+						Cursor="Hand">
+						<StackPanel Orientation="Horizontal">
+							<bf:IconText Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13" Icon="TabAdd"/>
+							<TextBlock VerticalAlignment="Center" Text="New Tab in Group"/>
+						</StackPanel>
+					</Button>
+
+					<Button
+						x:Name="GroupEditorCollapseButton"
+						HorizontalAlignment="Stretch"
+						HorizontalContentAlignment="Left"
+						Padding="8,5"
+						Background="Transparent"
+						BorderThickness="0"
+						Click="GroupEditorToggleCollapse_Click"
+						Cursor="Hand">
+						<StackPanel Orientation="Horizontal">
+							<bf:IconText x:Name="GroupEditorCollapseIcon" Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13" Icon="ChevronUp"/>
+							<TextBlock x:Name="GroupEditorCollapseText" VerticalAlignment="Center" Text="Collapse Group"/>
+						</StackPanel>
+					</Button>
+
+					<Button
+						HorizontalAlignment="Stretch"
+						HorizontalContentAlignment="Left"
+						Padding="8,5"
+						Background="Transparent"
+						BorderThickness="0"
+						Click="GroupEditorUngroup_Click"
+						Cursor="Hand">
+						<StackPanel Orientation="Horizontal">
+							<bf:IconText Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13" Icon="SubtractCircle"/>
+							<TextBlock VerticalAlignment="Center" Text="Ungroup"/>
+						</StackPanel>
+					</Button>
+
+					<Button
+						Style="{DynamicResource CustomButtonStyle.Danger}"
+						HorizontalAlignment="Stretch"
+						HorizontalContentAlignment="Left"
+						Padding="8,5"
+						Background="Transparent"
+						BorderThickness="0"
+						Click="GroupEditorCloseGroup_Click"
+						Cursor="Hand">
+						<StackPanel Orientation="Horizontal">
+							<bf:IconText Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13" Icon="Delete"/>
+							<TextBlock VerticalAlignment="Center" Text="Close Group"/>
+						</StackPanel>
+					</Button>
+				</StackPanel>
+			</Border>
+		</Popup>
+
+		<!-- Collapsed Group Hover Preview Popup -->
+		<Popup
+			x:Name="GroupHoverPreviewPopup"
+			AllowsTransparency="True"
+			Placement="Bottom"
+			PopupAnimation="Fade"
+			StaysOpen="True">
+			<Border
+				x:Name="GroupHoverPreviewBorder"
+				MinWidth="220"
+				MaxWidth="320"
+				Margin="4"
+				Background="{DynamicResource RegionBrush}"
+				BorderBrush="{DynamicResource BorderBrush}"
+				BorderThickness="1"
+				CornerRadius="8"
+				MouseEnter="GroupHoverPreviewBorder_MouseEnter"
+				MouseLeave="GroupHoverPreviewBorder_MouseLeave"
+				SnapsToDevicePixels="True">
+				<DockPanel>
+					<Border
+						x:Name="GroupHoverHeaderBorder"
+						Padding="10,7"
+						CornerRadius="7,7,0,0"
+						DockPanel.Dock="Top">
+						<DockPanel>
+							<TextBlock
+								x:Name="GroupHoverCountText"
+								DockPanel.Dock="Right"
+								VerticalAlignment="Center"
+								FontSize="11"
+								Opacity="0.88"/>
+							<TextBlock
+								x:Name="GroupHoverTitleText"
+								VerticalAlignment="Center"
+								FontSize="12"
+								FontWeight="SemiBold"
+								TextTrimming="CharacterEllipsis"/>
+						</DockPanel>
+					</Border>
+
+					<ScrollViewer
+						MaxHeight="320"
+						Padding="4"
+						HorizontalScrollBarVisibility="Disabled"
+						VerticalScrollBarVisibility="Auto">
+						<ItemsControl x:Name="GroupHoverTabsList">
+							<ItemsControl.ItemTemplate>
+								<DataTemplate>
+									<Border
+										Margin="0,1"
+										Padding="6,5"
+										Background="Transparent"
+										CornerRadius="4"
+										Cursor="Hand"
+										MouseLeftButtonUp="GroupHoverTabItem_Click"
+										Tag="{Binding}">
+										<Border.Style>
+											<Style TargetType="Border">
+												<Style.Triggers>
+													<Trigger Property="IsMouseOver" Value="True">
+														<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+													</Trigger>
+												</Style.Triggers>
+											</Style>
+										</Border.Style>
+										<DockPanel>
+											<Button
+												Style="{DynamicResource CustomButtonStyle.Danger}"
+												Width="16"
+												Height="16"
+												Margin="6,0,0,0"
+												Padding="0"
+												VerticalAlignment="Center"
+												BorderThickness="0"
+												Click="GroupHoverCloseTab_Click"
+												Cursor="Hand"
+												DockPanel.Dock="Right"
+												Tag="{Binding}"
+												ToolTip="Close tab">
+												<bf:IconText FontSize="10" Icon="Dismiss"/>
+											</Button>
+
+											<Border
+												Margin="6,0,0,0"
+												Padding="4,1"
+												VerticalAlignment="Center"
+												Background="{DynamicResource SecondaryRegionBrush}"
+												CornerRadius="3"
+												DockPanel.Dock="Right"
+												Visibility="{Binding ShowPageBadge, Converter={StaticResource Boolean2VisibilityConverter}}">
+												<TextBlock FontSize="10" Opacity="0.8" Text="{Binding CurrentPage, StringFormat='P.{0}'}"/>
+											</Border>
+
+											<TextBlock
+												VerticalAlignment="Center"
+												FontSize="12"
+												Text="{Binding Title}"
+												TextTrimming="CharacterEllipsis"/>
+										</DockPanel>
+									</Border>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+					</ScrollViewer>
+				</DockPanel>
+			</Border>
+		</Popup>
+	</Grid>
 </UserControl>

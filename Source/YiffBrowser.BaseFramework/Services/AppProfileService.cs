@@ -128,7 +128,16 @@ public class ModuleSessionState {
 	public string Module { get; set; } = string.Empty;
 	public int SelectedTabIndex { get; set; }
 	public bool? IsTabOverviewVisible { get; set; }
+	public List<TabGroupState> TabGroups { get; set; } = [];
 	public List<TabSessionState> Tabs { get; set; } = [];
+}
+
+[JsonObject]
+public class TabGroupState {
+	public string Id { get; set; } = Guid.NewGuid().ToString("N");
+	public string Name { get; set; } = string.Empty;
+	public string ColorHex { get; set; } = "#3B82F6";
+	public bool IsCollapsed { get; set; }
 }
 
 [JsonObject]
@@ -143,6 +152,8 @@ public class TabSessionState {
 	public string? CollectionId { get; set; }
 	public string? CustomTitle { get; set; }
 	public int[]? PinnedPostIds { get; set; }
+	/// <summary>Optional owning tab group id matching <see cref="ModuleSessionState.TabGroups"/>.</summary>
+	public string? GroupId { get; set; }
 	/// <summary>Vertical scroll offset of the posts grid in this tab.</summary>
 	public double? ListScrollOffset { get; set; }
 	/// <summary>Non-null when this tab had a post detail open when the session was saved.</summary>
@@ -244,6 +255,7 @@ public class ClosedTabRecordState {
 	public string? CollectionId { get; set; }
 	public string? CustomTitle { get; set; }
 	public int[]? PinnedPostIds { get; set; }
+	public string? GroupId { get; set; }
 }
 
 [JsonObject]

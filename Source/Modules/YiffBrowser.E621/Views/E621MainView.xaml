@@ -361,6 +361,21 @@
 												Orientation="Horizontal">
 												<Border
 													Margin="0,0,4,0"
+													Padding="6,1"
+													VerticalAlignment="Center"
+													Background="{Binding GroupAccentBrush}"
+													CornerRadius="3"
+													Visibility="{Binding HasGroup, Converter={StaticResource Boolean2VisibilityConverter}}">
+													<TextBlock
+														MaxWidth="88"
+														FontSize="10"
+														FontWeight="SemiBold"
+														Foreground="{Binding GroupPillForegroundBrush}"
+														Text="{Binding GroupName}"
+														TextTrimming="CharacterEllipsis"/>
+												</Border>
+												<Border
+													Margin="0,0,4,0"
 													Padding="5,1"
 													VerticalAlignment="Center"
 													Background="{DynamicResource PrimaryBrush}"

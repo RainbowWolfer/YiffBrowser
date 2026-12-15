@@ -4,11 +4,33 @@ using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 
 namespace YiffBrowser.E621.Controls;
 
 internal class TabControlEx : TabControl {
+
+	internal event Action<TabItemEx, FrameworkElement>? GroupPillLeftClicked;
+	internal event Action<TabItemEx, FrameworkElement>? GroupPillRightClicked;
+	internal event Action<TabItemEx, FrameworkElement>? GroupPillMouseEntered;
+	internal event Action<TabItemEx, FrameworkElement>? GroupPillMouseLeft;
+
+	internal void NotifyGroupPillLeftClick(TabItemEx item, FrameworkElement pill) => GroupPillLeftClicked?.Invoke(item, pill);
+	internal void NotifyGroupPillRightClick(TabItemEx item, FrameworkElement pill) => GroupPillRightClicked?.Invoke(item, pill);
+	internal void NotifyGroupPillMouseEnter(TabItemEx item, FrameworkElement pill) => GroupPillMouseEntered?.Invoke(item, pill);
+	internal void NotifyGroupPillMouseLeave(TabItemEx item, FrameworkElement pill) => GroupPillMouseLeft?.Invoke(item, pill);
+
+	internal static FrameworkElement? FindGroupPill(DependencyObject? source, DependencyObject stopAt) {
+		DependencyObject? current = source;
+		while (current != null && !ReferenceEquals(current, stopAt)) {
+			if (current is FrameworkElement fe && (fe.Name == "PART_GroupPill" || Equals(fe.Tag, "TabGroupPill"))) {
+				return fe;
+			}
+			current = VisualTreeHelper.GetParent(current) ?? LogicalTreeHelper.GetParent(current);
+		}
+		return null;
+	}
 
 	public static readonly DependencyProperty SelectedItemsProperty = DependencyProperty.Register(
 		nameof(SelectedItems),
@@ -208,6 +230,7 @@ internal class TabControlEx : TabControl {
 
 public class TabItemEx : TabItem {
 
+	private FrameworkElement? groupPillElement;
 
 	public bool IsSelected2 {
 		get => (bool)GetValue(IsSelected2Property);
@@ -225,8 +248,42 @@ public class TabItemEx : TabItem {
 
 	}
 
+	public override void OnApplyTemplate() {
+		if (groupPillElement != null) {
+			groupPillElement.MouseEnter -= GroupPill_MouseEnter;
+			groupPillElement.MouseLeave -= GroupPill_MouseLeave;
+			groupPillElement = null;
+		}
+
+		base.OnApplyTemplate();
+
+		groupPillElement = GetTemplateChild("PART_GroupPill") as FrameworkElement;
+		if (groupPillElement != null) {
+			groupPillElement.MouseEnter += GroupPill_MouseEnter;
+			groupPillElement.MouseLeave += GroupPill_MouseLeave;
+		}
+	}
+
+	private void GroupPill_MouseEnter(object sender, MouseEventArgs e) {
+		if (groupPillElement != null && ItemsControl.ItemsControlFromItemContainer(this) is TabControlEx tabControl) {
+			tabControl.NotifyGroupPillMouseEnter(this, groupPillElement);
+		}
+	}
+
+	private void GroupPill_MouseLeave(object sender, MouseEventArgs e) {
+		if (groupPillElement != null && ItemsControl.ItemsControlFromItemContainer(this) is TabControlEx tabControl) {
+			tabControl.NotifyGroupPillMouseLeave(this, groupPillElement);
+		}
+	}
+
 	protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) {
 		TabControlEx? tabControl = ItemsControl.ItemsControlFromItemContainer(this) as TabControlEx;
+		if (TabControlEx.FindGroupPill(e.OriginalSource as DependencyObject, this) is { } pill) {
+			e.Handled = true;
+			tabControl?.NotifyGroupPillLeftClick(this, pill);
+			return;
+		}
+
 		if (tabControl != null) {
 			MultiSelectMode mode = KeyboardHelper.ShiftPressed
 				? MultiSelectMode.Shift
@@ -244,7 +301,14 @@ public class TabItemEx : TabItem {
 	}
 
 	protected override void OnMouseRightButtonDown(MouseButtonEventArgs e) {
-		if (ItemsControl.ItemsControlFromItemContainer(this) is TabControlEx tabControl) {
+		TabControlEx? tabControl = ItemsControl.ItemsControlFromItemContainer(this) as TabControlEx;
+		if (TabControlEx.FindGroupPill(e.OriginalSource as DependencyObject, this) is { } pill) {
+			e.Handled = true;
+			tabControl?.NotifyGroupPillRightClick(this, pill);
+			return;
+		}
+
+		if (tabControl != null) {
 			// 逻辑：如果当前项已经是 IsSelected2，则保持多选状态不变
 			// 如果当前项不是 IsSelected2，则清空其他，只选自己
 			if (!IsSelected2) {
@@ -253,6 +317,14 @@ public class TabItemEx : TabItem {
 		}
 
 		base.OnMouseRightButtonDown(e);
+	}
+
+	protected override void OnContextMenuOpening(ContextMenuEventArgs e) {
+		if (TabControlEx.FindGroupPill(e.OriginalSource as DependencyObject, this) != null) {
+			e.Handled = true;
+			return;
+		}
+		base.OnContextMenuOpening(e);
 	}
 
 	protected override void OnContextMenuClosing(ContextMenuEventArgs e) => base.OnContextMenuClosing(e);

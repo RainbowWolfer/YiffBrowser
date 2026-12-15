@@ -108,14 +108,7 @@ internal partial class E621MainViewModel {
 		}
 
 		PostTabItem clone = CloneTabItem(item);
-		int index = Tabs.IndexOf(item);
-		if (index >= 0 && index < Tabs.Count - 1) {
-			Tabs.Insert(index + 1, clone);
-			TabSelectedIndex = index + 1;
-		} else {
-			Tabs.Add(clone);
-			TabSelectedIndex = Tabs.Count - 1;
-		}
+		InsertTabAdjacent(item, clone, activate: true);
 	}
 	private bool CanCloneTab(PostTabItem item) => item != null;
 
@@ -173,8 +166,7 @@ internal partial class E621MainViewModel {
 			return;
 		}
 
-		int index = Tabs.IndexOf(item);
-		Tabs.Move(index, 0);
+		HandleTabStripDrop([item], 0, forceUngroup: item.Group != null && Tabs.FirstOrDefault()?.Group != item.Group);
 		if (!IsTabsManageSelecting) {
 			TabSelectedIndex = 0;
 		}
@@ -554,11 +546,17 @@ internal partial class E621MainViewModel {
 			return;
 		}
 
+		PostTabItem? lastRestored = null;
 		foreach (ClosedTabRecord record in batch.Tabs) {
-			Tabs.Add(CreateTabFromRecord(record));
+			lastRestored = RestoreSingleClosedRecord(record);
 		}
 
-		TabSelectedIndex = Tabs.Count - 1;
+		if (lastRestored != null) {
+			int idx = Tabs.IndexOf(lastRestored);
+			if (idx >= 0) {
+				TabSelectedIndex = idx;
+			}
+		}
 		recentClosedBatches.Remove(batch);
 		NotifyClosedTabsChanged(persist: true);
 	}
@@ -571,8 +569,11 @@ internal partial class E621MainViewModel {
 			return;
 		}
 
-		Tabs.Add(CreateTabFromRecord(record));
-		TabSelectedIndex = Tabs.Count - 1;
+		PostTabItem restored = RestoreSingleClosedRecord(record);
+		int idx = Tabs.IndexOf(restored);
+		if (idx >= 0) {
+			TabSelectedIndex = idx;
+		}
 
 		ClosedTabBatch? owningBatch = recentClosedBatches.FirstOrDefault(b => b.Tabs.Contains(record));
 		if (owningBatch != null) {
@@ -583,6 +584,27 @@ internal partial class E621MainViewModel {
 		}
 
 		NotifyClosedTabsChanged(persist: true);
+	}
+
+	private PostTabItem RestoreSingleClosedRecord(ClosedTabRecord record) {
+		PostTabItem restored = CreateTabFromRecord(record);
+		TabGroupItem? existingGroup = !string.IsNullOrWhiteSpace(record.GroupId)
+			? TabGroups.FirstOrDefault(g => string.Equals(g.Id, record.GroupId, StringComparison.Ordinal))
+			: null;
+		if (existingGroup != null) {
+			PostTabItem? lastInGroup = Tabs.LastOrDefault(t => ReferenceEquals(t.Group, existingGroup));
+			restored.Group = existingGroup;
+			if (lastInGroup != null) {
+				int insertAt = Tabs.IndexOf(lastInGroup) + 1;
+				Tabs.Insert(insertAt, restored);
+			} else {
+				Tabs.Add(restored);
+			}
+		} else {
+			Tabs.Add(restored);
+		}
+
+		return restored;
 	}
 	private bool CanRestoreClosedTab(ClosedTabRecord record) => record != null;
 

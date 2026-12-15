@@ -515,6 +515,10 @@ internal partial class E621MainViewModel(
 				RecordTabActivation(previous);
 			}
 
+			if (!suppressAutoExpandGroup && !isRestoringSession) {
+				EnsureGroupExpandedForTab(GetSelectedTab());
+			}
+
 			ScheduleSessionSave();
 		}
 	}
@@ -585,6 +589,7 @@ internal partial class E621MainViewModel(
 		EnsureDockLayoutListening();
 
 		BookmarkDropHandler = new TabBookmarkDropHandler(this);
+		TabDropHandler = new TabStripDropHandler(this);
 		ShowBookmarksPanel = true;
 		LoadBookmarks();
 		LoadClosedTabs();
@@ -679,6 +684,7 @@ internal partial class E621MainViewModel(
 	private void Tabs_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) {
 		BackToTabsCommand.RaiseCanExecuteChanged();
 		RaisePropertyChanged(() => Tabs);
+		SyncGroupLayoutAndSections(scheduleSave: false);
 		NotifyTabOverviewChanged();
 		ScheduleSessionSave();
 	}
@@ -747,7 +753,14 @@ internal partial class E621MainViewModel(
 		};
 	}
 
-	private void InsertTabAdjacent(PostTabItem? anchor, PostTabItem newTab, bool activate, string? backgroundToast = null) {
+	private void InsertTabAdjacent(PostTabItem? anchor, PostTabItem newTab, bool activate, string? backgroundToast = null, bool inheritGroup = true) {
+		if (inheritGroup && newTab.Group == null && anchor?.Group != null) {
+			newTab.Group = anchor.Group;
+		}
+		if (activate && newTab.Group is { IsCollapsed: true } grp) {
+			grp.IsCollapsed = false;
+		}
+
 		int anchorIndex = anchor != null ? Tabs.IndexOf(anchor) : TabSelectedIndex;
 		int insertIndex = anchorIndex >= 0 && anchorIndex < Tabs.Count ? anchorIndex + 1 : Tabs.Count;
 		int previousSelected = TabSelectedIndex;
@@ -847,7 +860,8 @@ internal partial class E621MainViewModel(
 			ActiveTab,
 			item,
 			activate,
-			backgroundToast: activate ? null : $"Opened \"{collection.Name}\" in background tab");
+			backgroundToast: activate ? null : $"Opened \"{collection.Name}\" in background tab",
+			inheritGroup: false);
 	}
 
 	public void OpenPoolTab(int poolId) {
@@ -932,6 +946,7 @@ internal partial class E621MainViewModel(
 			Module = module,
 			SelectedTabIndex = TabSelectedIndex,
 			IsTabOverviewVisible = ShowTabsManage,
+			TabGroups = TabGroups.Select(g => g.ToState()).ToList(),
 			Tabs = Tabs.Select(t => t.CaptureSessionState()).ToList(),
 		};
 
@@ -973,8 +988,26 @@ internal partial class E621MainViewModel(
 			if (Tabs.Count > 0) {
 				// User already opened tabs before restore ran; keep them.
 			} else if (saved?.Tabs is { Count: > 0 }) {
+				TabGroups.Clear();
+				Dictionary<string, TabGroupItem> restoredGroups = new(StringComparer.Ordinal);
+				if (saved.TabGroups is { Count: > 0 }) {
+					foreach (TabGroupState groupState in saved.TabGroups) {
+						if (string.IsNullOrWhiteSpace(groupState.Id)) {
+							continue;
+						}
+						TabGroupItem group = TabGroupItem.FromState(groupState);
+						if (restoredGroups.TryAdd(group.Id, group)) {
+							TabGroups.Add(group);
+						}
+					}
+				}
+
 				foreach (TabSessionState tab in saved.Tabs) {
-					Tabs.Add(CreateTabFromSession(tab));
+					PostTabItem item = CreateTabFromSession(tab);
+					if (!string.IsNullOrWhiteSpace(tab.GroupId) && restoredGroups.TryGetValue(tab.GroupId, out TabGroupItem? owningGroup)) {
+						item.Group = owningGroup;
+					}
+					Tabs.Add(item);
 				}
 
 				TabSelectedIndex = NumberHelper.Clamp(saved.SelectedTabIndex, 0, Tabs.Count - 1);
@@ -987,6 +1020,7 @@ internal partial class E621MainViewModel(
 			}
 		} finally {
 			isRestoringSession = false;
+			SyncGroupLayoutAndSections(scheduleSave: false);
 			IsTabOverviewVisible = true;
 			RaisePropertyChanged(() => IsTabOverviewVisible);
 		}
@@ -1038,6 +1072,7 @@ internal partial class E621MainViewModel(
 		}
 
 		PostTabItem replacement = CreateTabItem(tags);
+		replacement.Group = target.Group;
 		tabActivationHistory.Replace(target, replacement);
 		Tabs[index] = replacement;
 
@@ -1141,6 +1176,10 @@ internal sealed class TabSwitcherEntry(PostTabItem tab, int tabNumber, bool isCu
 	public int TabNumber { get; } = tabNumber;
 	public bool IsCurrent { get; } = isCurrent;
 	public string Title => Tab.Title;
+	public bool HasGroup => Tab.IsInGroup;
+	public string GroupName => Tab.GroupDisplayName;
+	public System.Windows.Media.SolidColorBrush GroupAccentBrush => Tab.GroupAccentBrush;
+	public System.Windows.Media.SolidColorBrush GroupPillForegroundBrush => Tab.GroupPillForegroundBrush;
 	public string ShortcutHint => TabNumber <= 8
 		? $"Ctrl+{TabNumber}"
 		: isLastTab
