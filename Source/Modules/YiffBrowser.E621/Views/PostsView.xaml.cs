@@ -46,12 +46,186 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		viewModel = IoC.Resolve<PostsViewModel>()!;
 		viewModel.Initialize(postTabItem);
 		DataContext = viewModel;
+
+		Pagination.OpenPageInNewTabRequested += OnPaginationOpenPageInNewTabRequested;
 	}
 
 	public void Dispose() {
+		Pagination.OpenPageInNewTabRequested -= OnPaginationOpenPageInNewTabRequested;
 		VideoDisplayer.ReleaseIn(this);
 		PostDetailView.DisposeIn(this);
 		viewModel.Dispose();
+	}
+
+	private void OnPaginationOpenPageInNewTabRequested(int page, bool activate) =>
+		viewModel.OpenSpecificPageInNewTab(page, activate);
+
+	private void PreviousPageButton_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
+		if (e.ChangedButton == MouseButton.Middle && viewModel.CanGoLeft) {
+			e.Handled = true;
+		}
+	}
+
+	private void PreviousPageButton_PreviewMouseUp(object sender, MouseButtonEventArgs e) {
+		if (e.ChangedButton == MouseButton.Middle && viewModel.CanGoLeft) {
+			e.Handled = true;
+			viewModel.OpenPreviousPageInNewTab(activate: false);
+		}
+	}
+
+	private void CurrentPageButton_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
+		if (e.ChangedButton == MouseButton.Middle) {
+			e.Handled = true;
+		}
+	}
+
+	private void CurrentPageButton_PreviewMouseUp(object sender, MouseButtonEventArgs e) {
+		if (e.ChangedButton == MouseButton.Middle) {
+			e.Handled = true;
+			viewModel.OpenCurrentPageInNewTab(activate: false);
+		}
+	}
+
+	private void NextPageButton_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
+		if (e.ChangedButton == MouseButton.Middle && viewModel.CanGoRight) {
+			e.Handled = true;
+		}
+	}
+
+	private void NextPageButton_PreviewMouseUp(object sender, MouseButtonEventArgs e) {
+		if (e.ChangedButton == MouseButton.Middle && viewModel.CanGoRight) {
+			e.Handled = true;
+			viewModel.OpenNextPageInNewTab(activate: false);
+		}
+	}
+
+	private void JumpPageButton_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
+		if (e.ChangedButton == MouseButton.Middle && viewModel.CanJumpPage) {
+			e.Handled = true;
+		}
+	}
+
+	private void JumpPageButton_PreviewMouseUp(object sender, MouseButtonEventArgs e) {
+		if (e.ChangedButton == MouseButton.Middle && viewModel.CanJumpPage) {
+			e.Handled = true;
+			viewModel.OpenJumpPageInNewTab(activate: false);
+		}
+	}
+
+	private void JumpPageButton_PreviewMouseRightButtonUp(object sender, MouseButtonEventArgs e) {
+		if (!viewModel.CanJumpPage) {
+			return;
+		}
+
+		e.Handled = true;
+		int targetPage = Math.Max(1, viewModel.PaginationInputPage);
+		ContextMenu menu = new();
+		if (Application.Current?.TryFindResource("ContextMenu.Custom") is Style customStyle) {
+			menu.Style = customStyle;
+		}
+
+		MenuItem openForeground = new() { Header = $"Open Page {targetPage} in New Tab" };
+		YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(openForeground, RW.Icons.IconNameEnum.Open);
+		openForeground.Click += (_, _) => viewModel.OpenSpecificPageInNewTab(targetPage, activate: true);
+
+		MenuItem openBackground = new() { Header = $"Open Page {targetPage} in Background Tab" };
+		YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(openBackground, RW.Icons.IconNameEnum.TabAdd);
+		openBackground.Click += (_, _) => viewModel.OpenSpecificPageInNewTab(targetPage, activate: false);
+
+		menu.Items.Add(openForeground);
+		menu.Items.Add(openBackground);
+		menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+		menu.IsOpen = true;
+	}
+
+	private PostCardControl? middlePressedCard;
+
+	private void PostCardItem_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
+		if (e.ChangedButton == MouseButton.Middle && sender is PostCardListBoxItem { DataContext: PostCardControl card }) {
+			middlePressedCard = card;
+			e.Handled = true;
+		}
+	}
+
+	private void PostCardItem_PreviewMouseUp(object sender, MouseButtonEventArgs e) {
+		if (e.ChangedButton == MouseButton.Middle) {
+			PostCardControl? pressed = middlePressedCard;
+			middlePressedCard = null;
+			if (pressed != null && sender is PostCardListBoxItem { DataContext: PostCardControl card } && ReferenceEquals(pressed, card)) {
+				e.Handled = true;
+				viewModel.OpenPostInNewTab(card.Post, activate: false);
+			}
+		}
+	}
+
+	private void PostCardItem_ContextMenuOpening(object sender, ContextMenuEventArgs e) {
+		if (sender is not PostCardListBoxItem { DataContext: PostCardControl card, ContextMenu: { } menu }) {
+			return;
+		}
+
+		MenuItem? addMenu = menu.Items.OfType<MenuItem>().FirstOrDefault(m => Equals(m.Tag, "AddToCollectionMenu"));
+		if (addMenu != null) {
+			PopulateAddToCollectionSubmenu(addMenu, card);
+		}
+	}
+
+	private void PopulateAddToCollectionSubmenu(MenuItem addMenu, PostCardControl card) {
+		addMenu.Items.Clear();
+		List<E621Post> targetPosts = viewModel.ResolveCardActionTargets(card);
+		bool multi = targetPosts.Count > 1;
+		addMenu.Header = multi ? $"Add {targetPosts.Count} Selected to Collection" : "Add to Collection";
+
+		LocalCollectionService service = LocalCollectionService.Get(viewModel.ModuleType);
+		IReadOnlyList<LocalCollection> collections = service.GetAll();
+
+		if (collections.Count == 0) {
+			MenuItem emptyHint = new() {
+				Header = "(No collections yet)",
+				IsEnabled = false,
+			};
+			addMenu.Items.Add(emptyHint);
+		} else {
+			foreach (LocalCollection col in collections) {
+				bool allPresent = targetPosts.All(p => col.PostIds.Contains(p.ID));
+				MenuItem item = new() {
+					Header = $"{col.Name} ({col.PostCount})",
+				};
+				YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(
+					item,
+					allPresent ? RW.Icons.IconNameEnum.Checkmark : RW.Icons.IconNameEnum.Bookmark);
+				string colId = col.Id;
+				item.Click += (_, _) => viewModel.AddPostsToCollection(targetPosts, colId);
+				addMenu.Items.Add(item);
+			}
+		}
+
+		addMenu.Items.Add(new Separator());
+		MenuItem createNew = new() {
+			Header = "New Collection...",
+		};
+		YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(createNew, RW.Icons.IconNameEnum.Add);
+		createNew.Click += (_, _) => PromptCreateCollectionAndAdd(targetPosts);
+		addMenu.Items.Add(createNew);
+	}
+
+	private void PromptCreateCollectionAndAdd(IReadOnlyList<E621Post> posts) {
+		string? name = PromptForCollectionName("New Collection", string.Empty);
+		if (!string.IsNullOrWhiteSpace(name)) {
+			viewModel.CreateCollectionWithPosts(posts, name);
+		}
+	}
+
+	internal string? PromptForCollectionName(string title, string initialValue) {
+		Window? owner = Window.GetWindow(this);
+		return LocalCollectionDialogs.PromptName(owner, title, initialValue);
+	}
+
+	private void SavePinnedAsCollection_Click(object sender, RoutedEventArgs e) {
+		string defaultName = viewModel.TabItem?.Title ?? "New Collection";
+		string? name = PromptForCollectionName("Save as Local Collection", defaultName);
+		if (!string.IsNullOrWhiteSpace(name)) {
+			viewModel.SavePinnedTabAsCollection(name);
+		}
 	}
 
 	internal PostsViewModel ViewModel => viewModel;
@@ -85,11 +259,11 @@ internal class PostsViewModel(
 ) : ViewModelBase, IDisposable {
 	private static IAppLog Log => field ??= AppLogService.Instance.For(nameof(PostsViewModel));
 
-	public IUIObjectService<PostCardListBox> PostsListBoxService => GetService<ITypedUIObjectService>(nameof(PostsListBoxService)).As<PostCardListBox>();
-	public IUIObjectService<ButtonPopup> PaginationButtonPopupService => GetService<ITypedUIObjectService>(nameof(PaginationButtonPopupService)).As<ButtonPopup>();
+	public IUIObjectService<PostCardListBox>? PostsListBoxService => GetService<ITypedUIObjectService>(nameof(PostsListBoxService))?.As<PostCardListBox>();
+	public IUIObjectService<ButtonPopup>? PaginationButtonPopupService => GetService<ITypedUIObjectService>(nameof(PaginationButtonPopupService))?.As<ButtonPopup>();
 
 
-	public IUIObjectService<Grid> DownloadDialogRootService => GetService<ITypedUIObjectService>(nameof(DownloadDialogRootService)).As<Grid>();
+	public IUIObjectService<Grid>? DownloadDialogRootService => GetService<ITypedUIObjectService>(nameof(DownloadDialogRootService))?.As<Grid>();
 
 
 	public IDispatcherServiceEx DispatcherService => GetService<IDispatcherServiceEx>();
@@ -151,7 +325,7 @@ internal class PostsViewModel(
 
 	private bool lastPageWasFull;
 
-	private bool UsesLocalOrderedPagination => IsPoolTab || IsSetTab;
+	private bool UsesLocalOrderedPagination => IsPoolTab || IsSetTab || IsCollectionTab;
 
 	/// <summary>
 	/// Upper bound for the pagination control. HandyControl clamps <c>PageIndex</c> to it, so an
@@ -177,7 +351,18 @@ internal class PostsViewModel(
 			int previous = GetProperty(() => CurrentPage);
 			SetProperty(() => CurrentPage, clamped);
 			RaisePropertyChanged(() => CanGoLeft);
+			RaisePropertyChanged(() => CanGoRight);
 			RaisePropertyChanged(() => PaginationMaxPage);
+			RaisePropertyChanged(() => PreviousPageNewTabHeader);
+			RaisePropertyChanged(() => PreviousPageBackgroundTabHeader);
+			RaisePropertyChanged(() => CurrentPageNewTabHeader);
+			RaisePropertyChanged(() => CurrentPageBackgroundTabHeader);
+			RaisePropertyChanged(() => NextPageNewTabHeader);
+			RaisePropertyChanged(() => NextPageBackgroundTabHeader);
+			openPreviousPageInNewTabCommand?.RaiseCanExecuteChanged();
+			openPreviousPageInBackgroundTabCommand?.RaiseCanExecuteChanged();
+			openNextPageInNewTabCommand?.RaiseCanExecuteChanged();
+			openNextPageInBackgroundTabCommand?.RaiseCanExecuteChanged();
 			TabItem?.CurrentPage = clamped;
 
 			if (previous != clamped && TabItem != null) {
@@ -188,9 +373,26 @@ internal class PostsViewModel(
 
 	public bool CanGoLeft => CurrentPage > 1;
 
+	public bool CanGoRight => CurrentPage < (MaxPage > 0 ? MaxPage : (IsMaxPageKnown ? 1 : SiteMaxPage));
+
+	public string PreviousPageNewTabHeader => $"Open Page {Math.Max(1, CurrentPage - 1)} in New Tab";
+	public string PreviousPageBackgroundTabHeader => $"Open Page {Math.Max(1, CurrentPage - 1)} in Background Tab";
+	public string CurrentPageNewTabHeader => $"Open Page {CurrentPage} in New Tab";
+	public string CurrentPageBackgroundTabHeader => $"Open Page {CurrentPage} in Background Tab";
+	public string NextPageNewTabHeader => $"Open Page {CurrentPage + 1} in New Tab";
+	public string NextPageBackgroundTabHeader => $"Open Page {CurrentPage + 1} in Background Tab";
+	public string JumpPageNewTabHeader => $"Open Page {Math.Max(1, PaginationInputPage)} in New Tab";
+	public string JumpPageBackgroundTabHeader => $"Open Page {Math.Max(1, PaginationInputPage)} in Background Tab";
+
 	public int PaginationInputPage {
 		get => GetProperty(() => PaginationInputPage);
-		set => SetProperty(() => PaginationInputPage, value);
+		set {
+			SetProperty(() => PaginationInputPage, value);
+			RaisePropertyChanged(() => JumpPageNewTabHeader);
+			RaisePropertyChanged(() => JumpPageBackgroundTabHeader);
+			openJumpPageInNewTabCommand?.RaiseCanExecuteChanged();
+			openJumpPageInBackgroundTabCommand?.RaiseCanExecuteChanged();
+		}
 	}
 
 	public bool IsMultiSelecting {
@@ -267,6 +469,9 @@ internal class PostsViewModel(
 			PoolId = tabItem.PoolId,
 			SetId = tabItem.SetId,
 			RelationsRootPostId = tabItem.RelationsRootPostId,
+			CollectionId = tabItem.CollectionId,
+			CustomTitle = tabItem.CustomTitle ?? tabItem.Title,
+			PinnedPostIds = tabItem.PinnedPostIds.Count > 0 ? [.. tabItem.PinnedPostIds] : null,
 		};
 
 		if (!hasCompletedInitialLoad && tabItem.RestoredSession is { } pending) {
@@ -366,13 +571,14 @@ internal class PostsViewModel(
 			SetProperty(() => DownloadConfig, value);
 			value?.Initialize();
 			if (value != null) {
-				DownloadDialogRootService.Object.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+				DownloadDialogRootService?.Object?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
 			}
 		}
 	}
 
 	private CancellationTokenSource? paginationLoadingCts;
 	private TagListsService? tagLists;
+	private LocalCollectionService? collectionService;
 
 	protected override void OnInitializeInRuntime() {
 		base.OnInitializeInRuntime();
@@ -399,6 +605,7 @@ internal class PostsViewModel(
 		RaiseCollectionHeader();
 
 		SubscribeTagLists();
+		SubscribeCollections();
 
 		if (autoRefresh) {
 			Refresh();
@@ -426,12 +633,32 @@ internal class PostsViewModel(
 
 	public bool IsSetTab => TabItem?.Kind == PostTabKind.Set;
 
-	public bool CollectionHeaderVisible =>
-		(IsPoolTab && TabItem?.Pool != null) || (IsSetTab && TabItem?.PostSet != null);
+	public bool IsCollectionTab => TabItem?.Kind == PostTabKind.Collection;
 
-	public string CollectionTitle => IsSetTab
-		? TabItem?.PostSet?.DisplayName ?? $"Set #{TabItem?.SetId}"
-		: TabItem?.Pool?.DisplayName ?? $"Pool #{TabItem?.PoolId}";
+	public bool IsLocalCollectionTab => IsCollectionTab && !string.IsNullOrWhiteSpace(TabItem?.CollectionId);
+
+	public bool IsAdHocPinnedTab => IsCollectionTab && string.IsNullOrWhiteSpace(TabItem?.CollectionId);
+
+	public bool CollectionHeaderVisible =>
+		(IsPoolTab && TabItem?.Pool != null)
+		|| (IsSetTab && TabItem?.PostSet != null)
+		|| IsLocalCollectionTab
+		|| (IsAdHocPinnedTab && TabItem?.PinnedPostIds.Count > 1);
+
+	public string CollectionTitle {
+		get {
+			if (IsSetTab) {
+				return TabItem?.PostSet?.DisplayName ?? $"Set #{TabItem?.SetId}";
+			}
+			if (IsPoolTab) {
+				return TabItem?.Pool?.DisplayName ?? $"Pool #{TabItem?.PoolId}";
+			}
+			if (IsLocalCollectionTab && collectionService?.FindById(TabItem?.CollectionId) is { } localCol) {
+				return localCol.Name;
+			}
+			return TabItem?.Title ?? "Collection";
+		}
+	}
 
 	public string CollectionMeta {
 		get {
@@ -440,21 +667,45 @@ internal class PostsViewModel(
 				return $"{creator} · {set.PostCount} posts";
 			}
 
-			if (TabItem?.Pool is { } pool) {
+			if (IsPoolTab && TabItem?.Pool is { } pool) {
 				return $"{pool.Category} · {pool.PostCount} posts";
+			}
+
+			if (IsLocalCollectionTab) {
+				int count = collectionService?.FindById(TabItem?.CollectionId)?.PostCount ?? TabItem?.PinnedPostIds.Count ?? 0;
+				return $"Local Collection · {count} post{(count == 1 ? "" : "s")}";
+			}
+
+			if (IsAdHocPinnedTab) {
+				int count = TabItem?.PinnedPostIds.Count ?? 0;
+				return $"Pinned Posts · {count} post{(count == 1 ? "" : "s")}";
 			}
 
 			return string.Empty;
 		}
 	}
 
-	public string CollectionDescription => IsSetTab
-		? TabItem?.PostSet?.Description ?? string.Empty
-		: TabItem?.Pool?.Description ?? string.Empty;
+	public string CollectionDescription {
+		get {
+			if (IsSetTab) {
+				return TabItem?.PostSet?.Description ?? string.Empty;
+			}
+			if (IsPoolTab) {
+				return TabItem?.Pool?.Description ?? string.Empty;
+			}
+			if (IsLocalCollectionTab && collectionService?.FindById(TabItem?.CollectionId) is { } localCol) {
+				return localCol.Description;
+			}
+			return string.Empty;
+		}
+	}
 
 	private void RaiseCollectionHeader() {
 		RaisePropertyChanged(() => IsPoolTab);
 		RaisePropertyChanged(() => IsSetTab);
+		RaisePropertyChanged(() => IsCollectionTab);
+		RaisePropertyChanged(() => IsLocalCollectionTab);
+		RaisePropertyChanged(() => IsAdHocPinnedTab);
 		RaisePropertyChanged(() => CollectionHeaderVisible);
 		RaisePropertyChanged(() => CollectionTitle);
 		RaisePropertyChanged(() => CollectionMeta);
@@ -472,6 +723,7 @@ internal class PostsViewModel(
 			tagLists?.Hide(CurrentPost.ID);
 		}
 		UnsubscribeTagLists();
+		UnsubscribeCollections();
 		if (paginationLoadingCts is { } pCts) {
 			paginationLoadingCts = null;
 			pCts.Cancel();
@@ -496,6 +748,7 @@ internal class PostsViewModel(
 
 	private void SubscribeTagLists() {
 		UnsubscribeTagLists();
+		UnsubscribeCollections();
 		tagLists = TagListsService.Get(ModuleType);
 		tagLists.EnsureLoaded();
 		tagLists.Changed += OnTagListsChanged;
@@ -504,6 +757,61 @@ internal class PostsViewModel(
 	private void UnsubscribeTagLists() {
 		tagLists?.Changed -= OnTagListsChanged;
 		tagLists = null;
+	}
+
+	private void SubscribeCollections() {
+		UnsubscribeCollections();
+		collectionService = LocalCollectionService.Get(ModuleType);
+		collectionService.EnsureLoaded();
+		if (IsLocalCollectionTab) {
+			collectionService.Changed += OnLocalCollectionsChanged;
+		}
+	}
+
+	private void UnsubscribeCollections() {
+		if (collectionService != null) {
+			collectionService.Changed -= OnLocalCollectionsChanged;
+			collectionService = null;
+		}
+	}
+
+	private void OnLocalCollectionsChanged(object? sender, EventArgs e) {
+		if (disposed || !IsLocalCollectionTab || TabItem?.CollectionId is not { } colId) {
+			return;
+		}
+
+		void Sync() {
+			if (disposed || TabItem == null) {
+				return;
+			}
+
+			LocalCollection? col = collectionService?.FindById(colId);
+			if (col == null) {
+				RaiseCollectionHeader();
+				return;
+			}
+
+			if (!string.Equals(TabItem.Title, col.Name, StringComparison.Ordinal)) {
+				TabItem.Title = col.Name;
+				TabItem.CustomTitle = col.Name;
+			}
+
+			bool idsChanged = !TabItem.PinnedPostIds.SequenceEqual(col.PostIds);
+			if (idsChanged) {
+				TabItem.PinnedPostIds.Clear();
+				TabItem.PinnedPostIds.AddRange(col.PostIds);
+				Refresh(reloadPageCount: false, resetScroll: false);
+			} else {
+				RaiseCollectionHeader();
+			}
+		}
+
+		Dispatcher? dispatcher = DispatcherService?.Dispatcher ?? Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			Sync();
+		} else {
+			dispatcher.BeginInvoke(Sync);
+		}
 	}
 
 	private bool tagListSyncQueued;
@@ -707,6 +1015,8 @@ internal class PostsViewModel(
 		clearSelectionCommand?.RaiseCanExecuteChanged();
 		downloadPostCommand?.RaiseCanExecuteChanged();
 		downloadSelectedCommand?.RaiseCanExecuteChanged();
+		openSelectedInNewTabCommand?.RaiseCanExecuteChanged();
+		openSelectedInBackgroundTabCommand?.RaiseCanExecuteChanged();
 		showCommonTagsCommand?.RaiseCanExecuteChanged();
 		downloadCurrentPageCommand?.RaiseCanExecuteChanged();
 		selectPostCommand?.RaiseCanExecuteChanged();
@@ -725,6 +1035,61 @@ internal class PostsViewModel(
 	public ICommand PreviousPageCommand => previousPageCommand ??= new DelegateCommand(PreviousPage);
 	private DelegateCommand? nextPageCommand;
 	public ICommand NextPageCommand => nextPageCommand ??= new DelegateCommand(NextPage);
+
+	private DelegateCommand? openPreviousPageInNewTabCommand;
+	public IDelegateCommand OpenPreviousPageInNewTabCommand => openPreviousPageInNewTabCommand ??= new(() => OpenPreviousPageInNewTab(true), () => CanGoLeft);
+	private DelegateCommand? openPreviousPageInBackgroundTabCommand;
+	public IDelegateCommand OpenPreviousPageInBackgroundTabCommand => openPreviousPageInBackgroundTabCommand ??= new(() => OpenPreviousPageInNewTab(false), () => CanGoLeft);
+
+	private DelegateCommand? openCurrentPageInNewTabCommand;
+	public IDelegateCommand OpenCurrentPageInNewTabCommand => openCurrentPageInNewTabCommand ??= new(() => OpenCurrentPageInNewTab(true));
+	private DelegateCommand? openCurrentPageInBackgroundTabCommand;
+	public IDelegateCommand OpenCurrentPageInBackgroundTabCommand => openCurrentPageInBackgroundTabCommand ??= new(() => OpenCurrentPageInNewTab(false));
+
+	private DelegateCommand? openNextPageInNewTabCommand;
+	public IDelegateCommand OpenNextPageInNewTabCommand => openNextPageInNewTabCommand ??= new(() => OpenNextPageInNewTab(true), () => CanGoRight);
+	private DelegateCommand? openNextPageInBackgroundTabCommand;
+	public IDelegateCommand OpenNextPageInBackgroundTabCommand => openNextPageInBackgroundTabCommand ??= new(() => OpenNextPageInNewTab(false), () => CanGoRight);
+
+	private DelegateCommand? openJumpPageInNewTabCommand;
+	public IDelegateCommand OpenJumpPageInNewTabCommand => openJumpPageInNewTabCommand ??= new(() => OpenJumpPageInNewTab(true), CanJump);
+	private DelegateCommand? openJumpPageInBackgroundTabCommand;
+	public IDelegateCommand OpenJumpPageInBackgroundTabCommand => openJumpPageInBackgroundTabCommand ??= new(() => OpenJumpPageInNewTab(false), CanJump);
+
+	public bool CanJumpPage => CanJump();
+
+	internal void OpenPreviousPageInNewTab(bool activate) {
+		if (CanGoLeft) {
+			OpenSpecificPageInNewTab(CurrentPage - 1, activate);
+		}
+	}
+
+	internal void OpenCurrentPageInNewTab(bool activate) => OpenSpecificPageInNewTab(CurrentPage, activate);
+
+	internal void OpenNextPageInNewTab(bool activate) {
+		if (CanGoRight) {
+			OpenSpecificPageInNewTab(CurrentPage + 1, activate);
+		}
+	}
+
+	internal void OpenJumpPageInNewTab(bool activate) {
+		if (CanJump()) {
+			OpenSpecificPageInNewTab(PaginationInputPage, activate);
+		}
+	}
+
+	internal void OpenSpecificPageInNewTab(int page, bool activate) {
+		int maxAllowed = MaxPage > 0 ? MaxPage : (IsMaxPageKnown ? 1 : SiteMaxPage);
+		if (page < 1 || page > maxAllowed || TabItem == null) {
+			return;
+		}
+
+		if (PaginationButtonPopupService?.Object is { IsOpen: true } popup && activate) {
+			popup.Hide();
+		}
+
+		TabItem.ParentViewModel.OpenTabAtPage(TabItem, page, activate);
+	}
 
 	private void PreviousPage() {
 		CurrentPage -= 1;
@@ -807,6 +1172,110 @@ internal class PostsViewModel(
 		}
 	}
 	private bool CanOpenPost(E621Post? post) => post != null;
+
+	private DelegateCommand<E621Post?>? openPostInNewTabCommand;
+	public IDelegateCommand OpenPostInNewTabCommand => openPostInNewTabCommand ??= new(post => OpenPostInNewTab(post, activate: true), CanOpenPost);
+
+	private DelegateCommand<E621Post?>? openPostInBackgroundTabCommand;
+	public IDelegateCommand OpenPostInBackgroundTabCommand => openPostInBackgroundTabCommand ??= new(post => OpenPostInNewTab(post, activate: false), CanOpenPost);
+
+	internal void OpenPostInNewTab(E621Post? post, bool activate) {
+		if (post != null && TabItem != null) {
+			TabItem.ParentViewModel.OpenSinglePostInNewTab(post, TabItem, activate);
+		}
+	}
+
+	private DelegateCommand? openSelectedInNewTabCommand;
+	public IDelegateCommand OpenSelectedInNewTabCommand => openSelectedInNewTabCommand ??= new(() => OpenSelectedInNewTab(activate: true), CanDownloadSelected);
+
+	private DelegateCommand? openSelectedInBackgroundTabCommand;
+	public IDelegateCommand OpenSelectedInBackgroundTabCommand => openSelectedInBackgroundTabCommand ??= new(() => OpenSelectedInNewTab(activate: false), CanDownloadSelected);
+
+	private void OpenSelectedInNewTab(bool activate) {
+		E621Post[] selectedPosts = SelectedItems.Select(x => x.Post).DistinctBy(p => p.ID).ToArray();
+		if (selectedPosts.Length > 0 && TabItem != null) {
+			TabItem.ParentViewModel.OpenPinnedPostsInNewTab(selectedPosts, TabItem, activate);
+		}
+	}
+
+	private DelegateCommand<PostCardControl?>? removeFromCollectionCommand;
+	public IDelegateCommand RemoveFromCollectionCommand => removeFromCollectionCommand ??= new(RemoveFromCollection, CanRemoveFromCollection);
+	private bool CanRemoveFromCollection(PostCardControl? card) => IsCollectionTab && card != null;
+	private void RemoveFromCollection(PostCardControl? card) {
+		if (!CanRemoveFromCollection(card) || TabItem == null) {
+			return;
+		}
+
+		List<E621Post> targets = ResolveCardActionTargets(card!);
+		int[] targetIds = targets.Select(p => p.ID).ToArray();
+
+		if (IsLocalCollectionTab && TabItem.CollectionId is { } colId) {
+			int removed = LocalCollectionService.Get(ModuleType).RemovePosts(colId, targetIds);
+			if (removed > 0) {
+				TabItem.ParentViewModel.ShowToast($"Removed {removed} post{(removed == 1 ? "" : "s")} from collection");
+			}
+			return;
+		}
+
+		if (IsAdHocPinnedTab) {
+			HashSet<int> toRemove = [.. targetIds];
+			int removed = TabItem.PinnedPostIds.RemoveAll(toRemove.Contains);
+			if (removed > 0) {
+				for (int i = TabItem.Posts.Count - 1; i >= 0; i--) {
+					if (toRemove.Contains(TabItem.Posts[i].ID)) {
+						TabItem.Posts.RemoveAt(i);
+					}
+				}
+				SyncCardsWithTagLists();
+				RaiseCollectionHeader();
+				RaisePropertyChanged(() => IsEmptyResult);
+				TabItem.ParentViewModel.ScheduleSessionSave();
+				TabItem.ParentViewModel.ShowToast($"Removed {removed} post{(removed == 1 ? "" : "s")}");
+			}
+		}
+	}
+
+	internal List<E621Post> ResolveCardActionTargets(PostCardControl card) {
+		if (card.IsSelected && SelectedItems.Count > 1) {
+			return SelectedItems.Select(x => x.Post).DistinctBy(p => p.ID).ToList();
+		}
+		return [card.Post];
+	}
+
+	internal void AddPostsToCollection(IReadOnlyList<E621Post> posts, string collectionId) {
+		if (posts.Count == 0 || string.IsNullOrWhiteSpace(collectionId)) {
+			return;
+		}
+
+		LocalCollectionService service = LocalCollectionService.Get(ModuleType);
+		LocalCollection? col = service.FindById(collectionId);
+		if (col == null) {
+			return;
+		}
+
+		int added = service.AddPosts(collectionId, posts.Select(p => p.ID));
+		if (added > 0) {
+			TabItem?.ParentViewModel.ShowToast($"Added {added} post{(added == 1 ? "" : "s")} to \"{col.Name}\"");
+		} else {
+			TabItem?.ParentViewModel.ShowToast($"Already in \"{col.Name}\"");
+		}
+	}
+
+	internal void CreateCollectionWithPosts(IReadOnlyList<E621Post> posts, string name) {
+		LocalCollectionService service = LocalCollectionService.Get(ModuleType);
+		LocalCollection created = service.Create(name, posts.Select(p => p.ID));
+		TabItem?.ParentViewModel.ShowToast($"Created \"{created.Name}\" ({created.PostCount} post{(created.PostCount == 1 ? "" : "s")})");
+	}
+
+	internal void SavePinnedTabAsCollection(string name) {
+		if (TabItem == null || TabItem.PinnedPostIds.Count == 0) {
+			return;
+		}
+
+		LocalCollectionService service = LocalCollectionService.Get(ModuleType);
+		LocalCollection created = service.Create(name, TabItem.PinnedPostIds);
+		TabItem.ParentViewModel.ShowToast($"Saved \"{created.Name}\" ({created.PostCount} post{(created.PostCount == 1 ? "" : "s")})");
+	}
 
 	private DelegateCommand<E621Post?>? downloadPostCommand;
 	public IDelegateCommand DownloadPostCommand => downloadPostCommand ??= new(DownloadPost, CanDownloadPost);
@@ -977,6 +1446,8 @@ internal class PostsViewModel(
 				posts = await LoadPoolPageAsync(poolId, pageLimit, forceReload: reloadPageCount, token);
 			} else if (TabItem.Kind == PostTabKind.Set && TabItem.SetId is int setId) {
 				posts = await LoadSetPageAsync(setId, pageLimit, forceReload: reloadPageCount, token);
+			} else if (TabItem.Kind == PostTabKind.Collection) {
+				posts = await LoadCollectionPageAsync(pageLimit, forceReload: reloadPageCount, token);
 			} else {
 				posts = await TabItem.Api.GetPostsByTagsAsync(new E621PostParameters() {
 					Tags = TabItem.Tags,
@@ -1008,7 +1479,7 @@ internal class PostsViewModel(
 
 			SyncCardsWithTagLists();
 
-			if (PostsListBoxService.Object is { } list) {
+			if (PostsListBoxService?.Object is { } list) {
 				list.Items.Refresh();
 			}
 			DownloadIndexVersion++;
@@ -1147,6 +1618,34 @@ internal class PostsViewModel(
 		return await LoadOrderedIdsPageAsync(set.PostIds?.ToArray() ?? [], pageLimit, token);
 	}
 
+	private async Task<E621Post[]> LoadCollectionPageAsync(int pageLimit, bool forceReload, CancellationToken token) {
+		if (!string.IsNullOrWhiteSpace(TabItem.CollectionId)) {
+			LocalCollection? col = LocalCollectionService.Get(ModuleType).FindById(TabItem.CollectionId);
+			if (col == null) {
+				MaxPage = 1;
+				IsMaxPageKnown = true;
+				await Task.Yield();
+				return [];
+			}
+
+			TabItem.Title = col.Name;
+			TabItem.CustomTitle = col.Name;
+			TabItem.PinnedPostIds.Clear();
+			TabItem.PinnedPostIds.AddRange(col.PostIds);
+			return await LoadOrderedIdsPageAsync(col.PostIds.ToArray(), pageLimit, token);
+		}
+
+		if (!forceReload && TabItem.InitialPosts is { Count: > 0 } initial) {
+			TabItem.InitialPosts = null;
+			MaxPage = 1;
+			IsMaxPageKnown = true;
+			await Task.Yield();
+			return initial.ToArray();
+		}
+
+		return await LoadOrderedIdsPageAsync(TabItem.PinnedPostIds.ToArray(), pageLimit, token);
+	}
+
 	private async Task<E621Post[]> LoadOrderedIdsPageAsync(int[] ids, int pageLimit, CancellationToken token) {
 		int maxPage = Math.Max(1, (int)Math.Ceiling(ids.Length / (double)pageLimit));
 		MaxPage = maxPage;
@@ -1158,6 +1657,7 @@ internal class PostsViewModel(
 		int skip = (CurrentPage - 1) * pageLimit;
 		int[] pageIds = ids.Skip(skip).Take(pageLimit).ToArray();
 		if (pageIds.Length == 0) {
+			await Task.Yield();
 			return [];
 		}
 
@@ -1359,7 +1859,7 @@ internal class PostsViewModel(
 	private void LocateLastViewed() {
 		if (CanLocateLastViewed()) {
 			if (Items.FirstOrDefault(x => x.Post.ID == LastViewedPost.ID) is { } found) {
-				PostsListBoxService.Object.SetKeyboardCursorToItem(found, bringIntoView: true, focusContainer: true);
+				PostsListBoxService?.Object?.SetKeyboardCursorToItem(found, bringIntoView: true, focusContainer: true);
 			}
 		}
 	}
@@ -1380,14 +1880,16 @@ internal class PostsViewModel(
 	public IDelegateCommand PageUpdatedCommand => pageUpdatedCommand ??= new(PageUpdated);
 	private void PageUpdated(FunctionEventArgs<int> args) {
 		Refresh(reloadPageCount: false, resetScroll: true);
-		PaginationButtonPopupService.Object.Hide();
+		PaginationButtonPopupService?.Object?.Hide();
 	}
 
 
 	private DelegateCommand? paginationButtonPopupLoadedCommand;
 	public IDelegateCommand PaginationButtonPopupLoadedCommand => paginationButtonPopupLoadedCommand ??= new(PaginationButtonPopupLoaded);
 	private void PaginationButtonPopupLoaded() {
-		ButtonPopup popup = PaginationButtonPopupService.Object;
+		if (PaginationButtonPopupService?.Object is not { } popup) {
+			return;
+		}
 
 		if (popup.Child is FrameworkElement child) {
 			// 如果 MenuDropAlignment 为 true，意味着菜单是“右对齐”的（即向左弹出）
@@ -1413,7 +1915,7 @@ internal class PostsViewModel(
 		if (CanJump()) {
 			CurrentPage = PaginationInputPage;
 			Refresh(reloadPageCount: false, resetScroll: true);
-			PaginationButtonPopupService.Object.Hide();
+			PaginationButtonPopupService?.Object?.Hide();
 		}
 	}
 	private bool CanJump() => PaginationInputPage >= 1 && PaginationInputPage <= (MaxPage > 0 ? MaxPage : (IsMaxPageKnown ? 1 : SiteMaxPage));
@@ -1462,7 +1964,9 @@ internal class PostsViewModel(
 				IsMaxPageKnown = IsMaxPageKnown,
 				PoolId = TabItem.PoolId,
 				SetId = TabItem.SetId,
-				OrderedPostIds = TabItem.Pool?.PostIDs?.ToArray() ?? TabItem.PostSet?.PostIds?.ToArray(),
+				OrderedPostIds = TabItem.Pool?.PostIDs?.ToArray()
+					?? TabItem.PostSet?.PostIds?.ToArray()
+					?? (TabItem.PinnedPostIds.Count > 0 ? TabItem.PinnedPostIds.ToArray() : null),
 			};
 		}
 	}

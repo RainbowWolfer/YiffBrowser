@@ -84,6 +84,11 @@ internal partial class E621MainViewModel {
 		IsDockPanelCollapsed = false;
 	}
 
+	public void ShowCollectionsPanel() {
+		SelectedDockPanelItem = DockPanelManager.ShowSingle<CollectionsPanelItem>();
+		IsDockPanelCollapsed = false;
+	}
+
 	public void ShowPoolsPanel(int catalogIndex = 0) {
 		PoolsPanelItem panel = DockPanelManager.ShowSingle<PoolsPanelItem>();
 		SelectedDockPanelItem = panel;
@@ -101,6 +106,9 @@ internal partial class E621MainViewModel {
 
 	private DelegateCommand? openClosedTabsPanelCommand;
 	public IDelegateCommand OpenClosedTabsPanelCommand => openClosedTabsPanelCommand ??= new(ShowClosedTabsPanel);
+
+	private DelegateCommand? openCollectionsPanelCommand;
+	public IDelegateCommand OpenCollectionsPanelCommand => openCollectionsPanelCommand ??= new(ShowCollectionsPanel);
 
 
 	private DelegateCommand? collapseDockPanelCommand;

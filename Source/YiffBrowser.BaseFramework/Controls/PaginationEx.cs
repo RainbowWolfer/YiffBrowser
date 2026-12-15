@@ -2,12 +2,28 @@
 using RW.Icons;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using YiffBrowser.BaseFramework.Extensions;
 
 namespace YiffBrowser.BaseFramework.Controls;
 
 public class PaginationEx : Pagination {
 
+	/// <summary>
+	/// Raised when the user requests opening a specific page in a new tab via right-click context menu
+	/// or middle-click on any page button. Arguments: (pageNumber, activateTab).
+	/// </summary>
+	public event Action<int, bool>? OpenPageInNewTabRequested;
+
 	static PaginationEx() => DefaultStyleKeyProperty.OverrideMetadata(typeof(PaginationEx), new FrameworkPropertyMetadata(typeof(PaginationEx)));
+
+	public PaginationEx() {
+		PreviewMouseDown += PaginationEx_PreviewMouseDown;
+		PreviewMouseUp += PaginationEx_PreviewMouseUp;
+		PreviewMouseRightButtonUp += PaginationEx_PreviewMouseRightButtonUp;
+	}
 
 	public override void OnApplyTemplate() {
 		base.OnApplyTemplate();
@@ -27,6 +43,92 @@ public class PaginationEx : Pagination {
 		if (GetTemplateChild("PART_Jump") is NumericUpDown numericUpDown) {
 			numericUpDown.MinWidth = 60;
 		}
+	}
 
+	private void PaginationEx_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
+		if (e.ChangedButton == MouseButton.Middle && TryResolvePageButton(e.OriginalSource as DependencyObject, out _, out _)) {
+			e.Handled = true;
+		}
+	}
+
+	private void PaginationEx_PreviewMouseUp(object sender, MouseButtonEventArgs e) {
+		if (e.ChangedButton == MouseButton.Middle && TryResolvePageButton(e.OriginalSource as DependencyObject, out int page, out _)) {
+			e.Handled = true;
+			OpenPageInNewTabRequested?.Invoke(page, false);
+		}
+	}
+
+	private void PaginationEx_PreviewMouseRightButtonUp(object sender, MouseButtonEventArgs e) {
+		if (!TryResolvePageButton(e.OriginalSource as DependencyObject, out int page, out ButtonBase? button) || button == null) {
+			return;
+		}
+
+		e.Handled = true;
+
+		ContextMenu menu = new();
+		if (Application.Current?.TryFindResource("ContextMenu.Custom") is Style customStyle) {
+			menu.Style = customStyle;
+		}
+
+		MenuItem openForeground = new() {
+			Header = $"Open Page {page} in New Tab",
+		};
+		IconExtension.SetIcon(openForeground, IconNameEnum.Open);
+		openForeground.Click += (_, _) => OpenPageInNewTabRequested?.Invoke(page, true);
+
+		MenuItem openBackground = new() {
+			Header = $"Open Page {page} in Background Tab",
+		};
+		IconExtension.SetIcon(openBackground, IconNameEnum.TabAdd);
+		openBackground.Click += (_, _) => OpenPageInNewTabRequested?.Invoke(page, false);
+
+		menu.Items.Add(openForeground);
+		menu.Items.Add(openBackground);
+		menu.Placement = PlacementMode.MousePoint;
+		menu.IsOpen = true;
+	}
+
+	private bool TryResolvePageButton(DependencyObject? source, out int page, out ButtonBase? button) {
+		page = 0;
+		button = FindAncestorButton(source);
+		if (button == null || !button.IsEnabled) {
+			return false;
+		}
+
+		if (button.Name == "PART_ButtonLeft") {
+			if (PageIndex > 1) {
+				page = PageIndex - 1;
+				return true;
+			}
+			return false;
+		}
+
+		if (button.Name == "PART_ButtonRight") {
+			if (PageIndex < MaxPageCount) {
+				page = PageIndex + 1;
+				return true;
+			}
+			return false;
+		}
+
+		if (button.Content != null && int.TryParse(button.Content.ToString(), out int parsed) && parsed >= 1 && parsed <= MaxPageCount) {
+			page = parsed;
+			return true;
+		}
+
+		return false;
+	}
+
+	private static ButtonBase? FindAncestorButton(DependencyObject? start) {
+		DependencyObject? current = start;
+		while (current != null) {
+			if (current is ButtonBase b) {
+				return b;
+			}
+			current = current is Visual or System.Windows.Media.Media3D.Visual3D
+				? VisualTreeHelper.GetParent(current)
+				: LogicalTreeHelper.GetParent(current);
+		}
+		return null;
 	}
 }

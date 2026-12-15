@@ -31,6 +31,11 @@
 		<wpf:CommandProxy x:Key="LocateLastViewedCommand" Command="{Binding LocateLastViewedCommand}"/>
 
 		<wpf:CommandProxy x:Key="OpenPostCommand" Command="{Binding OpenPostCommand}"/>
+		<wpf:CommandProxy x:Key="OpenPostInNewTabCommand" Command="{Binding OpenPostInNewTabCommand}"/>
+		<wpf:CommandProxy x:Key="OpenPostInBackgroundTabCommand" Command="{Binding OpenPostInBackgroundTabCommand}"/>
+		<wpf:CommandProxy x:Key="OpenSelectedInNewTabCommand" Command="{Binding OpenSelectedInNewTabCommand}"/>
+		<wpf:CommandProxy x:Key="OpenSelectedInBackgroundTabCommand" Command="{Binding OpenSelectedInBackgroundTabCommand}"/>
+		<wpf:CommandProxy x:Key="RemoveFromCollectionCommand" Command="{Binding RemoveFromCollectionCommand}"/>
 		<wpf:CommandProxy x:Key="OpenPostInBrowserCommand" Command="{Binding OpenPostInBrowserCommand}"/>
 		<wpf:CommandProxy x:Key="DownloadPostCommand" Command="{Binding DownloadPostCommand}"/>
 		<wpf:CommandProxy x:Key="DownloadSelectedCommand" Command="{Binding DownloadSelectedCommand}"/>
@@ -63,21 +68,35 @@
 								Background="{DynamicResource RegionBrush}"
 								DockPanel.Dock="Top"
 								Visibility="{Binding CollectionHeaderVisible, Converter={StaticResource Boolean2VisibilityConverter}}">
-								<StackPanel>
-									<TextBlock
-										FontSize="16"
-										FontWeight="Bold"
-										Text="{Binding CollectionTitle}"
-										TextWrapping="Wrap"/>
-									<TextBlock Margin="0,2,0,0" Opacity="0.75" Text="{Binding CollectionMeta}"/>
-									<TextBlock
-										MaxHeight="72"
-										Margin="0,4,0,0"
-										Opacity="0.9"
-										Text="{Binding CollectionDescription}"
-										TextTrimming="CharacterEllipsis"
-										TextWrapping="Wrap"/>
-								</StackPanel>
+								<DockPanel LastChildFill="True">
+									<Button
+										Height="28"
+										Margin="12,0,0,0"
+										Padding="10,0"
+										VerticalAlignment="Center"
+										Click="SavePinnedAsCollection_Click"
+										DockPanel.Dock="Right"
+										ToolTip="Save these pinned posts as a persistent Local Collection"
+										Visibility="{Binding IsAdHocPinnedTab, Converter={StaticResource Boolean2VisibilityConverter}}">
+										<bf:HorizontalIconText IconName="Bookmark" Spacing="5" Text="Save as Collection"/>
+									</Button>
+									<StackPanel>
+										<TextBlock
+											FontSize="16"
+											FontWeight="Bold"
+											Text="{Binding CollectionTitle}"
+											TextWrapping="Wrap"/>
+										<TextBlock Margin="0,2,0,0" Opacity="0.75" Text="{Binding CollectionMeta}"/>
+										<TextBlock
+											MaxHeight="72"
+											Margin="0,4,0,0"
+											Opacity="0.9"
+											Text="{Binding CollectionDescription}"
+											TextTrimming="CharacterEllipsis"
+											TextWrapping="Wrap"
+											Visibility="{Binding CollectionDescription, Converter={StaticResource String2VisibilityConverter}}"/>
+									</StackPanel>
+								</DockPanel>
 							</Border>
 
 							<Border Padding="4" Background="{DynamicResource RegionBrush}" DockPanel.Dock="Top">
@@ -129,14 +148,29 @@
 										<Border Style="{StaticResource HorizontalSeparator}"/>
 
 										<Button
+											x:Name="PreviousPageButton"
 											Style="{StaticResource Button.Custom.Icon}"
 											Width="30"
 											Height="30"
 											bf:ShortcutUI.ToolTipActionId="Posts.PreviousPage"
 											bf:ShortcutUI.ToolTipPrefix="Previous Page"
 											Command="{Binding PreviousPageCommand}"
-											IsEnabled="{Binding CanGoLeft}">
+											IsEnabled="{Binding CanGoLeft}"
+											PreviewMouseDown="PreviousPageButton_PreviewMouseDown"
+											PreviewMouseUp="PreviousPageButton_PreviewMouseUp">
 											<bf:IconText Icon="ChevronLeft"/>
+											<Button.ContextMenu>
+												<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
+													<MenuItem
+														bf:IconExtension.Icon="Open"
+														Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenPreviousPageInNewTabCommand}"
+														Header="{Binding Source={StaticResource ViewModel}, Path=Data.PreviousPageNewTabHeader}"/>
+													<MenuItem
+														bf:IconExtension.Icon="TabAdd"
+														Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenPreviousPageInBackgroundTabCommand}"
+														Header="{Binding Source={StaticResource ViewModel}, Path=Data.PreviousPageBackgroundTabHeader}"/>
+												</ContextMenu>
+											</Button.ContextMenu>
 										</Button>
 
 										<Button x:Name="CurrentPageButton"
@@ -145,18 +179,47 @@
 											MinWidth="30"
 											Padding="8,0"
 											bf:ShortcutUI.ToolTipActionId="Posts.JumpPage"
-											bf:ShortcutUI.ToolTipPrefix="Jump to Page">
+											bf:ShortcutUI.ToolTipPrefix="Jump to Page"
+											PreviewMouseDown="CurrentPageButton_PreviewMouseDown"
+											PreviewMouseUp="CurrentPageButton_PreviewMouseUp">
 											<TextBlock d:Text="99" FontSize="16" Text="{Binding CurrentPage}"/>
+											<Button.ContextMenu>
+												<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
+													<MenuItem
+														bf:IconExtension.Icon="Open"
+														Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenCurrentPageInNewTabCommand}"
+														Header="{Binding Source={StaticResource ViewModel}, Path=Data.CurrentPageNewTabHeader}"/>
+													<MenuItem
+														bf:IconExtension.Icon="TabAdd"
+														Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenCurrentPageInBackgroundTabCommand}"
+														Header="{Binding Source={StaticResource ViewModel}, Path=Data.CurrentPageBackgroundTabHeader}"/>
+												</ContextMenu>
+											</Button.ContextMenu>
 										</Button>
 
 										<Button
+											x:Name="NextPageButton"
 											Style="{StaticResource Button.Custom.Icon}"
 											Width="30"
 											Height="30"
 											bf:ShortcutUI.ToolTipActionId="Posts.NextPage"
 											bf:ShortcutUI.ToolTipPrefix="Next Page"
-											Command="{Binding NextPageCommand}">
+											Command="{Binding NextPageCommand}"
+											PreviewMouseDown="NextPageButton_PreviewMouseDown"
+											PreviewMouseUp="NextPageButton_PreviewMouseUp">
 											<bf:IconText Icon="ChevronRight"/>
+											<Button.ContextMenu>
+												<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
+													<MenuItem
+														bf:IconExtension.Icon="Open"
+														Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenNextPageInNewTabCommand}"
+														Header="{Binding Source={StaticResource ViewModel}, Path=Data.NextPageNewTabHeader}"/>
+													<MenuItem
+														bf:IconExtension.Icon="TabAdd"
+														Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenNextPageInBackgroundTabCommand}"
+														Header="{Binding Source={StaticResource ViewModel}, Path=Data.NextPageBackgroundTabHeader}"/>
+												</ContextMenu>
+											</Button.ContextMenu>
 										</Button>
 
 										<Border Style="{StaticResource HorizontalSeparator}"/>
@@ -312,6 +375,9 @@
 									<ItemsControl.ItemContainerStyle>
 										<Style TargetType="c1:PostCardListBoxItem" BasedOn="{StaticResource {x:Type c1:PostCardListBoxItem}}">
 											<EventSetter Event="RequestBringIntoView" Handler="ListBoxItem_RequestBringIntoView"/>
+											<EventSetter Event="PreviewMouseDown" Handler="PostCardItem_PreviewMouseDown"/>
+											<EventSetter Event="PreviewMouseUp" Handler="PostCardItem_PreviewMouseUp"/>
+											<EventSetter Event="ContextMenuOpening" Handler="PostCardItem_ContextMenuOpening"/>
 											<Setter Property="bf:ListBoxItemClickExtension.AllowSelection" Value="{Binding Source={StaticResource ViewModel}, Path=Data.IsMultiSelecting}"/>
 											<Setter Property="bf:ListBoxItemClickExtension.ClickCommand" Value="{StaticResource ViewPostDetailCommand}"/>
 											<Setter Property="bf:ListBoxItemClickExtension.ClickCommandParameter" Value="{Binding Post}"/>
@@ -361,11 +427,44 @@
 															CommandParameter="{Binding Post}"
 															Header="Open"/>
 														<MenuItem
+															bf:IconExtension.Icon="TabAdd"
+															Command="{StaticResource OpenPostInNewTabCommand}"
+															CommandParameter="{Binding Post}"
+															Header="Open in New Tab"/>
+														<MenuItem
+															bf:IconExtension.Icon="TabAdd"
+															Command="{StaticResource OpenPostInBackgroundTabCommand}"
+															CommandParameter="{Binding Post}"
+															Header="Open in Background Tab"/>
+														<MenuItem
+															bf:IconExtension.Icon="TabAdd"
+															Command="{StaticResource OpenSelectedInNewTabCommand}"
+															Header="Open Selected in New Tab"
+															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+														<MenuItem
+															bf:IconExtension.Icon="TabAdd"
+															Command="{StaticResource OpenSelectedInBackgroundTabCommand}"
+															Header="Open Selected in Background Tab"
+															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+														<MenuItem
 															bf:IconExtension.Icon="Globe"
 															bf:ShortcutUI.ActionId="Posts.OpenInBrowser"
 															Command="{StaticResource OpenPostInBrowserCommand}"
 															CommandParameter="{Binding Post}"
 															Header="Open in Browser"/>
+
+														<Separator/>
+
+														<MenuItem
+															bf:IconExtension.Icon="Bookmark"
+															Header="Add to Collection"
+															Tag="AddToCollectionMenu"/>
+														<MenuItem
+															bf:IconExtension.Icon="Delete"
+															Command="{StaticResource RemoveFromCollectionCommand}"
+															CommandParameter="{Binding}"
+															Header="Remove from Collection"
+															Visibility="{Binding Source={StaticResource ViewModel}, Path=Data.IsCollectionTab, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 														<Separator/>
 
@@ -498,6 +597,29 @@
 										</Style>
 									</Border.Style>
 									<StackPanel HorizontalAlignment="Stretch">
+										<StackPanel Visibility="{Binding IsCollectionTab, Converter={StaticResource Boolean2VisibilityConverter}}">
+											<bf:IconText
+												HorizontalAlignment="Center"
+												FontSize="30"
+												Foreground="{DynamicResource PrimaryBrush}"
+												Icon="Bookmark"
+												Opacity="0.8"/>
+											<TextBlock
+												Margin="0,10,0,6"
+												HorizontalAlignment="Center"
+												FontSize="16"
+												FontWeight="SemiBold"
+												Text="This collection is empty"/>
+											<TextBlock
+												HorizontalAlignment="Center"
+												FontSize="12.5"
+												Opacity="0.72"
+												Text="Right-click any post card and choose Add to Collection to add posts here."
+												TextAlignment="Center"
+												TextWrapping="Wrap"/>
+										</StackPanel>
+
+										<StackPanel Visibility="{Binding IsCollectionTab, Converter={StaticResource Boolean2VisibilityReConverter}}">
 										<TextBlock
 											d:Text="(=・ω・=)"
 											HorizontalAlignment="Center"
@@ -590,6 +712,7 @@
 												MinWidth="128"
 												Command="{Binding FeelingLuckyFromEmptyCommand}"
 												Content="I'm Feeling Lucky"/>
+										</StackPanel>
 										</StackPanel>
 									</StackPanel>
 								</Border>
@@ -1146,7 +1269,7 @@
 
 				<wpf:SpacingStackPanel Style="{DynamicResource CustomVerticalPanel2}">
 
-					<ProgressBar Height="8" IsIndeterminate="True" Visibility="{Binding IsLoadingPagination, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+					<ProgressBar Height="8" IsIndeterminate="{Binding IsLoadingPagination}" Visibility="{Binding IsLoadingPagination, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 					<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel2}">
 
@@ -1166,7 +1289,13 @@
 							Maximum="{x:Static local:PostsViewModel.SiteMaxPageDouble}"
 							Value="{Binding PaginationInputPage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
-						<Button Command="{Binding JumpCommand}" Content="Jump"/>
+						<Button
+							x:Name="JumpPageButton"
+							Command="{Binding JumpCommand}"
+							Content="Jump"
+							PreviewMouseDown="JumpPageButton_PreviewMouseDown"
+							PreviewMouseRightButtonUp="JumpPageButton_PreviewMouseRightButtonUp"
+							PreviewMouseUp="JumpPageButton_PreviewMouseUp"/>
 
 					</wpf:SpacingStackPanel>
 

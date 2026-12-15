@@ -62,6 +62,9 @@ public class AppProfileModel {
 	/// <summary>Per-module block / highlight / tag-bookmark lists.</summary>
 	public List<ModuleTagListsState> ModuleTagLists { get; set; } = [];
 
+	/// <summary>Per-module local post collections.</summary>
+	public List<ModuleCollectionsState> ModuleCollections { get; set; } = [];
+
 	/// <summary>Customizable quick search presets shown in the search popup. Null triggers built-in defaults.</summary>
 	public List<QuickSearchPresetState>? QuickSearchPresets { get; set; }
 
@@ -132,11 +135,14 @@ public class ModuleSessionState {
 public class TabSessionState {
 	public string[] Tags { get; set; } = [];
 	public int CurrentPage { get; set; } = 1;
-	/// <summary>0=Search, 1=Pool, 2=Relations, 3=Set. Missing/unknown deserializes as Search.</summary>
+	/// <summary>0=Search, 1=Pool, 2=Relations, 3=Set, 4=Collection. Missing/unknown deserializes as Search.</summary>
 	public int Kind { get; set; }
 	public int? PoolId { get; set; }
 	public int? SetId { get; set; }
 	public int? RelationsRootPostId { get; set; }
+	public string? CollectionId { get; set; }
+	public string? CustomTitle { get; set; }
+	public int[]? PinnedPostIds { get; set; }
 	/// <summary>Vertical scroll offset of the posts grid in this tab.</summary>
 	public double? ListScrollOffset { get; set; }
 	/// <summary>Non-null when this tab had a post detail open when the session was saved.</summary>
@@ -235,4 +241,23 @@ public class ClosedTabRecordState {
 	public int? PoolId { get; set; }
 	public int? SetId { get; set; }
 	public int? RelationsRootPostId { get; set; }
+	public string? CollectionId { get; set; }
+	public string? CustomTitle { get; set; }
+	public int[]? PinnedPostIds { get; set; }
+}
+
+[JsonObject]
+public class ModuleCollectionsState {
+	public string Module { get; set; } = string.Empty;
+	public List<LocalCollectionState> Collections { get; set; } = [];
+}
+
+[JsonObject]
+public class LocalCollectionState {
+	public string Id { get; set; } = Guid.NewGuid().ToString("N");
+	public string Name { get; set; } = string.Empty;
+	public string Description { get; set; } = string.Empty;
+	public List<int> PostIds { get; set; } = [];
+	public DateTime CreatedAt { get; set; } = DateTime.Now;
+	public DateTime UpdatedAt { get; set; } = DateTime.Now;
 }

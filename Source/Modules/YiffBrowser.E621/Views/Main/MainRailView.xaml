@@ -105,6 +105,17 @@
 						<bf:IconText Icon="ArrowUndo"/>
 					</Button>
 
+					<Button
+						x:Name="CollectionsRailButton"
+						Style="{DynamicResource Button.Custom.Icon.Vertical}"
+						Width="32"
+						Height="32"
+						bf:ShortcutUI.ToolTipActionId="Global.OpenCollectionsPanel"
+						bf:ShortcutUI.ToolTipPrefix="Open Collections Panel"
+						Command="{Binding OpenCollectionsPanelCommand}">
+						<bf:IconText Icon="Bookmark"/>
+					</Button>
+
 					<Border Style="{StaticResource VerticalSeparator}"/>
 
 					<Button

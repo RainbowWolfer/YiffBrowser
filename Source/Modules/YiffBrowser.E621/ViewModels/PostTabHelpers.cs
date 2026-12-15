@@ -36,4 +36,28 @@ internal static class PostTabTitleHelper {
 
 		return $"Set #{setId}";
 	}
+
+	public static string ForSinglePost(int postId, string? artist = null) {
+		if (!string.IsNullOrWhiteSpace(artist)) {
+			return $"#{postId} · {artist}";
+		}
+
+		return $"Post #{postId}";
+	}
+
+	public static string ForCollection(string? name, IReadOnlyCollection<int>? pinnedPostIds = null) {
+		if (!string.IsNullOrWhiteSpace(name)) {
+			return name.Trim();
+		}
+
+		if (pinnedPostIds is { Count: 1 }) {
+			return ForSinglePost(pinnedPostIds.First());
+		}
+
+		if (pinnedPostIds is { Count: > 1 }) {
+			return $"Pinned ({pinnedPostIds.Count})";
+		}
+
+		return "Collection";
+	}
 }

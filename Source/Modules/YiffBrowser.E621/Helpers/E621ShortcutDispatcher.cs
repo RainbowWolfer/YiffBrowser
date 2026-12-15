@@ -566,6 +566,10 @@ internal sealed class E621ShortcutDispatcher {
 				vm.OpenClosedTabsPanelCommand.Execute(null);
 				FocusDockPanelSoon();
 				return true;
+			case ShortcutActions.GlobalOpenCollectionsPanel:
+				vm.OpenCollectionsPanelCommand.Execute(null);
+				FocusDockPanelSoon();
+				return true;
 			case ShortcutActions.GlobalToggleDockCollapse:
 				vm.ToggleDockCollapse();
 				return true;

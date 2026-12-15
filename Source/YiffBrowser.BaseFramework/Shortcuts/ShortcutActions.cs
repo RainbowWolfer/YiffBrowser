@@ -32,6 +32,7 @@ public static class ShortcutActions {
 	public const string GlobalOpenPoolsPanel = "Global.OpenPoolsPanel";
 	public const string GlobalOpenSearchHistoryPanel = "Global.OpenSearchHistoryPanel";
 	public const string GlobalOpenClosedTabsPanel = "Global.OpenClosedTabsPanel";
+	public const string GlobalOpenCollectionsPanel = "Global.OpenCollectionsPanel";
 	public const string GlobalToggleDockCollapse = "Global.ToggleDockCollapse";
 
 	// Navigation & Scroll (Left-hand core)
@@ -170,6 +171,7 @@ public static class ShortcutRegistry {
 		new(ShortcutActions.GlobalOpenPoolsPanel, ShortcutScope.Global, "Pools & Sets Panel", "Open and focus the Pools & Sets dock panel.", K(Key.D2, ModifierKeys.Alt)),
 		new(ShortcutActions.GlobalOpenSearchHistoryPanel, ShortcutScope.Global, "Search History Panel", "Open and focus the Search History dock panel.", K(Key.D3, ModifierKeys.Alt)),
 		new(ShortcutActions.GlobalOpenClosedTabsPanel, ShortcutScope.Global, "Closed Tabs Panel", "Open and focus the Closed Tabs dock panel.", K(Key.D4, ModifierKeys.Alt)),
+		new(ShortcutActions.GlobalOpenCollectionsPanel, ShortcutScope.Global, "Collections Panel", "Open and focus the Local Collections dock panel.", K(Key.D5, ModifierKeys.Alt)),
 		new(ShortcutActions.GlobalToggleDockCollapse, ShortcutScope.Global, "Collapse / Expand Bottom Dock", "Toggle the collapsed state of the bottom dock area.", K(Key.Oem3, ModifierKeys.Alt)),
 
 		// ==================== POSTS GRID ====================

@@ -5,4 +5,5 @@ public enum PostTabKind {
 	Pool = 1,
 	Relations = 2,
 	Set = 3,
+	Collection = 4,
 }

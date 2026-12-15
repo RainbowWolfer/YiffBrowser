@@ -40,482 +40,472 @@
 	</dxmvvm:Interaction.Behaviors>
 	<hc:ConfettiCannonContainer x:Name="ConfettiContainer">
 		<Grid x:Name="MainRoot">
-		<DockPanel>
-			<DockPanel.Style>
-				<Style TargetType="DockPanel">
-					<Style.Triggers>
-						<DataTrigger Binding="{Binding IsPanicBlurActive}" Value="True">
-							<Setter Property="IsHitTestVisible" Value="False"/>
-							<Setter Property="Effect">
-								<Setter.Value>
-									<BlurEffect KernelType="Gaussian" Radius="44"/>
-								</Setter.Value>
-							</Setter>
-						</DataTrigger>
-					</Style.Triggers>
-				</Style>
-			</DockPanel.Style>
-			<local:MainRailView DockPanel.Dock="Left"/>
+			<DockPanel>
+				<DockPanel.Style>
+					<Style TargetType="DockPanel">
+						<Style.Triggers>
+							<DataTrigger Binding="{Binding IsPanicBlurActive}" Value="True">
+								<Setter Property="IsHitTestVisible" Value="False"/>
+								<Setter Property="Effect">
+									<Setter.Value>
+										<BlurEffect KernelType="Gaussian" Radius="44"/>
+									</Setter.Value>
+								</Setter>
+							</DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</DockPanel.Style>
+				<local:MainRailView DockPanel.Dock="Left"/>
 
-			<Border>
-				<Grid>
-					<Grid.RowDefinitions>
-						<RowDefinition Height="*"/>
-						<RowDefinition Height="auto"/>
-					</Grid.RowDefinitions>
-
-					<Grid Grid.Row="0">
+				<Border>
+					<Grid>
 						<Grid.RowDefinitions>
-							<RowDefinition Height="*" MinHeight="100"/>
-							<RowDefinition x:Name="BottomRow"
-								MaxHeight="600"
-								ex:E621MainViewExtension.DockPanelHeight="{Binding DockPanelHeight, Mode=TwoWay}"
-								ex:E621MainViewExtension.DockPanelShow="{Binding DockPanelManager.HasDockPanels}"
-								ex:E621MainViewExtension.IsDockPanelCollapsed="{Binding IsDockPanelCollapsed}"/>
+							<RowDefinition Height="*"/>
+							<RowDefinition Height="auto"/>
 						</Grid.RowDefinitions>
 
 						<Grid Grid.Row="0">
-							<local:PostTabControlView x:Name="PostTabControlView" Visibility="{Binding IsTabOverviewVisible, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
-							<ContentControl x:Name="TabOverviewHost" Visibility="{Binding IsTabOverviewVisible, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+							<Grid.RowDefinitions>
+								<RowDefinition Height="*" MinHeight="100"/>
+								<RowDefinition x:Name="BottomRow"
+									MaxHeight="600"
+									ex:E621MainViewExtension.DockPanelHeight="{Binding DockPanelHeight, Mode=TwoWay}"
+									ex:E621MainViewExtension.DockPanelShow="{Binding DockPanelManager.HasDockPanels}"
+									ex:E621MainViewExtension.IsDockPanelCollapsed="{Binding IsDockPanelCollapsed}"/>
+							</Grid.RowDefinitions>
+
+							<Grid Grid.Row="0">
+								<local:PostTabControlView x:Name="PostTabControlView" Visibility="{Binding IsTabOverviewVisible, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+								<ContentControl x:Name="TabOverviewHost" Visibility="{Binding IsTabOverviewVisible, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+							</Grid>
+
+							<local:MainDockView Grid.Row="1"/>
+
+							<Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource BorderBrush}"/>
+
+							<GridSplitter
+								Grid.Row="1"
+								Height="20"
+								Margin="0,0,40,0"
+								HorizontalAlignment="Stretch"
+								VerticalAlignment="Top"
+								wpf:ControlExtension.MouseDoubleClickCommand="{Binding DockPanelGridSplitterDoubleClickCommand}"
+								Background="Transparent">
+
+								<GridSplitter.Visibility>
+									<MultiBinding Converter="{StaticResource BooleanArr2VisibilityConverter}">
+										<Binding Path="DockPanelManager.HasDockPanels"/>
+										<Binding Path="IsDockPanelCollapsed" Converter="{StaticResource Boolean2BooleanReConverter}"/>
+									</MultiBinding>
+								</GridSplitter.Visibility>
+
+								<GridSplitter.ContextMenu>
+									<ContextMenu>
+										<MenuItem bf:IconExtension.Icon="ChevronDown" Command="{StaticResource CollapseDockPanelCommand}" Header="Collapse Panel"/>
+										<MenuItem bf:IconExtension.Icon="ChevronUp" Command="{StaticResource ExpandDockPanelCommand}" Header="Expand Panel"/>
+										<Separator/>
+										<MenuItem bf:IconExtension.Icon="Dismiss" Command="{Binding Source={StaticResource ViewModel}, Path=Data.CloseAllDockPanelsCommand}" Header="Close All Panels"/>
+									</ContextMenu>
+								</GridSplitter.ContextMenu>
+
+							</GridSplitter>
+
 						</Grid>
 
-						<local:MainDockView Grid.Row="1"/>
-
-						<Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource BorderBrush}"/>
-
-						<GridSplitter
-							Grid.Row="1"
-							Height="20"
-							Margin="0,0,40,0"
-							HorizontalAlignment="Stretch"
-							VerticalAlignment="Top"
-							wpf:ControlExtension.MouseDoubleClickCommand="{Binding DockPanelGridSplitterDoubleClickCommand}"
-							Background="Transparent">
-
-							<GridSplitter.Visibility>
-								<MultiBinding Converter="{StaticResource BooleanArr2VisibilityConverter}">
-									<Binding Path="DockPanelManager.HasDockPanels"/>
-									<Binding Path="IsDockPanelCollapsed" Converter="{StaticResource Boolean2BooleanReConverter}"/>
-								</MultiBinding>
-							</GridSplitter.Visibility>
-
-							<GridSplitter.ContextMenu>
-								<ContextMenu>
-									<MenuItem bf:IconExtension.Icon="ChevronDown" Command="{StaticResource CollapseDockPanelCommand}" Header="Collapse Panel"/>
-									<MenuItem bf:IconExtension.Icon="ChevronUp" Command="{StaticResource ExpandDockPanelCommand}" Header="Expand Panel"/>
-									<Separator/>
-									<MenuItem bf:IconExtension.Icon="Dismiss" Command="{Binding Source={StaticResource ViewModel}, Path=Data.CloseAllDockPanelsCommand}" Header="Close All Panels"/>
-								</ContextMenu>
-							</GridSplitter.ContextMenu>
-
-						</GridSplitter>
-
+						<local:MainStatusBarView Grid.Row="1"/>
 					</Grid>
+				</Border>
+			</DockPanel>
 
-					<local:MainStatusBarView Grid.Row="1"/>
-				</Grid>
-			</Border>
-		</DockPanel>
-
-		<wpf:CustomPopup
-			d:IsHidden="True"
-			d:IsOpen="False"
-			HorizontalOffset="8"
-			IsOpen="{Binding IsCloseTabsConfirmOpen, Mode=TwoWay}"
-			Placement="Mouse"
-			PlacementTarget="{Binding ElementName=MainRoot}"
-			StaysOpen="{Binding CloseTabsConfirmStaysOpen}"
-			VerticalOffset="8">
-			<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="240" MaxWidth="360">
-				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-					<DockPanel LastChildFill="True">
-						<bf:IconText
-							Width="16"
-							Margin="4,0,8,0"
-							VerticalAlignment="Center"
-							DockPanel.Dock="Left"
-							Icon="Info"/>
-						<StackPanel>
-							<TextBlock FontWeight="Bold" Text="{Binding CloseTabsConfirmTitle}"/>
-							<TextBlock
-								Opacity="0.75"
-								Text="{Binding CloseTabsConfirmDetail}"
-								TextTrimming="CharacterEllipsis"
-								TextWrapping="Wrap"/>
-						</StackPanel>
-					</DockPanel>
-					<Border>
-						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}" HorizontalAlignment="Right">
-							<Button Padding="8,2" Command="{Binding CancelCloseTabsConfirmCommand}" Content="Cancel"/>
-							<Button Padding="8,2" Command="{Binding ConfirmCloseTabsCommand}" Content="Confirm"/>
-						</wpf:SpacingStackPanel>
-					</Border>
-				</wpf:SpacingStackPanel>
-			</Border>
-		</wpf:CustomPopup>
-
-		<wpf:CustomPopup
-			x:Name="EditTabTagsPopup"
-			d:IsHidden="True"
-			d:IsOpen="False"
-			Closed="EditTabTagsPopup_Closed"
-			Opened="EditTabTagsPopup_Opened"
-			Placement="Bottom"
-			PlacementTarget="{Binding ElementName=MainRoot}"
-			StaysOpen="False"
-			VerticalOffset="4">
-			<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="380">
-				<subs:SearchView
-					x:Name="EditTabTagsSearchView"
-					IsTabEditHost="True"
-					dxmvvm:ViewModelExtensions.ParentViewModel="{Binding Source={StaticResource ViewModel}, Path=Data}"
-					ex:ViewInitializeExtension.ViewParameter="{Binding Source={StaticResource ViewModel}, Path=Data.ViewParameter}"/>
-			</Border>
-		</wpf:CustomPopup>
-
-		<!-- Quick Blur / Boss Key Overlay -->
-		<Grid
-			Cursor="Hand"
-			MouseLeftButtonUp="PanicOverlay_MouseLeftButtonUp"
-			Visibility="{Binding IsPanicBlurActive, Converter={StaticResource Boolean2VisibilityConverter}}">
-			<Grid.Background>
-				<SolidColorBrush Opacity="0.58" Color="Black"/>
-			</Grid.Background>
-			<Border
-				Padding="28,20"
-				HorizontalAlignment="Center"
-				VerticalAlignment="Center"
-				Background="{DynamicResource SecondaryRegionBrush}"
-				BorderBrush="{DynamicResource BorderBrush}"
-				BorderThickness="1"
-				CornerRadius="12">
-				<Border.Effect>
-					<DropShadowEffect BlurRadius="24" Opacity="0.45" ShadowDepth="0" Color="Black"/>
-				</Border.Effect>
-				<StackPanel HorizontalAlignment="Center">
-					<bf:IconText
-						HorizontalAlignment="Center"
-						FontSize="28"
-						Foreground="{DynamicResource PrimaryBrush}"
-						Icon="EyeOpen"/>
-					<TextBlock
-						Margin="0,10,0,4"
-						HorizontalAlignment="Center"
-						FontSize="16"
-						FontWeight="SemiBold"
-						Text="Screen Hidden"/>
-					<TextBlock
-						HorizontalAlignment="Center"
-						FontSize="12"
-						Opacity="0.7"
-						Text="{Binding PanicBlurResumeHint}"/>
-				</StackPanel>
-			</Border>
-		</Grid>
-
-		<!-- VS-Style MRU Tab Switcher Overlay (Ctrl+Tab / Ctrl+Shift+Tab) -->
-		<Grid
-			x:Name="TabSwitcherOverlay"
-			d:Visibility="Collapsed"
-			MouseLeftButtonDown="TabSwitcherBackdrop_MouseLeftButtonDown"
-			Visibility="{Binding IsTabSwitcherVisible, Converter={StaticResource Boolean2VisibilityConverter}}">
-			<Grid.Background>
-				<SolidColorBrush Opacity="0.48" Color="Black"/>
-			</Grid.Background>
-
-			<Border
-				Width="640"
-				MaxHeight="440"
-				Margin="24"
-				HorizontalAlignment="Center"
-				VerticalAlignment="Center"
-				Background="{DynamicResource RegionBrush}"
-				BorderBrush="{DynamicResource BorderBrush}"
-				BorderThickness="1"
-				CornerRadius="10"
-				MouseLeftButtonDown="TabSwitcherCard_MouseLeftButtonDown"
-				SnapsToDevicePixels="True"
-				UseLayoutRounding="True">
-				<Grid>
-					<Grid.RowDefinitions>
-						<RowDefinition Height="Auto"/>
-						<RowDefinition Height="*"/>
-						<RowDefinition Height="Auto"/>
-					</Grid.RowDefinitions>
-
-					<!-- Header -->
-					<Border
-						Grid.Row="0"
-						Padding="14,10"
-						Background="{DynamicResource SecondaryRegionBrush}"
-						BorderBrush="{DynamicResource BorderBrush}"
-						BorderThickness="0,0,0,1"
-						CornerRadius="10,10,0,0">
+			<wpf:CustomPopup
+				d:IsHidden="True"
+				d:IsOpen="False"
+				HorizontalOffset="8"
+				IsOpen="{Binding IsCloseTabsConfirmOpen, Mode=TwoWay}"
+				Placement="Mouse"
+				PlacementTarget="{Binding ElementName=MainRoot}"
+				StaysOpen="{Binding CloseTabsConfirmStaysOpen}"
+				VerticalOffset="8">
+				<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="240" MaxWidth="360">
+					<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
 						<DockPanel LastChildFill="True">
-							<Border
-								Padding="7,2"
+							<bf:IconText
+								Width="16"
+								Margin="4,0,8,0"
 								VerticalAlignment="Center"
-								Background="{DynamicResource RegionBrush}"
-								BorderBrush="{DynamicResource BorderBrush}"
-								BorderThickness="1"
-								CornerRadius="4"
-								DockPanel.Dock="Right">
+								DockPanel.Dock="Left"
+								Icon="Info"/>
+							<StackPanel>
+								<TextBlock FontWeight="Bold" Text="{Binding CloseTabsConfirmTitle}"/>
 								<TextBlock
-									FontSize="11"
-									Opacity="0.8"
-									Text="{Binding TabSwitcherItems.Count, StringFormat={}{0} tabs}"/>
-							</Border>
-
-							<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-								<bf:IconText
-									Margin="0,0,8,0"
-									VerticalAlignment="Center"
-									FontSize="15"
-									Foreground="{DynamicResource PrimaryBrush}"
-									Icon="History"/>
-								<TextBlock
-									VerticalAlignment="Center"
-									FontSize="13.5"
-									FontWeight="SemiBold"
-									Text="Active Tabs"/>
-								<TextBlock
-									Margin="8,0,0,0"
-									VerticalAlignment="Center"
-									FontSize="11.5"
-									Opacity="0.6"
-									Text="Most Recently Used"/>
-							</StackPanel>
-						</DockPanel>
-					</Border>
-
-					<!-- Two-Column Body: MRU List (Left) + Preview Pane (Right) -->
-					<Grid Grid.Row="1" MinHeight="220">
-						<Grid.ColumnDefinitions>
-							<ColumnDefinition Width="*"/>
-							<ColumnDefinition Width="244"/>
-						</Grid.ColumnDefinitions>
-
-						<ListBox
-							x:Name="TabSwitcherListBox"
-							Grid.Column="0"
-							Padding="6"
-							Background="Transparent"
-							BorderThickness="0"
-							Focusable="False"
-							ItemsSource="{Binding TabSwitcherItems}"
-							KeyboardNavigation.DirectionalNavigation="None"
-							ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-							SelectedItem="{Binding SelectedTabSwitcherItem, Mode=TwoWay}">
-							<ListBox.ItemContainerStyle>
-								<Style TargetType="ListBoxItem">
-									<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-									<Setter Property="Padding" Value="0"/>
-									<Setter Property="Margin" Value="0,1"/>
-									<Setter Property="Focusable" Value="False"/>
-									<Setter Property="Cursor" Value="Hand"/>
-									<Setter Property="Template">
-										<Setter.Value>
-											<ControlTemplate TargetType="ListBoxItem">
-												<Border
-													x:Name="RowBorder"
-													Padding="8,7"
-													Background="Transparent"
-													BorderBrush="Transparent"
-													BorderThickness="1"
-													CornerRadius="6">
-													<Grid>
-														<Grid.ColumnDefinitions>
-															<ColumnDefinition Width="Auto"/>
-															<ColumnDefinition Width="*"/>
-														</Grid.ColumnDefinitions>
-														<Border
-															x:Name="AccentPill"
-															Grid.Column="0"
-															Width="3"
-															Height="16"
-															Margin="0,0,8,0"
-															VerticalAlignment="Center"
-															Background="{DynamicResource PrimaryBrush}"
-															CornerRadius="1.5"
-															Opacity="0"/>
-														<ContentPresenter Grid.Column="1" VerticalAlignment="Center"/>
-													</Grid>
-												</Border>
-												<ControlTemplate.Triggers>
-													<Trigger Property="IsMouseOver" Value="True">
-														<Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
-													</Trigger>
-													<Trigger Property="IsSelected" Value="True">
-														<Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
-														<Setter TargetName="RowBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-														<Setter TargetName="AccentPill" Property="Opacity" Value="1"/>
-													</Trigger>
-												</ControlTemplate.Triggers>
-											</ControlTemplate>
-										</Setter.Value>
-									</Setter>
-									<EventSetter Event="PreviewMouseLeftButtonUp" Handler="TabSwitcherItem_PreviewMouseLeftButtonUp"/>
-								</Style>
-							</ListBox.ItemContainerStyle>
-							<ListBox.ItemTemplate>
-								<DataTemplate>
-									<DockPanel LastChildFill="True">
-										<!-- Right-side badges -->
-										<StackPanel Margin="8,0,0,0" VerticalAlignment="Center" DockPanel.Dock="Right" Orientation="Horizontal">
-											<Border
-												Margin="0,0,4,0"
-												Padding="5,1"
-												VerticalAlignment="Center"
-												Background="{DynamicResource PrimaryBrush}"
-												CornerRadius="3"
-												Visibility="{Binding IsCurrent, Converter={StaticResource Boolean2VisibilityConverter}}">
-												<TextBlock
-													FontSize="10"
-													FontWeight="SemiBold"
-													Foreground="White"
-													Text="Current"/>
-											</Border>
-											<Border
-												Margin="0,0,4,0"
-												Padding="5,1"
-												VerticalAlignment="Center"
-												Background="{DynamicResource ThirdlyRegionBrush}"
-												CornerRadius="3"
-												Visibility="{Binding HasPageBadge, Converter={StaticResource Boolean2VisibilityConverter}}">
-												<TextBlock
-													FontSize="10.5"
-													Opacity="0.85"
-													Text="{Binding PageBadge}"/>
-											</Border>
-											<Border
-												Padding="5,1"
-												VerticalAlignment="Center"
-												Background="{DynamicResource RegionBrush}"
-												BorderBrush="{DynamicResource BorderBrush}"
-												BorderThickness="1"
-												CornerRadius="3"
-												Visibility="{Binding HasShortcutHint, Converter={StaticResource Boolean2VisibilityConverter}}">
-												<TextBlock
-													FontFamily="Cascadia Mono, Consolas"
-													FontSize="10"
-													Opacity="0.78"
-													Text="{Binding ShortcutHint}"/>
-											</Border>
-										</StackPanel>
-
-										<!-- Left icon + title -->
-										<bf:IconText
-											Width="16"
-											Margin="0,0,8,0"
-											VerticalAlignment="Center"
-											DockPanel.Dock="Left"
-											FontSize="13"
-											Opacity="0.82"
-											Icon="{Binding Icon}"/>
-										<TextBlock
-											VerticalAlignment="Center"
-											FontSize="12.5"
-											Foreground="{DynamicResource PrimaryTextBrush}"
-											Text="{Binding Title}"
-											TextTrimming="CharacterEllipsis"/>
-									</DockPanel>
-								</DataTemplate>
-							</ListBox.ItemTemplate>
-						</ListBox>
-
-						<!-- Right Preview Pane -->
-						<Border
-							Grid.Column="1"
-							Padding="12"
-							Background="{DynamicResource SecondaryRegionBrush}"
-							BorderBrush="{DynamicResource BorderBrush}"
-							BorderThickness="1,0,0,0">
-							<Grid DataContext="{Binding SelectedTabSwitcherItem}">
-								<Grid.Style>
-									<Style TargetType="Grid">
-										<Setter Property="Visibility" Value="Visible"/>
-										<Style.Triggers>
-											<DataTrigger Binding="{Binding}" Value="{x:Null}">
-												<Setter Property="Visibility" Value="Collapsed"/>
-											</DataTrigger>
-										</Style.Triggers>
-									</Style>
-								</Grid.Style>
-								<Grid.RowDefinitions>
-									<RowDefinition Height="164"/>
-									<RowDefinition Height="Auto"/>
-									<RowDefinition Height="*"/>
-								</Grid.RowDefinitions>
-
-								<wpf:ClippingBorder
-									Grid.Row="0"
-									Background="{DynamicResource ThirdlyRegionBrush}"
-									BorderBrush="{DynamicResource BorderBrush}"
-									BorderThickness="1"
-									CornerRadius="6">
-									<ItemsControl ItemsSource="{Binding Tab.CoverPreviewUrls}">
-										<ItemsControl.ItemsPanel>
-											<ItemsPanelTemplate>
-												<UniformGrid Columns="2" Rows="2"/>
-											</ItemsPanelTemplate>
-										</ItemsControl.ItemsPanel>
-										<ItemsControl.ItemTemplate>
-											<DataTemplate>
-												<Border Margin="0.5" Background="{DynamicResource RegionBrush}">
-													<Image
-														Source="{Binding Converter={StaticResource NullImageSourceConverter}}"
-														Stretch="UniformToFill"
-														Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
-												</Border>
-											</DataTemplate>
-										</ItemsControl.ItemTemplate>
-									</ItemsControl>
-								</wpf:ClippingBorder>
-
-								<TextBlock
-									Grid.Row="1"
-									Margin="0,10,0,4"
-									MaxHeight="60"
-									FontSize="13"
-									FontWeight="SemiBold"
-									Foreground="{DynamicResource PrimaryTextBrush}"
-									Text="{Binding Title}"
+									Opacity="0.75"
+									Text="{Binding CloseTabsConfirmDetail}"
 									TextTrimming="CharacterEllipsis"
 									TextWrapping="Wrap"/>
+							</StackPanel>
+						</DockPanel>
+						<Border>
+							<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}" HorizontalAlignment="Right">
+								<Button Padding="8,2" Command="{Binding CancelCloseTabsConfirmCommand}" Content="Cancel"/>
+								<Button Padding="8,2" Command="{Binding ConfirmCloseTabsCommand}" Content="Confirm"/>
+							</wpf:SpacingStackPanel>
+						</Border>
+					</wpf:SpacingStackPanel>
+				</Border>
+			</wpf:CustomPopup>
 
-								<TextBlock
-									Grid.Row="2"
-									VerticalAlignment="Top"
-									FontSize="11.5"
-									Opacity="0.72"
-									Text="{Binding DetailSummary}"
-									TextWrapping="Wrap"/>
-							</Grid>
+			<wpf:CustomPopup x:Name="EditTabTagsPopup"
+				d:IsHidden="True"
+				d:IsOpen="False"
+				Closed="EditTabTagsPopup_Closed"
+				Opened="EditTabTagsPopup_Opened"
+				Placement="Bottom"
+				PlacementTarget="{Binding ElementName=MainRoot}"
+				StaysOpen="False"
+				VerticalOffset="4">
+				<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="380">
+					<subs:SearchView x:Name="EditTabTagsSearchView"
+						dxmvvm:ViewModelExtensions.ParentViewModel="{Binding Source={StaticResource ViewModel}, Path=Data}"
+						ex:ViewInitializeExtension.ViewParameter="{Binding Source={StaticResource ViewModel}, Path=Data.ViewParameter}"
+						IsTabEditHost="True"/>
+				</Border>
+			</wpf:CustomPopup>
+
+			<!-- Quick Blur / Boss Key Overlay -->
+			<Grid Cursor="Hand" MouseLeftButtonUp="PanicOverlay_MouseLeftButtonUp" Visibility="{Binding IsPanicBlurActive, Converter={StaticResource Boolean2VisibilityConverter}}">
+				<Grid.Background>
+					<SolidColorBrush Opacity="0.58" Color="Black"/>
+				</Grid.Background>
+				<Border
+					Padding="28,20"
+					HorizontalAlignment="Center"
+					VerticalAlignment="Center"
+					BorderThickness="1"
+					BorderBrush="{DynamicResource BorderBrush}"
+					Background="{DynamicResource SecondaryRegionBrush}"
+					CornerRadius="12">
+					<Border.Effect>
+						<DropShadowEffect
+							BlurRadius="24"
+							Opacity="0.45"
+							ShadowDepth="0"
+							Color="Black"/>
+					</Border.Effect>
+					<StackPanel HorizontalAlignment="Center">
+						<bf:IconText
+							HorizontalAlignment="Center"
+							FontSize="28"
+							Foreground="{DynamicResource PrimaryBrush}"
+							Icon="EyeOpen"/>
+						<TextBlock
+							Margin="0,10,0,4"
+							HorizontalAlignment="Center"
+							FontSize="16"
+							FontWeight="SemiBold"
+							Text="Screen Hidden"/>
+						<TextBlock
+							HorizontalAlignment="Center"
+							FontSize="12"
+							Opacity="0.7"
+							Text="{Binding PanicBlurResumeHint}"/>
+					</StackPanel>
+				</Border>
+			</Grid>
+
+			<!-- VS-Style MRU Tab Switcher Overlay (Ctrl+Tab / Ctrl+Shift+Tab) -->
+			<Grid x:Name="TabSwitcherOverlay"
+				d:Visibility="Collapsed"
+				MouseLeftButtonDown="TabSwitcherBackdrop_MouseLeftButtonDown"
+				Visibility="{Binding IsTabSwitcherVisible, Converter={StaticResource Boolean2VisibilityConverter}}">
+				<Grid.Background>
+					<SolidColorBrush Opacity="0.48" Color="Black"/>
+				</Grid.Background>
+
+				<Border
+					Width="640"
+					MinHeight="400"
+					MaxHeight="640"
+					Margin="24"
+					HorizontalAlignment="Center"
+					VerticalAlignment="Center"
+					BorderThickness="1"
+					BorderBrush="{DynamicResource BorderBrush}"
+					Background="{DynamicResource RegionBrush}"
+					CornerRadius="10"
+					MouseLeftButtonDown="TabSwitcherCard_MouseLeftButtonDown"
+					SnapsToDevicePixels="True"
+					UseLayoutRounding="True">
+					<Grid>
+						<Grid.RowDefinitions>
+							<RowDefinition Height="Auto"/>
+							<RowDefinition Height="*"/>
+							<RowDefinition Height="Auto"/>
+						</Grid.RowDefinitions>
+
+						<!-- Header -->
+						<Border
+							Grid.Row="0"
+							Padding="14,10"
+							BorderThickness="0,0,0,1"
+							BorderBrush="{DynamicResource BorderBrush}"
+							Background="{DynamicResource SecondaryRegionBrush}"
+							CornerRadius="10,10,0,0">
+							<DockPanel LastChildFill="True">
+								<Border
+									Padding="7,2"
+									VerticalAlignment="Center"
+									BorderThickness="1"
+									BorderBrush="{DynamicResource BorderBrush}"
+									Background="{DynamicResource RegionBrush}"
+									CornerRadius="4"
+									DockPanel.Dock="Right">
+									<TextBlock FontSize="11" Opacity="0.8" Text="{Binding TabSwitcherItems.Count, StringFormat={}{0} tabs}"/>
+								</Border>
+
+								<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+									<bf:IconText
+										Margin="0,0,8,0"
+										VerticalAlignment="Center"
+										FontSize="15"
+										Foreground="{DynamicResource PrimaryBrush}"
+										Icon="History"/>
+									<TextBlock
+										VerticalAlignment="Center"
+										FontSize="13.5"
+										FontWeight="SemiBold"
+										Text="Active Tabs"/>
+									<TextBlock
+										Margin="8,0,0,0"
+										VerticalAlignment="Center"
+										FontSize="11.5"
+										Opacity="0.6"
+										Text="Most Recently Used"/>
+								</StackPanel>
+							</DockPanel>
+						</Border>
+
+						<!-- Two-Column Body: MRU List (Left) + Preview Pane (Right) -->
+						<Grid Grid.Row="1" MinHeight="220">
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="*"/>
+								<ColumnDefinition Width="244"/>
+							</Grid.ColumnDefinitions>
+
+							<ListBox x:Name="TabSwitcherListBox"
+								Grid.Column="0"
+								Padding="6"
+								BorderThickness="0"
+								Background="Transparent"
+								Focusable="False"
+								KeyboardNavigation.DirectionalNavigation="None"
+								ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+								SelectedItem="{Binding SelectedTabSwitcherItem, Mode=TwoWay}"
+								ItemsSource="{Binding TabSwitcherItems}">
+								<ListBox.ItemContainerStyle>
+									<Style TargetType="ListBoxItem">
+										<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+										<Setter Property="Padding" Value="0"/>
+										<Setter Property="Margin" Value="0,1"/>
+										<Setter Property="Focusable" Value="False"/>
+										<Setter Property="Cursor" Value="Hand"/>
+										<Setter Property="Template">
+											<Setter.Value>
+												<ControlTemplate TargetType="ListBoxItem">
+													<Border x:Name="RowBorder"
+														Padding="8,7"
+														BorderThickness="1"
+														BorderBrush="Transparent"
+														Background="Transparent"
+														CornerRadius="6">
+														<Grid>
+															<Grid.ColumnDefinitions>
+																<ColumnDefinition Width="Auto"/>
+																<ColumnDefinition Width="*"/>
+															</Grid.ColumnDefinitions>
+															<Border x:Name="AccentPill"
+																Grid.Column="0"
+																Width="3"
+																Height="16"
+																Margin="0,0,8,0"
+																VerticalAlignment="Center"
+																Background="{DynamicResource PrimaryBrush}"
+																CornerRadius="1.5"
+																Opacity="0"/>
+															<ContentPresenter Grid.Column="1" VerticalAlignment="Center"/>
+														</Grid>
+													</Border>
+													<ControlTemplate.Triggers>
+														<Trigger Property="IsMouseOver" Value="True">
+															<Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+														</Trigger>
+														<Trigger Property="IsSelected" Value="True">
+															<Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+															<Setter TargetName="RowBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+															<Setter TargetName="AccentPill" Property="Opacity" Value="1"/>
+														</Trigger>
+													</ControlTemplate.Triggers>
+												</ControlTemplate>
+											</Setter.Value>
+										</Setter>
+										<EventSetter Event="PreviewMouseLeftButtonUp" Handler="TabSwitcherItem_PreviewMouseLeftButtonUp"/>
+									</Style>
+								</ListBox.ItemContainerStyle>
+								<ListBox.ItemTemplate>
+									<DataTemplate>
+										<DockPanel LastChildFill="True">
+											<!-- Right-side badges -->
+											<StackPanel
+												Margin="8,0,0,0"
+												VerticalAlignment="Center"
+												DockPanel.Dock="Right"
+												Orientation="Horizontal">
+												<Border
+													Margin="0,0,4,0"
+													Padding="5,1"
+													VerticalAlignment="Center"
+													Background="{DynamicResource PrimaryBrush}"
+													CornerRadius="3"
+													Visibility="{Binding IsCurrent, Converter={StaticResource Boolean2VisibilityConverter}}">
+													<TextBlock
+														FontSize="10"
+														FontWeight="SemiBold"
+														Foreground="White"
+														Text="Current"/>
+												</Border>
+												<Border
+													Margin="0,0,4,0"
+													Padding="5,1"
+													VerticalAlignment="Center"
+													Background="{DynamicResource ThirdlyRegionBrush}"
+													CornerRadius="3"
+													Visibility="{Binding HasPageBadge, Converter={StaticResource Boolean2VisibilityConverter}}">
+													<TextBlock FontSize="10.5" Opacity="0.85" Text="{Binding PageBadge}"/>
+												</Border>
+												<Border
+													Padding="5,1"
+													VerticalAlignment="Center"
+													BorderThickness="1"
+													BorderBrush="{DynamicResource BorderBrush}"
+													Background="{DynamicResource RegionBrush}"
+													CornerRadius="3"
+													Visibility="{Binding HasShortcutHint, Converter={StaticResource Boolean2VisibilityConverter}}">
+													<TextBlock
+														FontFamily="Cascadia Mono, Consolas"
+														FontSize="10"
+														Opacity="0.78"
+														Text="{Binding ShortcutHint}"/>
+												</Border>
+											</StackPanel>
+
+											<!-- Left icon + title -->
+											<bf:IconText
+												Width="16"
+												Margin="0,0,8,0"
+												VerticalAlignment="Center"
+												DockPanel.Dock="Left"
+												FontSize="13"
+												Icon="{Binding Icon}"
+												Opacity="0.82"/>
+											<TextBlock
+												VerticalAlignment="Center"
+												FontSize="12.5"
+												Foreground="{DynamicResource PrimaryTextBrush}"
+												Text="{Binding Title}"
+												TextTrimming="CharacterEllipsis"/>
+										</DockPanel>
+									</DataTemplate>
+								</ListBox.ItemTemplate>
+							</ListBox>
+
+							<!-- Right Preview Pane -->
+							<Border
+								Grid.Column="1"
+								Padding="12"
+								BorderThickness="1,0,0,0"
+								BorderBrush="{DynamicResource BorderBrush}"
+								Background="{DynamicResource SecondaryRegionBrush}">
+								<Grid DataContext="{Binding SelectedTabSwitcherItem}">
+									<Grid.Style>
+										<Style TargetType="Grid">
+											<Setter Property="Visibility" Value="Visible"/>
+											<Style.Triggers>
+												<DataTrigger Binding="{Binding}" Value="{x:Null}">
+													<Setter Property="Visibility" Value="Collapsed"/>
+												</DataTrigger>
+											</Style.Triggers>
+										</Style>
+									</Grid.Style>
+									<Grid.RowDefinitions>
+										<RowDefinition Height="164"/>
+										<RowDefinition Height="Auto"/>
+										<RowDefinition Height="*"/>
+									</Grid.RowDefinitions>
+
+									<wpf:ClippingBorder
+										Grid.Row="0"
+										BorderThickness="1"
+										BorderBrush="{DynamicResource BorderBrush}"
+										Background="{DynamicResource ThirdlyRegionBrush}"
+										CornerRadius="6">
+										<ItemsControl ItemsSource="{Binding Tab.CoverPreviewUrls}">
+											<ItemsControl.ItemsPanel>
+												<ItemsPanelTemplate>
+													<UniformGrid Columns="2" Rows="2"/>
+												</ItemsPanelTemplate>
+											</ItemsControl.ItemsPanel>
+											<ItemsControl.ItemTemplate>
+												<DataTemplate>
+													<Border Margin="0.5" Background="{DynamicResource RegionBrush}">
+														<Image Source="{Binding Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill" Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+													</Border>
+												</DataTemplate>
+											</ItemsControl.ItemTemplate>
+										</ItemsControl>
+									</wpf:ClippingBorder>
+
+									<TextBlock
+										Grid.Row="1"
+										MaxHeight="60"
+										Margin="0,10,0,4"
+										FontSize="13"
+										FontWeight="SemiBold"
+										Foreground="{DynamicResource PrimaryTextBrush}"
+										Text="{Binding Title}"
+										TextTrimming="CharacterEllipsis"
+										TextWrapping="Wrap"/>
+
+									<TextBlock
+										Grid.Row="2"
+										VerticalAlignment="Top"
+										FontSize="11.5"
+										Opacity="0.72"
+										Text="{Binding DetailSummary}"
+										TextWrapping="Wrap"/>
+								</Grid>
+							</Border>
+						</Grid>
+
+						<!-- Footer Hints -->
+						<Border
+							Grid.Row="2"
+							Padding="12,7"
+							BorderThickness="0,1,0,0"
+							BorderBrush="{DynamicResource BorderBrush}"
+							Background="{DynamicResource SecondaryRegionBrush}"
+							CornerRadius="0,0,10,10">
+							<WrapPanel VerticalAlignment="Center" Orientation="Horizontal">
+								<TextBlock FontSize="11" Opacity="0.7" Text="Tab / Shift+Tab or W / S to navigate   ·   Release Ctrl or Enter to switch   ·   Esc to cancel"/>
+							</WrapPanel>
 						</Border>
 					</Grid>
+				</Border>
+			</Grid>
 
-					<!-- Footer Hints -->
-					<Border
-						Grid.Row="2"
-						Padding="12,7"
-						Background="{DynamicResource SecondaryRegionBrush}"
-						BorderBrush="{DynamicResource BorderBrush}"
-						BorderThickness="0,1,0,0"
-						CornerRadius="0,0,10,10">
-						<WrapPanel VerticalAlignment="Center" Orientation="Horizontal">
-							<TextBlock FontSize="11" Opacity="0.7" Text="Tab / Shift+Tab or W / S to navigate   ·   Release Ctrl or Enter to switch   ·   Esc to cancel"/>
-						</WrapPanel>
-					</Border>
-				</Grid>
-			</Border>
-		</Grid>
-
-		<!-- Live Keyboard Shortcut Cheat Sheet Overlay (F1 / ?) -->
-		<bf:ShortcutCheatSheetOverlay
-			x:Name="ShortcutCheatSheetOverlay"
-			CloseRequested="ShortcutCheatSheetOverlay_CloseRequested"
-			OpenSettingsRequested="ShortcutCheatSheetOverlay_OpenSettingsRequested"
-			Visibility="{Binding IsShortcutCheatSheetVisible, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+			<!-- Live Keyboard Shortcut Cheat Sheet Overlay (F1 / ?) -->
+			<bf:ShortcutCheatSheetOverlay x:Name="ShortcutCheatSheetOverlay"
+				CloseRequested="ShortcutCheatSheetOverlay_CloseRequested"
+				OpenSettingsRequested="ShortcutCheatSheetOverlay_OpenSettingsRequested"
+				Visibility="{Binding IsShortcutCheatSheetVisible, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 		</Grid>
 	</hc:ConfettiCannonContainer>
 

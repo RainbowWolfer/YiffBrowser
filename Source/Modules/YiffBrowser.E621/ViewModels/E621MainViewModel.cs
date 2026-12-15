@@ -689,11 +689,29 @@ internal partial class E621MainViewModel(
 	}
 
 	private PostTabItem CreateTabFromRecord(ClosedTabRecord record) =>
-		CreateTabFromKind(record.Kind, record.Tags, record.Page, record.PoolId, record.RelationsRootPostId, record.SetId);
+		CreateTabFromKind(
+			record.Kind,
+			record.Tags,
+			record.Page,
+			record.PoolId,
+			record.RelationsRootPostId,
+			record.SetId,
+			record.CollectionId,
+			record.CustomTitle,
+			record.PinnedPostIds);
 
 	private PostTabItem CreateTabFromSession(TabSessionState tab) {
 		PostTabKind kind = Enum.IsDefined(typeof(PostTabKind), tab.Kind) ? (PostTabKind)tab.Kind : PostTabKind.Search;
-		PostTabItem item = CreateTabFromKind(kind, tab.Tags, Math.Max(1, tab.CurrentPage), tab.PoolId, tab.RelationsRootPostId, tab.SetId);
+		PostTabItem item = CreateTabFromKind(
+			kind,
+			tab.Tags,
+			Math.Max(1, tab.CurrentPage),
+			tab.PoolId,
+			tab.RelationsRootPostId,
+			tab.SetId,
+			tab.CollectionId,
+			tab.CustomTitle,
+			tab.PinnedPostIds);
 		item.RestoredSession = tab;
 		return item;
 	}
@@ -704,20 +722,133 @@ internal partial class E621MainViewModel(
 		int page,
 		int? poolId,
 		int? relationsRootPostId,
-		int? setId
+		int? setId,
+		string? collectionId = null,
+		string? customTitle = null,
+		int[]? pinnedPostIds = null
 	) => kind switch {
 		PostTabKind.Pool when poolId is int pid => PostTabItem.CreatePool(this, pid, page),
 		PostTabKind.Set when setId is int sid => PostTabItem.CreateSet(this, sid, page),
 		PostTabKind.Relations when relationsRootPostId is int rid => PostTabItem.CreateRelations(this, rid),
+		PostTabKind.Collection when !string.IsNullOrWhiteSpace(collectionId) => PostTabItem.CreateLocalCollectionById(this, collectionId, customTitle, page),
+		PostTabKind.Collection when pinnedPostIds is { Length: > 0 } => PostTabItem.CreatePinnedPostIds(this, pinnedPostIds, customTitle, page),
 		_ => CreateTabItem(tags is { Length: > 0 } ? tags : ["wallpaper", "rating:safe"], page),
 	};
 
-	private PostTabItem CloneTabItem(PostTabItem item) => item.Kind switch {
-		PostTabKind.Pool when item.PoolId is int pid => PostTabItem.CreatePool(this, pid, item.GetContentPage()),
-		PostTabKind.Set when item.SetId is int sid => PostTabItem.CreateSet(this, sid, item.GetContentPage()),
-		PostTabKind.Relations when item.RelationsRootPostId is int rid => PostTabItem.CreateRelations(this, rid),
-		_ => CreateTabItem(item.Tags, item.GetContentPage()),
-	};
+	private PostTabItem CloneTabItem(PostTabItem item, int? overridePage = null) {
+		int page = Math.Max(1, overridePage ?? item.GetContentPage());
+		return item.Kind switch {
+			PostTabKind.Pool when item.PoolId is int pid => PostTabItem.CreatePool(this, pid, page),
+			PostTabKind.Set when item.SetId is int sid => PostTabItem.CreateSet(this, sid, page),
+			PostTabKind.Relations when item.RelationsRootPostId is int rid => PostTabItem.CreateRelations(this, rid),
+			PostTabKind.Collection when !string.IsNullOrWhiteSpace(item.CollectionId) => PostTabItem.CreateLocalCollectionById(this, item.CollectionId, item.Title, page),
+			PostTabKind.Collection => PostTabItem.CreatePinnedPostIds(this, item.PinnedPostIds, item.CustomTitle ?? item.Title, page),
+			_ => CreateTabItem(item.Tags, page),
+		};
+	}
+
+	private void InsertTabAdjacent(PostTabItem? anchor, PostTabItem newTab, bool activate, string? backgroundToast = null) {
+		int anchorIndex = anchor != null ? Tabs.IndexOf(anchor) : TabSelectedIndex;
+		int insertIndex = anchorIndex >= 0 && anchorIndex < Tabs.Count ? anchorIndex + 1 : Tabs.Count;
+		int previousSelected = TabSelectedIndex;
+
+		if (!activate) {
+			suppressTabHistory = true;
+			try {
+				Tabs.Insert(insertIndex, newTab);
+				if (previousSelected >= 0 && insertIndex <= previousSelected) {
+					TabSelectedIndex = previousSelected + 1;
+				}
+			} finally {
+				suppressTabHistory = false;
+			}
+
+			if (!string.IsNullOrWhiteSpace(backgroundToast)) {
+				ShowToast(backgroundToast);
+			}
+			return;
+		}
+
+		Tabs.Insert(insertIndex, newTab);
+		if (IsTabOverviewVisible) {
+			IsTabsManageSelecting = false;
+			ShowTabsManage = false;
+		}
+		TabSelectedIndex = insertIndex;
+
+		DispatcherService.Dispatcher.BeginInvoke(() => {
+			UserControl.Focus();
+		}, DispatcherPriority.Loaded);
+	}
+
+	public void OpenTabAtPage(PostTabItem sourceTab, int page, bool activate = true) {
+		if (ViewParameter == null || sourceTab == null || page < 1) {
+			return;
+		}
+
+		PostTabItem newTab = CloneTabItem(sourceTab, overridePage: page);
+		InsertTabAdjacent(
+			sourceTab,
+			newTab,
+			activate,
+			backgroundToast: activate ? null : $"Opened Page {page} in background tab");
+	}
+
+	public void OpenSinglePostInNewTab(E621Post post, PostTabItem? anchorTab = null, bool activate = true) {
+		if (ViewParameter == null || post == null || post.ID <= 0) {
+			return;
+		}
+
+		PostTabItem item = PostTabItem.CreateSinglePost(this, post);
+		InsertTabAdjacent(
+			anchorTab ?? ActiveTab,
+			item,
+			activate,
+			backgroundToast: activate ? null : $"Opened #{post.ID} in background tab");
+	}
+
+	public void OpenPinnedPostsInNewTab(IReadOnlyList<E621Post> posts, PostTabItem? anchorTab = null, bool activate = true, string? customTitle = null) {
+		if (ViewParameter == null || posts == null || posts.Count == 0) {
+			return;
+		}
+
+		if (posts.Count == 1 && string.IsNullOrWhiteSpace(customTitle)) {
+			OpenSinglePostInNewTab(posts[0], anchorTab, activate);
+			return;
+		}
+
+		PostTabItem item = PostTabItem.CreatePinnedPosts(this, posts, customTitle);
+		InsertTabAdjacent(
+			anchorTab ?? ActiveTab,
+			item,
+			activate,
+			backgroundToast: activate ? null : $"Opened {posts.Count} posts in background tab");
+	}
+
+	public void OpenLocalCollectionTab(LocalCollection collection, bool activate = true) {
+		if (ViewParameter == null || collection == null) {
+			return;
+		}
+
+		int existing = Tabs.ToList().FindIndex(t => t.Kind == PostTabKind.Collection && string.Equals(t.CollectionId, collection.Id, StringComparison.Ordinal));
+		if (existing >= 0) {
+			if (activate) {
+				if (IsTabOverviewVisible) {
+					IsTabsManageSelecting = false;
+					ShowTabsManage = false;
+				}
+				TabSelectedIndex = existing;
+			}
+			return;
+		}
+
+		PostTabItem item = PostTabItem.CreateLocalCollection(this, collection);
+		InsertTabAdjacent(
+			ActiveTab,
+			item,
+			activate,
+			backgroundToast: activate ? null : $"Opened \"{collection.Name}\" in background tab");
+	}
 
 	public void OpenPoolTab(int poolId) {
 		if (ViewParameter == null || poolId <= 0) {
@@ -1022,6 +1153,9 @@ internal sealed class TabSwitcherEntry(PostTabItem tab, int tabNumber, bool isCu
 		PostTabKind.Pool => $"Tab #{TabNumber} · Pool · Page {Tab.CurrentPage}",
 		PostTabKind.Set => $"Tab #{TabNumber} · Set · Page {Tab.CurrentPage}",
 		PostTabKind.Relations => $"Tab #{TabNumber} · Relations Graph",
+		PostTabKind.Collection => Tab.CollectionId != null
+			? $"Tab #{TabNumber} · Collection · {Tab.Posts.Count} posts"
+			: $"Tab #{TabNumber} · Pinned · {Tab.Posts.Count} post{(Tab.Posts.Count == 1 ? "" : "s")}",
 		_ => $"Tab #{TabNumber} · Page {Tab.CurrentPage} · {Tab.Posts.Count} posts",
 	};
 	public IconNameEnum Icon => Tab.IsVideoPlaying
@@ -1034,6 +1168,7 @@ internal sealed class TabSwitcherEntry(PostTabItem tab, int tabNumber, bool isCu
 					PostTabKind.Pool => IconNameEnum.BookOpen,
 					PostTabKind.Set => IconNameEnum.Tag,
 					PostTabKind.Relations => IconNameEnum.BranchForkHint,
+					PostTabKind.Collection => IconNameEnum.Bookmark,
 					_ => IconNameEnum.Search,
 				};
 }

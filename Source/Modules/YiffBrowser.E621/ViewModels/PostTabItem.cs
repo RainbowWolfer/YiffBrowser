@@ -29,6 +29,18 @@ internal class PostTabItem : BindableBase, IDisposable {
 
 	public int? RelationsRootPostId { get; }
 
+	/// <summary>Persistent local collection id when backed by <see cref="LocalCollectionService"/>; null for ad-hoc pinned post tabs.</summary>
+	public string? CollectionId { get; }
+
+	/// <summary>Optional display title override for ad-hoc pinned post or single-post tabs.</summary>
+	public string? CustomTitle { get; set; }
+
+	/// <summary>Ordered post IDs for ad-hoc pinned post tabs (or cached IDs).</summary>
+	public List<int> PinnedPostIds { get; } = [];
+
+	/// <summary>Optional preloaded in-memory posts so opening a post/selection in a new tab requires zero network round-trips.</summary>
+	public IReadOnlyList<E621Post>? InitialPosts { get; internal set; }
+
 	public int InitialPage { get; }
 
 	/// <summary>When set, <see cref="PostsViewModel"/> automatically enters detail view for this post on first load.</summary>
@@ -124,7 +136,12 @@ internal class PostTabItem : BindableBase, IDisposable {
 		int? poolId,
 		int? relationsRootPostId,
 		int? setId,
-		int initialPage
+		int initialPage,
+		string? collectionId = null,
+		string? customTitle = null,
+		IEnumerable<int>? pinnedPostIds = null,
+		IReadOnlyList<E621Post>? initialPosts = null,
+		int? autoOpenPostId = null
 	) {
 		ParentViewModel = parentViewModel ?? throw new ArgumentNullException(nameof(parentViewModel));
 		ViewParameter = parentViewModel.ViewParameter ?? throw new ArgumentNullException(nameof(ViewParameter));
@@ -136,6 +153,26 @@ internal class PostTabItem : BindableBase, IDisposable {
 		PoolId = poolId;
 		SetId = setId;
 		RelationsRootPostId = relationsRootPostId;
+		CollectionId = string.IsNullOrWhiteSpace(collectionId) ? null : collectionId;
+		CustomTitle = string.IsNullOrWhiteSpace(customTitle) ? null : customTitle.Trim();
+		AutoOpenPostId = autoOpenPostId;
+		InitialPosts = initialPosts;
+		if (pinnedPostIds != null) {
+			HashSet<int> seen = [];
+			foreach (int id in pinnedPostIds) {
+				if (id > 0 && seen.Add(id)) {
+					PinnedPostIds.Add(id);
+				}
+			}
+		} else if (initialPosts is { Count: > 0 }) {
+			HashSet<int> seen = [];
+			foreach (E621Post post in initialPosts) {
+				if (post.ID > 0 && seen.Add(post.ID)) {
+					PinnedPostIds.Add(post.ID);
+				}
+			}
+		}
+
 		InitialPage = Math.Max(1, initialPage);
 		CurrentPage = InitialPage;
 
@@ -143,6 +180,7 @@ internal class PostTabItem : BindableBase, IDisposable {
 			PostTabKind.Pool when poolId is int pid => PostTabTitleHelper.ForPool(pid),
 			PostTabKind.Set when setId is int sid => PostTabTitleHelper.ForSet(sid),
 			PostTabKind.Relations when relationsRootPostId is int rid => PostTabTitleHelper.ForRelations(rid),
+			PostTabKind.Collection => PostTabTitleHelper.ForCollection(CustomTitle, PinnedPostIds),
 			_ => PostTabTitleHelper.FromTags(Tags),
 		};
 
@@ -167,6 +205,105 @@ internal class PostTabItem : BindableBase, IDisposable {
 
 	public static PostTabItem CreateRelations(E621MainViewModel parent, int rootPostId) =>
 		new(parent, PostTabKind.Relations, [$"id:{rootPostId}"], null, rootPostId, null, 1);
+
+	public static PostTabItem CreateSinglePost(E621MainViewModel parent, E621Post post) {
+		string? firstArtist = post.Tags?.Artist?.FirstOrDefault(a => !string.IsNullOrWhiteSpace(a));
+		string title = PostTabTitleHelper.ForSinglePost(post.ID, firstArtist);
+		return new PostTabItem(
+			parent,
+			PostTabKind.Collection,
+			[$"id:{post.ID}"],
+			poolId: null,
+			relationsRootPostId: null,
+			setId: null,
+			initialPage: 1,
+			collectionId: null,
+			customTitle: title,
+			pinnedPostIds: [post.ID],
+			initialPosts: [post],
+			autoOpenPostId: post.ID);
+	}
+
+	public static PostTabItem CreatePinnedPosts(E621MainViewModel parent, IReadOnlyList<E621Post> posts, string? customTitle = null) {
+		List<E621Post> unique = posts.Where(p => p != null && p.ID > 0).DistinctBy(p => p.ID).ToList();
+		if (unique.Count == 1 && string.IsNullOrWhiteSpace(customTitle)) {
+			return CreateSinglePost(parent, unique[0]);
+		}
+
+		string title = PostTabTitleHelper.ForCollection(customTitle, unique.Select(p => p.ID).ToArray());
+		return new PostTabItem(
+			parent,
+			PostTabKind.Collection,
+			[],
+			poolId: null,
+			relationsRootPostId: null,
+			setId: null,
+			initialPage: 1,
+			collectionId: null,
+			customTitle: title,
+			pinnedPostIds: unique.Select(p => p.ID),
+			initialPosts: unique,
+			autoOpenPostId: unique.Count == 1 ? unique[0].ID : null);
+	}
+
+	public static PostTabItem CreatePinnedPostIds(
+		E621MainViewModel parent,
+		IEnumerable<int> postIds,
+		string? customTitle = null,
+		int initialPage = 1,
+		bool autoOpenIfSingle = false
+	) {
+		int[] ids = postIds.Where(id => id > 0).Distinct().ToArray();
+		string title = PostTabTitleHelper.ForCollection(customTitle, ids);
+		return new PostTabItem(
+			parent,
+			PostTabKind.Collection,
+			ids.Length == 1 ? [$"id:{ids[0]}"] : [],
+			poolId: null,
+			relationsRootPostId: null,
+			setId: null,
+			initialPage: initialPage,
+			collectionId: null,
+			customTitle: title,
+			pinnedPostIds: ids,
+			initialPosts: null,
+			autoOpenPostId: autoOpenIfSingle && ids.Length == 1 ? ids[0] : null);
+	}
+
+	public static PostTabItem CreateLocalCollection(E621MainViewModel parent, LocalCollection collection, int initialPage = 1) =>
+		new(
+			parent,
+			PostTabKind.Collection,
+			[],
+			poolId: null,
+			relationsRootPostId: null,
+			setId: null,
+			initialPage: initialPage,
+			collectionId: collection.Id,
+			customTitle: collection.Name,
+			pinnedPostIds: collection.PostIds);
+
+	public static PostTabItem CreateLocalCollectionById(
+		E621MainViewModel parent,
+		string collectionId,
+		string? fallbackTitle = null,
+		int initialPage = 1
+	) {
+		LocalCollection? col = parent.ViewParameter != null
+			? LocalCollectionService.Get(parent.ViewParameter.ModuleType).FindById(collectionId)
+			: null;
+		return new PostTabItem(
+			parent,
+			PostTabKind.Collection,
+			[],
+			poolId: null,
+			relationsRootPostId: null,
+			setId: null,
+			initialPage: initialPage,
+			collectionId: collectionId,
+			customTitle: col?.Name ?? fallbackTitle ?? "Collection",
+			pinnedPostIds: col?.PostIds);
+	}
 
 	private IPostTabContent CreatePostsContent() {
 		PostsView view = new(this);

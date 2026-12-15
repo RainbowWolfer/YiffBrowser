@@ -15,6 +15,9 @@ internal sealed class ClosedTabRecord {
 	public int? PoolId { get; init; }
 	public int? SetId { get; init; }
 	public int? RelationsRootPostId { get; init; }
+	public string? CollectionId { get; init; }
+	public string? CustomTitle { get; init; }
+	public int[]? PinnedPostIds { get; init; }
 
 	public ClosedTabRecord() { }
 
@@ -25,6 +28,9 @@ internal sealed class ClosedTabRecord {
 		PoolId = tab.PoolId;
 		SetId = tab.SetId;
 		RelationsRootPostId = tab.RelationsRootPostId;
+		CollectionId = tab.CollectionId;
+		CustomTitle = tab.CustomTitle ?? tab.Title;
+		PinnedPostIds = tab.PinnedPostIds.Count > 0 ? [.. tab.PinnedPostIds] : null;
 	}
 
 	public ClosedTabRecord(string[] tags, int page) {
@@ -38,6 +44,7 @@ internal sealed class ClosedTabRecord {
 				PostTabKind.Pool when PoolId is int poolId => PostTabTitleHelper.ForPool(poolId),
 				PostTabKind.Set when SetId is int setId => PostTabTitleHelper.ForSet(setId),
 				PostTabKind.Relations when RelationsRootPostId is int rootId => PostTabTitleHelper.ForRelations(rootId),
+				PostTabKind.Collection => PostTabTitleHelper.ForCollection(CustomTitle, PinnedPostIds),
 				_ => Tags.Length > 0 ? string.Join(" ", Tags) : "(empty)",
 			};
 			return Kind == PostTabKind.Relations ? tagsText : $"{tagsText} · p.{Page}";
@@ -48,6 +55,7 @@ internal sealed class ClosedTabRecord {
 		PostTabKind.Pool when PoolId is int poolId => PostTabTitleHelper.ForPool(poolId),
 		PostTabKind.Set when SetId is int setId => PostTabTitleHelper.ForSet(setId),
 		PostTabKind.Relations when RelationsRootPostId is int rootId => PostTabTitleHelper.ForRelations(rootId),
+		PostTabKind.Collection => PostTabTitleHelper.ForCollection(CustomTitle, PinnedPostIds),
 		_ => Tags.Length > 0 ? string.Join(" ", Tags) : "(empty)",
 	};
 
@@ -59,6 +67,9 @@ internal sealed class ClosedTabRecord {
 		PoolId = PoolId,
 		SetId = SetId,
 		RelationsRootPostId = RelationsRootPostId,
+		CollectionId = CollectionId,
+		CustomTitle = CustomTitle,
+		PinnedPostIds = PinnedPostIds,
 	};
 
 	public static ClosedTabRecord FromState(ClosedTabRecordState state) => new() {
@@ -69,6 +80,9 @@ internal sealed class ClosedTabRecord {
 		PoolId = state.PoolId,
 		SetId = state.SetId,
 		RelationsRootPostId = state.RelationsRootPostId,
+		CollectionId = state.CollectionId,
+		CustomTitle = state.CustomTitle,
+		PinnedPostIds = state.PinnedPostIds,
 	};
 }
 
