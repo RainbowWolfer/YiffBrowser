@@ -2,11 +2,11 @@
 setlocal EnableExtensions
 title Publish Win64 - YiffBrowser
 
-:: Capture script directory before changing CWD (avoids cmd.exe relative %~dp0 quirk)
-set "SCRIPT_DIR=%~dp0"
-cd /d "%SCRIPT_DIR%"
+:: Resolve repository root from script directory (avoids cmd.exe relative %~dp0 quirk)
+for %%I in ("%~dp0..") do set "REPO_ROOT=%%~fI"
+cd /d "%REPO_ROOT%"
 if errorlevel 1 (
-    echo [ERROR] Failed to change directory to: %SCRIPT_DIR%
+    echo [ERROR] Failed to change directory to: %REPO_ROOT%
     goto :Fail
 )
 
@@ -19,8 +19,8 @@ for %%A in (%*) do (
     )
 )
 
-set "PROJ=%SCRIPT_DIR%Source\YiffBrowser\YiffBrowser.csproj"
-set "OUT_DIR=%SCRIPT_DIR%bin\Publish\%RID%"
+set "PROJ=%REPO_ROOT%\Source\YiffBrowser\YiffBrowser.csproj"
+set "OUT_DIR=%REPO_ROOT%\bin\Publish\%RID%"
 
 where dotnet >nul 2>&1
 if errorlevel 1 (

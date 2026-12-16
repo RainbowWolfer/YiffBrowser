@@ -1,15 +1,16 @@
 @echo off
 setlocal EnableExtensions
-cd /d "%~dp0"
+for %%I in ("%~dp0..") do set "REPO_ROOT=%%~fI"
+cd /d "%REPO_ROOT%"
 
 rem Self-contained single-file publish for Windows (x64).
 rem FFmpeg native DLLs stay in bin\Publish\<RID>\FFmpeg\ because Flyleaf loads them from disk.
 rem Note: Bundled FFmpeg DLLs in Source\YiffBrowser.Redist\FFmpeg are x64 (AMD64).
 rem
 rem Usage:
-rem   publish.bat
-rem   publish.bat win-x64
-rem   publish.bat win-x64 --no-pause
+rem   scripts\Publish Single EXE.bat
+rem   scripts\Publish Single EXE.bat win-x64
+rem   scripts\Publish Single EXE.bat win-x64 --no-pause
 
 set "RID=win-x64"
 set "NO_PAUSE=0"
@@ -27,8 +28,8 @@ if /I not "%RID%"=="win-x64" (
   echo [warn] Video playback on %RID% requires matching native FFmpeg DLLs.
 )
 
-set "PROJ=%~dp0Source\YiffBrowser\YiffBrowser.csproj"
-set "OUT=%~dp0bin\Publish\%RID%"
+set "PROJ=%REPO_ROOT%\Source\YiffBrowser\YiffBrowser.csproj"
+set "OUT=%REPO_ROOT%\bin\Publish\%RID%"
 
 where dotnet >nul 2>&1
 if errorlevel 1 (

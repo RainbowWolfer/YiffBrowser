@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build & Publish Release (Win64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $tag = $env:GITHUB_REF_NAME
+          } else {
+            [xml]$props = Get-Content Directory.Build.props
+            $ver = $props.Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+            $tag = "v$ver"
+          }
+          $cleanVersion = $tag.TrimStart('v')
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+          echo "version=$cleanVersion" >> $env:GITHUB_OUTPUT
+
+      - name: Run unit tests
+        run: dotnet test Source/Tests/YiffBrowser.E621.Tests/YiffBrowser.E621.Tests.csproj -c Release
+
+      - name: Publish Win64 self-contained build
+        shell: cmd
+        run: |
+          call "scripts\Publish Win64.bat" --no-pause
+
+      - name: Ensure Inno Setup is installed
+        shell: pwsh
+        run: |
+          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
+            $candidates = @(
+              "$env:ProgramFiles\Inno Setup 7\ISCC.exe",
+              "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
+              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+              "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+            )
+            $found = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+            if (-not $found) {
+              choco install innosetup -y --no-progress
+            }
+          }
+
+      - name: Build Inno Setup Installer
+        shell: cmd
+        run: |
+          call "Installer\Build Installer.bat" --no-pause
+
+      - name: Package release artifacts & checksums
+        shell: pwsh
+        run: |
+          $outDir = "release-artifacts"
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+
+          $ver = "${{ steps.version.outputs.version }}"
+          $zipPath = Join-Path $outDir "YiffBrowser_V${ver}_Win64_Portable.zip"
+          Compress-Archive -Path "bin\Publish\win-x64\*" -DestinationPath $zipPath -Force
+
+          Get-ChildItem "Installer\Output\*.exe" | ForEach-Object {
+            Copy-Item $_.FullName -Destination $outDir -Force
+          }
+
+          $checksumFile = Join-Path $outDir "SHA256SUMS.txt"
+          Get-ChildItem $outDir -File | Where-Object { $_.Name -ne "SHA256SUMS.txt" } | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          } | Set-Content -Path $checksumFile -Encoding UTF8
+
+          Get-ChildItem $outDir
+
+      - name: Create GitHub Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-artifacts/*
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

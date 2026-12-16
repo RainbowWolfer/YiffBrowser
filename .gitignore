@@ -367,3 +367,4 @@ FodyWeavers.xsd
 !Nugets/*.nupkg
 
 Installer/Output/
+release-artifacts/

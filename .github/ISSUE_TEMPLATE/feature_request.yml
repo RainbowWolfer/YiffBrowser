@@ -1,0 +1,45 @@
+name: Feature Request
+description: Suggest a new feature, site integration, or improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea to make Yiff Browser better? Share the details below!
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - UI / UX Improvement
+        - New Site Integration (e.g. E6AI, FurAffinity)
+        - Media / Video Playback
+        - Tagging / Search / Collections
+        - Performance
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Motivation
+      description: What problem does this feature solve or what workflow would it improve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe how you envision this feature working.
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Additional Context
+      description: Add any mockups, links, or examples here.

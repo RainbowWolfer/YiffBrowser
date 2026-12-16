@@ -23,7 +23,7 @@ set "PUBLISH_EXE=%SCRIPT_DIR%..\bin\Publish\win-x64\YiffBrowser.exe"
 if not exist "%PUBLISH_EXE%" (
     echo [ERROR] Publish output not found:
     echo         %PUBLISH_EXE%
-    echo         Run "Publish Win64.bat" first before building the installer.
+    echo         Run "scripts\Publish Win64.bat" first before building the installer.
     goto :Fail
 )
 
