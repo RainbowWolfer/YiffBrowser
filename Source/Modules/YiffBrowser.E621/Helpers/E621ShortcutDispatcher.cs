@@ -242,8 +242,16 @@ internal sealed class E621ShortcutDispatcher {
 			return false;
 		}
 
-		// If focused inside a text box and Cancel/Escape is pressed, clear focus back to main view.
+		// If focused inside a text box and Cancel/Escape is pressed, return focus cleanly.
 		if (isKey && ShortcutInputGuard.IsTextInputElement(focused) && (matchesAction(ShortcutActions.NavCancel) || key == Key.Escape)) {
+			if (LeftHandNavigationHelper.FindAncestor<TagsListView>(focused) is { IsSearchBoxFocused: true } focusedTagsView) {
+				focusedTagsView.ReturnFromSearchBox();
+				return true;
+			}
+			if (LeftHandNavigationHelper.FindAncestor<PostDetailDockView>(focused) is { } focusedDockView) {
+				focusedDockView.ReturnFromTextInput();
+				return true;
+			}
 			if (vm.SearchPopupService?.Object is { IsOpen: true } searchPopup) {
 				searchPopup.Hide();
 			}
@@ -328,26 +336,19 @@ internal sealed class E621ShortcutDispatcher {
 				}
 			}
 
-			// 10b. Right Details panel: A/D switch Description / Comments / Relations tabs, W/S scroll active tab.
+			// 10b. Right Details panel: full WASD + E + F navigation inside Description / Comments / Relations.
 			if (activeDetailView != null && ReferenceEquals(focusedPanel, activeDetailView.RightRegionHost)
-				&& activeDetailView.DataContext is PostDetailViewModel rightPanelVm) {
-				if (IsBackOrCancel(matchesAction)) {
-					ClearRegionHighlight();
-					FocusMainContent(vm);
-					return true;
-				}
-				if (matchesAction(ShortcutActions.NavLeft)) {
-					rightPanelVm.RightDockTabIndex = (rightPanelVm.RightDockTabIndex + 2) % 3;
-					return true;
-				}
-				if (matchesAction(ShortcutActions.NavRight)) {
-					rightPanelVm.RightDockTabIndex = (rightPanelVm.RightDockTabIndex + 1) % 3;
-					return true;
-				}
+				&& LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailDockView>(focusedPanel) is { } rightDockView) {
 				if (TryHandleStandaloneScroll(focused, focusedPanel, matchesAction)) {
 					return true;
 				}
-				if (TryHandleDirectionalScrollOrList(focused, focusedPanel, matchesAction)) {
+				if (rightDockView.HandleKeyboardNavigation(matchesAction)) {
+					return true;
+				}
+				if (IsBackOrCancel(matchesAction)) {
+					rightDockView.ClearKeyboardCursor();
+					ClearRegionHighlight();
+					FocusMainContent(vm);
 					return true;
 				}
 			}
@@ -1040,9 +1041,17 @@ internal sealed class E621ShortcutDispatcher {
 			}
 		}
 
-		// When focus is on the window/toolbar, the user is effectively already in region 0 (main content),
-		// so the very first Tab steps immediately into region 1 (e.g., Left Tags panel).
-		int effectiveIdx = currentIdx >= 0 ? currentIdx : 0;
+		// When focus is on the window/toolbar, the user is effectively already in the center content region,
+		// so Tab (+1) steps visually Left -> Center -> Right (and Shift+Tab steps Right -> Center -> Left).
+		int fallbackIdx = 0;
+		for (int i = 0; i < regions.Count; i++) {
+			if (regions[i].Target.Name == "CenterMediaHost") {
+				fallbackIdx = i;
+				break;
+			}
+		}
+
+		int effectiveIdx = currentIdx >= 0 ? currentIdx : fallbackIdx;
 		int nextIdx = (effectiveIdx + delta + regions.Count) % regions.Count;
 
 		var (target, highlight) = regions[nextIdx];
@@ -1059,14 +1068,17 @@ internal sealed class E621ShortcutDispatcher {
 			: null;
 
 		if (activeDetailView != null) {
-			list.Add((activeDetailView.CenterRegionHost, activeDetailView.CenterRegionHost));
+			// Natural visual Left -> Center -> Right order so Tab always moves left-to-right!
 			if (activeDetailView.DataContext is PostDetailViewModel detailVm) {
 				if (detailVm.LeftSideGrid.IsExpanded && activeDetailView.LeftRegionHost.ActualWidth > 10) {
 					list.Add((activeDetailView.LeftRegionHost, activeDetailView.LeftRegionHost));
 				}
+				list.Add((activeDetailView.CenterRegionHost, activeDetailView.CenterRegionHost));
 				if (detailVm.RightSideGrid.IsExpanded && activeDetailView.RightRegionHost.ActualWidth > 10) {
 					list.Add((activeDetailView.RightRegionHost, activeDetailView.RightRegionHost));
 				}
+			} else {
+				list.Add((activeDetailView.CenterRegionHost, activeDetailView.CenterRegionHost));
 			}
 		} else if (activePostsView != null) {
 			list.Add((activePostsView.ListBox, null));
@@ -1098,10 +1110,8 @@ internal sealed class E621ShortcutDispatcher {
 			return;
 		}
 
-		if (LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailDockView>(target) != null) {
-			target.Focusable = true;
-			target.Focus();
-			Keyboard.Focus(target);
+		if (LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailDockView>(target) is { } rightDockView) {
+			rightDockView.FocusKeyboardCursor(target);
 			return;
 		}
 
@@ -1169,6 +1179,9 @@ internal sealed class E621ShortcutDispatcher {
 		if (activeRegionHighlight != null) {
 			if (LeftHandNavigationHelper.FindFirstVisibleDescendant<TagsListView>(activeRegionHighlight) is { } prevTagsView) {
 				prevTagsView.ClearKeyboardCursor();
+			}
+			if (LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailDockView>(activeRegionHighlight) is { } prevRightDock) {
+				prevRightDock.ClearKeyboardCursor();
 			}
 			activeRegionHighlight.BorderBrush = savedRegionBorderBrush;
 			activeRegionHighlight.BorderThickness = savedRegionBorderThickness;

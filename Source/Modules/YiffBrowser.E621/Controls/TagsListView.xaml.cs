@@ -108,6 +108,7 @@ public partial class TagsListView : UserControl {
 
 		TagsSearchBar.SearchStarted += TagsSearchBar_SearchStarted;
 		TagsSearchBar.TextChanged += TagsSearchBar_TextChanged;
+		TagsSearchBar.PreviewKeyDown += TagsSearchBar_PreviewKeyDown;
 		TagsListBox.SelectionChanged += TagsListBox_SelectionChanged;
 		TagsListBox.GotKeyboardFocus += TagsListBox_GotKeyboardFocus;
 
@@ -280,6 +281,29 @@ public partial class TagsListView : UserControl {
 		}
 	}
 
+	internal bool IsSearchBoxFocused => TagsSearchBar.IsKeyboardFocusWithin;
+
+	private void TagsSearchBar_PreviewKeyDown(object sender, KeyEventArgs e) {
+		if (e.Key is Key.Down or Key.Return && Keyboard.Modifiers == ModifierKeys.None) {
+			ReturnFromSearchBox();
+			e.Handled = true;
+		}
+	}
+
+	internal void FocusSearchBox() {
+		ClearKeyboardCursor();
+		TagsSearchBar.Focus();
+		Keyboard.Focus(TagsSearchBar);
+		TagsSearchBar.SelectAll();
+	}
+
+	internal void ReturnFromSearchBox() {
+		TagsListBox.Focusable = true;
+		TagsListBox.Focus();
+		Keyboard.Focus(TagsListBox);
+		EnsureKeyboardCursor(bringIntoView: true);
+	}
+
 	internal void FocusKeyboardCursor(bool resetIfNone = true) {
 		TagsListBox.Focusable = true;
 		TagsListBox.Focus();
@@ -316,6 +340,10 @@ public partial class TagsListView : UserControl {
 
 		List<VisualTagNavRow> rows = CollectVisibleNavRows();
 		if (rows.Count == 0) {
+			if (matchesAction(ShortcutActions.NavUp)) {
+				FocusSearchBox();
+				return true;
+			}
 			return false;
 		}
 
@@ -323,6 +351,10 @@ public partial class TagsListView : UserControl {
 		TagNavEntry[] entries = BuildNavEntries(rows);
 
 		if (matchesAction(ShortcutActions.NavUp)) {
+			if (currentIndex == 0) {
+				FocusSearchBox();
+				return true;
+			}
 			int next = TagListCursorHelper.StepVertical(entries, currentIndex, -1);
 			ApplyCursor(rows[next], bringIntoView: true);
 			return true;

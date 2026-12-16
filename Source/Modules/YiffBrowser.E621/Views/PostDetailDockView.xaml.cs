@@ -1,17 +1,22 @@
 ﻿using RW.Base.WPF.Extensions;
 using RW.Common.Helpers;
 using RW.Common.WPF.Helpers;
+using RW.Icons;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Extensions;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Logging;
+using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.ViewModels;
+using YiffBrowser.E621.Controls;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
@@ -21,6 +26,21 @@ using YiffBrowser.E621.ViewModels;
 namespace YiffBrowser.E621.Views;
 
 public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
+	public static readonly DependencyProperty IsKeyboardFocusedItemProperty = DependencyProperty.RegisterAttached(
+		"IsKeyboardFocusedItem",
+		typeof(bool),
+		typeof(PostDetailDockView),
+		new FrameworkPropertyMetadata(false)
+	);
+
+	public static bool GetIsKeyboardFocusedItem(DependencyObject obj) => (bool)obj.GetValue(IsKeyboardFocusedItemProperty);
+	public static void SetIsKeyboardFocusedItem(DependencyObject obj, bool value) => obj.SetValue(IsKeyboardFocusedItemProperty, value);
+
+	private FrameworkElement? keyboardFocusedTarget;
+	private FrameworkElement? regionHostElement;
+	private int focusedCommentIndex = -1;
+	private bool isKeyboardModeActive;
+
 	public event PropertyChangedEventHandler? PropertyChanged;
 	private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
@@ -243,10 +263,22 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	}
 
 	private void DockTabs_SelectionChanged(object sender, SelectionChangedEventArgs e) {
+		if (!ReferenceEquals(e.OriginalSource, sender)) {
+			return;
+		}
 		if (selectCommentsPending && CommentsTab is { IsSelected: false }) {
 			Dispatcher.BeginInvoke(TrySelectCommentsTab, DispatcherPriority.Input);
 		}
 		LoadCommentsIfVisible();
+		ClearCursorElementOnly();
+		focusedCommentIndex = -1;
+		if (isKeyboardModeActive) {
+			Dispatcher.BeginInvoke(() => {
+				if (isKeyboardModeActive) {
+					EnsureCursorForActiveTab();
+				}
+			}, DispatcherPriority.Loaded);
+		}
 	}
 
 	private int commentsLoadedForPostId;
@@ -353,6 +385,13 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				commentsLoadedForPostId = targetPost.ID;
 				LoadingStatus.Done();
 				RaiseCommentUi();
+				if (isKeyboardModeActive && SelectedTabIndex == 1 && focusedCommentIndex < 0 && Comments.Count > 0) {
+					_ = Dispatcher.BeginInvoke(() => {
+						if (isKeyboardModeActive && SelectedTabIndex == 1 && focusedCommentIndex < 0 && Comments.Count > 0) {
+							EnsureCommentsCursor();
+						}
+					}, DispatcherPriority.Loaded);
+				}
 			}
 		} catch (OperationCanceledException) {
 		} catch (Exception ex) {
@@ -474,6 +513,13 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 			RelationsLoadingStatus.Done();
 			Raise(nameof(HasRelations));
+			if (isKeyboardModeActive && SelectedTabIndex == 2 && keyboardFocusedTarget == null) {
+				_ = Dispatcher.BeginInvoke(() => {
+					if (isKeyboardModeActive && SelectedTabIndex == 2 && keyboardFocusedTarget == null) {
+						EnsureCursorForActiveTab();
+					}
+				}, DispatcherPriority.Loaded);
+			}
 		} catch (OperationCanceledException) {
 		} catch (Exception ex) {
 			if (!token.IsCancellationRequested) {
@@ -606,6 +652,534 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			}
 		};
 	}
+
+	#region Single-Handed Keyboard Navigation (Description / Comments / Relations)
+
+	internal void FocusKeyboardCursor(FrameworkElement host) {
+		regionHostElement = host;
+		isKeyboardModeActive = true;
+		host.Focusable = true;
+		host.Focus();
+		Keyboard.Focus(host);
+		EnsureCursorForActiveTab();
+	}
+
+	internal void ClearKeyboardCursor() {
+		isKeyboardModeActive = false;
+		focusedCommentIndex = -1;
+		ClearCursorElementOnly();
+	}
+
+	internal void ReturnFromTextInput() {
+		FrameworkElement focusTarget = regionHostElement ?? this;
+		isKeyboardModeActive = true;
+		focusTarget.Focusable = true;
+		focusTarget.Focus();
+		Keyboard.Focus(focusTarget);
+		if (keyboardFocusedTarget == null) {
+			EnsureCursorForActiveTab();
+		}
+	}
+
+	private void ClearCursorElementOnly() {
+		if (keyboardFocusedTarget != null) {
+			SetIsKeyboardFocusedItem(keyboardFocusedTarget, false);
+			keyboardFocusedTarget = null;
+		}
+	}
+
+	private void SetCursorTarget(FrameworkElement? element, ScrollViewer? scrollViewer = null) {
+		if (ReferenceEquals(keyboardFocusedTarget, element)) {
+			if (element != null && scrollViewer != null) {
+				LeftHandNavigationHelper.BringElementIntoView(element, scrollViewer, padding: 24.0);
+			}
+			return;
+		}
+
+		ClearCursorElementOnly();
+		keyboardFocusedTarget = element;
+		if (element != null) {
+			SetIsKeyboardFocusedItem(element, true);
+			if (scrollViewer != null) {
+				LeftHandNavigationHelper.BringElementIntoView(element, scrollViewer, padding: 24.0);
+			}
+		}
+	}
+
+	private void EnsureCursorForActiveTab() {
+		switch (SelectedTabIndex) {
+			case 0: {
+				List<FrameworkElement> targets = CollectDescriptionTargets();
+				if (targets.Count > 0) {
+					SetCursorTarget(targets[0]);
+				}
+				break;
+			}
+			case 1:
+				EnsureCommentsCursor();
+				break;
+			case 2: {
+				List<FrameworkElement> targets = CollectRelationTargets();
+				if (targets.Count > 0) {
+					SetCursorTarget(targets[0], RelationsScrollViewer);
+				}
+				break;
+			}
+		}
+	}
+
+	internal bool HandleKeyboardNavigation(Func<string, bool> matchesAction) {
+		isKeyboardModeActive = true;
+		return SelectedTabIndex switch {
+			0 => HandleDescriptionNavigation(matchesAction),
+			1 => HandleCommentsNavigation(matchesAction),
+			2 => HandleRelationsNavigation(matchesAction),
+			_ => false,
+		};
+	}
+
+	// ---- Tab 0: Description (Scroll text, Color Palette swatches, Source URLs) ----
+
+	private List<FrameworkElement> CollectDescriptionTargets() {
+		List<FrameworkElement> list = [];
+		if (DescriptionBorder is { IsVisible: true }) {
+			list.Add(DescriptionBorder);
+		}
+		if (HasPalette) {
+			if (CopyAllPaletteButton is { IsVisible: true }) {
+				list.Add(CopyAllPaletteButton);
+			}
+			if (PaletteSwatchesControl != null) {
+				CollectVisualChildren<Button>(PaletteSwatchesControl, list);
+			}
+		}
+		if (SourceUrlsListBox != null) {
+			for (int i = 0; i < SourceUrlsListBox.Items.Count; i++) {
+				if (SourceUrlsListBox.ItemContainerGenerator.ContainerFromIndex(i) is ListBoxItem { IsVisible: true } lbi) {
+					list.Add(lbi);
+				}
+			}
+		}
+		return list;
+	}
+
+	private bool HandleDescriptionNavigation(Func<string, bool> matchesAction) {
+		List<FrameworkElement> targets = CollectDescriptionTargets();
+		if (targets.Count == 0) {
+			return false;
+		}
+
+		int currentIdx = keyboardFocusedTarget != null ? targets.IndexOf(keyboardFocusedTarget) : -1;
+		if (currentIdx < 0) {
+			SetCursorTarget(targets[0]);
+			currentIdx = 0;
+		}
+
+		FrameworkElement current = targets[currentIdx];
+
+		if (ReferenceEquals(current, DescriptionBorder)) {
+			if (matchesAction(ShortcutActions.NavUp)) {
+				LeftHandNavigationHelper.ScrollBy(DescriptionScrollViewer, 0, -LeftHandNavigationHelper.DirectionalScrollStep);
+				return true;
+			}
+			if (matchesAction(ShortcutActions.NavDown)) {
+				if (DescriptionScrollViewer != null
+					&& DescriptionScrollViewer.ScrollableHeight > 0.5
+					&& DescriptionScrollViewer.VerticalOffset < DescriptionScrollViewer.ScrollableHeight - 2.0) {
+					LeftHandNavigationHelper.ScrollBy(DescriptionScrollViewer, 0, LeftHandNavigationHelper.DirectionalScrollStep);
+					return true;
+				}
+				if (targets.Count > 1) {
+					// Step down into Palette Swatches (prefer first swatch over CopyAll button) or first Source URL.
+					FrameworkElement next = targets.FirstOrDefault(t => t is Button b && b.DataContext is PaletteSwatch) ?? targets[1];
+					SetCursorTarget(next);
+					ScrollSourceIfNeeded(next);
+				}
+				return true;
+			}
+			if (matchesAction(ShortcutActions.NavLeft) || matchesAction(ShortcutActions.NavRight)) {
+				return true;
+			}
+		}
+
+		NavDirection? dir = ResolveNavDirection(matchesAction);
+		if (dir is NavDirection direction) {
+			int nextIdx = FindSpatialTargetIndex(targets, currentIdx, direction);
+			if (nextIdx >= 0 && nextIdx < targets.Count) {
+				SetCursorTarget(targets[nextIdx]);
+				ScrollSourceIfNeeded(targets[nextIdx]);
+			}
+			return true;
+		}
+
+		if (matchesAction(ShortcutActions.NavConfirm)) {
+			if (ReferenceEquals(current, CopyAllPaletteButton)) {
+				CopyAllPalette_Click(CopyAllPaletteButton, new RoutedEventArgs());
+				return true;
+			}
+			if (current is Button { DataContext: PaletteSwatch } swatchBtn) {
+				PaletteSwatch_Click(swatchBtn, new RoutedEventArgs());
+				return true;
+			}
+			if (current is ListBoxItem sourceLbi && LeftHandNavigationHelper.FindFirstVisibleDescendant<SourceHyperLinkButton>(sourceLbi) is { } linkBtn) {
+				linkBtn.URL.OpenInBrowser();
+				return true;
+			}
+			return true;
+		}
+
+		if (matchesAction(ShortcutActions.NavContextMenu)) {
+			if (current is ListBoxItem sourceLbi
+				&& LeftHandNavigationHelper.FindFirstVisibleDescendant<SourceHyperLinkButton>(sourceLbi) is { } linkBtn
+				&& LeftHandNavigationHelper.FindFirstVisibleDescendant<Button>(linkBtn) is { } innerBtn) {
+				if (innerBtn.ContextMenu is { } menu) {
+					AttachRefocusOnMenuClosed(menu);
+				}
+				return LeftHandNavigationHelper.TryOpenContextMenu(innerBtn, PlacementMode.Left);
+			}
+			if (current is Button { DataContext: PaletteSwatch } swatchBtn) {
+				PaletteSwatch_Click(swatchBtn, new RoutedEventArgs());
+				return true;
+			}
+			return true;
+		}
+
+		return false;
+	}
+
+	private void ScrollSourceIfNeeded(FrameworkElement target) {
+		if (target is ListBoxItem lbi && SourceUrlsListBox != null) {
+			SourceUrlsListBox.ScrollIntoView(lbi.DataContext);
+		}
+	}
+
+	// ---- Tab 1: Comments (Navigate comments, upvote/downvote/copy via F, Load More, Draft & Post) ----
+
+	private List<FrameworkElement> CollectCommentFooterControls() {
+		List<FrameworkElement> footer = [];
+		if (LoadMoreCommentsButton is { IsVisible: true, IsEnabled: true }) {
+			footer.Add(LoadMoreCommentsButton);
+		}
+		if (DraftCommentTextBox is { IsVisible: true, IsEnabled: true }) {
+			footer.Add(DraftCommentTextBox);
+		}
+		if (PostCommentButton is { IsVisible: true, IsEnabled: true }) {
+			footer.Add(PostCommentButton);
+		}
+		return footer;
+	}
+
+	private void EnsureCommentsCursor() {
+		if (Comments.Count > 0) {
+			FocusCommentAtIndex(focusedCommentIndex >= 0 && focusedCommentIndex < Comments.Count ? focusedCommentIndex : 0);
+			return;
+		}
+
+		List<FrameworkElement> footer = CollectCommentFooterControls();
+		if (footer.Count > 0) {
+			focusedCommentIndex = -1;
+			SetCursorTarget(footer[0]);
+		}
+	}
+
+	private void FocusCommentAtIndex(int index) {
+		if (Comments.Count == 0 || CommentsListBox == null) {
+			focusedCommentIndex = -1;
+			ClearCursorElementOnly();
+			return;
+		}
+
+		int clamped = Math.Clamp(index, 0, Comments.Count - 1);
+		focusedCommentIndex = clamped;
+		E621CommentViewModel commentVm = Comments[clamped];
+		CommentsListBox.ScrollIntoView(commentVm);
+		CommentsListBox.UpdateLayout();
+
+		if (CommentsListBox.ItemContainerGenerator.ContainerFromIndex(clamped) is ListBoxItem container) {
+			ScrollViewer? sv = LeftHandNavigationHelper.FindFirstVisibleDescendant<ScrollViewer>(CommentsListBox);
+			SetCursorTarget(container, sv);
+		} else {
+			Dispatcher.BeginInvoke(() => {
+				if (isKeyboardModeActive && SelectedTabIndex == 1 && focusedCommentIndex == clamped
+					&& CommentsListBox.ItemContainerGenerator.ContainerFromIndex(clamped) is ListBoxItem delayedContainer) {
+					ScrollViewer? sv = LeftHandNavigationHelper.FindFirstVisibleDescendant<ScrollViewer>(CommentsListBox);
+					SetCursorTarget(delayedContainer, sv);
+				}
+			}, DispatcherPriority.Loaded);
+		}
+	}
+
+	private bool HandleCommentsNavigation(Func<string, bool> matchesAction) {
+		List<FrameworkElement> footer = CollectCommentFooterControls();
+		int totalComments = Comments.Count;
+		int footerIdx = keyboardFocusedTarget != null ? footer.IndexOf(keyboardFocusedTarget) : -1;
+		bool onComment = footerIdx < 0 && focusedCommentIndex >= 0 && focusedCommentIndex < totalComments;
+
+		if (!onComment && footerIdx < 0) {
+			EnsureCommentsCursor();
+			footerIdx = keyboardFocusedTarget != null ? footer.IndexOf(keyboardFocusedTarget) : -1;
+			onComment = footerIdx < 0 && focusedCommentIndex >= 0 && focusedCommentIndex < totalComments;
+		}
+
+		if (matchesAction(ShortcutActions.NavUp)) {
+			if (onComment) {
+				if (focusedCommentIndex > 0) {
+					FocusCommentAtIndex(focusedCommentIndex - 1);
+				} else if (CommentsListBox != null) {
+					ScrollViewer? sv = LeftHandNavigationHelper.FindFirstVisibleDescendant<ScrollViewer>(CommentsListBox);
+					LeftHandNavigationHelper.ScrollBy(sv, 0, -LeftHandNavigationHelper.DirectionalScrollStep);
+				}
+				return true;
+			}
+			if (footerIdx > 0) {
+				SetCursorTarget(footer[footerIdx - 1]);
+				return true;
+			}
+			if (footerIdx == 0 && totalComments > 0) {
+				FocusCommentAtIndex(totalComments - 1);
+				return true;
+			}
+			return true;
+		}
+
+		if (matchesAction(ShortcutActions.NavDown)) {
+			if (onComment) {
+				if (focusedCommentIndex < totalComments - 1) {
+					FocusCommentAtIndex(focusedCommentIndex + 1);
+				} else if (footer.Count > 0) {
+					focusedCommentIndex = -1;
+					SetCursorTarget(footer[0]);
+				} else if (CommentsListBox != null) {
+					ScrollViewer? sv = LeftHandNavigationHelper.FindFirstVisibleDescendant<ScrollViewer>(CommentsListBox);
+					LeftHandNavigationHelper.ScrollBy(sv, 0, LeftHandNavigationHelper.DirectionalScrollStep);
+				}
+				return true;
+			}
+			if (footerIdx >= 0 && footerIdx < footer.Count - 1) {
+				SetCursorTarget(footer[footerIdx + 1]);
+				return true;
+			}
+			return true;
+		}
+
+		if (matchesAction(ShortcutActions.NavLeft)) {
+			if (ReferenceEquals(keyboardFocusedTarget, PostCommentButton) && DraftCommentTextBox is { IsVisible: true, IsEnabled: true }) {
+				SetCursorTarget(DraftCommentTextBox);
+			}
+			return true;
+		}
+
+		if (matchesAction(ShortcutActions.NavRight)) {
+			if (ReferenceEquals(keyboardFocusedTarget, DraftCommentTextBox) && PostCommentButton is { IsVisible: true, IsEnabled: true }) {
+				SetCursorTarget(PostCommentButton);
+			}
+			return true;
+		}
+
+		if (matchesAction(ShortcutActions.NavConfirm)) {
+			if (ReferenceEquals(keyboardFocusedTarget, LoadMoreCommentsButton)) {
+				LoadMoreComments_Click(LoadMoreCommentsButton, new RoutedEventArgs());
+				return true;
+			}
+			if (ReferenceEquals(keyboardFocusedTarget, DraftCommentTextBox)) {
+				DraftCommentTextBox.Focus();
+				Keyboard.Focus(DraftCommentTextBox);
+				DraftCommentTextBox.CaretIndex = DraftCommentTextBox.Text.Length;
+				return true;
+			}
+			if (ReferenceEquals(keyboardFocusedTarget, PostCommentButton) && CanPostComment) {
+				PostComment_Click(PostCommentButton, new RoutedEventArgs());
+				return true;
+			}
+			if (onComment && focusedCommentIndex >= 0 && focusedCommentIndex < totalComments) {
+				OpenCommentContextMenu(Comments[focusedCommentIndex], keyboardFocusedTarget);
+				return true;
+			}
+			return true;
+		}
+
+		if (matchesAction(ShortcutActions.NavContextMenu)) {
+			if (onComment && focusedCommentIndex >= 0 && focusedCommentIndex < totalComments) {
+				OpenCommentContextMenu(Comments[focusedCommentIndex], keyboardFocusedTarget);
+				return true;
+			}
+			return true;
+		}
+
+		return false;
+	}
+
+	private void OpenCommentContextMenu(E621CommentViewModel commentVm, FrameworkElement? anchor) {
+		ContextMenu menu = new();
+
+		MenuItem copyItem = new() { Header = "Copy Comment" };
+		IconExtension.SetIcon(copyItem, IconNameEnum.Copy);
+		copyItem.Click += (_, _) => {
+			string body = commentVm.Comment.Body ?? string.Empty;
+			if (body.IsNotBlank()) {
+				body.CopyToClipboard();
+				GetMainViewModel()?.ShowToast("Copied comment");
+			}
+		};
+		menu.Items.Add(copyItem);
+
+		if (commentVm.VoteUpCommand.CanExecute(null) || commentVm.VoteDownCommand.CanExecute(null)) {
+			menu.Items.Add(new Separator());
+
+			MenuItem upvoteItem = new() {
+				Header = commentVm.HasVotedUp ? "Remove Upvote" : "Upvote Comment",
+				Command = commentVm.VoteUpCommand,
+			};
+			IconExtension.SetIcon(upvoteItem, IconNameEnum.ChevronUp);
+			menu.Items.Add(upvoteItem);
+
+			MenuItem downvoteItem = new() {
+				Header = commentVm.HasVotedDown ? "Remove Downvote" : "Downvote Comment",
+				Command = commentVm.VoteDownCommand,
+			};
+			IconExtension.SetIcon(downvoteItem, IconNameEnum.ChevronDown);
+			menu.Items.Add(downvoteItem);
+		}
+
+		AttachRefocusOnMenuClosed(menu);
+		menu.PlacementTarget = anchor ?? (FrameworkElement)CommentsListBox;
+		menu.Placement = PlacementMode.Left;
+		menu.IsOpen = true;
+		menu.Dispatcher.BeginInvoke(() => {
+			LeftHandNavigationHelper.TryHandleOpenContextMenu(menu, ShortcutActions.NavDown);
+		}, DispatcherPriority.Input);
+	}
+
+	// ---- Tab 2: Relations (2D Spatial WASD across Graph button, Parent/Children cards, Pool chips) ----
+
+	private List<FrameworkElement> CollectRelationTargets() {
+		List<FrameworkElement> list = [];
+		if (OpenRelationsGraphButton is { IsVisible: true, IsEnabled: true }) {
+			list.Add(OpenRelationsGraphButton);
+		}
+		if (ParentItemsControl != null) {
+			CollectRelationCards(ParentItemsControl, list);
+		}
+		if (ChildItemsControl != null) {
+			CollectRelationCards(ChildItemsControl, list);
+		}
+		if (PoolItemsControl != null) {
+			CollectVisualChildren<Button>(PoolItemsControl, list);
+		}
+		return list;
+	}
+
+	private static void CollectRelationCards(ItemsControl itemsControl, List<FrameworkElement> result) {
+		for (int i = 0; i < itemsControl.Items.Count; i++) {
+			if (itemsControl.ItemContainerGenerator.ContainerFromIndex(i) is ContentPresenter presenter) {
+				if (LeftHandNavigationHelper.FindFirstVisibleDescendant<Border>(presenter) is { } card) {
+					result.Add(card);
+				}
+			}
+		}
+	}
+
+	private bool HandleRelationsNavigation(Func<string, bool> matchesAction) {
+		List<FrameworkElement> targets = CollectRelationTargets();
+		if (targets.Count == 0) {
+			if (matchesAction(ShortcutActions.NavUp)) {
+				return LeftHandNavigationHelper.ScrollBy(RelationsScrollViewer, 0, -LeftHandNavigationHelper.DirectionalScrollStep);
+			}
+			if (matchesAction(ShortcutActions.NavDown)) {
+				return LeftHandNavigationHelper.ScrollBy(RelationsScrollViewer, 0, LeftHandNavigationHelper.DirectionalScrollStep);
+			}
+			return false;
+		}
+
+		int currentIdx = keyboardFocusedTarget != null ? targets.IndexOf(keyboardFocusedTarget) : -1;
+		if (currentIdx < 0) {
+			SetCursorTarget(targets[0], RelationsScrollViewer);
+			currentIdx = 0;
+		}
+
+		NavDirection? dir = ResolveNavDirection(matchesAction);
+		if (dir is NavDirection direction) {
+			int nextIdx = FindSpatialTargetIndex(targets, currentIdx, direction);
+			if (nextIdx >= 0 && nextIdx < targets.Count) {
+				SetCursorTarget(targets[nextIdx], RelationsScrollViewer);
+			}
+			return true;
+		}
+
+		if (matchesAction(ShortcutActions.NavConfirm)) {
+			FrameworkElement current = targets[currentIdx];
+			if (ReferenceEquals(current, OpenRelationsGraphButton)) {
+				OpenRelationsGraph_Click(OpenRelationsGraphButton, new RoutedEventArgs());
+				return true;
+			}
+			if (current.DataContext is RelationNeighborItem neighbor && neighbor.Post.ID > 0) {
+				GetMainViewModel()?.OpenRelationsTab(neighbor.Post.ID);
+				return true;
+			}
+			if (current.DataContext is PoolChipItem chip) {
+				GetMainViewModel()?.OpenPoolTab(chip.PoolId);
+				return true;
+			}
+			return true;
+		}
+
+		return false;
+	}
+
+	// ---- Shared Spatial & Focus Helpers ----
+
+	private static NavDirection? ResolveNavDirection(Func<string, bool> matchesAction) {
+		if (matchesAction(ShortcutActions.NavUp)) return NavDirection.Up;
+		if (matchesAction(ShortcutActions.NavDown)) return NavDirection.Down;
+		if (matchesAction(ShortcutActions.NavLeft)) return NavDirection.Left;
+		if (matchesAction(ShortcutActions.NavRight)) return NavDirection.Right;
+		return null;
+	}
+
+	private int FindSpatialTargetIndex(List<FrameworkElement> targets, int currentIndex, NavDirection direction) {
+		Rect[] bounds = new Rect[targets.Count];
+		for (int i = 0; i < targets.Count; i++) {
+			FrameworkElement el = targets[i];
+			try {
+				GeneralTransform t = el.TransformToAncestor(this);
+				bounds[i] = t.TransformBounds(new Rect(0, 0, Math.Max(1, el.ActualWidth), Math.Max(1, el.ActualHeight)));
+			} catch (InvalidOperationException) {
+				bounds[i] = new Rect(0, i * 40, 100, 32);
+			}
+		}
+
+		return LeftHandNavigationHelper.FindSpatialNeighbor(bounds, currentIndex, direction);
+	}
+
+	private void AttachRefocusOnMenuClosed(ContextMenu menu) {
+		RoutedEventHandler? handler = null;
+		handler = (_, _) => {
+			menu.Closed -= handler;
+			Dispatcher.BeginInvoke(() => {
+				if (isKeyboardModeActive && IsVisible) {
+					FrameworkElement focusTarget = regionHostElement ?? this;
+					focusTarget.Focusable = true;
+					focusTarget.Focus();
+					Keyboard.Focus(focusTarget);
+				}
+			}, DispatcherPriority.Input);
+		};
+		menu.Closed += handler;
+	}
+
+	private static void CollectVisualChildren<T>(DependencyObject root, List<FrameworkElement> result) where T : FrameworkElement {
+		int count = VisualTreeHelper.GetChildrenCount(root);
+		for (int i = 0; i < count; i++) {
+			DependencyObject child = VisualTreeHelper.GetChild(root, i);
+			if (child is T typed && typed.IsVisible && typed.IsEnabled) {
+				result.Add(typed);
+				continue;
+			}
+			CollectVisualChildren<T>(child, result);
+		}
+	}
+
+	#endregion
 }
 
 public sealed class RelationNeighborItem(E621Post post, string role) {

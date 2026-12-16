@@ -40,8 +40,22 @@
 						<RowDefinition Height="auto"/>
 					</Grid.RowDefinitions>
 
-					<ScrollViewer Padding="4">
-						<Border>
+					<ScrollViewer x:Name="DescriptionScrollViewer" Padding="4">
+						<Border
+							x:Name="DescriptionBorder"
+							Padding="4,2"
+							BorderThickness="2,0,0,0"
+							CornerRadius="3">
+							<Border.Style>
+								<Style TargetType="Border">
+									<Setter Property="BorderBrush" Value="Transparent"/>
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
+											<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</Border.Style>
 							<TextBox
 								d:Text="No Description"
 								Style="{StaticResource SelectableTextBlock}"
@@ -66,15 +80,26 @@
 						<StackPanel>
 							<DockPanel Margin="0,0,0,6">
 								<Button
+									x:Name="CopyAllPaletteButton"
 									Width="24"
 									Height="24"
 									Padding="0"
 									Background="Transparent"
-									BorderThickness="0"
 									Click="CopyAllPalette_Click"
 									Cursor="Hand"
 									DockPanel.Dock="Right"
 									ToolTip="Copy all palette colors">
+									<Button.Style>
+										<Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+											<Setter Property="BorderThickness" Value="1"/>
+											<Setter Property="BorderBrush" Value="Transparent"/>
+											<Style.Triggers>
+												<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
+													<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+												</DataTrigger>
+											</Style.Triggers>
+										</Style>
+									</Button.Style>
 									<bf:IconText Icon="Copy"/>
 								</Button>
 								<TextBlock
@@ -93,7 +118,7 @@
 									Opacity="0.8"
 									Text="Color Palette"/>
 							</DockPanel>
-							<ItemsControl ItemsSource="{Binding PaletteSwatches}">
+							<ItemsControl x:Name="PaletteSwatchesControl" ItemsSource="{Binding PaletteSwatches}">
 								<ItemsControl.ItemsPanel>
 									<ItemsPanelTemplate>
 										<UniformGrid Rows="1"/>
@@ -132,6 +157,11 @@
 															Text="{Binding Hex}"/>
 													</Border>
 													<ControlTemplate.Triggers>
+														<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
+															<Setter TargetName="SwatchBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+															<Setter TargetName="SwatchBorder" Property="BorderThickness" Value="2"/>
+															<Setter TargetName="HexLabel" Property="Opacity" Value="0.95"/>
+														</DataTrigger>
 														<Trigger Property="IsMouseOver" Value="True">
 															<Setter TargetName="SwatchBorder" Property="BorderBrush" Value="{DynamicResource PrimaryTextBrush}"/>
 															<Setter TargetName="SwatchBorder" Property="BorderThickness" Value="1.5"/>
@@ -158,6 +188,7 @@
 								FontSize="20"
 								Text="{Binding SourceTitle}"/>
 							<ListBox
+								x:Name="SourceUrlsListBox"
 								MaxHeight="200"
 								Padding="0"
 								BorderThickness="0"
@@ -169,12 +200,27 @@
 										<Setter Property="Padding" Value="0"/>
 										<Setter Property="Background" Value="Transparent"/>
 										<Setter Property="BorderThickness" Value="0"/>
+										<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
 										<Setter Property="VerticalContentAlignment" Value="Center"/>
 									</Style>
 								</ListBox.ItemContainerStyle>
 								<ListBox.ItemTemplate>
 									<DataTemplate>
-										<c:SourceHyperLinkButton Height="30" URL="{Binding}"/>
+										<Border BorderThickness="2,0,0,0" CornerRadius="3">
+											<Border.Style>
+												<Style TargetType="Border">
+													<Setter Property="BorderBrush" Value="Transparent"/>
+													<Setter Property="Background" Value="Transparent"/>
+													<Style.Triggers>
+														<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+															<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+															<Setter Property="Background" Value="{DynamicResource ListBoxItem.IsMouseOver.Background}"/>
+														</DataTrigger>
+													</Style.Triggers>
+												</Style>
+											</Border.Style>
+											<c:SourceHyperLinkButton Height="30" URL="{Binding}"/>
+										</Border>
 									</DataTemplate>
 								</ListBox.ItemTemplate>
 							</ListBox>
@@ -212,6 +258,7 @@
 
 							<Border Visibility="{Binding HasComments, Converter={StaticResource Boolean2VisibilityConverter}}">
 								<ListBox
+									x:Name="CommentsListBox"
 									Margin="4"
 									Padding="0"
 									BorderThickness="0"
@@ -236,7 +283,19 @@
 									</ListBox.ItemContainerStyle>
 									<ListBox.ItemTemplate>
 										<DataTemplate>
-											<c:CommentControl Comment="{Binding}"/>
+											<Border BorderThickness="1.5" CornerRadius="6">
+												<Border.Style>
+													<Style TargetType="Border">
+														<Setter Property="BorderBrush" Value="Transparent"/>
+														<Style.Triggers>
+															<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+																<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+															</DataTrigger>
+														</Style.Triggers>
+													</Style>
+												</Border.Style>
+												<c:CommentControl Comment="{Binding}"/>
+											</Border>
 										</DataTemplate>
 									</ListBox.ItemTemplate>
 								</ListBox>
@@ -263,13 +322,25 @@
 
 						<DockPanel Grid.Row="1" Margin="8,4" LastChildFill="True">
 							<Button
+								x:Name="LoadMoreCommentsButton"
 								Margin="0,0,0,6"
 								Padding="10,4"
 								HorizontalAlignment="Left"
 								Click="LoadMoreComments_Click"
 								Content="Load more"
 								DockPanel.Dock="Top"
-								Visibility="{Binding HasMoreComments, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+								Visibility="{Binding HasMoreComments, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<Button.Style>
+									<Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
+												<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+												<Setter Property="BorderThickness" Value="1.5"/>
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</Button.Style>
+							</Button>
 							<TextBlock
 								Margin="0,0,0,6"
 								Opacity="0.7"
@@ -284,6 +355,7 @@
 								Visibility="{Binding CommentPostError, Converter={StaticResource String2VisibilityConverter}}"
 								DockPanel.Dock="Top"/>
 							<Button
+								x:Name="PostCommentButton"
 								MinWidth="72"
 								Margin="8,0,0,0"
 								Padding="12,6"
@@ -291,8 +363,20 @@
 								Click="PostComment_Click"
 								Content="Post"
 								DockPanel.Dock="Right"
-								IsEnabled="{Binding CanPostComment}"/>
+								IsEnabled="{Binding CanPostComment}">
+								<Button.Style>
+									<Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
+												<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+												<Setter Property="BorderThickness" Value="1.5"/>
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</Button.Style>
+							</Button>
 							<TextBox
+								x:Name="DraftCommentTextBox"
 								MinHeight="48"
 								MaxHeight="96"
 								Padding="8,6"
@@ -300,7 +384,18 @@
 								AcceptsReturn="True"
 								IsEnabled="{Binding IsLoggedIn}"
 								Text="{Binding DraftComment, UpdateSourceTrigger=PropertyChanged}"
-								TextWrapping="Wrap"/>
+								TextWrapping="Wrap">
+								<TextBox.Style>
+									<Style TargetType="TextBox" BasedOn="{StaticResource TextBoxBaseStyle}">
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
+												<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+												<Setter Property="BorderThickness" Value="1.5"/>
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</TextBox.Style>
+							</TextBox>
 						</DockPanel>
 					</Grid>
 				</Border>
@@ -311,17 +406,28 @@
 				bf:ShortcutUI.ToolTipActionId="Detail.RightTabRelations"
 				bf:ShortcutUI.ToolTipPrefix="Relations"
 				Header="Relations">
-				<ScrollViewer Padding="8" VerticalScrollBarVisibility="Auto">
+				<ScrollViewer x:Name="RelationsScrollViewer" Padding="8" VerticalScrollBarVisibility="Auto">
 					<StackPanel>
 						<Border Margin="0,0,0,8" Visibility="{Binding RelationsLoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
-							<ProgressBar Height="6" IsIndeterminate="True"/>
+							<ProgressBar Height="6" IsIndeterminate="{Binding RelationsLoadingStatus.ShowLoading}"/>
 						</Border>
 
 						<Button
+							x:Name="OpenRelationsGraphButton"
 							Margin="0,0,0,12"
 							HorizontalAlignment="Left"
 							Click="OpenRelationsGraph_Click"
 							Visibility="{Binding HasRelations, Converter={StaticResource Boolean2VisibilityConverter}}">
+							<Button.Style>
+								<Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
+											<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+											<Setter Property="BorderThickness" Value="1.5"/>
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</Button.Style>
 							<bf:HorizontalIconText IconName="Organization" Spacing="6" Text="Open relationship graph"/>
 						</Button>
 
@@ -337,19 +443,29 @@
 							FontWeight="Bold"
 							Text="Parent"
 							Visibility="{Binding ParentItems.Count, Converter={StaticResource IListToVisibilityConverter}}"/>
-						<ItemsControl Margin="0,0,0,12" ItemsSource="{Binding ParentItems}" d:ItemsSource="{d:SampleData ItemCount=2}">
+						<ItemsControl x:Name="ParentItemsControl" Margin="0,0,0,12" ItemsSource="{Binding ParentItems}" d:ItemsSource="{d:SampleData ItemCount=2}">
 							<ItemsControl.ItemTemplate>
 								<DataTemplate>
 									<Border
 										Width="120"
 										Margin="0,0,8,8"
 										Padding="4"
-										BorderThickness="1"
-										BorderBrush="{DynamicResource BorderBrush}"
 										Background="{DynamicResource RegionBrush}"
 										CornerRadius="4"
 										Cursor="Hand"
 										MouseLeftButtonUp="RelationNeighbor_Click">
+										<Border.Style>
+											<Style TargetType="Border">
+												<Setter Property="BorderThickness" Value="1"/>
+												<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+												<Style.Triggers>
+													<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
+														<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+														<Setter Property="BorderThickness" Value="2"/>
+													</DataTrigger>
+												</Style.Triggers>
+											</Style>
+										</Border.Style>
 										<StackPanel>
 											<wpf:ClippingBorder Height="90" CornerRadius="3">
 												<Image Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
@@ -376,19 +492,29 @@
 							FontWeight="Bold"
 							Text="Children"
 							Visibility="{Binding ChildItems.Count, Converter={StaticResource IListToVisibilityConverter}}"/>
-						<ItemsControl Margin="0,0,0,12" ItemsSource="{Binding ChildItems}" d:ItemsSource="{d:SampleData ItemCount=4}">
+						<ItemsControl x:Name="ChildItemsControl" Margin="0,0,0,12" ItemsSource="{Binding ChildItems}" d:ItemsSource="{d:SampleData ItemCount=4}">
 							<ItemsControl.ItemTemplate>
 								<DataTemplate>
 									<Border
 										Width="120"
 										Margin="0,0,8,8"
 										Padding="4"
-										BorderThickness="1"
-										BorderBrush="{DynamicResource BorderBrush}"
 										Background="{DynamicResource RegionBrush}"
 										CornerRadius="4"
 										Cursor="Hand"
 										MouseLeftButtonUp="RelationNeighbor_Click">
+										<Border.Style>
+											<Style TargetType="Border">
+												<Setter Property="BorderThickness" Value="1"/>
+												<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+												<Style.Triggers>
+													<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
+														<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+														<Setter Property="BorderThickness" Value="2"/>
+													</DataTrigger>
+												</Style.Triggers>
+											</Style>
+										</Border.Style>
 										<StackPanel>
 											<wpf:ClippingBorder Height="90" CornerRadius="3">
 												<Image Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
@@ -415,14 +541,25 @@
 							FontWeight="Bold"
 							Text="Pools"
 							Visibility="{Binding HasPools, Converter={StaticResource Boolean2VisibilityConverter}}"/>
-						<ItemsControl ItemsSource="{Binding PoolItems}" d:ItemsSource="{d:SampleData ItemCount=2}">
+						<ItemsControl x:Name="PoolItemsControl" ItemsSource="{Binding PoolItems}" d:ItemsSource="{d:SampleData ItemCount=2}">
 							<ItemsControl.ItemTemplate>
 								<DataTemplate>
 									<Button
 										Margin="0,0,8,8"
 										Padding="10,4"
 										Click="PoolChip_Click"
-										Content="{Binding Label}"/>
+										Content="{Binding Label}">
+										<Button.Style>
+											<Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+												<Style.Triggers>
+													<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
+														<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+														<Setter Property="BorderThickness" Value="1.5"/>
+													</DataTrigger>
+												</Style.Triggers>
+											</Style>
+										</Button.Style>
+									</Button>
 								</DataTemplate>
 							</ItemsControl.ItemTemplate>
 							<ItemsControl.ItemsPanel>
