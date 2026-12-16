@@ -149,8 +149,7 @@
 
 										<Border Style="{StaticResource HorizontalSeparator}"/>
 
-										<Button
-											x:Name="PreviousPageButton"
+										<Button x:Name="PreviousPageButton"
 											Style="{StaticResource Button.Custom.Icon}"
 											Width="30"
 											Height="30"
@@ -163,14 +162,8 @@
 											<bf:IconText Icon="ChevronLeft"/>
 											<Button.ContextMenu>
 												<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
-													<MenuItem
-														bf:IconExtension.Icon="Open"
-														Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenPreviousPageInNewTabCommand}"
-														Header="{Binding Source={StaticResource ViewModel}, Path=Data.PreviousPageNewTabHeader}"/>
-													<MenuItem
-														bf:IconExtension.Icon="TabAdd"
-														Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenPreviousPageInBackgroundTabCommand}"
-														Header="{Binding Source={StaticResource ViewModel}, Path=Data.PreviousPageBackgroundTabHeader}"/>
+													<MenuItem bf:IconExtension.Icon="Open" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenPreviousPageInNewTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.PreviousPageNewTabHeader}"/>
+													<MenuItem bf:IconExtension.Icon="TabAdd" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenPreviousPageInBackgroundTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.PreviousPageBackgroundTabHeader}"/>
 												</ContextMenu>
 											</Button.ContextMenu>
 										</Button>
@@ -187,20 +180,13 @@
 											<TextBlock d:Text="99" FontSize="16" Text="{Binding CurrentPage}"/>
 											<Button.ContextMenu>
 												<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
-													<MenuItem
-														bf:IconExtension.Icon="Open"
-														Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenCurrentPageInNewTabCommand}"
-														Header="{Binding Source={StaticResource ViewModel}, Path=Data.CurrentPageNewTabHeader}"/>
-													<MenuItem
-														bf:IconExtension.Icon="TabAdd"
-														Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenCurrentPageInBackgroundTabCommand}"
-														Header="{Binding Source={StaticResource ViewModel}, Path=Data.CurrentPageBackgroundTabHeader}"/>
+													<MenuItem bf:IconExtension.Icon="Open" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenCurrentPageInNewTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.CurrentPageNewTabHeader}"/>
+													<MenuItem bf:IconExtension.Icon="TabAdd" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenCurrentPageInBackgroundTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.CurrentPageBackgroundTabHeader}"/>
 												</ContextMenu>
 											</Button.ContextMenu>
 										</Button>
 
-										<Button
-											x:Name="NextPageButton"
+										<Button x:Name="NextPageButton"
 											Style="{StaticResource Button.Custom.Icon}"
 											Width="30"
 											Height="30"
@@ -212,14 +198,8 @@
 											<bf:IconText Icon="ChevronRight"/>
 											<Button.ContextMenu>
 												<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
-													<MenuItem
-														bf:IconExtension.Icon="Open"
-														Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenNextPageInNewTabCommand}"
-														Header="{Binding Source={StaticResource ViewModel}, Path=Data.NextPageNewTabHeader}"/>
-													<MenuItem
-														bf:IconExtension.Icon="TabAdd"
-														Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenNextPageInBackgroundTabCommand}"
-														Header="{Binding Source={StaticResource ViewModel}, Path=Data.NextPageBackgroundTabHeader}"/>
+													<MenuItem bf:IconExtension.Icon="Open" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenNextPageInNewTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.NextPageNewTabHeader}"/>
+													<MenuItem bf:IconExtension.Icon="TabAdd" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenNextPageInBackgroundTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.NextPageBackgroundTabHeader}"/>
 												</ContextMenu>
 											</Button.ContextMenu>
 										</Button>
@@ -393,18 +373,14 @@
 												<Setter.Value>
 													<ControlTemplate TargetType="c1:PostCardListBoxItem">
 														<Grid Margin="{TemplateBinding Padding}">
-															<Border
-																BorderThickness="{TemplateBinding BorderThickness}"
-																BorderBrush="{TemplateBinding BorderBrush}"
-																Background="{TemplateBinding Background}">
+															<Border BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}" Background="{TemplateBinding Background}">
 																<ContentPresenter
 																	HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
 																	VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
 																	SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 																	UseLayoutRounding="{TemplateBinding UseLayoutRounding}"/>
 															</Border>
-															<Border
-																x:Name="KeyboardCursorBorder"
+															<Border x:Name="KeyboardCursorBorder"
 																BorderThickness="2.5"
 																BorderBrush="{DynamicResource PrimaryBrush}"
 																CornerRadius="5"
@@ -457,10 +433,7 @@
 
 														<Separator/>
 
-														<MenuItem
-															bf:IconExtension.Icon="Bookmark"
-															Header="Add to Collection"
-															Tag="AddToCollectionMenu"/>
+														<MenuItem bf:IconExtension.Icon="Bookmark" Header="Add to Collection" Tag="AddToCollectionMenu"/>
 														<MenuItem
 															bf:IconExtension.Icon="Delete"
 															Command="{StaticResource RemoveFromCollectionCommand}"
@@ -557,6 +530,7 @@
 													<MultiDataTrigger.Conditions>
 														<Condition Binding="{Binding TabItem.LoadingStatus.ShowLoading}" Value="False"/>
 														<Condition Binding="{Binding TabItem.LoadingStatus.ErrorMessage, Converter={StaticResource String2VisibilityConverter}}" Value="Visible"/>
+														<Condition Binding="{Binding TabItem.LoadingStatus.IsGenericError}" Value="True"/>
 													</MultiDataTrigger.Conditions>
 													<Setter Property="Visibility" Value="Visible"/>
 												</MultiDataTrigger>
@@ -584,6 +558,140 @@
 											HorizontalAlignment="Center"
 											Command="{Binding RefreshCommand}"
 											Content="Retry"/>
+									</StackPanel>
+								</Border>
+
+								<!-- Dedicated Server Maintenance / Outage State Card -->
+								<Border
+									MinWidth="400"
+									MaxWidth="560"
+									Padding="26,22"
+									HorizontalAlignment="Center"
+									VerticalAlignment="Center"
+									BorderThickness="2"
+									BorderBrush="#66F59E0B"
+									Background="{DynamicResource SecondaryRegionBrush}"
+									CornerRadius="8">
+									<Border.Style>
+										<Style TargetType="Border">
+											<Setter Property="Visibility" Value="Collapsed"/>
+											<Style.Triggers>
+												<MultiDataTrigger>
+													<MultiDataTrigger.Conditions>
+														<Condition Binding="{Binding TabItem.LoadingStatus.ShowLoading}" Value="False"/>
+														<Condition Binding="{Binding TabItem.LoadingStatus.ErrorMessage, Converter={StaticResource String2VisibilityConverter}}" Value="Visible"/>
+														<Condition Binding="{Binding TabItem.LoadingStatus.IsServerOutage}" Value="True"/>
+													</MultiDataTrigger.Conditions>
+													<Setter Property="Visibility" Value="Visible"/>
+												</MultiDataTrigger>
+											</Style.Triggers>
+										</Style>
+									</Border.Style>
+									<StackPanel HorizontalAlignment="Stretch">
+										<StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+											<Border
+												Padding="8,2"
+												BorderThickness="1"
+												BorderBrush="#80F59E0B"
+												Background="#26F59E0B"
+												CornerRadius="10">
+												<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+													<bf:IconText
+														Margin="0,0,5,0"
+														VerticalAlignment="Center"
+														FontSize="32"
+														Foreground="#F59E0B"
+														Icon="DeveloperTools"/>
+													<TextBlock
+														VerticalAlignment="Center"
+														FontSize="24"
+														FontWeight="Bold"
+														Foreground="#F59E0B"
+														Text="{Binding MaintenanceCardBadgeText}"/>
+												</StackPanel>
+											</Border>
+										</StackPanel>
+
+										<TextBlock
+											Margin="0,12,0,14"
+											HorizontalAlignment="Center"
+											FontSize="16"
+											Opacity="0.85"
+											Text="{Binding MaintenanceCardMessage}"
+											TextAlignment="Center"
+											TextWrapping="Wrap"/>
+
+										<!-- Network / App Reassurance Callout -->
+										<!--<Border
+											Margin="0,0,0,14"
+											Padding="12,10"
+											BorderThickness="1"
+											BorderBrush="{DynamicResource BorderBrush}"
+											Background="{DynamicResource RegionBrush}"
+											CornerRadius="6">
+											<DockPanel LastChildFill="True">
+												<bf:IconText
+													Margin="0,1,10,0"
+													VerticalAlignment="Top"
+													DockPanel.Dock="Left"
+													FontSize="15"
+													Foreground="#22C55E"
+													Icon="CheckmarkCircle"/>
+												<TextBlock
+													FontSize="12"
+													Foreground="{DynamicResource PrimaryTextBrush}"
+													Opacity="0.86"
+													Text="Your network, proxy settings, and YiffBrowser are working normally — the remote server is temporarily offline for maintenance."
+													TextWrapping="Wrap"/>
+											</DockPanel>
+										</Border>-->
+
+
+
+										<WrapPanel HorizontalAlignment="Center" Orientation="Horizontal">
+											<Button
+												Style="{StaticResource ButtonPrimary}"
+												MinWidth="112"
+												Margin="4,0,4,6"
+												Padding="12,0"
+												Command="{Binding RefreshCommand}">
+												<bf:HorizontalIconText IconName="ArrowClockwise" Spacing="6" Text="Check Now"/>
+											</Button>
+
+											<Button
+												MinWidth="96"
+												Margin="4,0,4,6"
+												Padding="10,0"
+												Command="{Binding OpenSiteInBrowserCommand}"
+												ToolTip="Open maintenance page in default browser">
+												<bf:HorizontalIconText IconName="Globe" Spacing="6" Text="Open Site"/>
+											</Button>
+
+											<Button
+												Margin="4,0,4,6"
+												Padding="10,0"
+												Command="{Binding OpenOfficialBlueskyCommand}"
+												ToolTip="https://bsky.app/profile/e621.net"
+												Visibility="{Binding HasOfficialSocialStatusLinks, Converter={StaticResource Boolean2VisibilityConverter}}">
+												<bf:HorizontalIconText IconName="Open" Spacing="5" Text="Bluesky"/>
+											</Button>
+
+											<Button
+												Margin="4,0,4,6"
+												Padding="10,0"
+												Command="{Binding OpenOfficialTwitterCommand}"
+												ToolTip="https://x.com/e621dotnet"
+												Visibility="{Binding HasOfficialSocialStatusLinks, Converter={StaticResource Boolean2VisibilityConverter}}">
+												<bf:HorizontalIconText IconName="Open" Spacing="5" Text="Twitter / X"/>
+											</Button>
+										</WrapPanel>
+
+										<CheckBox
+											Margin="0,0,0,0"
+											HorizontalAlignment="Center"
+											Content="{Binding AutoRetryStatusText}"
+											IsChecked="{Binding IsAutoRetryOnMaintenanceEnabled, Mode=TwoWay}"/>
+
 									</StackPanel>
 								</Border>
 
@@ -637,99 +745,99 @@
 										</StackPanel>
 
 										<StackPanel Visibility="{Binding IsCollectionTab, Converter={StaticResource Boolean2VisibilityReConverter}}">
-										<TextBlock
-											d:Text="(=・ω・=)"
-											HorizontalAlignment="Center"
-											FontSize="28"
-											Foreground="{DynamicResource PrimaryTextBrush}"
-											Opacity="0.85"
-											Text="{Binding EmptyTip.Kaomoji}"/>
-										<TextBlock
-											Margin="0,10,0,12"
-											HorizontalAlignment="Center"
-											FontSize="16"
-											FontWeight="SemiBold"
-											Text="No posts found"/>
+											<TextBlock
+												d:Text="(=・ω・=)"
+												HorizontalAlignment="Center"
+												FontSize="28"
+												Foreground="{DynamicResource PrimaryTextBrush}"
+												Opacity="0.85"
+												Text="{Binding EmptyTip.Kaomoji}"/>
+											<TextBlock
+												Margin="0,10,0,12"
+												HorizontalAlignment="Center"
+												FontSize="16"
+												FontWeight="SemiBold"
+												Text="No posts found"/>
 
-										<Button
-											Style="{x:Null}"
-											Margin="0,0,0,14"
-											Padding="14,10"
-											HorizontalAlignment="Stretch"
-											BorderThickness="1"
-											BorderBrush="{DynamicResource BorderBrush}"
-											Background="{DynamicResource RegionBrush}"
-											Command="{Binding NextEmptyTipCommand}"
-											Cursor="Hand"
-											ToolTip="Click for another search tip">
-											<Button.Template>
-												<ControlTemplate TargetType="Button">
-													<Border x:Name="TipBorder"
-														Padding="{TemplateBinding Padding}"
-														BorderThickness="{TemplateBinding BorderThickness}"
-														BorderBrush="{TemplateBinding BorderBrush}"
-														Background="{TemplateBinding Background}"
-														CornerRadius="6">
-														<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-													</Border>
-													<ControlTemplate.Triggers>
-														<Trigger Property="IsMouseOver" Value="True">
-															<Setter TargetName="TipBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-														</Trigger>
-														<Trigger Property="IsPressed" Value="True">
-															<Setter TargetName="TipBorder" Property="Opacity" Value="0.85"/>
-														</Trigger>
-													</ControlTemplate.Triggers>
-												</ControlTemplate>
-											</Button.Template>
-											<StackPanel>
-												<StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
-													<Border
-														Margin="0,0,6,0"
-														Padding="5,1"
-														VerticalAlignment="Center"
-														Background="{DynamicResource WarningBrush}"
-														CornerRadius="3">
+											<Button
+												Style="{x:Null}"
+												Margin="0,0,0,14"
+												Padding="14,10"
+												HorizontalAlignment="Stretch"
+												BorderThickness="1"
+												BorderBrush="{DynamicResource BorderBrush}"
+												Background="{DynamicResource RegionBrush}"
+												Command="{Binding NextEmptyTipCommand}"
+												Cursor="Hand"
+												ToolTip="Click for another search tip">
+												<Button.Template>
+													<ControlTemplate TargetType="Button">
+														<Border x:Name="TipBorder"
+															Padding="{TemplateBinding Padding}"
+															BorderThickness="{TemplateBinding BorderThickness}"
+															BorderBrush="{TemplateBinding BorderBrush}"
+															Background="{TemplateBinding Background}"
+															CornerRadius="6">
+															<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+														</Border>
+														<ControlTemplate.Triggers>
+															<Trigger Property="IsMouseOver" Value="True">
+																<Setter TargetName="TipBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+															</Trigger>
+															<Trigger Property="IsPressed" Value="True">
+																<Setter TargetName="TipBorder" Property="Opacity" Value="0.85"/>
+															</Trigger>
+														</ControlTemplate.Triggers>
+													</ControlTemplate>
+												</Button.Template>
+												<StackPanel>
+													<StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+														<Border
+															Margin="0,0,6,0"
+															Padding="5,1"
+															VerticalAlignment="Center"
+															Background="{DynamicResource WarningBrush}"
+															CornerRadius="3">
+															<TextBlock
+																FontSize="10"
+																FontWeight="Bold"
+																Foreground="Black"
+																Text="TIP"/>
+														</Border>
 														<TextBlock
-															FontSize="10"
-															FontWeight="Bold"
-															Foreground="Black"
-															Text="TIP"/>
-													</Border>
+															d:Text="~tag1 ~tag2"
+															VerticalAlignment="Center"
+															FontFamily="Cascadia Mono, Consolas"
+															FontSize="12"
+															FontWeight="SemiBold"
+															Foreground="{DynamicResource PrimaryBrush}"
+															Text="{Binding EmptyTip.Syntax}"/>
+													</StackPanel>
 													<TextBlock
-														d:Text="~tag1 ~tag2"
-														VerticalAlignment="Center"
-														FontFamily="Cascadia Mono, Consolas"
+														d:Text="Match either tag (OR search)"
+														Margin="0,5,0,0"
+														HorizontalAlignment="Center"
 														FontSize="12"
-														FontWeight="SemiBold"
-														Foreground="{DynamicResource PrimaryBrush}"
-														Text="{Binding EmptyTip.Syntax}"/>
+														Foreground="{DynamicResource PrimaryTextBrush}"
+														Opacity="0.82"
+														Text="{Binding EmptyTip.Description}"
+														TextAlignment="Center"
+														TextWrapping="Wrap"/>
 												</StackPanel>
-												<TextBlock
-													d:Text="Match either tag (OR search)"
-													Margin="0,5,0,0"
-													HorizontalAlignment="Center"
-													FontSize="12"
-													Foreground="{DynamicResource PrimaryTextBrush}"
-													Opacity="0.82"
-													Text="{Binding EmptyTip.Description}"
-													TextAlignment="Center"
-													TextWrapping="Wrap"/>
-											</StackPanel>
-										</Button>
+											</Button>
 
-										<StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
-											<Button
-												MinWidth="84"
-												Margin="0,0,8,0"
-												Command="{Binding RefreshCommand}"
-												Content="Refresh"/>
-											<Button
-												Style="{StaticResource ButtonPrimary}"
-												MinWidth="128"
-												Command="{Binding FeelingLuckyFromEmptyCommand}"
-												Content="I'm Feeling Lucky"/>
-										</StackPanel>
+											<StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+												<Button
+													MinWidth="84"
+													Margin="0,0,8,0"
+													Command="{Binding RefreshCommand}"
+													Content="Refresh"/>
+												<Button
+													Style="{StaticResource ButtonPrimary}"
+													MinWidth="128"
+													Command="{Binding FeelingLuckyFromEmptyCommand}"
+													Content="I'm Feeling Lucky"/>
+											</StackPanel>
 										</StackPanel>
 									</StackPanel>
 								</Border>
@@ -1185,16 +1293,10 @@
 						</StackPanel>
 						<StackPanel HorizontalAlignment="Right" DockPanel.Dock="Right" Orientation="Horizontal">
 							<Button Margin="0,0,6,0" Command="{Binding CopyCommonTagsCommand}">
-								<bf:HorizontalIconText
-									IconName="Copy"
-									Spacing="5"
-									Text="Copy"/>
+								<bf:HorizontalIconText IconName="Copy" Spacing="5" Text="Copy"/>
 							</Button>
 							<Button Style="{DynamicResource ButtonPrimary}" Command="{Binding SearchCommonTagsCommand}">
-								<bf:HorizontalIconText
-									IconName="Search"
-									Spacing="5"
-									Text="Search Selected"/>
+								<bf:HorizontalIconText IconName="Search" Spacing="5" Text="Search Selected"/>
 							</Button>
 						</StackPanel>
 					</DockPanel>
@@ -1306,8 +1408,7 @@
 							Maximum="{x:Static local:PostsViewModel.SiteMaxPageDouble}"
 							Value="{Binding PaginationInputPage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
-						<Button
-							x:Name="JumpPageButton"
+						<Button x:Name="JumpPageButton"
 							Command="{Binding JumpCommand}"
 							Content="Jump"
 							PreviewMouseDown="JumpPageButton_PreviewMouseDown"

@@ -396,7 +396,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		} catch (OperationCanceledException) {
 		} catch (Exception ex) {
 			if (!token.IsCancellationRequested && ReferenceEquals(Post, targetPost)) {
-				LoadingStatus.ErrorClose(ex.Message);
+				LoadingStatus.ErrorClose(ex);
 				Log.Error(ex, "Failed to load comments");
 				RaiseCommentUi();
 			}

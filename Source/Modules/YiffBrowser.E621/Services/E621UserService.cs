@@ -139,12 +139,17 @@ public class E621UserService(ModuleType moduleType) : BindableBase {
 		return new Exception(message);
 	}
 
-	private static string FormatLoginFailure(HttpResult<string> result) => result.StatusCode switch {
-		HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "Invalid username or API key",
-		HttpStatusCode.TooManyRequests => "Rate limited. Try again in a moment.",
-		HttpStatusCode.ServiceUnavailable => "e621 is unavailable. Try again in a moment.",
-		_ when result.Result == HttpResultType.Canceled => "Login canceled",
-		_ => result.Helper.IsNotBlank() ? $"Login failed ({result.Helper})" : "Login failed",
+	internal static string FormatLoginFailure(HttpResult<string> result) => result.FailureKind switch {
+		HttpFailureKind.Maintenance => "Server is down for maintenance (your account & network are fine). Try again shortly.",
+		HttpFailureKind.ServerOutage => "Server is temporarily unavailable (origin outage). Try again shortly.",
+		HttpFailureKind.CloudflareChallenge => "Blocked by Cloudflare anti-bot challenge.",
+		_ => result.StatusCode switch {
+			HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "Invalid username or API key",
+			HttpStatusCode.TooManyRequests => "Rate limited. Try again in a moment.",
+			HttpStatusCode.ServiceUnavailable => "Server is temporarily unavailable. Try again in a moment.",
+			_ when result.Result == HttpResultType.Canceled => "Login canceled",
+			_ => result.Helper.IsNotBlank() ? $"Login failed ({result.Helper})" : "Login failed",
+		},
 	};
 
 }

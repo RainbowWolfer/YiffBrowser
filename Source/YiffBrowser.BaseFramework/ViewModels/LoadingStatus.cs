@@ -1,5 +1,6 @@
 ﻿using DevExpress.Mvvm;
 using RW.Common.Helpers;
+using YiffBrowser.BaseFramework.Services;
 
 namespace YiffBrowser.BaseFramework.ViewModels;
 
@@ -40,6 +41,33 @@ public class LoadingStatus : BindableBase {
 		set => SetProperty(() => ErrorMessage, value);
 	}
 
+	public HttpFailureKind FailureKind {
+		get => GetProperty(() => FailureKind);
+		set {
+			if (SetProperty(() => FailureKind, value)) {
+				RaisePropertyChanged(() => IsMaintenance);
+				RaisePropertyChanged(() => IsServerOutage);
+				RaisePropertyChanged(() => IsGenericError);
+			}
+		}
+	}
+
+	public bool IsMaintenance => FailureKind == HttpFailureKind.Maintenance;
+
+	public bool IsServerOutage => FailureKind is HttpFailureKind.Maintenance or HttpFailureKind.ServerOutage;
+
+	public bool IsGenericError => !IsServerOutage;
+
+	public string? ServerMessage {
+		get => GetProperty(() => ServerMessage);
+		set => SetProperty(() => ServerMessage, value);
+	}
+
+	public int? RetryAfterSeconds {
+		get => GetProperty(() => RetryAfterSeconds);
+		set => SetProperty(() => RetryAfterSeconds, value);
+	}
+
 	public double? Progress {
 		get => GetProperty(() => Progress);
 		set => SetProperty(() => Progress, value);
@@ -69,6 +97,9 @@ public class LoadingStatus : BindableBase {
 		ShowLoading = true;
 		Progress = null;
 		ErrorMessage = string.Empty;
+		FailureKind = HttpFailureKind.None;
+		ServerMessage = null;
+		RetryAfterSeconds = null;
 		DownloadInfo = downloadInfo;
 		SpeedText = "—";
 		EtaText = "—";
@@ -82,6 +113,10 @@ public class LoadingStatus : BindableBase {
 
 	public void Done(string downloadInfo = "Downloaded") {
 		ShowLoading = false;
+		ErrorMessage = string.Empty;
+		FailureKind = HttpFailureKind.None;
+		ServerMessage = null;
+		RetryAfterSeconds = null;
 		DownloadInfo = downloadInfo;
 		SpeedText = "—";
 		EtaText = "—";
@@ -111,7 +146,26 @@ public class LoadingStatus : BindableBase {
 	}
 
 	public void ErrorClose(string errorMessage, string? detail = null) {
+		FailureKind = HttpFailureKind.None;
+		ServerMessage = null;
+		RetryAfterSeconds = null;
 		Error(errorMessage, detail);
+		ShowLoading = false;
+	}
+
+	public void ErrorClose(Exception ex) {
+		if (ex is ApiRequestException apiEx) {
+			FailureKind = apiEx.FailureKind;
+			ServerMessage = apiEx.ServerMessage;
+			RetryAfterSeconds = apiEx.RetryAfterSeconds;
+			Error(apiEx.Message, apiEx.ServerMessage);
+		} else {
+			FailureKind = HttpFailureKind.None;
+			ServerMessage = null;
+			RetryAfterSeconds = null;
+			Error(ex.Message);
+		}
+
 		ShowLoading = false;
 	}
 

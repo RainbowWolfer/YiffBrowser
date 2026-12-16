@@ -126,6 +126,127 @@ internal partial class E621MainViewModel(
 
 	public string CurrentSiteDisplayName => ViewParameter?.ModuleType.GetDisplayName() ?? string.Empty;
 
+	private bool siteStatusSubscribed;
+	private SiteHealthState lastObservedSiteState = SiteHealthState.Healthy;
+
+	public SiteHealthSnapshot CurrentSiteHealth =>
+		ViewParameter != null
+			? SiteStatusService.Instance.GetStatus(E621API.GetApiHost(ViewParameter.ModuleType))
+			: SiteHealthSnapshot.CreateHealthy(string.Empty);
+
+	public bool HasSiteStatusIssue => CurrentSiteHealth.HasIssue;
+
+	public bool IsSiteUnderMaintenance => CurrentSiteHealth.IsMaintenance;
+
+	public string SiteStatusPillLabel => CurrentSiteHealth.State switch {
+		SiteHealthState.Maintenance => "Maintenance",
+		SiteHealthState.ServerOutage => "Server Outage",
+		SiteHealthState.CloudflareChallenge => "Cloudflare",
+		_ => string.Empty,
+	};
+
+	public IconNameEnum SiteStatusPillIcon => CurrentSiteHealth.State switch {
+		SiteHealthState.Maintenance => IconNameEnum.Manage,
+		_ => IconNameEnum.Warning,
+	};
+
+	public string SiteStatusToolTip {
+		get {
+			SiteHealthSnapshot health = CurrentSiteHealth;
+			if (!health.HasIssue) {
+				return $"Current site: {CurrentSiteDisplayName}";
+			}
+
+			string headline = health.State switch {
+				SiteHealthState.Maintenance => $"{health.Host} is Down for Maintenance",
+				SiteHealthState.ServerOutage => $"{health.Host} Server Origin Outage",
+				SiteHealthState.CloudflareChallenge => $"{health.Host} Cloudflare Challenge Active",
+				_ => $"{health.Host} Status Issue",
+			};
+
+			string detail = !string.IsNullOrWhiteSpace(health.Message)
+				? $"\n{health.Message}"
+				: string.Empty;
+
+			string reassurance = health.State is SiteHealthState.Maintenance or SiteHealthState.ServerOutage
+				? "\nYour network & proxy settings are fine."
+				: string.Empty;
+
+			return $"{headline}{detail}{reassurance}\nLast updated: {health.UpdatedAt:HH:mm:ss}\nClick to re-check now";
+		}
+	}
+
+	private bool isProbingSiteStatus;
+	private DelegateCommand? checkSiteStatusCommand;
+	public ICommand CheckSiteStatusCommand => checkSiteStatusCommand ??= new DelegateCommand(CheckSiteStatus);
+
+	private async void CheckSiteStatus() {
+		if (ViewParameter == null || isProbingSiteStatus) {
+			return;
+		}
+
+		if (ActiveTab != null && !IsTabOverviewVisible) {
+			ActiveTab.Refresh();
+			return;
+		}
+
+		isProbingSiteStatus = true;
+		try {
+			E621API api = E621API.GetAPI(ViewParameter.ModuleType);
+			string url = $"https://{api.GetApiHost()}/posts.json?limit=1";
+			HttpResult<string> result = await api.ReadURLAsync(url);
+			if (result.IsSuccess) {
+				ShowToast($"{api.GetApiHost()} is back online!");
+			} else if (result.IsMaintenance) {
+				ShowToast($"{api.GetApiHost()} is still down for maintenance");
+			} else {
+				ShowToast($"{api.GetApiHost()}: {result.DescribeFailure()}");
+			}
+		} catch (Exception ex) {
+			Debug.WriteLine(ex);
+		} finally {
+			isProbingSiteStatus = false;
+		}
+	}
+
+	private void OnSiteStatusServiceChanged(object? sender, SiteHealthSnapshot snapshot) {
+		if (ViewParameter == null) {
+			return;
+		}
+
+		string myApiHost = E621API.GetApiHost(ViewParameter.ModuleType);
+		if (!string.Equals(snapshot.Host, myApiHost, StringComparison.OrdinalIgnoreCase)) {
+			return;
+		}
+
+		void Apply() {
+			SiteHealthState previous = lastObservedSiteState;
+			lastObservedSiteState = snapshot.State;
+			RaiseSiteHealthProperties();
+
+			if (previous is SiteHealthState.Maintenance or SiteHealthState.ServerOutage
+				&& snapshot.State == SiteHealthState.Healthy) {
+				ShowToast($"{snapshot.Host} is back online!");
+			}
+		}
+
+		Dispatcher dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
+		if (dispatcher.CheckAccess()) {
+			Apply();
+		} else {
+			dispatcher.BeginInvoke(Apply);
+		}
+	}
+
+	private void RaiseSiteHealthProperties() {
+		RaisePropertyChanged(() => CurrentSiteHealth);
+		RaisePropertyChanged(() => HasSiteStatusIssue);
+		RaisePropertyChanged(() => IsSiteUnderMaintenance);
+		RaisePropertyChanged(() => SiteStatusPillLabel);
+		RaisePropertyChanged(() => SiteStatusPillIcon);
+		RaisePropertyChanged(() => SiteStatusToolTip);
+	}
+
 	public bool IsPanicBlurActive {
 		get => GetProperty(() => IsPanicBlurActive);
 		set => SetProperty(() => IsPanicBlurActive, value);
@@ -607,6 +728,12 @@ internal partial class E621MainViewModel(
 			AppConfig.HolidayOverrideChanged += OnAppConfigHolidayOverrideChanged;
 			AppConfig.ConfettiRequested += OnAppConfigConfettiRequested;
 		}
+		if (!siteStatusSubscribed) {
+			siteStatusSubscribed = true;
+			SiteStatusService.Instance.StatusChanged += OnSiteStatusServiceChanged;
+		}
+		lastObservedSiteState = CurrentSiteHealth.State;
+		RaiseSiteHealthProperties();
 	}
 
 	private void OnProfileDataImported(ProfileDataImportedEventArgs args) {
@@ -1158,6 +1285,10 @@ internal partial class E621MainViewModel(
 			holidayEventsSubscribed = false;
 			AppConfig.HolidayOverrideChanged -= OnAppConfigHolidayOverrideChanged;
 			AppConfig.ConfettiRequested -= OnAppConfigConfettiRequested;
+		}
+		if (siteStatusSubscribed) {
+			siteStatusSubscribed = false;
+			SiteStatusService.Instance.StatusChanged -= OnSiteStatusServiceChanged;
 		}
 		downloadIconFeedbackTimer?.Stop();
 		downloadToastTimer?.Stop();

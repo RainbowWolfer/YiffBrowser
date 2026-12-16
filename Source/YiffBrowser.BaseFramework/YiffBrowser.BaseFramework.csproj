@@ -25,6 +25,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<InternalsVisibleTo Include="YiffBrowser.E621.Tests" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\YiffBrowser.Resources\YiffBrowser.Resources.csproj" />
 		<ProjectReference Include="..\YiffBrowser.Strings\YiffBrowser.Strings.csproj" />
 	</ItemGroup>

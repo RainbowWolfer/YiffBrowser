@@ -90,7 +90,7 @@ internal abstract class DownloadConfigViewModel : BindableBase, IDisposable {
 			LoadingStatus_GetPosts.Done();
 		} catch (Exception ex) {
 			Debug.WriteLine(ex);
-			LoadingStatus_GetPosts.ErrorClose(ex.Message);
+			LoadingStatus_GetPosts.ErrorClose(ex);
 		}
 	}
 
@@ -214,7 +214,7 @@ internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadCon
 		} catch (OperationCanceledException) {
 		} catch (Exception ex) {
 			Debug.WriteLine(ex);
-			LoadingStatus.ErrorClose(ex.Message);
+			LoadingStatus.ErrorClose(ex);
 		}
 	}
 

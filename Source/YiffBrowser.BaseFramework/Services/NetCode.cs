@@ -1,4 +1,5 @@
-﻿using RW.Base.WPF.Extensions;
+﻿using Newtonsoft.Json.Linq;
+using RW.Base.WPF.Extensions;
 using RW.Base.WPF.Interfaces;
 using RW.Common.Helpers;
 using System.Collections.Concurrent;
@@ -62,23 +63,21 @@ public static class NetCode {
 	private static string HostOf(string url) =>
 		Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) ? uri.Host : string.Empty;
 
-	private static HttpClientWrapper currentClientWrapper;
+	private static HttpClientWrapper? currentClientWrapper;
 	private static readonly Lock @lock = new();
 
-	static NetCode() => currentClientWrapper = new HttpClientWrapper(CreateClient());
-
 	public static void CreateNewClient() {
-		HttpClientWrapper previous;
+		HttpClientWrapper? previous;
 		lock (@lock) {
 			previous = currentClientWrapper;
 			currentClientWrapper = new HttpClientWrapper(CreateClient());
 		}
-		previous.MarkAsDeprecated();
+		previous?.MarkAsDeprecated();
 	}
 
 	public static HttpClientWrapper GetClient() {
 		lock (@lock) {
-			return currentClientWrapper;
+			return currentClientWrapper ??= new HttpClientWrapper(CreateClient());
 		}
 	}
 
@@ -86,7 +85,7 @@ public static class NetCode {
 		while (true) {
 			HttpClientWrapper wrapper;
 			lock (@lock) {
-				wrapper = currentClientWrapper;
+				wrapper = currentClientWrapper ??= new HttpClientWrapper(CreateClient());
 				if (wrapper.TryAcquire(out IDisposable? lease)) {
 					return (wrapper, lease!);
 				}
@@ -96,7 +95,11 @@ public static class NetCode {
 	}
 
 	private static HttpClient CreateClient() {
-		AppSettingsModel model = AppSettingsService.Instance.Model;
+		AppSettingsModel? model = null;
+		try {
+			model = AppSettingsService.Instance?.Model;
+		} catch {
+		}
 
 		SocketsHttpHandler handler = new() {
 			PooledConnectionLifetime = TimeSpan.FromMinutes(2),
@@ -111,7 +114,9 @@ public static class NetCode {
 			KeepAlivePingPolicy = HttpKeepAlivePingPolicy.Always,
 			PreAuthenticate = true,
 		};
-		ProxySettingsHelper.Configure(handler, model);
+		if (model != null) {
+			ProxySettingsHelper.Configure(handler, model);
+		}
 
 		return new HttpClient(handler) {
 			Timeout = TimeSpan.FromSeconds(60),
@@ -167,13 +172,17 @@ public static class NetCode {
 
 		HttpResultType resultType = HttpResultType.Error;
 		HttpStatusCode code = HttpStatusCode.BadRequest;
+		HttpFailureKind failureKind = HttpFailureKind.None;
 		string? responseContent = null;
+		string? serverMessage = null;
+		int? retryAfterSeconds = null;
 		string helper = "";
+		string host = HostOf(url);
 
 		try {
 			for (int attempt = 1; attempt <= MaxAttempts; attempt++) {
 				token.ThrowIfCancellationRequested();
-				await ThrottleAsync(HostOf(url), token).ConfigureAwait(false);
+				await ThrottleAsync(host, token).ConfigureAwait(false);
 
 				HttpContent? content = contentFactory?.Invoke();
 				using HttpRequestMessage request = new(method, url) { Content = content };
@@ -197,16 +206,31 @@ public static class NetCode {
 						}
 						code = response.StatusCode;
 
-						if (response.IsSuccessStatusCode) {
+						if (response.IsSuccessStatusCode && !IsHtmlMaintenancePage(responseContent)) {
 							resultType = HttpResultType.Success;
+							failureKind = HttpFailureKind.None;
+							serverMessage = null;
+							retryAfterSeconds = null;
 							helper = "";
+							SiteStatusService.Instance.ReportSuccess(host, code);
 							break;
 						}
 
-						// A 503 POST may already have been applied (votes toggle), so only 429 is safe to replay.
-						bool rateLimited = code == HttpStatusCode.TooManyRequests
-							|| (code == HttpStatusCode.ServiceUnavailable && method != HttpMethod.Post);
-						helper = FormatHttpFailure(code, responseContent);
+						if (response.IsSuccessStatusCode) {
+							code = HttpStatusCode.ServiceUnavailable;
+						}
+
+						HttpFailureClassification classification = ClassifyHttpFailure(code, responseContent, ExtractRetryAfterSeconds(response));
+						failureKind = classification.Kind;
+						helper = classification.HelperText;
+						serverMessage = classification.ServerMessage;
+						retryAfterSeconds = classification.RetryAfterSeconds;
+
+						// Do NOT enter 30s×2 rate-limit backoff when the site explicitly reports maintenance or origin outage.
+						// Also, a 503 POST may already have been applied (votes toggle), so only 429 is safe to replay on POST.
+						bool rateLimited = failureKind == HttpFailureKind.RateLimited
+							&& (code == HttpStatusCode.TooManyRequests
+								|| (code == HttpStatusCode.ServiceUnavailable && method != HttpMethod.Post));
 
 						if (rateLimited && attempt < MaxAttempts) {
 							TimeSpan backoff = GetRetryDelay(response, attempt);
@@ -224,6 +248,7 @@ public static class NetCode {
 						}
 
 						resultType = HttpResultType.Error;
+						SiteStatusService.Instance.ReportFailure(host, failureKind, code, serverMessage ?? helper, retryAfterSeconds);
 						break;
 					}
 				} finally {
@@ -235,10 +260,12 @@ public static class NetCode {
 		} catch (OperationCanceledException) {
 			resultType = HttpResultType.Error;
 			code = HttpStatusCode.RequestTimeout;
+			failureKind = HttpFailureKind.Timeout;
 			helper = "Request timed out";
 			responseContent = helper;
 		} catch (Exception e) when (e is HttpRequestException or UriFormatException or System.IO.IOException or InvalidOperationException) {
 			resultType = HttpResultType.Error;
+			failureKind = HttpFailureKind.NetworkError;
 			helper = FormatExceptionFailure(e);
 			responseContent = helper;
 		} finally {
@@ -247,10 +274,11 @@ public static class NetCode {
 
 		if (resultType == HttpResultType.Error) {
 			Log.Warn(
-				"Request failed {Method} {Url} status={Status} helper={Helper}",
+				"Request failed {Method} {Url} status={Status} kind={Kind} helper={Helper}",
 				method,
 				url,
 				(int)code,
+				failureKind,
 				helper);
 		}
 
@@ -260,7 +288,10 @@ public static class NetCode {
 			Content: responseContent,
 			Time: sw.ElapsedMilliseconds,
 			StartTime: startTime,
-			Helper: helper
+			Helper: helper,
+			FailureKind: failureKind,
+			ServerMessage: serverMessage,
+			RetryAfterSeconds: retryAfterSeconds
 		);
 	}
 
@@ -309,16 +340,149 @@ public static class NetCode {
 		return fallback > MaxRetryDelay ? MaxRetryDelay : fallback;
 	}
 
-	private static string FormatHttpFailure(HttpStatusCode code, string? body) {
-		if (code == HttpStatusCode.Forbidden
+	internal readonly record struct HttpFailureClassification(
+		HttpFailureKind Kind,
+		string HelperText,
+		string? ServerMessage,
+		int? RetryAfterSeconds
+	);
+
+	private static int? ExtractRetryAfterSeconds(HttpResponseMessage response) {
+		if (response.Headers.RetryAfter?.Delta is TimeSpan delta && delta > TimeSpan.Zero) {
+			return Math.Max(1, (int)Math.Ceiling(delta.TotalSeconds));
+		}
+
+		if (response.Headers.RetryAfter?.Date is DateTimeOffset retryDate) {
+			TimeSpan remaining = retryDate - DateTimeOffset.UtcNow;
+			if (remaining > TimeSpan.Zero) {
+				return Math.Max(1, (int)Math.Ceiling(remaining.TotalSeconds));
+			}
+		}
+
+		return null;
+	}
+
+	internal static bool IsHtmlMaintenancePage(string? body) {
+		if (string.IsNullOrWhiteSpace(body)) {
+			return false;
+		}
+
+		ReadOnlySpan<char> trimmed = body.AsSpan().TrimStart();
+		if (trimmed.IsEmpty || trimmed[0] != '<') {
+			return false;
+		}
+
+		return body.Contains("<title>e621 - Maintenance</title>", StringComparison.OrdinalIgnoreCase)
+			|| body.Contains("<title>e926 - Maintenance</title>", StringComparison.OrdinalIgnoreCase)
+			|| (body.Contains("Down for Maintenance", StringComparison.OrdinalIgnoreCase)
+				&& (body.Contains("mt-container", StringComparison.OrdinalIgnoreCase)
+					|| body.Contains("mt-wrapper", StringComparison.OrdinalIgnoreCase)));
+	}
+
+	private static bool TryParseJsonError(string? body, out string? errorCode, out string? message) {
+		errorCode = null;
+		message = null;
+		if (string.IsNullOrWhiteSpace(body)) {
+			return false;
+		}
+
+		ReadOnlySpan<char> trimmed = body.AsSpan().TrimStart();
+		if (trimmed.IsEmpty || trimmed[0] != '{') {
+			return false;
+		}
+
+		try {
+			JObject obj = JObject.Parse(body);
+			errorCode = ((string?)obj["code"])?.Trim();
+			message = ((string?)obj["message"] ?? (string?)obj["reason"])?.Trim();
+			return !string.IsNullOrEmpty(errorCode) || !string.IsNullOrEmpty(message);
+		} catch {
+			return false;
+		}
+	}
+
+	internal static HttpFailureClassification ClassifyHttpFailure(HttpStatusCode code, string? body, int? retryAfterHeaderSeconds = null) {
+		if (TryParseJsonError(body, out string? jsonCode, out string? jsonMessage)) {
+			bool isJsonMaintenance = string.Equals(jsonCode, "maintenance", StringComparison.OrdinalIgnoreCase)
+				|| (code == HttpStatusCode.ServiceUnavailable
+					&& jsonMessage != null
+					&& jsonMessage.Contains("maintenance", StringComparison.OrdinalIgnoreCase));
+
+			if (isJsonMaintenance) {
+				string detail = !string.IsNullOrWhiteSpace(jsonMessage)
+					? jsonMessage!
+					: "The site is temporarily unavailable for server maintenance.";
+				int retrySeconds = retryAfterHeaderSeconds is > 0 ? retryAfterHeaderSeconds.Value : 60;
+				return new HttpFailureClassification(
+					HttpFailureKind.Maintenance,
+					$"Down for maintenance — {detail}",
+					detail,
+					retrySeconds);
+			}
+		}
+
+		if (IsHtmlMaintenancePage(body)) {
+			const string htmlDetail = "We are experiencing technical issues with our servers and looking to resolve them as soon as possible.";
+			int retrySeconds = retryAfterHeaderSeconds is > 0 ? retryAfterHeaderSeconds.Value : 60;
+			return new HttpFailureClassification(
+				HttpFailureKind.Maintenance,
+				$"Down for maintenance — {htmlDetail}",
+				htmlDetail,
+				retrySeconds);
+		}
+
+		if ((code is HttpStatusCode.Forbidden or HttpStatusCode.ServiceUnavailable)
 			&& body != null
 			&& (body.Contains("<title>Just a moment...</title>", StringComparison.OrdinalIgnoreCase)
 				|| body.Contains("cf-mitigated", StringComparison.OrdinalIgnoreCase)
 				|| body.Contains("cdn-cgi/challenge-platform", StringComparison.OrdinalIgnoreCase))) {
-			return "HTTP 403 Forbidden (Cloudflare challenge)";
+			return new HttpFailureClassification(
+				HttpFailureKind.CloudflareChallenge,
+				$"HTTP {(int)code} {code} (Cloudflare challenge)",
+				"Cloudflare anti-bot challenge blocked the API request.",
+				retryAfterHeaderSeconds);
 		}
 
-		return $"Status Code: {code}";
+		int numericCode = (int)code;
+		if (code is HttpStatusCode.BadGateway or HttpStatusCode.GatewayTimeout || numericCode is >= 520 and <= 526) {
+			string msg = $"Server origin unavailable (HTTP {numericCode})";
+			return new HttpFailureClassification(
+				HttpFailureKind.ServerOutage,
+				msg,
+				msg,
+				retryAfterHeaderSeconds ?? 30);
+		}
+
+		if (code is HttpStatusCode.TooManyRequests or HttpStatusCode.ServiceUnavailable) {
+			string msg = !string.IsNullOrWhiteSpace(jsonMessage)
+				? $"Status Code: {code} ({jsonMessage})"
+				: $"Status Code: {code}";
+			return new HttpFailureClassification(
+				HttpFailureKind.RateLimited,
+				msg,
+				jsonMessage,
+				retryAfterHeaderSeconds);
+		}
+
+		if (code is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden) {
+			string msg = !string.IsNullOrWhiteSpace(jsonMessage)
+				? $"HTTP {numericCode} {code}: {jsonMessage}"
+				: $"Status Code: {code}";
+			return new HttpFailureClassification(
+				HttpFailureKind.Unauthorized,
+				msg,
+				jsonMessage,
+				retryAfterHeaderSeconds);
+		}
+
+		string fallbackHelper = !string.IsNullOrWhiteSpace(jsonMessage)
+			? $"Status Code: {code} ({jsonMessage})"
+			: $"Status Code: {code}";
+		return new HttpFailureClassification(
+			HttpFailureKind.HttpError,
+			fallbackHelper,
+			jsonMessage,
+			retryAfterHeaderSeconds);
 	}
 
 	private static string FormatExceptionFailure(Exception ex) {
@@ -422,9 +586,13 @@ public record class HttpResult<T>(
 	T? Content,
 	long Time,
 	DateTime StartTime,
-	string? Helper = null
+	string? Helper = null,
+	HttpFailureKind FailureKind = HttpFailureKind.None,
+	string? ServerMessage = null,
+	int? RetryAfterSeconds = null
 ) {
 	public bool IsSuccess => Result == HttpResultType.Success;
+	public bool IsMaintenance => FailureKind == HttpFailureKind.Maintenance;
 
 	public string DescribeFailure() {
 		if (Result == HttpResultType.Canceled) {
@@ -448,13 +616,24 @@ public record class HttpResult<T>(
 		}
 
 		if (Result != HttpResultType.Success) {
-			throw new ApiRequestException(DescribeFailure(), StatusCode);
+			throw new ApiRequestException(DescribeFailure(), StatusCode, FailureKind, ServerMessage, RetryAfterSeconds);
 		}
 	}
 }
 
-public class ApiRequestException(string message, HttpStatusCode statusCode) : Exception(message) {
+public class ApiRequestException(
+	string message,
+	HttpStatusCode statusCode,
+	HttpFailureKind failureKind = HttpFailureKind.None,
+	string? serverMessage = null,
+	int? retryAfterSeconds = null
+) : Exception(message) {
 	public HttpStatusCode StatusCode { get; } = statusCode;
+	public HttpFailureKind FailureKind { get; } = failureKind;
+	public string? ServerMessage { get; } = serverMessage;
+	public int? RetryAfterSeconds { get; } = retryAfterSeconds;
+	public bool IsMaintenance => FailureKind == HttpFailureKind.Maintenance;
+	public bool IsServerSideOutage => FailureKind is HttpFailureKind.Maintenance or HttpFailureKind.ServerOutage;
 }
 
 public record class DataResult<T>(HttpResultType ResultType, T? Data);

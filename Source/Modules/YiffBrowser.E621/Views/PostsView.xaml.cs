@@ -558,6 +558,157 @@ internal class PostsViewModel(
 	public ICommand FeelingLuckyFromEmptyCommand => feelingLuckyFromEmptyCommand ??= new DelegateCommand(FeelingLuckyFromEmpty);
 	private void FeelingLuckyFromEmpty() => TabItem?.ParentViewModel.SearchSubmit(["order:random"]);
 
+	#region Maintenance State & Auto-Retry
+
+	private DispatcherTimer? maintenanceRetryTimer;
+
+	public string CurrentApiHost => E621API.GetApiHost(ModuleType);
+	public string CurrentDisplayHost => E621API.GetHost(ModuleType);
+
+	public string MaintenanceCardBadgeText =>
+		TabItem?.LoadingStatus.IsMaintenance == true ? "DOWN FOR MAINTENANCE" : "SERVER UNAVAILABLE";
+
+	public string MaintenanceCardMessage {
+		get {
+			string? serverMsg = TabItem?.LoadingStatus.ServerMessage;
+			if (!string.IsNullOrWhiteSpace(serverMsg)) {
+				return serverMsg!;
+			}
+
+			return "We are experiencing technical issues with our servers. Please try again in a minute.";
+		}
+	}
+
+	public bool HasOfficialSocialStatusLinks => ModuleType is ModuleType.E621 or ModuleType.E926;
+
+	public bool IsAutoRetryOnMaintenanceEnabled {
+		get => GetProperty(() => IsAutoRetryOnMaintenanceEnabled);
+		set {
+			if (SetProperty(() => IsAutoRetryOnMaintenanceEnabled, value)) {
+				if (value && TabItem?.LoadingStatus.IsServerOutage == true && !TabItem.LoadingStatus.ShowLoading) {
+					StartMaintenanceAutoRetry(TabItem.LoadingStatus.RetryAfterSeconds);
+				} else if (!value) {
+					StopMaintenanceAutoRetry();
+				}
+				RaisePropertyChanged(() => AutoRetryStatusText);
+			}
+		}
+	}
+
+	public int MaintenanceRetryRemainingSeconds {
+		get => GetProperty(() => MaintenanceRetryRemainingSeconds);
+		private set {
+			if (SetProperty(() => MaintenanceRetryRemainingSeconds, value)) {
+				RaisePropertyChanged(() => AutoRetryStatusText);
+			}
+		}
+	}
+
+	public string AutoRetryStatusText =>
+		IsAutoRetryOnMaintenanceEnabled && MaintenanceRetryRemainingSeconds > 0
+			? $"Auto-refresh when server comes back online (checking in {MaintenanceRetryRemainingSeconds}s)"
+			: "Auto-refresh when server comes back online";
+
+	private DelegateCommand? openSiteInBrowserCommand;
+	public ICommand OpenSiteInBrowserCommand => openSiteInBrowserCommand ??= new DelegateCommand(() => $"https://{CurrentDisplayHost}/".OpenInBrowser());
+
+	private DelegateCommand? openOfficialBlueskyCommand;
+	public ICommand OpenOfficialBlueskyCommand => openOfficialBlueskyCommand ??= new DelegateCommand(() => "https://bsky.app/profile/e621.net".OpenInBrowser());
+
+	private DelegateCommand? openOfficialTwitterCommand;
+	public ICommand OpenOfficialTwitterCommand => openOfficialTwitterCommand ??= new DelegateCommand(() => "https://x.com/e621dotnet".OpenInBrowser());
+
+	private void RaiseMaintenanceProperties() {
+		RaisePropertyChanged(() => CurrentApiHost);
+		RaisePropertyChanged(() => CurrentDisplayHost);
+		RaisePropertyChanged(() => MaintenanceCardBadgeText);
+		RaisePropertyChanged(() => MaintenanceCardMessage);
+		RaisePropertyChanged(() => HasOfficialSocialStatusLinks);
+		RaisePropertyChanged(() => AutoRetryStatusText);
+	}
+
+	private void StartMaintenanceAutoRetry(int? retryAfterSeconds) {
+		StopMaintenanceAutoRetry();
+		if (disposed || isHeadlessHost || !IsAutoRetryOnMaintenanceEnabled || TabItem?.LoadingStatus.IsServerOutage != true) {
+			return;
+		}
+
+		int delaySeconds = Math.Clamp(retryAfterSeconds ?? 60, 15, 180);
+		MaintenanceRetryRemainingSeconds = delaySeconds;
+
+		Dispatcher? dispatcher = DispatcherService?.Dispatcher ?? Application.Current?.Dispatcher;
+		if (dispatcher == null) {
+			return;
+		}
+
+		maintenanceRetryTimer = new DispatcherTimer(DispatcherPriority.Background, dispatcher) {
+			Interval = TimeSpan.FromSeconds(1),
+		};
+		maintenanceRetryTimer.Tick += OnMaintenanceRetryTimerTick;
+		maintenanceRetryTimer.Start();
+	}
+
+	private void StopMaintenanceAutoRetry() {
+		if (maintenanceRetryTimer is { } timer) {
+			maintenanceRetryTimer = null;
+			timer.Stop();
+			timer.Tick -= OnMaintenanceRetryTimerTick;
+		}
+		MaintenanceRetryRemainingSeconds = 0;
+	}
+
+	private void OnMaintenanceRetryTimerTick(object? sender, EventArgs e) {
+		if (disposed
+			|| !IsAutoRetryOnMaintenanceEnabled
+			|| TabItem == null
+			|| !TabItem.LoadingStatus.IsServerOutage
+			|| TabItem.LoadingStatus.ShowLoading) {
+			StopMaintenanceAutoRetry();
+			return;
+		}
+
+		int next = MaintenanceRetryRemainingSeconds - 1;
+		if (next > 0) {
+			MaintenanceRetryRemainingSeconds = next;
+			return;
+		}
+
+		StopMaintenanceAutoRetry();
+		Refresh(reloadPageCount: true, resetScroll: false);
+	}
+
+	private void OnSiteStatusChanged(object? sender, SiteHealthSnapshot snapshot) {
+		if (disposed || isHeadlessHost || !snapshot.IsHealthy) {
+			return;
+		}
+
+		if (!string.Equals(snapshot.Host, CurrentApiHost, StringComparison.OrdinalIgnoreCase)) {
+			return;
+		}
+
+		void TryRecover() {
+			if (disposed
+				|| !IsAutoRetryOnMaintenanceEnabled
+				|| TabItem == null
+				|| !TabItem.LoadingStatus.IsServerOutage
+				|| TabItem.LoadingStatus.ShowLoading) {
+				return;
+			}
+
+			StopMaintenanceAutoRetry();
+			Refresh(reloadPageCount: true, resetScroll: false);
+		}
+
+		Dispatcher? dispatcher = DispatcherService?.Dispatcher ?? Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			TryRecover();
+		} else {
+			dispatcher.BeginInvoke(TryRecover, DispatcherPriority.Background);
+		}
+	}
+
+	#endregion
+
 	public ObservableCollection<CommonTagItem> CommonTags { get; } = [];
 
 	public bool IsCommonTagsOpen {
@@ -601,11 +752,13 @@ internal class PostsViewModel(
 
 		MaxPage = 0;
 		EmptyTip = SearchTipsHelper.GetRandom();
+		SetProperty(() => IsAutoRetryOnMaintenanceEnabled, true);
 
 		SelectedItems.CollectionChanged += SelectedItems_CollectionChanged;
 
 		eventAggregator.GetEvent<AppSettingsChangedEvent>().Subscribe(OnAppSettingsChanged);
 		DownloadIndexService.IndexChanged += OnDownloadIndexChanged;
+		SiteStatusService.Instance.StatusChanged += OnSiteStatusChanged;
 	}
 
 	public void Initialize(PostTabItem postTabItem) => Initialize(postTabItem, autoRefresh: true, headless: false);
@@ -619,6 +772,7 @@ internal class PostsViewModel(
 		CurrentPage = postTabItem.InitialPage;
 
 		RaiseCollectionHeader();
+		RaiseMaintenanceProperties();
 
 		SubscribeTagLists();
 		SubscribeCollections();
@@ -738,6 +892,8 @@ internal class PostsViewModel(
 			return;
 		}
 		disposed = true;
+		StopMaintenanceAutoRetry();
+		SiteStatusService.Instance.StatusChanged -= OnSiteStatusChanged;
 		eventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
 		DownloadIndexService.IndexChanged -= OnDownloadIndexChanged;
 		if (CurrentPost != null) {
@@ -1538,6 +1694,7 @@ internal class PostsViewModel(
 		paginationLoadingCts = new CancellationTokenSource();
 		CancellationToken token = paginationLoadingCts.Token;
 
+		StopMaintenanceAutoRetry();
 		TabItem.LoadingStatus.Initialize();
 		IsMultiSelecting = false;
 		if (resetScroll) {
@@ -1634,7 +1791,11 @@ internal class PostsViewModel(
 		} catch (Exception ex) {
 			Debug.WriteLine(ex);
 			if (!token.IsCancellationRequested) {
-				TabItem.LoadingStatus.ErrorClose(ex.Message);
+				TabItem.LoadingStatus.ErrorClose(ex);
+				RaiseMaintenanceProperties();
+				if (TabItem.LoadingStatus.IsServerOutage) {
+					StartMaintenanceAutoRetry(TabItem.LoadingStatus.RetryAfterSeconds);
+				}
 			}
 		}
 	}

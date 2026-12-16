@@ -137,7 +137,7 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 		} catch (OperationCanceledException) {
 		} catch (Exception ex) {
 			if (version == loadVersion && !token.IsCancellationRequested) {
-				LoadingStatus.ErrorClose(ex.Message);
+				LoadingStatus.ErrorClose(ex);
 			}
 		}
 	}

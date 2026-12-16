@@ -501,7 +501,7 @@ internal class RelationsGraphViewModel : ViewModelBase, IDisposable {
 			Debug.WriteLine(ex);
 			StatusText = ex.Message;
 			EmptyVisibility = Visibility.Visible;
-			TabItem.LoadingStatus.ErrorClose(ex.Message);
+			TabItem.LoadingStatus.ErrorClose(ex);
 		} finally {
 			if (!token.IsCancellationRequested) {
 				LoadingVisibility = Visibility.Collapsed;
