@@ -5,6 +5,7 @@ using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Shortcuts;
+using YiffBrowser.E621.Controls;
 
 namespace YiffBrowser.E621.Tests;
 
@@ -291,5 +292,57 @@ public class ShortcutSystemTests {
 		Assert.Equal("Ctrl+9", service.GetDisplayText(ShortcutActions.GlobalSwitchToLastTab));
 
 		Assert.Empty(service.FindConflicts());
+	}
+
+	[Fact]
+	public void DetailRightPanelTabShortcuts_HaveExpectedDefaultsAndZeroConflicts() {
+		InMemorySettingsService settings = new();
+		ShortcutService service = new(settings);
+
+		Assert.True(service.MatchesKey(ShortcutActions.DetailRightTabDescription, Key.D4, ModifierKeys.None));
+		Assert.True(service.MatchesKey(ShortcutActions.DetailRightTabComments, Key.D5, ModifierKeys.None));
+		Assert.True(service.MatchesKey(ShortcutActions.DetailRightTabRelations, Key.D6, ModifierKeys.None));
+		Assert.True(service.MatchesKey(ShortcutActions.DetailPreviousRightTab, Key.Q, ModifierKeys.Shift));
+		Assert.True(service.MatchesKey(ShortcutActions.DetailNextRightTab, Key.E, ModifierKeys.Shift));
+		Assert.Empty(service.FindConflicts());
+	}
+
+	[Fact]
+	public void TagListCursorHelper_NavigatesGroupsAndTagsWithLeftHandRules() {
+		// [0] Group Artists (expanded)
+		//   [1] Tag artist_a (parent=0)
+		// [2] Group Species (collapsed)
+		// [3] Group General (expanded)
+		//   [4] Tag fox (parent=3)
+		//   [5] Tag wolf (parent=3)
+		TagNavEntry[] entries = [
+			new(IsGroup: true, IsExpanded: true, ParentGroupRowIndex: -1),
+			new(IsGroup: false, IsExpanded: true, ParentGroupRowIndex: 0),
+			new(IsGroup: true, IsExpanded: false, ParentGroupRowIndex: -1),
+			new(IsGroup: true, IsExpanded: true, ParentGroupRowIndex: -1),
+			new(IsGroup: false, IsExpanded: true, ParentGroupRowIndex: 3),
+			new(IsGroup: false, IsExpanded: true, ParentGroupRowIndex: 3),
+		];
+
+		// Vertical step clamps at bounds and initializes cleanly
+		Assert.Equal(0, TagListCursorHelper.StepVertical(entries, -1, +1));
+		Assert.Equal(5, TagListCursorHelper.StepVertical(entries, -1, -1));
+		Assert.Equal(2, TagListCursorHelper.StepVertical(entries, 1, +1));
+		Assert.Equal(0, TagListCursorHelper.StepVertical(entries, 0, -1));
+		Assert.Equal(5, TagListCursorHelper.StepVertical(entries, 5, +1));
+
+		// Left on a tag jumps to its parent group header
+		Assert.Equal(new TagNavTransition(TagNavTransitionKind.MoveToIndex, 3), TagListCursorHelper.StepLeft(entries, 5));
+		// Left on an expanded group collapses it
+		Assert.Equal(new TagNavTransition(TagNavTransitionKind.CollapseGroup, 3), TagListCursorHelper.StepLeft(entries, 3));
+		// Left on a collapsed group is a no-op
+		Assert.Equal(new TagNavTransition(TagNavTransitionKind.None), TagListCursorHelper.StepLeft(entries, 2));
+
+		// Right on a collapsed group expands it
+		Assert.Equal(new TagNavTransition(TagNavTransitionKind.ExpandGroup, 2), TagListCursorHelper.StepRight(entries, 2));
+		// Right on an expanded group moves into its first child tag
+		Assert.Equal(new TagNavTransition(TagNavTransitionKind.MoveToIndex, 4), TagListCursorHelper.StepRight(entries, 3));
+		// Right on a tag leaf is a no-op
+		Assert.Equal(new TagNavTransition(TagNavTransitionKind.None), TagListCursorHelper.StepRight(entries, 4));
 	}
 }

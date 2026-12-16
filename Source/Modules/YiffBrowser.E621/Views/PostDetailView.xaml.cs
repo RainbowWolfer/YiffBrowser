@@ -543,7 +543,13 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 	public void EnsureRightDockVisible() => RightSideGrid.IsExpanded = true;
 
 	public void Focus() => DispatcherService.Dispatcher.Invoke(() => {
-		UserControlService.Object.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+		if (UserControlService?.Object is PostDetailView detailView) {
+			detailView.CenterRegionHost.Focusable = true;
+			detailView.CenterRegionHost.Focus();
+			Keyboard.Focus(detailView.CenterRegionHost);
+		} else {
+			UserControlService?.Object?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+		}
 	}, DispatcherPriority.Loaded);
 
 

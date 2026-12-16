@@ -74,6 +74,11 @@ public static class ShortcutActions {
 	public const string DetailNextPost = "Detail.NextPost";
 	public const string DetailToggleLeftPanel = "Detail.ToggleLeftPanel";
 	public const string DetailToggleRightPanel = "Detail.ToggleRightPanel";
+	public const string DetailRightTabDescription = "Detail.RightTabDescription";
+	public const string DetailRightTabComments = "Detail.RightTabComments";
+	public const string DetailRightTabRelations = "Detail.RightTabRelations";
+	public const string DetailPreviousRightTab = "Detail.PreviousRightTab";
+	public const string DetailNextRightTab = "Detail.NextRightTab";
 	public const string DetailToggleSlidePanel = "Detail.ToggleSlidePanel";
 	public const string DetailToggleSlideshow = "Detail.ToggleSlideshow";
 	public const string DetailToggleNotes = "Detail.ToggleNotes";
@@ -194,6 +199,11 @@ public static class ShortcutRegistry {
 		new(ShortcutActions.DetailNextPost, ShortcutScope.PostDetail, "Next Post", "Switch to the next post in the current list.", K(Key.D), K(Key.Right), SupportsRepeat: true),
 		new(ShortcutActions.DetailToggleLeftPanel, ShortcutScope.PostDetail, "Toggle Left Panel (Tags / Bookmarks)", "Show or hide the tags side panel (or bookmarks in Tab Overview).", K(Key.B, ModifierKeys.Control)),
 		new(ShortcutActions.DetailToggleRightPanel, ShortcutScope.PostDetail, "Toggle Right Panel (Details)", "Show or hide the description, comments, and relations panel.", K(Key.B, ModifierKeys.Control | ModifierKeys.Shift)),
+		new(ShortcutActions.DetailRightTabDescription, ShortcutScope.PostDetail, "Right Panel: Description Tab", "Open the right panel and switch to the Description tab.", K(Key.D4)),
+		new(ShortcutActions.DetailRightTabComments, ShortcutScope.PostDetail, "Right Panel: Comments Tab", "Open the right panel and switch to the Comments tab.", K(Key.D5)),
+		new(ShortcutActions.DetailRightTabRelations, ShortcutScope.PostDetail, "Right Panel: Relations Tab", "Open the right panel and switch to the Relations tab.", K(Key.D6)),
+		new(ShortcutActions.DetailPreviousRightTab, ShortcutScope.PostDetail, "Right Panel: Previous Tab", "Open the right panel and switch to the previous details tab.", K(Key.Q, ModifierKeys.Shift)),
+		new(ShortcutActions.DetailNextRightTab, ShortcutScope.PostDetail, "Right Panel: Next Tab", "Open the right panel and switch to the next details tab.", K(Key.E, ModifierKeys.Shift)),
 		new(ShortcutActions.DetailToggleSlidePanel, ShortcutScope.PostDetail, "Toggle Slide Filmstrip", "Show or hide the top post thumbnail strip.", K(Key.B)),
 		new(ShortcutActions.DetailToggleSlideshow, ShortcutScope.PostDetail, "Toggle Slideshow", "Start or stop automatic slideshow playback.", K(Key.T)),
 		new(ShortcutActions.DetailToggleNotes, ShortcutScope.PostDetail, "Toggle Image Notes", "Show or hide translation notes on images.", K(Key.N)),

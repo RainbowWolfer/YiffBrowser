@@ -7,12 +7,14 @@ using RW.Common.WPF.Helpers;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Models.E621;
@@ -23,6 +25,20 @@ using YiffBrowser.E621.Views;
 namespace YiffBrowser.E621.Controls;
 
 public partial class TagsListView : UserControl {
+
+	public static readonly DependencyProperty IsKeyboardFocusedRowProperty = DependencyProperty.RegisterAttached(
+		"IsKeyboardFocusedRow",
+		typeof(bool),
+		typeof(TagsListView),
+		new FrameworkPropertyMetadata(false)
+	);
+
+	public static bool GetIsKeyboardFocusedRow(DependencyObject obj) => (bool)obj.GetValue(IsKeyboardFocusedRowProperty);
+	public static void SetIsKeyboardFocusedRow(DependencyObject obj, bool value) => obj.SetValue(IsKeyboardFocusedRowProperty, value);
+
+	private DependencyObject? keyboardFocusedElement;
+	private string? keyboardFocusedGroupName;
+	private string? keyboardFocusedTagText;
 
 
 	public Tags? Tags {
@@ -93,6 +109,7 @@ public partial class TagsListView : UserControl {
 		TagsSearchBar.SearchStarted += TagsSearchBar_SearchStarted;
 		TagsSearchBar.TextChanged += TagsSearchBar_TextChanged;
 		TagsListBox.SelectionChanged += TagsListBox_SelectionChanged;
+		TagsListBox.GotKeyboardFocus += TagsListBox_GotKeyboardFocus;
 
 		if (!ViewHelper.IsInDesignerMode) {
 			Loaded += TagsListView_Loaded;
@@ -163,6 +180,7 @@ public partial class TagsListView : UserControl {
 			};
 		}
 
+		ClearKeyboardCursor();
 	}
 
 	public void ClearSearchTags() {
@@ -171,6 +189,7 @@ public partial class TagsListView : UserControl {
 	}
 
 	private void Update() {
+		ClearKeyboardCursor();
 		Items.Clear();
 		if (Tags == null) {
 			return;
@@ -253,6 +272,338 @@ public partial class TagsListView : UserControl {
 		if (TagsListBox.SelectedIndex != -1) {
 			TagsListBox.SelectedIndex = -1;
 		}
+	}
+
+	private void TagsListBox_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) {
+		if (keyboardFocusedElement == null && IsKeyboardFocusWithin) {
+			EnsureKeyboardCursor(bringIntoView: false);
+		}
+	}
+
+	internal void FocusKeyboardCursor(bool resetIfNone = true) {
+		TagsListBox.Focusable = true;
+		TagsListBox.Focus();
+		Keyboard.Focus(TagsListBox);
+		if (resetIfNone || keyboardFocusedElement == null) {
+			EnsureKeyboardCursor(bringIntoView: true);
+		}
+	}
+
+	internal void ClearKeyboardCursor() {
+		if (keyboardFocusedElement != null) {
+			SetIsKeyboardFocusedRow(keyboardFocusedElement, false);
+			keyboardFocusedElement = null;
+		}
+		keyboardFocusedGroupName = null;
+		keyboardFocusedTagText = null;
+	}
+
+	internal bool TryDismissOverlay() {
+		if (WikiPopup.IsOpen) {
+			WikiPopup.IsOpen = false;
+			return true;
+		}
+		return false;
+	}
+
+	internal bool HandleKeyboardNavigation(Func<string, bool> matchesAction, Key rawKey) {
+		if (matchesAction(ShortcutActions.NavBack) || matchesAction(ShortcutActions.NavCancel)) {
+			if (TryDismissOverlay()) {
+				return true;
+			}
+			return false;
+		}
+
+		List<VisualTagNavRow> rows = CollectVisibleNavRows();
+		if (rows.Count == 0) {
+			return false;
+		}
+
+		int currentIndex = ResolveCurrentCursorIndex(rows);
+		TagNavEntry[] entries = BuildNavEntries(rows);
+
+		if (matchesAction(ShortcutActions.NavUp)) {
+			int next = TagListCursorHelper.StepVertical(entries, currentIndex, -1);
+			ApplyCursor(rows[next], bringIntoView: true);
+			return true;
+		}
+
+		if (matchesAction(ShortcutActions.NavDown)) {
+			int next = TagListCursorHelper.StepVertical(entries, currentIndex, +1);
+			ApplyCursor(rows[next], bringIntoView: true);
+			return true;
+		}
+
+		if (matchesAction(ShortcutActions.NavLeft)) {
+			if (currentIndex < 0) {
+				ApplyCursor(rows[0], bringIntoView: true);
+				return true;
+			}
+
+			TagNavTransition transition = TagListCursorHelper.StepLeft(entries, currentIndex);
+			switch (transition.Kind) {
+				case TagNavTransitionKind.MoveToIndex:
+					ApplyCursor(rows[transition.TargetIndex], bringIntoView: true);
+					return true;
+				case TagNavTransitionKind.CollapseGroup:
+					rows[currentIndex].Expander.IsExpanded = false;
+					ApplyCursor(rows[currentIndex], bringIntoView: true);
+					return true;
+				default:
+					return true;
+			}
+		}
+
+		if (matchesAction(ShortcutActions.NavRight)) {
+			if (currentIndex < 0) {
+				ApplyCursor(rows[0], bringIntoView: true);
+				return true;
+			}
+
+			TagNavTransition transition = TagListCursorHelper.StepRight(entries, currentIndex);
+			switch (transition.Kind) {
+				case TagNavTransitionKind.ExpandGroup:
+					rows[currentIndex].Expander.IsExpanded = true;
+					ApplyCursor(rows[currentIndex], bringIntoView: true);
+					return true;
+				case TagNavTransitionKind.MoveToIndex:
+					ApplyCursor(rows[transition.TargetIndex], bringIntoView: true);
+					return true;
+				default:
+					return true;
+			}
+		}
+
+		if (matchesAction(ShortcutActions.NavConfirm) || rawKey == Key.Space) {
+			if (currentIndex < 0) {
+				ApplyCursor(rows[0], bringIntoView: true);
+				return true;
+			}
+
+			VisualTagNavRow current = rows[currentIndex];
+			if (current.IsGroup) {
+				current.Expander.IsExpanded = !current.Expander.IsExpanded;
+				ApplyCursor(current, bringIntoView: true);
+				return true;
+			}
+
+			if (current.TagItem != null && matchesAction(ShortcutActions.NavConfirm)) {
+				OnSearchTag(current.TagItem);
+				return true;
+			}
+
+			return true;
+		}
+
+		if (matchesAction(ShortcutActions.NavContextMenu)) {
+			if (currentIndex < 0) {
+				ApplyCursor(rows[0], bringIntoView: true);
+				currentIndex = 0;
+			}
+
+			VisualTagNavRow current = rows[currentIndex];
+			if (current.IsGroup) {
+				FrameworkElement placementAnchor = current.HeaderButton ?? (FrameworkElement)current.Expander;
+				ContextMenu? groupMenu = current.Expander.ContextMenu;
+				if (groupMenu != null) {
+					// Keep DataContext on PlacementTarget as CollectionViewGroup so Copy/Search Category Tags work.
+					AttachRefocusOnMenuClosed(groupMenu);
+					groupMenu.PlacementTarget = placementAnchor;
+					groupMenu.Placement = PlacementMode.Right;
+					groupMenu.IsOpen = true;
+					FocusFirstMenuItemAsync(groupMenu);
+					return true;
+				}
+			} else if (current.ListBoxItem != null) {
+				if (current.ListBoxItem.ContextMenu is { } tagMenu) {
+					AttachRefocusOnMenuClosed(tagMenu);
+				}
+				return LeftHandNavigationHelper.TryOpenContextMenu(current.ListBoxItem, PlacementMode.Right);
+			}
+		}
+
+		return false;
+	}
+
+	private void AttachRefocusOnMenuClosed(ContextMenu menu) {
+		RoutedEventHandler? handler = null;
+		handler = (_, _) => {
+			menu.Closed -= handler;
+			Dispatcher.BeginInvoke(() => {
+				if (IsVisible && keyboardFocusedElement != null && !WikiPopup.IsOpen) {
+					TagsListBox.Focusable = true;
+					TagsListBox.Focus();
+					Keyboard.Focus(TagsListBox);
+				}
+			}, System.Windows.Threading.DispatcherPriority.Input);
+		};
+		menu.Closed += handler;
+	}
+
+	private static void FocusFirstMenuItemAsync(ContextMenu menu) {
+		menu.Dispatcher.BeginInvoke(() => {
+			LeftHandNavigationHelper.TryHandleOpenContextMenu(menu, ShortcutActions.NavDown);
+		}, System.Windows.Threading.DispatcherPriority.Input);
+	}
+
+	private void EnsureKeyboardCursor(bool bringIntoView) {
+		List<VisualTagNavRow> rows = CollectVisibleNavRows();
+		if (rows.Count == 0) {
+			ClearKeyboardCursor();
+			return;
+		}
+
+		int idx = ResolveCurrentCursorIndex(rows);
+		if (idx < 0) {
+			idx = 0;
+		}
+		ApplyCursor(rows[idx], bringIntoView);
+	}
+
+	private int ResolveCurrentCursorIndex(List<VisualTagNavRow> rows) {
+		if (keyboardFocusedElement != null) {
+			for (int i = 0; i < rows.Count; i++) {
+				if (ReferenceEquals(rows[i].VisualTarget, keyboardFocusedElement)) {
+					return i;
+				}
+			}
+		}
+
+		if (!string.IsNullOrEmpty(keyboardFocusedTagText)) {
+			for (int i = 0; i < rows.Count; i++) {
+				if (!rows[i].IsGroup && string.Equals(rows[i].TagItem?.Text, keyboardFocusedTagText, StringComparison.Ordinal)) {
+					return i;
+				}
+			}
+		}
+
+		if (!string.IsNullOrEmpty(keyboardFocusedGroupName)) {
+			for (int i = 0; i < rows.Count; i++) {
+				if (rows[i].IsGroup && string.Equals(rows[i].GroupName, keyboardFocusedGroupName, StringComparison.Ordinal)) {
+					return i;
+				}
+			}
+		}
+
+		return -1;
+	}
+
+	private void ApplyCursor(VisualTagNavRow row, bool bringIntoView) {
+		if (keyboardFocusedElement != null && !ReferenceEquals(keyboardFocusedElement, row.VisualTarget)) {
+			SetIsKeyboardFocusedRow(keyboardFocusedElement, false);
+		}
+
+		keyboardFocusedElement = row.VisualTarget;
+		SetIsKeyboardFocusedRow(row.VisualTarget, true);
+
+		if (row.IsGroup) {
+			keyboardFocusedGroupName = row.GroupName;
+			keyboardFocusedTagText = null;
+		} else {
+			keyboardFocusedGroupName = row.GroupName;
+			keyboardFocusedTagText = row.TagItem?.Text;
+		}
+
+		if (bringIntoView) {
+			ScrollViewer? sv = LeftHandNavigationHelper.FindFirstVisibleDescendant<ScrollViewer>(TagsListBox);
+			FrameworkElement scrollTarget = row.IsGroup
+				? (row.HeaderButton ?? (FrameworkElement)row.Expander)
+				: (FrameworkElement)row.ListBoxItem!;
+			LeftHandNavigationHelper.BringElementIntoView(scrollTarget, sv, padding: 24.0);
+		}
+	}
+
+	private List<VisualTagNavRow> CollectVisibleNavRows() {
+		List<VisualTagNavRow> rows = [];
+		List<Expander> expanders = [];
+		CollectExpanders(TagsListBox, expanders);
+
+		for (int g = 0; g < expanders.Count; g++) {
+			Expander expander = expanders[g];
+			if (!expander.IsVisible) {
+				continue;
+			}
+
+			FrameworkElement? headerButton = expander.Template?.FindName("HeaderButton", expander) as FrameworkElement;
+			string groupName = (expander.DataContext as CollectionViewGroup)?.Name?.ToString() ?? g.ToString();
+			int groupRowIndex = rows.Count;
+			rows.Add(new VisualTagNavRow(
+				IsGroup: true,
+				Expander: expander,
+				HeaderButton: headerButton,
+				ListBoxItem: null,
+				TagItem: null,
+				GroupName: groupName,
+				ParentGroupRowIndex: -1));
+
+			if (expander.IsExpanded) {
+				List<ListBoxItem> tagContainers = [];
+				CollectListBoxItems(expander, tagContainers);
+				foreach (ListBoxItem lbi in tagContainers) {
+					if (!lbi.IsVisible || lbi.DataContext is not TagListItem tagItem) {
+						continue;
+					}
+					rows.Add(new VisualTagNavRow(
+						IsGroup: false,
+						Expander: expander,
+						HeaderButton: headerButton,
+						ListBoxItem: lbi,
+						TagItem: tagItem,
+						GroupName: groupName,
+						ParentGroupRowIndex: groupRowIndex));
+				}
+			}
+		}
+
+		return rows;
+	}
+
+	private static TagNavEntry[] BuildNavEntries(List<VisualTagNavRow> rows) {
+		TagNavEntry[] entries = new TagNavEntry[rows.Count];
+		for (int i = 0; i < rows.Count; i++) {
+			VisualTagNavRow r = rows[i];
+			entries[i] = new TagNavEntry(
+				IsGroup: r.IsGroup,
+				IsExpanded: r.Expander.IsExpanded,
+				ParentGroupRowIndex: r.ParentGroupRowIndex);
+		}
+		return entries;
+	}
+
+	private static void CollectExpanders(DependencyObject root, List<Expander> result) {
+		int count = VisualTreeHelper.GetChildrenCount(root);
+		for (int i = 0; i < count; i++) {
+			DependencyObject child = VisualTreeHelper.GetChild(root, i);
+			if (child is Expander exp) {
+				result.Add(exp);
+				continue;
+			}
+			CollectExpanders(child, result);
+		}
+	}
+
+	private static void CollectListBoxItems(DependencyObject root, List<ListBoxItem> result) {
+		int count = VisualTreeHelper.GetChildrenCount(root);
+		for (int i = 0; i < count; i++) {
+			DependencyObject child = VisualTreeHelper.GetChild(root, i);
+			if (child is ListBoxItem lbi) {
+				result.Add(lbi);
+				continue;
+			}
+			CollectListBoxItems(child, result);
+		}
+	}
+
+	private sealed record VisualTagNavRow(
+		bool IsGroup,
+		Expander Expander,
+		FrameworkElement? HeaderButton,
+		ListBoxItem? ListBoxItem,
+		TagListItem? TagItem,
+		string GroupName,
+		int ParentGroupRowIndex
+	) {
+		public DependencyObject VisualTarget => IsGroup ? Expander : ListBoxItem!;
 	}
 
 	private void OnSearchTag(TagListItem? item) {
@@ -585,5 +936,70 @@ public class WikiPopupViewModel : BindableBase {
 	public string Body {
 		get => GetProperty(() => Body);
 		set => SetProperty(() => Body, value);
+	}
+}
+
+internal readonly record struct TagNavEntry(bool IsGroup, bool IsExpanded, int ParentGroupRowIndex);
+
+internal enum TagNavTransitionKind {
+	None,
+	MoveToIndex,
+	CollapseGroup,
+	ExpandGroup,
+}
+
+internal readonly record struct TagNavTransition(TagNavTransitionKind Kind, int TargetIndex = -1);
+
+internal static class TagListCursorHelper {
+	public static int StepVertical(IReadOnlyList<TagNavEntry> entries, int currentIndex, int delta) {
+		if (entries.Count == 0) {
+			return -1;
+		}
+		if (currentIndex < 0 || currentIndex >= entries.Count) {
+			return delta >= 0 ? 0 : entries.Count - 1;
+		}
+		return Math.Clamp(currentIndex + delta, 0, entries.Count - 1);
+	}
+
+	public static TagNavTransition StepLeft(IReadOnlyList<TagNavEntry> entries, int currentIndex) {
+		if (currentIndex < 0 || currentIndex >= entries.Count) {
+			return new TagNavTransition(TagNavTransitionKind.None);
+		}
+
+		TagNavEntry current = entries[currentIndex];
+		if (!current.IsGroup) {
+			if (current.ParentGroupRowIndex >= 0 && current.ParentGroupRowIndex < entries.Count) {
+				return new TagNavTransition(TagNavTransitionKind.MoveToIndex, current.ParentGroupRowIndex);
+			}
+			return new TagNavTransition(TagNavTransitionKind.None);
+		}
+
+		if (current.IsExpanded) {
+			return new TagNavTransition(TagNavTransitionKind.CollapseGroup, currentIndex);
+		}
+
+		return new TagNavTransition(TagNavTransitionKind.None);
+	}
+
+	public static TagNavTransition StepRight(IReadOnlyList<TagNavEntry> entries, int currentIndex) {
+		if (currentIndex < 0 || currentIndex >= entries.Count) {
+			return new TagNavTransition(TagNavTransitionKind.None);
+		}
+
+		TagNavEntry current = entries[currentIndex];
+		if (!current.IsGroup) {
+			return new TagNavTransition(TagNavTransitionKind.None);
+		}
+
+		if (!current.IsExpanded) {
+			return new TagNavTransition(TagNavTransitionKind.ExpandGroup, currentIndex);
+		}
+
+		int nextIdx = currentIndex + 1;
+		if (nextIdx < entries.Count && !entries[nextIdx].IsGroup && entries[nextIdx].ParentGroupRowIndex == currentIndex) {
+			return new TagNavTransition(TagNavTransitionKind.MoveToIndex, nextIdx);
+		}
+
+		return new TagNavTransition(TagNavTransitionKind.None);
 	}
 }

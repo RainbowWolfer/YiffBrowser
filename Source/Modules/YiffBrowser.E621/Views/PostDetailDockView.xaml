@@ -27,7 +27,11 @@
 			BorderThickness="0,1,0,0"
 			SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
 			SelectionChanged="DockTabs_SelectionChanged">
-			<TabItem x:Name="DescriptionTab" Header="Description">
+			<TabItem
+				x:Name="DescriptionTab"
+				bf:ShortcutUI.ToolTipActionId="Detail.RightTabDescription"
+				bf:ShortcutUI.ToolTipPrefix="Description"
+				Header="Description">
 				<Grid>
 
 					<Grid.RowDefinitions>
@@ -179,7 +183,10 @@
 				</Grid>
 			</TabItem>
 
-			<TabItem x:Name="CommentsTab">
+			<TabItem
+				x:Name="CommentsTab"
+				bf:ShortcutUI.ToolTipActionId="Detail.RightTabComments"
+				bf:ShortcutUI.ToolTipPrefix="Comments">
 				<TabItem.Header>
 					<StackPanel Orientation="Horizontal">
 						<TextBlock Text="Comments"/>
@@ -300,7 +307,10 @@
 
 			</TabItem>
 
-			<TabItem Header="Relations">
+			<TabItem
+				bf:ShortcutUI.ToolTipActionId="Detail.RightTabRelations"
+				bf:ShortcutUI.ToolTipPrefix="Relations"
+				Header="Relations">
 				<ScrollViewer Padding="8" VerticalScrollBarVisibility="Auto">
 					<StackPanel>
 						<Border Margin="0,0,0,8" Visibility="{Binding RelationsLoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">

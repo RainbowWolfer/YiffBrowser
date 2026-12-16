@@ -43,7 +43,9 @@
 								<ToggleButton.Template>
 									<ControlTemplate TargetType="ToggleButton">
 										<Border x:Name="Bd"
-											Padding="{TemplateBinding Padding}"
+											Padding="6,4,8,4"
+											BorderThickness="2,0,0,0"
+											BorderBrush="Transparent"
 											Background="{DynamicResource SecondaryRegionBrush}"
 											SnapsToDevicePixels="True">
 											<Grid>
@@ -69,6 +71,10 @@
 											</Grid>
 										</Border>
 										<ControlTemplate.Triggers>
+											<DataTrigger Binding="{Binding (local:TagsListView.IsKeyboardFocusedRow), RelativeSource={RelativeSource AncestorType=Expander}}" Value="True">
+												<Setter TargetName="Bd" Property="Background" Value="{DynamicResource ListBoxItem.IsMouseOver.Background}"/>
+												<Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+											</DataTrigger>
 											<Trigger Property="IsMouseOver" Value="True">
 												<Setter TargetName="Bd" Property="Background" Value="{DynamicResource ListBoxItem.IsMouseOver.Background}"/>
 											</Trigger>
@@ -210,58 +216,75 @@
 
 			<ListBox.ItemTemplate>
 				<DataTemplate DataType="local:TagListItem">
-					<DockPanel Height="20" Background="Transparent">
-						<StackPanel
-							Margin="6,0,0,0"
-							VerticalAlignment="Center"
-							DockPanel.Dock="Right"
-							Orientation="Horizontal">
-							<bf:IconText
-								Margin="0,0,3,0"
+					<Border
+						Padding="6,0,8,0"
+						BorderThickness="2,0,0,0"
+						SnapsToDevicePixels="True">
+						<Border.Style>
+							<Style TargetType="Border">
+								<Setter Property="Background" Value="Transparent"/>
+								<Setter Property="BorderBrush" Value="Transparent"/>
+								<Style.Triggers>
+									<DataTrigger Binding="{Binding (local:TagsListView.IsKeyboardFocusedRow), RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+										<Setter Property="Background" Value="{DynamicResource ListBoxItem.IsMouseOver.Background}"/>
+										<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+									</DataTrigger>
+								</Style.Triggers>
+							</Style>
+						</Border.Style>
+						<DockPanel Height="20" Background="Transparent">
+							<StackPanel
+								Margin="6,0,0,0"
 								VerticalAlignment="Center"
-								FontSize="12"
-								Foreground="{DynamicResource DangerBrush}"
-								Icon="Block"
-								Opacity="0.9"
-								ToolTip="{Binding BlockHint}"
-								Visibility="{Binding IsBlocked, Converter={StaticResource Boolean2VisibilityConverter}}"/>
-							<ItemsControl
-								Height="20"
-								VerticalAlignment="Center"
-								Background="Transparent"
-								ItemsSource="{Binding HighlightBadges}">
-								<ItemsControl.ItemsPanel>
-									<ItemsPanelTemplate>
-										<StackPanel Orientation="Horizontal"/>
-									</ItemsPanelTemplate>
-								</ItemsControl.ItemsPanel>
-								<ItemsControl.ItemTemplate>
-									<DataTemplate DataType="{x:Type models:HighlightBadge}">
-										<Border
-											Margin="3,0,0,0"
-											VerticalAlignment="Center"
-											Background="Transparent"
-											ToolTip="{Binding ToolTipText}">
-											<bf:IconText FontSize="12" Foreground="{Binding Brush}" Icon="{Binding Glyph, Converter={StaticResource GlyphToIconConverter}}"/>
-										</Border>
-									</DataTemplate>
-								</ItemsControl.ItemTemplate>
-							</ItemsControl>
+								DockPanel.Dock="Right"
+								Orientation="Horizontal">
+								<bf:IconText
+									Margin="0,0,3,0"
+									VerticalAlignment="Center"
+									FontSize="12"
+									Foreground="{DynamicResource DangerBrush}"
+									Icon="Block"
+									Opacity="0.9"
+									ToolTip="{Binding BlockHint}"
+									Visibility="{Binding IsBlocked, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+								<ItemsControl
+									Height="20"
+									VerticalAlignment="Center"
+									Background="Transparent"
+									ItemsSource="{Binding HighlightBadges}">
+									<ItemsControl.ItemsPanel>
+										<ItemsPanelTemplate>
+											<StackPanel Orientation="Horizontal"/>
+										</ItemsPanelTemplate>
+									</ItemsControl.ItemsPanel>
+									<ItemsControl.ItemTemplate>
+										<DataTemplate DataType="{x:Type models:HighlightBadge}">
+											<Border
+												Margin="3,0,0,0"
+												VerticalAlignment="Center"
+												Background="Transparent"
+												ToolTip="{Binding ToolTipText}">
+												<bf:IconText FontSize="12" Foreground="{Binding Brush}" Icon="{Binding Glyph, Converter={StaticResource GlyphToIconConverter}}"/>
+											</Border>
+										</DataTemplate>
+									</ItemsControl.ItemTemplate>
+								</ItemsControl>
+								<TextBlock
+									Margin="3,0,0,0"
+									VerticalAlignment="Center"
+									FontSize="10"
+									Opacity="0.65"
+									Text="{Binding ExtraHighlightCount, StringFormat=+{0}}"
+									ToolTip="{Binding ExtraHighlightToolTip}"
+									Visibility="{Binding ExtraHighlightCount, Converter={StaticResource ExtraCountToVisibilityConverter}}"/>
+							</StackPanel>
 							<TextBlock
-								Margin="3,0,0,0"
 								VerticalAlignment="Center"
-								FontSize="10"
-								Opacity="0.65"
-								Text="{Binding ExtraHighlightCount, StringFormat=+{0}}"
-								ToolTip="{Binding ExtraHighlightToolTip}"
-								Visibility="{Binding ExtraHighlightCount, Converter={StaticResource ExtraCountToVisibilityConverter}}"/>
-						</StackPanel>
-						<TextBlock
-							VerticalAlignment="Center"
-							Foreground="{Binding Category, Converter={StaticResource E621TagCategoryBrushConverter}}"
-							Text="{Binding Text}"
-							TextTrimming="CharacterEllipsis"/>
-					</DockPanel>
+								Foreground="{Binding Category, Converter={StaticResource E621TagCategoryBrushConverter}}"
+								Text="{Binding Text}"
+								TextTrimming="CharacterEllipsis"/>
+						</DockPanel>
+					</Border>
 				</DataTemplate>
 			</ListBox.ItemTemplate>
 
@@ -270,7 +293,7 @@
 					<Setter Property="HorizontalAlignment" Value="Stretch"/>
 					<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
 					<Setter Property="VerticalContentAlignment" Value="Center"/>
-					<Setter Property="Padding" Value="8,0"/>
+					<Setter Property="Padding" Value="0"/>
 					<Setter Property="Margin" Value="0"/>
 					<Setter Property="ContextMenu" Value="{StaticResource TagItemContextMenu}"/>
 					<!--<Setter Property="ToolTip" Value="Click: search this tag&#x0a;Ctrl+Click: add to current search"/>-->
@@ -306,7 +329,7 @@
 					<ProgressBar
 						Height="4"
 						Margin="0,0,0,8"
-						IsIndeterminate="True"
+						IsIndeterminate="{Binding WikiPopup.IsLoading, ElementName=Root}"
 						Visibility="{Binding WikiPopup.IsLoading, ElementName=Root, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 					<ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
 						<TextBlock Text="{Binding WikiPopup.Body, ElementName=Root}" TextWrapping="Wrap"/>

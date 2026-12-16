@@ -303,10 +303,55 @@ internal sealed class E621ShortcutDispatcher {
 			rightDetailVm.ToggleRightPanelCommand.Execute(null);
 			return true;
 		}
+		if (activeDetailView?.DataContext is PostDetailViewModel rightTabDetailVm
+			&& TryHandleRightDockTabShortcut(rightTabDetailVm, matchesAction)) {
+			return true;
+		}
 
 		// 10. Check if keyboard focus is inside a Side Panel / Bottom Dock / Bookmarks Pane.
 		FrameworkElement? focusedPanel = FindFocusedSideOrDockPanel(focused, activeDetailView);
 		if (focusedPanel != null) {
+			// 10a. Dedicated left-hand keyboard cursor & expander navigation for Left Tags panel.
+			if (activeDetailView != null && ReferenceEquals(focusedPanel, activeDetailView.LeftRegionHost)
+				&& LeftHandNavigationHelper.FindFirstVisibleDescendant<TagsListView>(focusedPanel) is { } tagsListView) {
+				if (TryHandleStandaloneScroll(focused, focusedPanel, matchesAction)) {
+					return true;
+				}
+				if (tagsListView.HandleKeyboardNavigation(matchesAction, isKey ? key : Key.None)) {
+					return true;
+				}
+				if (IsBackOrCancel(matchesAction)) {
+					tagsListView.ClearKeyboardCursor();
+					ClearRegionHighlight();
+					FocusMainContent(vm);
+					return true;
+				}
+			}
+
+			// 10b. Right Details panel: A/D switch Description / Comments / Relations tabs, W/S scroll active tab.
+			if (activeDetailView != null && ReferenceEquals(focusedPanel, activeDetailView.RightRegionHost)
+				&& activeDetailView.DataContext is PostDetailViewModel rightPanelVm) {
+				if (IsBackOrCancel(matchesAction)) {
+					ClearRegionHighlight();
+					FocusMainContent(vm);
+					return true;
+				}
+				if (matchesAction(ShortcutActions.NavLeft)) {
+					rightPanelVm.RightDockTabIndex = (rightPanelVm.RightDockTabIndex + 2) % 3;
+					return true;
+				}
+				if (matchesAction(ShortcutActions.NavRight)) {
+					rightPanelVm.RightDockTabIndex = (rightPanelVm.RightDockTabIndex + 1) % 3;
+					return true;
+				}
+				if (TryHandleStandaloneScroll(focused, focusedPanel, matchesAction)) {
+					return true;
+				}
+				if (TryHandleDirectionalScrollOrList(focused, focusedPanel, matchesAction)) {
+					return true;
+				}
+			}
+
 			if (IsBackOrCancel(matchesAction)) {
 				ClearRegionHighlight();
 				FocusMainContent(vm);
@@ -850,6 +895,35 @@ internal sealed class E621ShortcutDispatcher {
 
 	#region Panel & Scroll Helpers
 
+	private static bool TryHandleRightDockTabShortcut(PostDetailViewModel vm, Func<string, bool> matchesAction) {
+		if (matchesAction(ShortcutActions.DetailRightTabDescription)) {
+			vm.EnsureRightDockVisible();
+			vm.RightDockTabIndex = 0;
+			return true;
+		}
+		if (matchesAction(ShortcutActions.DetailRightTabComments)) {
+			vm.EnsureRightDockVisible();
+			vm.RightDockTabIndex = 1;
+			return true;
+		}
+		if (matchesAction(ShortcutActions.DetailRightTabRelations)) {
+			vm.EnsureRightDockVisible();
+			vm.RightDockTabIndex = 2;
+			return true;
+		}
+		if (matchesAction(ShortcutActions.DetailPreviousRightTab)) {
+			vm.EnsureRightDockVisible();
+			vm.RightDockTabIndex = (vm.RightDockTabIndex + 2) % 3;
+			return true;
+		}
+		if (matchesAction(ShortcutActions.DetailNextRightTab)) {
+			vm.EnsureRightDockVisible();
+			vm.RightDockTabIndex = (vm.RightDockTabIndex + 1) % 3;
+			return true;
+		}
+		return false;
+	}
+
 	private static bool TryHandleGenericPanelNavigation(
 		FrameworkElement panel,
 		DependencyObject? focused,
@@ -957,9 +1031,19 @@ internal sealed class E621ShortcutDispatcher {
 			}
 		}
 
-		int nextIdx = currentIdx < 0
-			? (delta > 0 ? 0 : regions.Count - 1)
-			: (currentIdx + delta + regions.Count) % regions.Count;
+		if (currentIdx < 0 && activeRegionHighlight != null) {
+			for (int i = 0; i < regions.Count; i++) {
+				if (ReferenceEquals(regions[i].Highlight, activeRegionHighlight)) {
+					currentIdx = i;
+					break;
+				}
+			}
+		}
+
+		// When focus is on the window/toolbar, the user is effectively already in region 0 (main content),
+		// so the very first Tab steps immediately into region 1 (e.g., Left Tags panel).
+		int effectiveIdx = currentIdx >= 0 ? currentIdx : 0;
+		int nextIdx = (effectiveIdx + delta + regions.Count) % regions.Count;
 
 		var (target, highlight) = regions[nextIdx];
 		FocusRegion(target, highlight);
@@ -1006,6 +1090,18 @@ internal sealed class E621ShortcutDispatcher {
 
 		if (target is PostCardListBox postListBox) {
 			postListBox.EnsureKeyboardCursor(bringIntoView: true, focusContainer: true);
+			return;
+		}
+
+		if (LeftHandNavigationHelper.FindFirstVisibleDescendant<TagsListView>(target) is { } tagsListView) {
+			tagsListView.FocusKeyboardCursor(resetIfNone: true);
+			return;
+		}
+
+		if (LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailDockView>(target) != null) {
+			target.Focusable = true;
+			target.Focus();
+			Keyboard.Focus(target);
 			return;
 		}
 
@@ -1071,6 +1167,9 @@ internal sealed class E621ShortcutDispatcher {
 
 	private void ClearRegionHighlight() {
 		if (activeRegionHighlight != null) {
+			if (LeftHandNavigationHelper.FindFirstVisibleDescendant<TagsListView>(activeRegionHighlight) is { } prevTagsView) {
+				prevTagsView.ClearKeyboardCursor();
+			}
 			activeRegionHighlight.BorderBrush = savedRegionBorderBrush;
 			activeRegionHighlight.BorderThickness = savedRegionBorderThickness;
 			activeRegionHighlight = null;
