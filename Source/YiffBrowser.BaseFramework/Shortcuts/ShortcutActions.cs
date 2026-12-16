@@ -67,6 +67,7 @@ public static class ShortcutActions {
 	public const string PostsDownload = "Posts.Download";
 	public const string PostsLocateLastViewed = "Posts.LocateLastViewed";
 	public const string PostsCopyLink = "Posts.CopyLink";
+	public const string PostsCopyImage = "Posts.CopyImage";
 	public const string PostsOpenInBrowser = "Posts.OpenInBrowser";
 
 	// Post Detail
@@ -117,6 +118,7 @@ public static class ShortcutActions {
 	public const string VideoToggleLoop = "Video.ToggleLoop";
 	public const string VideoToggleReverse = "Video.ToggleReverse";
 	public const string VideoToggleControls = "Video.ToggleControls";
+	public const string VideoCopyFrame = "Video.CopyFrame";
 
 	// Relations Graph
 	public const string RelationsFitView = "Relations.FitView";
@@ -192,6 +194,7 @@ public static class ShortcutRegistry {
 		new(ShortcutActions.PostsDownload, ShortcutScope.PostsGrid, "Download Focused / Selected", "Download selected posts (if any) or the currently focused post.", K(Key.C)),
 		new(ShortcutActions.PostsLocateLastViewed, ShortcutScope.PostsGrid, "Locate Last Viewed Post", "Scroll to and focus the last viewed post in the grid.", K(Key.G)),
 		new(ShortcutActions.PostsCopyLink, ShortcutScope.PostsGrid, "Copy Focused Post Link", "Copy the URL of the currently focused post.", K(Key.C, ModifierKeys.Control)),
+		new(ShortcutActions.PostsCopyImage, ShortcutScope.PostsGrid, "Copy Focused Post Image", "Copy the full image (or video preview) of the currently focused post to the clipboard.", K(Key.C, ModifierKeys.Control | ModifierKeys.Shift)),
 		new(ShortcutActions.PostsOpenInBrowser, ShortcutScope.PostsGrid, "Open Focused Post in Browser", "Open the currently focused post in the default web browser.", K(Key.O, ModifierKeys.Control)),
 
 		// ==================== POST DETAIL ====================
@@ -242,6 +245,7 @@ public static class ShortcutRegistry {
 		new(ShortcutActions.VideoToggleLoop, ShortcutScope.VideoPlayer, "Toggle Loop", "Enable or disable video loop playback.", K(Key.L)),
 		new(ShortcutActions.VideoToggleReverse, ShortcutScope.VideoPlayer, "Toggle Reverse Playback", "Play the video in reverse or normal direction.", K(Key.R, ModifierKeys.Shift)),
 		new(ShortcutActions.VideoToggleControls, ShortcutScope.VideoPlayer, "Toggle Playback Bar", "Show or hide the video playback controls.", K(Key.H)),
+		new(ShortcutActions.VideoCopyFrame, ShortcutScope.VideoPlayer, "Copy Current Video Frame", "Capture the current video frame (or poster preview) to the clipboard.", K(Key.C, ModifierKeys.Control | ModifierKeys.Shift)),
 
 		// ==================== RELATIONS GRAPH ====================
 		new(ShortcutActions.RelationsFitView, ShortcutScope.RelationsGraph, "Fit Graph to View", "Center and fit the entire relations graph into view.", K(Key.R), K(Key.Home)),

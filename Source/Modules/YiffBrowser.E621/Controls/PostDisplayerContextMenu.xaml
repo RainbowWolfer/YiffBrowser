@@ -24,6 +24,7 @@
 		IsCheckable="True"
 		IsChecked="{Binding Displayer.DataContext.IsCurrentPostSelected, Mode=TwoWay}"/>
 	<MenuItem f:IconExtension.Icon="ArrowClockwise" f:ShortcutUI.ActionId="Detail.Reload" Command="{Binding Displayer.ReloadCommand}" Header="Reload"/>
+	<MenuItem f:IconExtension.Icon="Block" Command="{Binding Displayer.DataContext.ToggleHidePostCommand}" Header="{Binding Displayer.DataContext.HidePostMenuHeader}"/>
 
 	<Separator/>
 
@@ -79,6 +80,13 @@
 		Command="{Binding ImageDisplayer.CopyImageCommand}"
 		Header="Copy Image"
 		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+
+	<MenuItem
+		f:IconExtension.Icon="Copy"
+		f:ShortcutUI.ActionId="Video.CopyFrame"
+		Command="{Binding VideoDisplayer.CopyFrameCommand}"
+		Header="Copy Current Frame"
+		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 	<Separator Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 

@@ -45,6 +45,7 @@ public static class E621SessionFlush {
 		}
 
 		TagListsService.FlushAllPendingSaves();
+		HiddenPostsService.FlushAllPendingSaves();
 	}
 }
 

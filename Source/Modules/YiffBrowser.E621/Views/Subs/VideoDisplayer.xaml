@@ -86,7 +86,7 @@
 			<Border DataContext="{Binding HostDataContext}" Background="Transparent">
 
 				<Border.ContextMenu>
-					<c:PostDisplayerContextMenu Displayer="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" IsVideo="True" VideoControlsParameters="{Binding PlacementTarget.DataContext.VideoControlsParameters, RelativeSource={RelativeSource Self}}"/>
+					<c:PostDisplayerContextMenu Displayer="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" IsVideo="True" VideoControlsParameters="{Binding PlacementTarget.DataContext.VideoControlsParameters, RelativeSource={RelativeSource Self}}" VideoDisplayer="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"/>
 				</Border.ContextMenu>
 
 				<Grid>

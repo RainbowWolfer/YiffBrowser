@@ -44,6 +44,8 @@
 		<wpf:CommandProxy x:Key="DeselectPostCommand" Command="{Binding DeselectPostCommand}"/>
 		<wpf:CommandProxy x:Key="CopyPostIdCommand" Command="{Binding CopyPostIdCommand}"/>
 		<wpf:CommandProxy x:Key="CopyPostLinkCommand" Command="{Binding CopyPostLinkCommand}"/>
+		<wpf:CommandProxy x:Key="CopyPostImageCommand" Command="{Binding CopyPostImageCommand}"/>
+		<wpf:CommandProxy x:Key="ToggleHidePostCommand" Command="{Binding ToggleHidePostCommand}"/>
 
 	</Control.Resources>
 
@@ -505,6 +507,12 @@
 														<Separator/>
 
 														<MenuItem
+															bf:IconExtension.Icon="Image"
+															bf:ShortcutUI.ActionId="Posts.CopyImage"
+															Command="{StaticResource CopyPostImageCommand}"
+															CommandParameter="{Binding Post}"
+															Header="Copy Image"/>
+														<MenuItem
 															bf:IconExtension.Icon="Copy"
 															Command="{StaticResource CopyPostIdCommand}"
 															CommandParameter="{Binding Post}"
@@ -515,6 +523,15 @@
 															Command="{StaticResource CopyPostLinkCommand}"
 															CommandParameter="{Binding Post}"
 															Header="Copy Post Link"/>
+
+														<Separator/>
+
+														<MenuItem
+															bf:IconExtension.Icon="Block"
+															Command="{StaticResource ToggleHidePostCommand}"
+															CommandParameter="{Binding}"
+															Header="Hide Post"
+															Tag="HidePostMenuItem"/>
 													</ContextMenu>
 												</Setter.Value>
 											</Setter>

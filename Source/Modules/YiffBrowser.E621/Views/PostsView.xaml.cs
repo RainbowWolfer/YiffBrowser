@@ -167,6 +167,21 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		if (addMenu != null) {
 			PopulateAddToCollectionSubmenu(addMenu, card);
 		}
+
+		MenuItem? hideItem = menu.Items.OfType<MenuItem>().FirstOrDefault(m => Equals(m.Tag, "HidePostMenuItem"));
+		if (hideItem != null) {
+			List<E621Post> targets = viewModel.ResolveCardActionTargets(card);
+			HiddenPostsService hiddenSvc = HiddenPostsService.Get(viewModel.ModuleType);
+			bool allHidden = targets.Count > 0 && targets.All(p => hiddenSvc.IsHidden(p.ID));
+			if (targets.Count > 1) {
+				hideItem.Header = allHidden ? $"Unhide {targets.Count} Selected Posts" : $"Hide {targets.Count} Selected Posts";
+			} else {
+				hideItem.Header = allHidden ? "Unhide Post" : "Hide Post";
+			}
+			YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(
+				hideItem,
+				allHidden ? RW.Icons.IconNameEnum.EyeOpen : RW.Icons.IconNameEnum.Block);
+		}
 	}
 
 	private void PopulateAddToCollectionSubmenu(MenuItem addMenu, PostCardControl card) {
@@ -578,6 +593,7 @@ internal class PostsViewModel(
 
 	private CancellationTokenSource? paginationLoadingCts;
 	private TagListsService? tagLists;
+	private HiddenPostsService? hiddenPosts;
 	private LocalCollectionService? collectionService;
 
 	protected override void OnInitializeInRuntime() {
@@ -619,9 +635,14 @@ internal class PostsViewModel(
 			return;
 		}
 		TagListsService lists = TagListsService.Get(ModuleType);
+		HiddenPostsService hidden = HiddenPostsService.Get(ModuleType);
+		bool bypassHidden = HiddenPostsService.ShouldBypassHiddenFilter(TabItem.Kind, TabItem.Tags);
 		BlacklistDisplayMode mode = AppSettingsService.Instance.Model.BlacklistDisplayMode;
 		VisiblePosts.Clear();
 		foreach (E621Post post in TabItem.Posts) {
+			if (!bypassHidden && hidden.IsHidden(post.ID)) {
+				continue;
+			}
 			if (lists.Evaluate(post).IsBlacklisted && mode == BlacklistDisplayMode.Hide) {
 				continue;
 			}
@@ -752,11 +773,15 @@ internal class PostsViewModel(
 		tagLists = TagListsService.Get(ModuleType);
 		tagLists.EnsureLoaded();
 		tagLists.Changed += OnTagListsChanged;
+		hiddenPosts = HiddenPostsService.Get(ModuleType);
+		hiddenPosts.Changed += OnTagListsChanged;
 	}
 
 	private void UnsubscribeTagLists() {
 		tagLists?.Changed -= OnTagListsChanged;
 		tagLists = null;
+		hiddenPosts?.Changed -= OnTagListsChanged;
+		hiddenPosts = null;
 	}
 
 	private void SubscribeCollections() {
@@ -850,9 +875,14 @@ internal class PostsViewModel(
 		}
 
 		TagListsService lists = TagListsService.Get(ModuleType);
+		HiddenPostsService hidden = HiddenPostsService.Get(ModuleType);
+		bool bypassHidden = HiddenPostsService.ShouldBypassHiddenFilter(TabItem.Kind, TabItem.Tags);
 		BlacklistDisplayMode mode = AppSettingsService.Instance.Model.BlacklistDisplayMode;
 		List<(E621Post Post, PostTagAppearance Appearance)> wanted = [];
 		foreach (E621Post post in TabItem.Posts) {
+			if (!bypassHidden && hidden.IsHidden(post.ID)) {
+				continue;
+			}
 			PostTagAppearance appearance = lists.Evaluate(post);
 			if (appearance.IsBlacklisted && mode == BlacklistDisplayMode.Hide) {
 				continue;
@@ -1354,6 +1384,89 @@ internal class PostsViewModel(
 	}
 	private bool CanCopyPostLink(E621Post? post) => post != null;
 
+	private AsyncCommand<E621Post?>? copyPostImageCommand;
+	public ICommand CopyPostImageCommand => copyPostImageCommand ??= new AsyncCommand<E621Post?>(CopyPostImageAsync, p => p != null);
+	private Task CopyPostImageAsync(E621Post? post) =>
+		PostImageClipboardHelper.CopyPostImageAsync(post, msg => TabItem?.ParentViewModel.ShowToast(msg));
+
+	private DelegateCommand<PostCardControl?>? toggleHidePostCommand;
+	public IDelegateCommand ToggleHidePostCommand => toggleHidePostCommand ??= new(ToggleHidePost, c => c?.Post != null);
+	private void ToggleHidePost(PostCardControl? card) {
+		if (card?.Post == null) {
+			return;
+		}
+
+		List<E621Post> targets = ResolveCardActionTargets(card);
+		if (targets.Count == 0) {
+			return;
+		}
+
+		HiddenPostsService service = HiddenPostsService.Get(ModuleType);
+		bool allHidden = targets.All(p => service.IsHidden(p.ID));
+
+		if (allHidden) {
+			int unhidden = service.UnhideMany(targets.Select(p => p.ID));
+			if (unhidden > 0) {
+				TabItem?.ParentViewModel.ShowToast(unhidden == 1 ? $"Unhidden post #{targets[0].ID}" : $"Unhidden {unhidden} posts");
+			}
+			return;
+		}
+
+		int hiddenCount = service.HideMany(targets);
+		if (targets.Count > 1 && IsMultiSelecting) {
+			IsMultiSelecting = false;
+		}
+		if (hiddenCount > 0) {
+			TabItem?.ParentViewModel.ShowToast(hiddenCount == 1 ? $"Hidden post #{targets[0].ID}" : $"Hidden {hiddenCount} posts");
+		}
+	}
+
+	internal void ToggleHidePostFromDetail(E621Post post) {
+		if (post == null || post.ID <= 0) {
+			return;
+		}
+
+		HiddenPostsService service = HiddenPostsService.Get(ModuleType);
+		if (service.IsHidden(post.ID)) {
+			service.Unhide(post.ID);
+			TabItem?.ParentViewModel.ShowToast($"Unhidden post #{post.ID}");
+			return;
+		}
+
+		bool bypassHidden = TabItem != null && HiddenPostsService.ShouldBypassHiddenFilter(TabItem.Kind, TabItem.Tags);
+		E621Post? nextPost = null;
+		if (!bypassHidden) {
+			IList<E621Post> list = NavigationPosts;
+			int idx = -1;
+			for (int i = 0; i < list.Count; i++) {
+				if (list[i].ID == post.ID) {
+					idx = i;
+					break;
+				}
+			}
+
+			if (idx >= 0) {
+				if (idx + 1 < list.Count) {
+					nextPost = list[idx + 1];
+				} else if (idx - 1 >= 0) {
+					nextPost = list[idx - 1];
+				}
+			}
+		}
+
+		service.Hide(post);
+		TabItem?.ParentViewModel.ShowToast($"Hidden post #{post.ID}");
+
+		if (!bypassHidden) {
+			SyncCardsWithTagLists();
+			if (nextPost != null && !service.IsHidden(nextPost.ID)) {
+				ViewPostDetailDirect(nextPost);
+			} else {
+				QuitPostDetailView();
+			}
+		}
+	}
+
 	public bool IsPostSelected(E621Post? post) => FindCard(post)?.IsSelected == true;
 
 	public void SetPostSelected(E621Post? post, bool selected) {
@@ -1754,6 +1867,14 @@ internal class PostsViewModel(
 	internal bool CopyFocusedPostLink() {
 		if (GetFocusedPostCard() is { Post: { } post } && CopyPostLinkCommand.CanExecute(post)) {
 			CopyPostLinkCommand.Execute(post);
+			return true;
+		}
+		return false;
+	}
+
+	internal bool CopyFocusedPostImage() {
+		if (GetFocusedPostCard() is { Post: { } post } && CopyPostImageCommand.CanExecute(post)) {
+			CopyPostImageCommand.Execute(post);
 			return true;
 		}
 		return false;

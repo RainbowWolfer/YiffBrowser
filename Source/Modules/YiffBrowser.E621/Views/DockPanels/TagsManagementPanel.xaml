@@ -30,6 +30,9 @@
 		<wpf:CommandProxy x:Key="DeleteHighlightGroupCommand" Command="{Binding DeleteHighlightGroupCommand}"/>
 		<wpf:CommandProxy x:Key="DuplicateHighlightRuleCommand" Command="{Binding DuplicateHighlightRuleCommand}"/>
 		<wpf:CommandProxy x:Key="DeleteHighlightRuleCommand" Command="{Binding DeleteHighlightRuleCommand}"/>
+		<wpf:CommandProxy x:Key="OpenHiddenPostCommand" Command="{Binding OpenHiddenPostCommand}"/>
+		<wpf:CommandProxy x:Key="CopyHiddenPostIdCommand" Command="{Binding CopyHiddenPostIdCommand}"/>
+		<wpf:CommandProxy x:Key="UnhidePostCommand" Command="{Binding UnhidePostCommand}"/>
 
 		<Style x:Key="CompactIconButton" TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
 			<Setter Property="Width" Value="26"/>
@@ -1184,6 +1187,292 @@
 					</Grid>
 				</Border>
 			</Grid>
+		</TabItem>
+
+		<!-- ==================== HIDDEN POSTS TAB ==================== -->
+		<TabItem>
+			<TabItem.Header>
+				<StackPanel Orientation="Horizontal">
+					<bf:HorizontalIconText IconName="Block" Spacing="6" Text="Hidden Posts"/>
+					<TextBlock
+						Margin="5,0,0,0"
+						VerticalAlignment="Center"
+						FontSize="12"
+						Opacity="0.6"
+						Text="{Binding TotalHiddenPostsCount, StringFormat='{}({0})'}"/>
+				</StackPanel>
+			</TabItem.Header>
+
+			<DockPanel>
+				<!-- Top Toolbar -->
+				<Border
+					Padding="8,5"
+					BorderThickness="0,0,0,1"
+					BorderBrush="{DynamicResource BorderBrush}"
+					DockPanel.Dock="Top">
+					<DockPanel>
+						<!-- Right: Selection & Batch Actions -->
+						<StackPanel
+							Margin="8,0,0,0"
+							DockPanel.Dock="Right"
+							Orientation="Horizontal">
+							<Button
+								Style="{StaticResource CompactIconButton}"
+								Command="{Binding SelectAllHiddenPostsCommand}"
+								ToolTip="Select all visible hidden posts">
+								<bf:IconText Icon="SelectAllOn"/>
+							</Button>
+							<Button
+								Style="{StaticResource CompactIconButton}"
+								Margin="4,0,0,0"
+								Command="{Binding DeselectAllHiddenPostsCommand}"
+								ToolTip="Clear selection">
+								<bf:IconText Icon="SelectAllOff"/>
+							</Button>
+							<Button
+								Height="26"
+								MinHeight="0"
+								Margin="8,0,0,0"
+								Padding="8,0"
+								Command="{Binding UnhideSelectedPostsCommand}"
+								ToolTip="Unhide selected posts">
+								<bf:HorizontalIconText IconName="EyeOpen" Spacing="5" Text="{Binding UnhideSelectedHeader}"/>
+							</Button>
+							<Grid Margin="6,0,0,0">
+								<Button x:Name="ClearAllHiddenPostsButton"
+									Height="26"
+									MinHeight="0"
+									Padding="8,0"
+									Command="{Binding RequestClearAllHiddenPostsCommand}"
+									ToolTip="Unhide all hidden posts">
+									<bf:HorizontalIconText IconName="Delete" Spacing="5" Text="Clear All"/>
+								</Button>
+								<Popup
+									AllowsTransparency="True"
+									IsOpen="{Binding IsClearAllHiddenConfirmOpen, Mode=TwoWay}"
+									Placement="Bottom"
+									PlacementTarget="{Binding ElementName=ClearAllHiddenPostsButton}"
+									PopupAnimation="Fade"
+									StaysOpen="False"
+									VerticalOffset="4">
+									<Border
+										Style="{StaticResource ButtonPopupBorder}"
+										MinWidth="220"
+										Padding="10">
+										<StackPanel>
+											<TextBlock
+												FontWeight="SemiBold"
+												Text="Unhide all hidden posts?"/>
+											<TextBlock
+												Margin="0,4,0,10"
+												FontSize="12"
+												Opacity="0.7"
+												Text="{Binding TotalHiddenPostsCount, StringFormat='{}All {0} hidden post(s) for this site will be restored.'}"
+												TextWrapping="Wrap"/>
+											<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+												<Button
+													Height="26"
+													MinHeight="0"
+													Padding="10,0"
+													Command="{Binding CancelClearAllHiddenPostsCommand}"
+													Content="Cancel"/>
+												<Button
+													Style="{StaticResource ButtonDanger}"
+													Height="26"
+													MinHeight="0"
+													Margin="6,0,0,0"
+													Padding="10,0"
+													Command="{Binding ConfirmClearAllHiddenPostsCommand}"
+													Content="Clear All"/>
+											</StackPanel>
+										</StackPanel>
+									</Border>
+								</Popup>
+							</Grid>
+						</StackPanel>
+
+						<!-- Left: Filter & Quick Hide by ID -->
+						<StackPanel Orientation="Horizontal">
+							<hc:TextBox
+								Width="220"
+								Height="26"
+								MinHeight="0"
+								Padding="6,0"
+								hc:InfoElement.MinContentHeight="0"
+								hc:InfoElement.Placeholder="Filter by Post ID or note..."
+								hc:InfoElement.ShowClearButton="True"
+								Text="{Binding HiddenPostsFilterText, UpdateSourceTrigger=PropertyChanged}"/>
+							<hc:TextBox
+								Width="130"
+								Height="26"
+								MinHeight="0"
+								Margin="8,0,0,0"
+								Padding="6,0"
+								hc:InfoElement.MinContentHeight="0"
+								hc:InfoElement.Placeholder="Hide #ID (Enter)"
+								KeyDown="AddHiddenPostIdBox_KeyDown"
+								Text="{Binding AddHiddenPostIdText, UpdateSourceTrigger=PropertyChanged}"/>
+							<Button
+								Style="{StaticResource CompactIconButton}"
+								Margin="4,0,0,0"
+								Command="{Binding HidePostByIdInputCommand}"
+								ToolTip="Hide post by ID">
+								<bf:IconText Icon="Add"/>
+							</Button>
+						</StackPanel>
+					</DockPanel>
+				</Border>
+
+				<!-- Hidden Posts List -->
+				<Grid>
+					<ListBox
+						Style="{StaticResource ListBox.Custom}"
+						BorderThickness="0"
+						bf:BorderExtension.CornerRadius="0"
+						ItemsSource="{Binding FilteredHiddenPosts}"
+						ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+						VirtualizingPanel.IsVirtualizing="True"
+						VirtualizingPanel.ScrollUnit="Pixel"
+						VirtualizingPanel.VirtualizationMode="Recycling">
+						<ListBox.ItemContainerStyle>
+							<Style TargetType="ListBoxItem" BasedOn="{StaticResource ListBoxItem.Custom}">
+								<EventSetter Event="MouseDoubleClick" Handler="HiddenPostItem_MouseDoubleClick"/>
+								<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+								<Setter Property="Padding" Value="8,4"/>
+								<Setter Property="Margin" Value="0"/>
+							</Style>
+						</ListBox.ItemContainerStyle>
+						<ListBox.ItemTemplate>
+							<DataTemplate DataType="{x:Type local:HiddenPostRowItem}">
+								<DockPanel Background="Transparent">
+									<DockPanel.ContextMenu>
+										<ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+											<MenuItem
+												bf:IconExtension.Icon="EyeOpen"
+												Command="{StaticResource OpenHiddenPostCommand}"
+												CommandParameter="{Binding}"
+												Header="Open Post"/>
+											<MenuItem
+												bf:IconExtension.Icon="Copy"
+												Command="{StaticResource CopyHiddenPostIdCommand}"
+												CommandParameter="{Binding}"
+												Header="Copy Post ID"/>
+											<Separator/>
+											<MenuItem
+												bf:IconExtension.Icon="Dismiss"
+												Command="{StaticResource UnhidePostCommand}"
+												CommandParameter="{Binding}"
+												Header="Unhide Post"/>
+										</ContextMenu>
+									</DockPanel.ContextMenu>
+
+									<!-- Left: CheckBox + Thumbnail -->
+									<CheckBox
+										Margin="0,0,8,0"
+										VerticalAlignment="Center"
+										DockPanel.Dock="Left"
+										IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+
+									<wpf:ClippingBorder
+										Width="40"
+										Height="40"
+										Margin="0,0,10,0"
+										VerticalAlignment="Center"
+										Background="{DynamicResource SecondaryRegionBrush}"
+										CornerRadius="4"
+										DockPanel.Dock="Left">
+										<Grid>
+											<bf:IconText
+												HorizontalAlignment="Center"
+												VerticalAlignment="Center"
+												FontSize="15"
+												Icon="Image"
+												Opacity="0.35"/>
+											<Image
+												Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"
+												Stretch="UniformToFill"
+												Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+										</Grid>
+									</wpf:ClippingBorder>
+
+									<!-- Right: Actions -->
+									<StackPanel
+										Margin="10,0,0,0"
+										VerticalAlignment="Center"
+										DockPanel.Dock="Right"
+										Orientation="Horizontal">
+										<Button
+											Height="26"
+											MinHeight="0"
+											Padding="8,0"
+											Command="{StaticResource OpenHiddenPostCommand}"
+											CommandParameter="{Binding}"
+											ToolTip="Open post in a new tab">
+											<bf:HorizontalIconText IconName="EyeOpen" Spacing="4" Text="Open"/>
+										</Button>
+										<Button
+											Style="{StaticResource CompactIconButton}"
+											Margin="4,0,0,0"
+											Command="{StaticResource CopyHiddenPostIdCommand}"
+											CommandParameter="{Binding}"
+											ToolTip="Copy Post ID">
+											<bf:IconText Icon="Copy"/>
+										</Button>
+										<Button
+											Height="26"
+											MinHeight="0"
+											Margin="4,0,0,0"
+											Padding="8,0"
+											Command="{StaticResource UnhidePostCommand}"
+											CommandParameter="{Binding}"
+											ToolTip="Unhide this post">
+											<bf:HorizontalIconText IconName="Dismiss" Spacing="4" Text="Unhide"/>
+										</Button>
+									</StackPanel>
+
+									<!-- Middle: ID + Date + Note -->
+									<Grid VerticalAlignment="Center">
+										<Grid.ColumnDefinitions>
+											<ColumnDefinition Width="125"/>
+											<ColumnDefinition Width="*"/>
+										</Grid.ColumnDefinitions>
+										<StackPanel Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center">
+											<TextBlock
+												FontFamily="Cascadia Mono, Consolas"
+												FontSize="13"
+												FontWeight="SemiBold"
+												Text="{Binding PostIdLabel}"/>
+											<TextBlock
+												Margin="0,2,0,0"
+												FontSize="11"
+												Opacity="0.55"
+												Text="{Binding HiddenAtText}"/>
+										</StackPanel>
+										<hc:TextBox
+											Grid.Column="1"
+											Height="26"
+											MinHeight="0"
+											Padding="6,0"
+											VerticalAlignment="Center"
+											hc:InfoElement.MinContentHeight="0"
+											hc:InfoElement.Placeholder="Add note..."
+											KeyDown="HiddenPostNoteBox_KeyDown"
+											LostFocus="HiddenPostNoteBox_LostFocus"
+											Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+									</Grid>
+								</DockPanel>
+							</DataTemplate>
+						</ListBox.ItemTemplate>
+					</ListBox>
+
+					<TextBlock
+						HorizontalAlignment="Center"
+						VerticalAlignment="Center"
+						Opacity="0.45"
+						Text="{Binding HiddenPostsEmptyMessage}"
+						Visibility="{Binding HasFilteredHiddenPosts, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+				</Grid>
+			</DockPanel>
 		</TabItem>
 
 	</TabControl>

@@ -62,6 +62,9 @@ public class AppProfileModel {
 	/// <summary>Per-module block / highlight / tag-bookmark lists.</summary>
 	public List<ModuleTagListsState> ModuleTagLists { get; set; } = [];
 
+	/// <summary>Per-module explicitly hidden posts (persisted independently of tag blacklist display mode).</summary>
+	public List<ModuleHiddenPostsState> ModuleHiddenPosts { get; set; } = [];
+
 	/// <summary>Per-module local post collections.</summary>
 	public List<ModuleCollectionsState> ModuleCollections { get; set; } = [];
 
@@ -272,4 +275,18 @@ public class LocalCollectionState {
 	public List<int> PostIds { get; set; } = [];
 	public DateTime CreatedAt { get; set; } = DateTime.Now;
 	public DateTime UpdatedAt { get; set; } = DateTime.Now;
+}
+
+[JsonObject]
+public class ModuleHiddenPostsState {
+	public string Module { get; set; } = string.Empty;
+	public List<HiddenPostEntryState> Posts { get; set; } = [];
+}
+
+[JsonObject]
+public class HiddenPostEntryState {
+	public int PostId { get; set; }
+	public string? PreviewUrl { get; set; }
+	public string? Note { get; set; }
+	public DateTime HiddenAt { get; set; } = DateTime.Now;
 }

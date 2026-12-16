@@ -1147,12 +1147,48 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	}
 
 
+	private DelegateCommand? copyFrameCommand;
+	public IDelegateCommand CopyFrameCommand => copyFrameCommand ??= new(() => CopyCurrentFrame(), CanCopyCurrentFrame);
+	private bool CanCopyCurrentFrame() => !isBlockedByBlacklist && (Player != null || PreviewBitmap != null);
+
+	internal bool CopyCurrentFrame() {
+		if (isBlockedByBlacklist) {
+			return false;
+		}
+
+		BitmapSource? frame = null;
+		bool fromVideoFrame = false;
+		try {
+			if (Player != null && IsFileReady) {
+				frame = Player.TakeSnapshotToBitmapSource();
+				fromVideoFrame = frame != null;
+			}
+		} catch (Exception ex) {
+			Debug.WriteLine(ex);
+		}
+
+		frame ??= PreviewBitmap;
+		if (frame == null) {
+			return false;
+		}
+
+		bool copied = PostImageClipboardHelper.CopyBitmapToClipboard(frame);
+		if (copied) {
+			(DataContext as PostDetailViewModel)?.ParentViewModel?.TabItem.ParentViewModel.ShowToast(
+				fromVideoFrame ? "Copied video frame to clipboard" : "Copied video preview to clipboard");
+		}
+		return copied;
+	}
+
 	private ContextMenu CreateContextMenu() {
 		PostDisplayerContextMenu contextMenu = new() {
 			IsVideo = true,
 		};
 
 		contextMenu.SetBinding(PostDisplayerContextMenu.DisplayerProperty, new Binding() {
+			Source = this,
+		});
+		contextMenu.SetBinding(PostDisplayerContextMenu.VideoDisplayerProperty, new Binding() {
 			Source = this,
 		});
 		contextMenu.SetBinding(PostDisplayerContextMenu.VideoControlsParametersProperty, new Binding(nameof(VideoControlsParameters)) {

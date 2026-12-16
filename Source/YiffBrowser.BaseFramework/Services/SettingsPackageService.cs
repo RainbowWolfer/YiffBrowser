@@ -54,6 +54,9 @@ public sealed class SettingsPackageModel {
 	public List<ModuleTagListsState>? TagLists { get; set; }
 
 	[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+	public List<ModuleHiddenPostsState>? HiddenPosts { get; set; }
+
+	[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 	public List<QuickSearchPresetState>? QuickSearchPresets { get; set; }
 
 	public SettingsPackageSections GetAvailableSections() {
@@ -70,7 +73,7 @@ public sealed class SettingsPackageModel {
 		if (Bookmarks != null) {
 			sections |= SettingsPackageSections.Bookmarks;
 		}
-		if (TagLists != null) {
+		if (TagLists != null || HiddenPosts != null) {
 			sections |= SettingsPackageSections.TagLists;
 		}
 		if (QuickSearchPresets != null) {
@@ -176,6 +179,7 @@ public sealed class SettingsPackageService(
 				state.FollowPendingUpload = false;
 			}
 			package.TagLists = cloned;
+			package.HiddenPosts = DeepClone(appProfileService.Model.ModuleHiddenPosts ?? []);
 		}
 
 		if (sections.HasFlag(SettingsPackageSections.QuickSearchPresets)) {
@@ -283,13 +287,24 @@ public sealed class SettingsPackageService(
 			profileChanged = true;
 		}
 
-		if (sections.HasFlag(SettingsPackageSections.TagLists) && package.TagLists != null) {
-			List<ModuleTagListsState> incoming = DeepClone(package.TagLists);
-			if (listMode == ListImportMode.Replace) {
-				ReplaceTagListsPreservingSync(appProfileService.Model.ModuleTagLists ??= [], incoming);
-			} else {
-				appProfileService.Model.ModuleTagLists ??= [];
-				MergeTagLists(appProfileService.Model.ModuleTagLists, incoming);
+		if (sections.HasFlag(SettingsPackageSections.TagLists) && (package.TagLists != null || package.HiddenPosts != null)) {
+			if (package.TagLists != null) {
+				List<ModuleTagListsState> incoming = DeepClone(package.TagLists);
+				if (listMode == ListImportMode.Replace) {
+					ReplaceTagListsPreservingSync(appProfileService.Model.ModuleTagLists ??= [], incoming);
+				} else {
+					appProfileService.Model.ModuleTagLists ??= [];
+					MergeTagLists(appProfileService.Model.ModuleTagLists, incoming);
+				}
+			}
+			if (package.HiddenPosts != null) {
+				List<ModuleHiddenPostsState> incomingHidden = DeepClone(package.HiddenPosts);
+				if (listMode == ListImportMode.Replace) {
+					appProfileService.Model.ModuleHiddenPosts = incomingHidden;
+				} else {
+					appProfileService.Model.ModuleHiddenPosts ??= [];
+					MergeHiddenPosts(appProfileService.Model.ModuleHiddenPosts, incomingHidden);
+				}
 			}
 			applied |= SettingsPackageSections.TagLists;
 			profileChanged = true;
@@ -475,6 +490,46 @@ public sealed class SettingsPackageService(
 					&& string.Equals(NormalizeTagArrayKey(n.Tags), key, StringComparison.OrdinalIgnoreCase));
 				if (!duplicate) {
 					target.Add(node);
+				}
+			}
+		}
+	}
+
+	private static void MergeHiddenPosts(List<ModuleHiddenPostsState> target, List<ModuleHiddenPostsState> incoming) {
+		foreach (ModuleHiddenPostsState incMod in incoming) {
+			if (string.IsNullOrWhiteSpace(incMod.Module)) {
+				continue;
+			}
+
+			ModuleHiddenPostsState? existingMod = target.FirstOrDefault(m => string.Equals(m.Module, incMod.Module, StringComparison.OrdinalIgnoreCase));
+			if (existingMod == null) {
+				target.Add(incMod);
+				continue;
+			}
+
+			existingMod.Posts ??= [];
+			Dictionary<int, HiddenPostEntryState> byId = [];
+			foreach (HiddenPostEntryState entry in existingMod.Posts) {
+				if (entry.PostId > 0) {
+					byId.TryAdd(entry.PostId, entry);
+				}
+			}
+
+			foreach (HiddenPostEntryState incEntry in incMod.Posts ?? []) {
+				if (incEntry.PostId <= 0) {
+					continue;
+				}
+
+				if (byId.TryGetValue(incEntry.PostId, out HiddenPostEntryState? current)) {
+					if (string.IsNullOrWhiteSpace(current.PreviewUrl) && !string.IsNullOrWhiteSpace(incEntry.PreviewUrl)) {
+						current.PreviewUrl = incEntry.PreviewUrl;
+					}
+					if (string.IsNullOrWhiteSpace(current.Note) && !string.IsNullOrWhiteSpace(incEntry.Note)) {
+						current.Note = incEntry.Note;
+					}
+				} else {
+					existingMod.Posts.Add(incEntry);
+					byId[incEntry.PostId] = incEntry;
 				}
 			}
 		}

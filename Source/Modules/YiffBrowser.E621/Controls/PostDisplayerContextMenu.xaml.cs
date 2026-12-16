@@ -44,6 +44,19 @@ public partial class PostDisplayerContextMenu : ContextMenu {
 		new PropertyMetadata(null)
 	);
 
+	/// <summary>Set by the video displayer only, so video-specific commands do not bind against an image displayer.</summary>
+	public object? VideoDisplayer {
+		get => GetValue(VideoDisplayerProperty);
+		set => SetValue(VideoDisplayerProperty, value);
+	}
+
+	public static readonly DependencyProperty VideoDisplayerProperty = DependencyProperty.Register(
+		nameof(VideoDisplayer),
+		typeof(object),
+		typeof(PostDisplayerContextMenu),
+		new PropertyMetadata(null)
+	);
+
 	public VideoControlsParameters? VideoControlsParameters {
 		get => (VideoControlsParameters?)GetValue(VideoControlsParametersProperty);
 		set => SetValue(VideoControlsParametersProperty, value);

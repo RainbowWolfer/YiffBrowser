@@ -310,6 +310,136 @@ public partial class TagsManagementPanel : UserControl {
 			});
 		}
 	}
+
+	private void AddHiddenPostIdBox_KeyDown(object sender, KeyEventArgs e) {
+		if (DataContext is not TagsManagementPanelViewModel vm) {
+			return;
+		}
+
+		if (e.Key == Key.Enter) {
+			if (vm.HidePostByIdInputCommand.CanExecute(null)) {
+				vm.HidePostByIdInputCommand.Execute(null);
+			}
+			e.Handled = true;
+		} else if (e.Key == Key.Escape) {
+			vm.AddHiddenPostIdText = string.Empty;
+			e.Handled = true;
+		}
+	}
+
+	private void HiddenPostNoteBox_KeyDown(object sender, KeyEventArgs e) {
+		if (sender is not TextBox { DataContext: HiddenPostRowItem item } box) {
+			return;
+		}
+
+		if (e.Key == Key.Enter) {
+			item.CommitNote();
+			Keyboard.ClearFocus();
+			e.Handled = true;
+		} else if (e.Key == Key.Escape) {
+			item.RevertNote();
+			Keyboard.ClearFocus();
+			e.Handled = true;
+		}
+	}
+
+	private void HiddenPostNoteBox_LostFocus(object sender, RoutedEventArgs e) {
+		if (sender is TextBox { DataContext: HiddenPostRowItem item }) {
+			item.CommitNote();
+		}
+	}
+
+	private void HiddenPostItem_MouseDoubleClick(object sender, MouseButtonEventArgs e) {
+		if (IsInsideInteractiveInput(e.OriginalSource as DependencyObject)) {
+			return;
+		}
+
+		if (DataContext is TagsManagementPanelViewModel vm
+			&& sender is FrameworkElement { DataContext: HiddenPostRowItem item }
+			&& vm.OpenHiddenPostCommand.CanExecute(item)) {
+			vm.OpenHiddenPostCommand.Execute(item);
+			e.Handled = true;
+		}
+	}
+
+	private static bool IsInsideInteractiveInput(DependencyObject? source) {
+		for (DependencyObject? current = source; current != null; current = System.Windows.Media.VisualTreeHelper.GetParent(current)) {
+			if (current is System.Windows.Controls.Primitives.ButtonBase
+				or System.Windows.Controls.Primitives.TextBoxBase) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+}
+
+internal sealed class HiddenPostRowItem : BindableBase {
+	private readonly Action<HiddenPostRowItem> onSelectionChanged;
+	private readonly Action<HiddenPostRowItem, string?> onNoteCommitted;
+	private string committedNote;
+
+	public HiddenPostRowItem(
+		HiddenPostEntryState entry,
+		bool isSelected,
+		Action<HiddenPostRowItem> onSelectionChanged,
+		Action<HiddenPostRowItem, string?> onNoteCommitted) {
+		PostId = entry.PostId;
+		PreviewUrl = entry.PreviewUrl;
+		HiddenAt = entry.HiddenAt;
+		committedNote = entry.Note ?? string.Empty;
+		note = committedNote;
+		this.isSelected = isSelected;
+		this.onSelectionChanged = onSelectionChanged;
+		this.onNoteCommitted = onNoteCommitted;
+	}
+
+	public int PostId { get; }
+	public string PostIdLabel => $"#{PostId}";
+	public string? PreviewUrl { get; }
+	public DateTime HiddenAt { get; }
+	public string HiddenAtText => HiddenAt == default ? string.Empty : HiddenAt.ToString("yyyy-MM-dd HH:mm");
+
+	private bool isSelected;
+	public bool IsSelected {
+		get => isSelected;
+		set {
+			if (SetProperty(ref isSelected, value, nameof(IsSelected))) {
+				onSelectionChanged(this);
+			}
+		}
+	}
+
+	public void SetSelectedSilently(bool value) {
+		if (isSelected != value) {
+			isSelected = value;
+			RaisePropertyChanged(nameof(IsSelected));
+		}
+	}
+
+	private string note = string.Empty;
+	public string Note {
+		get => note;
+		set => SetProperty(ref note, value ?? string.Empty, nameof(Note));
+	}
+
+	public void RevertNote() {
+		Note = committedNote;
+	}
+
+	public void CommitNote() {
+		string trimmed = (Note ?? string.Empty).Trim();
+		if (string.Equals(trimmed, committedNote, StringComparison.Ordinal)) {
+			if (!string.Equals(Note, trimmed, StringComparison.Ordinal)) {
+				Note = trimmed;
+			}
+			return;
+		}
+
+		committedNote = trimmed;
+		Note = trimmed;
+		onNoteCommitted(this, string.IsNullOrEmpty(trimmed) ? null : trimmed);
+	}
 }
 
 [DockPanelID(nameof(TagsManagementPanelItem), remainInstance: true)]
@@ -322,8 +452,11 @@ internal class TagsManagementPanelItem : DockPanelItemBase<TagsManagementPanel> 
 
 internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagementPanelItem> {
 	private TagListsService? service;
+	private HiddenPostsService? hiddenPostsService;
 	private E621API? api;
 	private int suppressServiceRebuild;
+	private int suppressHiddenPostsRebuild;
+	private readonly HashSet<int> selectedHiddenPostIds = [];
 	private (int TabIndex, string? GroupId, string? RuleId)? pendingFocus;
 	private CancellationTokenSource? autocompleteCts;
 	private TagTokenSpan? activeTokenSpan;
@@ -334,6 +467,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 
 	public ObservableCollection<BlockGroupItem> BlockGroups { get; } = [];
 	public ObservableCollection<HighlightGroupItem> HighlightGroups { get; } = [];
+	public ObservableCollection<HiddenPostRowItem> FilteredHiddenPosts { get; } = [];
 	public ObservableCollection<ColorSwatchItem> ColorSwatches { get; } = [];
 	public ObservableCollection<GlyphChoiceItem> GlyphChoices { get; } = [];
 	public ObservableCollection<SearchTagItem> AutocompleteSuggestions { get; } = [];
@@ -643,6 +777,51 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	public int TotalBlockRuleCount => BlockGroups.Sum(g => g.RuleCount);
 	public int TotalHighlightRuleCount => HighlightGroups.Sum(g => g.RuleCount);
 
+	public int TotalHiddenPostsCount {
+		get => GetProperty(() => TotalHiddenPostsCount);
+		private set {
+			if (SetProperty(() => TotalHiddenPostsCount, value)) {
+				RaisePropertyChanged(() => HasHiddenPosts);
+				RaisePropertyChanged(() => HiddenPostsEmptyMessage);
+			}
+		}
+	}
+
+	public bool HasHiddenPosts => TotalHiddenPostsCount > 0;
+	public bool HasFilteredHiddenPosts => FilteredHiddenPosts.Count > 0;
+	public string HiddenPostsEmptyMessage => TotalHiddenPostsCount == 0
+		? "No hidden posts yet. Right-click any post and choose Hide Post."
+		: "No hidden posts match your filter.";
+
+	public string HiddenPostsFilterText {
+		get => GetProperty(() => HiddenPostsFilterText);
+		set {
+			if (SetProperty(() => HiddenPostsFilterText, value ?? string.Empty)) {
+				RebuildHiddenPosts();
+			}
+		}
+	}
+
+	public string AddHiddenPostIdText {
+		get => GetProperty(() => AddHiddenPostIdText);
+		set {
+			if (SetProperty(() => AddHiddenPostIdText, value ?? string.Empty)) {
+				hidePostByIdInputCommand?.RaiseCanExecuteChanged();
+			}
+		}
+	}
+
+	public int SelectedHiddenPostCount => selectedHiddenPostIds.Count;
+	public bool HasSelectedHiddenPosts => selectedHiddenPostIds.Count > 0;
+	public string UnhideSelectedHeader => SelectedHiddenPostCount > 0
+		? $"Unhide Selected ({SelectedHiddenPostCount})"
+		: "Unhide Selected";
+
+	public bool IsClearAllHiddenConfirmOpen {
+		get => GetProperty(() => IsClearAllHiddenConfirmOpen);
+		set => SetProperty(() => IsClearAllHiddenConfirmOpen, value);
+	}
+
 	protected override void OnInitialized() {
 		base.OnInitialized();
 		if (ViewParameter == null) {
@@ -654,10 +833,17 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 			service.SyncStateChanged -= OnServiceSyncStateChanged;
 		}
 
+		if (hiddenPostsService != null) {
+			hiddenPostsService.Changed -= OnHiddenPostsChanged;
+		}
+
 		api = E621API.GetAPI(ViewParameter.ModuleType);
 		service = TagListsService.Get(ViewParameter.ModuleType);
 		service.Changed += OnServiceChanged;
 		service.SyncStateChanged += OnServiceSyncStateChanged;
+		hiddenPostsService = HiddenPostsService.Get(ViewParameter.ModuleType);
+		hiddenPostsService.Changed += OnHiddenPostsChanged;
+
 		if (pendingFocus is { } target) {
 			pendingFocus = null;
 			SelectedTabIndex = target.TabIndex;
@@ -665,6 +851,8 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		} else {
 			RebuildAll();
 		}
+
+		RebuildHiddenPosts();
 	}
 
 	public void FocusHighlightRule(string? groupId = null, string? ruleId = null) {
@@ -677,6 +865,16 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		RebuildAll(selectHighlightGroupId: groupId, selectHighlightRuleId: ruleId);
 	}
 
+	public void FocusHiddenPosts() {
+		SelectedTabIndex = 2;
+		if (hiddenPostsService == null) {
+			pendingFocus = (2, null, null);
+			return;
+		}
+
+		RebuildHiddenPosts();
+	}
+
 	public override void Dispose() {
 		FlushPendingHighlightEditNotify();
 		CloseAutocomplete();
@@ -686,8 +884,104 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 			service = null;
 		}
 
+		if (hiddenPostsService != null) {
+			hiddenPostsService.Changed -= OnHiddenPostsChanged;
+			hiddenPostsService = null;
+		}
+
 		api = null;
 		base.Dispose();
+	}
+
+	private void OnHiddenPostsChanged(object? sender, EventArgs e) {
+		if (suppressHiddenPostsRebuild > 0) {
+			return;
+		}
+
+		System.Windows.Threading.Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			RebuildHiddenPosts();
+		} else {
+			dispatcher.BeginInvoke(RebuildHiddenPosts);
+		}
+	}
+
+	private void RebuildHiddenPosts() {
+		FilteredHiddenPosts.Clear();
+		if (hiddenPostsService == null) {
+			TotalHiddenPostsCount = 0;
+			selectedHiddenPostIds.Clear();
+			RaiseHiddenPostsUiProperties();
+			return;
+		}
+
+		IReadOnlyList<HiddenPostEntryState> allEntries = hiddenPostsService.GetEntries();
+		TotalHiddenPostsCount = allEntries.Count;
+
+		HashSet<int> validIds = allEntries.Select(e => e.PostId).ToHashSet();
+		selectedHiddenPostIds.RemoveWhere(id => !validIds.Contains(id));
+
+		string filter = (HiddenPostsFilterText ?? string.Empty).Trim();
+		string numericFilter = filter.TrimStart('#');
+
+		foreach (HiddenPostEntryState entry in allEntries) {
+			if (!string.IsNullOrEmpty(filter)) {
+				bool idMatch = entry.PostId.ToString().Contains(numericFilter, StringComparison.OrdinalIgnoreCase);
+				bool noteMatch = !string.IsNullOrEmpty(entry.Note)
+					&& entry.Note.Contains(filter, StringComparison.OrdinalIgnoreCase);
+				if (!idMatch && !noteMatch) {
+					continue;
+				}
+			}
+
+			bool isSelected = selectedHiddenPostIds.Contains(entry.PostId);
+			FilteredHiddenPosts.Add(new HiddenPostRowItem(entry, isSelected, OnHiddenPostRowSelectionChanged, OnHiddenPostNoteCommitted));
+		}
+
+		RaiseHiddenPostsUiProperties();
+	}
+
+	private void OnHiddenPostRowSelectionChanged(HiddenPostRowItem item) {
+		if (item.IsSelected) {
+			selectedHiddenPostIds.Add(item.PostId);
+		} else {
+			selectedHiddenPostIds.Remove(item.PostId);
+		}
+		RaiseHiddenPostsUiProperties();
+	}
+
+	private void OnHiddenPostNoteCommitted(HiddenPostRowItem item, string? note) {
+		if (hiddenPostsService == null) {
+			return;
+		}
+
+		suppressHiddenPostsRebuild++;
+		try {
+			hiddenPostsService.UpdateNote(item.PostId, note);
+		} finally {
+			suppressHiddenPostsRebuild--;
+		}
+	}
+
+	private void RaiseHiddenPostsUiProperties() {
+		RaisePropertyChanged(() => HasFilteredHiddenPosts);
+		RaisePropertyChanged(() => HiddenPostsEmptyMessage);
+		RaisePropertyChanged(() => SelectedHiddenPostCount);
+		RaisePropertyChanged(() => HasSelectedHiddenPosts);
+		RaisePropertyChanged(() => UnhideSelectedHeader);
+		RaiseHiddenPostCommandStates();
+	}
+
+	private void RaiseHiddenPostCommandStates() {
+		openHiddenPostCommand?.RaiseCanExecuteChanged();
+		copyHiddenPostIdCommand?.RaiseCanExecuteChanged();
+		unhidePostCommand?.RaiseCanExecuteChanged();
+		selectAllHiddenPostsCommand?.RaiseCanExecuteChanged();
+		deselectAllHiddenPostsCommand?.RaiseCanExecuteChanged();
+		unhideSelectedPostsCommand?.RaiseCanExecuteChanged();
+		requestClearAllHiddenPostsCommand?.RaiseCanExecuteChanged();
+		confirmClearAllHiddenPostsCommand?.RaiseCanExecuteChanged();
+		hidePostByIdInputCommand?.RaiseCanExecuteChanged();
 	}
 
 	private void OnServiceSyncStateChanged(object? sender, EventArgs e) {
@@ -846,6 +1140,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		pullFollowCommand?.RaiseCanExecuteChanged();
 		pushFollowCommand?.RaiseCanExecuteChanged();
 		undoFollowPullCommand?.RaiseCanExecuteChanged();
+		RaiseHiddenPostCommandStates();
 	}
 
 	// Block commands
@@ -1193,6 +1488,128 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		CloseAutocomplete();
 		CancelPendingHighlightEditNotify();
 		service.UndoFollowPull();
+	}
+
+	// Hidden Posts commands
+
+	private DelegateCommand<HiddenPostRowItem?>? openHiddenPostCommand;
+	public IDelegateCommand OpenHiddenPostCommand => openHiddenPostCommand ??= new(OpenHiddenPost, item => item != null);
+	private void OpenHiddenPost(HiddenPostRowItem? item) {
+		if (item == null) {
+			return;
+		}
+
+		MainViewModel.OpenPostByIdTab(item.PostId);
+	}
+
+	private DelegateCommand<HiddenPostRowItem?>? copyHiddenPostIdCommand;
+	public IDelegateCommand CopyHiddenPostIdCommand => copyHiddenPostIdCommand ??= new(CopyHiddenPostId, item => item != null);
+	private void CopyHiddenPostId(HiddenPostRowItem? item) {
+		if (item == null) {
+			return;
+		}
+
+		item.PostId.ToString().CopyToClipboard();
+		MainViewModel.ShowToast($"Copied Post ID #{item.PostId}");
+	}
+
+	private DelegateCommand<HiddenPostRowItem?>? unhidePostCommand;
+	public IDelegateCommand UnhidePostCommand => unhidePostCommand ??= new(UnhidePost, item => item != null && hiddenPostsService != null);
+	private void UnhidePost(HiddenPostRowItem? item) {
+		if (item == null || hiddenPostsService == null) {
+			return;
+		}
+
+		if (hiddenPostsService.Unhide(item.PostId)) {
+			MainViewModel.ShowToast($"Unhid post #{item.PostId}");
+		}
+	}
+
+	private DelegateCommand? selectAllHiddenPostsCommand;
+	public IDelegateCommand SelectAllHiddenPostsCommand => selectAllHiddenPostsCommand ??= new(SelectAllHiddenPosts, () => FilteredHiddenPosts.Count > 0);
+	private void SelectAllHiddenPosts() {
+		foreach (HiddenPostRowItem item in FilteredHiddenPosts) {
+			selectedHiddenPostIds.Add(item.PostId);
+			item.SetSelectedSilently(true);
+		}
+		RaiseHiddenPostsUiProperties();
+	}
+
+	private DelegateCommand? deselectAllHiddenPostsCommand;
+	public IDelegateCommand DeselectAllHiddenPostsCommand => deselectAllHiddenPostsCommand ??= new(DeselectAllHiddenPosts, () => selectedHiddenPostIds.Count > 0);
+	private void DeselectAllHiddenPosts() {
+		selectedHiddenPostIds.Clear();
+		foreach (HiddenPostRowItem item in FilteredHiddenPosts) {
+			item.SetSelectedSilently(false);
+		}
+		RaiseHiddenPostsUiProperties();
+	}
+
+	private DelegateCommand? unhideSelectedPostsCommand;
+	public IDelegateCommand UnhideSelectedPostsCommand => unhideSelectedPostsCommand ??= new(UnhideSelectedPosts, () => selectedHiddenPostIds.Count > 0 && hiddenPostsService != null);
+	private void UnhideSelectedPosts() {
+		if (hiddenPostsService == null || selectedHiddenPostIds.Count == 0) {
+			return;
+		}
+
+		List<int> ids = [.. selectedHiddenPostIds];
+		selectedHiddenPostIds.Clear();
+		int removed = hiddenPostsService.UnhideMany(ids);
+		if (removed > 0) {
+			MainViewModel.ShowToast(removed == 1 ? $"Unhid post #{ids[0]}" : $"Unhid {removed} posts");
+		}
+	}
+
+	private DelegateCommand? requestClearAllHiddenPostsCommand;
+	public IDelegateCommand RequestClearAllHiddenPostsCommand => requestClearAllHiddenPostsCommand ??= new(
+		() => IsClearAllHiddenConfirmOpen = true,
+		() => TotalHiddenPostsCount > 0 && hiddenPostsService != null);
+
+	private DelegateCommand? cancelClearAllHiddenPostsCommand;
+	public IDelegateCommand CancelClearAllHiddenPostsCommand => cancelClearAllHiddenPostsCommand ??= new(
+		() => IsClearAllHiddenConfirmOpen = false);
+
+	private DelegateCommand? confirmClearAllHiddenPostsCommand;
+	public IDelegateCommand ConfirmClearAllHiddenPostsCommand => confirmClearAllHiddenPostsCommand ??= new(ConfirmClearAllHiddenPosts, () => TotalHiddenPostsCount > 0 && hiddenPostsService != null);
+	private void ConfirmClearAllHiddenPosts() {
+		IsClearAllHiddenConfirmOpen = false;
+		if (hiddenPostsService == null) {
+			return;
+		}
+
+		selectedHiddenPostIds.Clear();
+		int removed = hiddenPostsService.ClearAll();
+		if (removed > 0) {
+			MainViewModel.ShowToast(removed == 1 ? "Unhid 1 post" : $"Unhid all {removed} posts");
+		}
+	}
+
+	private DelegateCommand? hidePostByIdInputCommand;
+	public IDelegateCommand HidePostByIdInputCommand => hidePostByIdInputCommand ??= new(HidePostByIdInput, () => TryParsePostIdInput(AddHiddenPostIdText, out _) && hiddenPostsService != null);
+	private void HidePostByIdInput() {
+		if (hiddenPostsService == null || !TryParsePostIdInput(AddHiddenPostIdText, out int postId)) {
+			return;
+		}
+
+		bool added = hiddenPostsService.HideById(postId);
+		AddHiddenPostIdText = string.Empty;
+		MainViewModel.ShowToast(added ? $"Hidden post #{postId}" : $"Post #{postId} is already hidden");
+	}
+
+	internal static bool TryParsePostIdInput(string? raw, out int postId) {
+		postId = 0;
+		if (string.IsNullOrWhiteSpace(raw)) {
+			return false;
+		}
+
+		string trimmed = raw.Trim();
+		if (trimmed.StartsWith("id:", StringComparison.OrdinalIgnoreCase)) {
+			trimmed = trimmed[3..].Trim();
+		} else if (trimmed.StartsWith('#')) {
+			trimmed = trimmed[1..].Trim();
+		}
+
+		return int.TryParse(trimmed, out postId) && postId > 0;
 	}
 
 	// Drag-and-drop operations

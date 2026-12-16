@@ -550,12 +550,13 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 	private DelegateCommand? copyImageCommand;
 	public IDelegateCommand CopyImageCommand => copyImageCommand ??= new(CopyImage, CanCopyImage);
 	private void CopyImage() {
-		if (ImageViewer.BitmapImage is { } bitmap) {
-			Clipboard.SetImage(bitmap);
+		System.Windows.Media.Imaging.BitmapSource? bitmap = (System.Windows.Media.Imaging.BitmapSource?)ImageViewer.BitmapImage
+			?? ImageViewer.GifImage?.GetPreviewBitmap();
+		if (bitmap != null && PostImageClipboardHelper.CopyBitmapToClipboard(bitmap)) {
+			(DataContext as PostDetailViewModel)?.ParentViewModel?.TabItem.ParentViewModel.ShowToast("Copied image to clipboard");
 		}
 	}
-	// Gifs are played through GifImage and have no single BitmapSource to hand over.
-	private bool CanCopyImage() => ImageViewer.BitmapImage != null;
+	private bool CanCopyImage() => ImageViewer.BitmapImage != null || ImageViewer.GifImage != null;
 
 	private void ImageViewer_MouseDoubleClick(object sender, MouseButtonEventArgs e) {
 		ImageViewer.ToggleFitOrActual();

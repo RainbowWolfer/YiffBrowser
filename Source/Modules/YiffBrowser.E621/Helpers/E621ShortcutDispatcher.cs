@@ -714,6 +714,8 @@ internal sealed class E621ShortcutDispatcher {
 				return false;
 			case ShortcutActions.PostsCopyLink:
 				return vm.CopyFocusedPostLink();
+			case ShortcutActions.PostsCopyImage:
+				return vm.CopyFocusedPostImage();
 			case ShortcutActions.PostsOpenInBrowser:
 				return vm.OpenFocusedPostInBrowser();
 			default:
@@ -887,6 +889,8 @@ internal sealed class E621ShortcutDispatcher {
 			case ShortcutActions.VideoToggleControls:
 				displayer.ToggleControlsVisibility();
 				return true;
+			case ShortcutActions.VideoCopyFrame:
+				return displayer.CopyCurrentFrame();
 			default:
 				return false;
 		}

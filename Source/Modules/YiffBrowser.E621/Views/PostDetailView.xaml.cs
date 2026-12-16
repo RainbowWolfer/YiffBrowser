@@ -66,6 +66,7 @@ public enum PostDisplayType {
 internal class PostDetailViewModel(IVideoControlsService videoControlsService, IAppProfileService appProfileService) : ViewModelBase, IDisposable {
 	private E621UserService? userService;
 	private TagListsService? tagListsService;
+	private HiddenPostsService? hiddenPostsService;
 	private bool interactionBusy;
 	private bool showNotesSubscribed;
 	private bool isRestoringLayout;
@@ -203,6 +204,9 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 			copyPostUrlCommand?.RaiseCanExecuteChanged();
 			openPostInBrowserCommand?.RaiseCanExecuteChanged();
 			downloadPostCommand?.RaiseCanExecuteChanged();
+			toggleHidePostCommand?.RaiseCanExecuteChanged();
+			RaisePropertyChanged(() => IsCurrentPostHidden);
+			RaisePropertyChanged(() => HidePostMenuHeader);
 			RaiseInteractionCommands();
 		}
 	}
@@ -476,6 +480,8 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 
 		tagListsService = TagListsService.Get(ParentViewModel.ModuleType);
 		tagListsService.Changed += OnTagListsChanged;
+		hiddenPostsService = HiddenPostsService.Get(ParentViewModel.ModuleType);
+		hiddenPostsService.Changed += OnHiddenPostsChanged;
 	}
 
 	private void DetachTagListsService() {
@@ -483,9 +489,29 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 			tagListsService.Changed -= OnTagListsChanged;
 			tagListsService = null;
 		}
+		if (hiddenPostsService != null) {
+			hiddenPostsService.Changed -= OnHiddenPostsChanged;
+			hiddenPostsService = null;
+		}
 	}
 
 	private void OnTagListsChanged(object? sender, EventArgs e) => RefreshHighlights();
+
+	private void OnHiddenPostsChanged(object? sender, EventArgs e) {
+		RaisePropertyChanged(() => IsCurrentPostHidden);
+		RaisePropertyChanged(() => HidePostMenuHeader);
+	}
+
+	public bool IsCurrentPostHidden => Post != null && ParentViewModel != null && HiddenPostsService.Get(ParentViewModel.ModuleType).IsHidden(Post.ID);
+	public string HidePostMenuHeader => IsCurrentPostHidden ? "Unhide Post" : "Hide Post";
+
+	private DelegateCommand? toggleHidePostCommand;
+	public IDelegateCommand ToggleHidePostCommand => toggleHidePostCommand ??= new(ToggleHidePost, () => Post != null && ParentViewModel != null);
+	private void ToggleHidePost() {
+		if (Post != null && ParentViewModel != null) {
+			ParentViewModel.ToggleHidePostFromDetail(Post);
+		}
+	}
 
 	private void RefreshHighlights() {
 		MatchedHighlights.Clear();
