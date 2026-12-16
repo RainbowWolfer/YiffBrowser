@@ -568,7 +568,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 
 	public void EnsureRightDockVisible() => RightSideGrid.IsExpanded = true;
 
-	public void Focus() => DispatcherService.Dispatcher.Invoke(() => {
+	public void Focus() => DispatcherService?.Dispatcher.BeginInvoke(() => {
 		if (UserControlService?.Object is PostDetailView detailView) {
 			detailView.CenterRegionHost.Focusable = true;
 			detailView.CenterRegionHost.Focus();

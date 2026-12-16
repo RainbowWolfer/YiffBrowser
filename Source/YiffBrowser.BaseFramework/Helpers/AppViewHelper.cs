@@ -29,7 +29,7 @@ public static class AppViewHelper {
 		window.Show();
 		window.Activate();
 		window.Focus();
-		window.Dispatcher.Invoke(() => {
+		window.Dispatcher.BeginInvoke(() => {
 			window.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
 		}, DispatcherPriority.Loaded);
 	}

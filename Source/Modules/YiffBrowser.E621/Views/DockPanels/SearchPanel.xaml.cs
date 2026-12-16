@@ -148,7 +148,7 @@ internal class SearchPanelViewModel(IEventAggregator eventAggregator) : DockPane
 	public ICommand OnSearchTextBoxLoadedCommand => new DelegateCommand(OnSearchTextBoxLoaded);
 	private void OnSearchTextBoxLoaded() => FocusSearchBox();
 
-	public void FocusSearchBox() => DispatcherService.Dispatcher.Invoke(SearchBoxService.Focus, DispatcherPriority.Loaded);
+	public void FocusSearchBox() => DispatcherService?.Dispatcher.BeginInvoke(SearchBoxService.Focus, DispatcherPriority.Loaded);
 
 
 

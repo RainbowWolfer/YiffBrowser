@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using YiffBrowser.BaseFramework.Extensions;
+using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.ViewModels;
 
 namespace YiffBrowser.BaseFramework.Controls;
@@ -25,8 +26,13 @@ public class WindowBase : Window {
 
 	private WindowState savedWindowState;
 	private WindowStyle savedWindowStyle = WindowStyle.SingleBorderWindow;
-	private ResizeMode savedResizeMode = ResizeMode.CanResizeWithGrip;
 	private Rect savedRestoreBounds;
+	private WindowPlacement savedPlacement;
+	private bool savedHasPlacement;
+	private nint savedHwndStyle;
+	private nint savedHwndExStyle;
+	private bool usedNativeFullScreen;
+	private bool isTransitioningFullScreen;
 
 	public nint WindowHandle { get; private set; }
 	public HwndSource? HwndSource { get; private set; }
@@ -34,52 +40,130 @@ public class WindowBase : Window {
 	public void ToggleFullScreen() => SetFullScreen(!IsFullScreen);
 
 	public void SetFullScreen(bool enable) {
-		if (IsFullScreen == enable) {
+		if (IsFullScreen == enable || isTransitioningFullScreen) {
 			return;
 		}
 
-		if (enable) {
-			savedWindowState = WindowState;
-			savedWindowStyle = WindowStyle;
-			savedResizeMode = ResizeMode;
-			savedRestoreBounds = WindowState == WindowState.Normal
-				? new Rect(Left, Top, Width, Height)
-				: RestoreBounds;
-
-			Rect monitorDipBounds = GetCurrentMonitorDipBounds();
-			WindowStyle = WindowStyle.None;
-			ResizeMode = ResizeMode.NoResize;
-			WindowState = WindowState.Normal;
-			Left = monitorDipBounds.Left;
-			Top = monitorDipBounds.Top;
-			Width = monitorDipBounds.Width;
-			Height = monitorDipBounds.Height;
-
-			SetValue(IsFullScreenPropertyKey, true);
-			FullScreenChanged?.Invoke(this, true);
-			Activate();
-		} else {
-			WindowStyle = savedWindowStyle;
-			ResizeMode = savedResizeMode;
-			if (savedRestoreBounds.Width >= 100 && savedRestoreBounds.Height >= 100
-				&& double.IsFinite(savedRestoreBounds.Left) && double.IsFinite(savedRestoreBounds.Top)) {
-				Left = savedRestoreBounds.Left;
-				Top = savedRestoreBounds.Top;
-				Width = savedRestoreBounds.Width;
-				Height = savedRestoreBounds.Height;
-			}
-
-			WindowState = savedWindowState == WindowState.Minimized ? WindowState.Normal : savedWindowState;
-
+		isTransitioningFullScreen = true;
+		try {
 			nint hwnd = WindowHandle != 0 ? WindowHandle : new WindowInteropHelper(this).Handle;
-			if (hwnd != 0) {
-				WindowFrameTheme.Apply(hwnd, WindowFrameTheme.IsDark());
-			}
 
-			SetValue(IsFullScreenPropertyKey, false);
-			FullScreenChanged?.Invoke(this, false);
-			Activate();
+			if (enable) {
+				if (hwnd != 0) {
+					WindowPlacement placement = new() { Length = Marshal.SizeOf<WindowPlacement>() };
+					savedHasPlacement = GetWindowPlacement(hwnd, ref placement);
+					savedPlacement = placement;
+					savedHwndStyle = GetWindowLongAuto(hwnd, GwlStyle);
+					savedHwndExStyle = GetWindowLongAuto(hwnd, GwlExStyle);
+					usedNativeFullScreen = true;
+
+					NativeRect monitorRect = GetCurrentMonitorPixelBounds(hwnd);
+					SetValue(IsFullScreenPropertyKey, true);
+
+					SetWindowLongAuto(hwnd, GwlStyle, (nint)((long)savedHwndStyle & ~FullScreenStripStyle));
+					SetWindowLongAuto(hwnd, GwlExStyle, (nint)((long)savedHwndExStyle & ~FullScreenStripExStyle));
+					SetWindowPos(
+						hwnd,
+						0,
+						monitorRect.Left,
+						monitorRect.Top,
+						Math.Max(100, monitorRect.Right - monitorRect.Left),
+						Math.Max(100, monitorRect.Bottom - monitorRect.Top),
+						SwpNoOwnerZOrder | SwpFrameChanged);
+				} else {
+					usedNativeFullScreen = false;
+					savedWindowState = WindowState;
+					savedWindowStyle = WindowStyle;
+					savedRestoreBounds = WindowState == WindowState.Normal
+						? new Rect(Left, Top, Width, Height)
+						: RestoreBounds;
+
+					Rect monitorDipBounds = GetCurrentMonitorDipBounds();
+					SetValue(IsFullScreenPropertyKey, true);
+					WindowStyle = WindowStyle.None;
+					WindowState = WindowState.Normal;
+					Left = monitorDipBounds.Left;
+					Top = monitorDipBounds.Top;
+					Width = monitorDipBounds.Width;
+					Height = monitorDipBounds.Height;
+				}
+
+				FullScreenChanged?.Invoke(this, true);
+				if (IsVisible) {
+					Activate();
+				}
+			} else {
+				SetValue(IsFullScreenPropertyKey, false);
+
+				if (usedNativeFullScreen && hwnd != 0) {
+					usedNativeFullScreen = false;
+					SetWindowLongAuto(hwnd, GwlStyle, (nint)((long)savedHwndStyle & ~(WsMaximize | WsMinimize)));
+					SetWindowLongAuto(hwnd, GwlExStyle, savedHwndExStyle);
+
+					if (savedHasPlacement) {
+						WindowPlacement restore = savedPlacement;
+						restore.Length = Marshal.SizeOf<WindowPlacement>();
+						if (restore.ShowCmd == SwShowMinimized) {
+							restore.ShowCmd = SwShowNormal;
+						}
+						SetWindowPlacement(hwnd, ref restore);
+					}
+
+					SetWindowPos(
+						hwnd,
+						0,
+						0,
+						0,
+						0,
+						0,
+						SwpNoMove | SwpNoSize | SwpNoZOrder | SwpNoOwnerZOrder | SwpFrameChanged);
+					WindowFrameTheme.Apply(hwnd, WindowFrameTheme.IsDark());
+				} else {
+					usedNativeFullScreen = false;
+					WindowStyle = savedWindowStyle;
+					if (savedRestoreBounds.Width >= 100 && savedRestoreBounds.Height >= 100
+						&& double.IsFinite(savedRestoreBounds.Left) && double.IsFinite(savedRestoreBounds.Top)) {
+						Left = savedRestoreBounds.Left;
+						Top = savedRestoreBounds.Top;
+						Width = savedRestoreBounds.Width;
+						Height = savedRestoreBounds.Height;
+					}
+
+					WindowState = savedWindowState == WindowState.Minimized ? WindowState.Normal : savedWindowState;
+					if (hwnd != 0) {
+						WindowFrameTheme.Apply(hwnd, WindowFrameTheme.IsDark());
+					}
+				}
+
+				FullScreenChanged?.Invoke(this, false);
+				if (IsVisible) {
+					Activate();
+				}
+			}
+		} finally {
+			isTransitioningFullScreen = false;
 		}
+	}
+
+	private static NativeRect GetCurrentMonitorPixelBounds(nint hwnd) {
+		if (hwnd != 0) {
+			nint monitor = MonitorFromWindow(hwnd, MonitorDefaultToNearest);
+			if (monitor != 0) {
+				MonitorInfo info = new() { cbSize = Marshal.SizeOf<MonitorInfo>() };
+				if (GetMonitorInfo(monitor, ref info)
+					&& (info.rcMonitor.Right - info.rcMonitor.Left) >= 100
+					&& (info.rcMonitor.Bottom - info.rcMonitor.Top) >= 100) {
+					return info.rcMonitor;
+				}
+			}
+		}
+
+		return new NativeRect {
+			Left = 0,
+			Top = 0,
+			Right = Math.Max(800, (int)Math.Round(SystemParameters.PrimaryScreenWidth)),
+			Bottom = Math.Max(600, (int)Math.Round(SystemParameters.PrimaryScreenHeight)),
+		};
 	}
 
 	private Rect GetCurrentMonitorDipBounds() {
@@ -117,6 +201,37 @@ public class WindowBase : Window {
 	}
 
 	private const uint MonitorDefaultToNearest = 0x00000002;
+	private const int GwlStyle = -16;
+	private const int GwlExStyle = -20;
+	private const int SwShowNormal = 1;
+	private const int SwShowMinimized = 2;
+
+	private const long WsCaption = 0x00C00000L;
+	private const long WsThickFrame = 0x00040000L;
+	private const long WsMinimizeBox = 0x00020000L;
+	private const long WsMaximizeBox = 0x00010000L;
+	private const long WsSysMenu = 0x00080000L;
+	private const long WsMaximize = 0x01000000L;
+	private const long WsMinimize = 0x20000000L;
+	private const long FullScreenStripStyle = WsCaption | WsThickFrame | WsMinimizeBox | WsMaximizeBox | WsSysMenu | WsMaximize;
+
+	private const long WsExDlgModalFrame = 0x00000001L;
+	private const long WsExWindowEdge = 0x00000100L;
+	private const long WsExClientEdge = 0x00000200L;
+	private const long WsExStaticEdge = 0x00020000L;
+	private const long FullScreenStripExStyle = WsExDlgModalFrame | WsExWindowEdge | WsExClientEdge | WsExStaticEdge;
+
+	private const uint SwpNoSize = 0x0001;
+	private const uint SwpNoMove = 0x0002;
+	private const uint SwpNoZOrder = 0x0004;
+	private const uint SwpFrameChanged = 0x0020;
+	private const uint SwpNoOwnerZOrder = 0x0200;
+
+	[StructLayout(LayoutKind.Sequential)]
+	private struct NativePoint {
+		public int X;
+		public int Y;
+	}
 
 	[StructLayout(LayoutKind.Sequential)]
 	private struct NativeRect {
@@ -127,6 +242,16 @@ public class WindowBase : Window {
 	}
 
 	[StructLayout(LayoutKind.Sequential)]
+	private struct WindowPlacement {
+		public int Length;
+		public int Flags;
+		public int ShowCmd;
+		public NativePoint PtMinPosition;
+		public NativePoint PtMaxPosition;
+		public NativeRect RcNormalPosition;
+	}
+
+	[StructLayout(LayoutKind.Sequential)]
 	private struct MonitorInfo {
 		public int cbSize;
 		public NativeRect rcMonitor;
@@ -134,11 +259,38 @@ public class WindowBase : Window {
 		public uint dwFlags;
 	}
 
+	private static nint GetWindowLongAuto(nint hWnd, int nIndex) =>
+		IntPtr.Size == 8 ? GetWindowLongPtr64(hWnd, nIndex) : GetWindowLong32(hWnd, nIndex);
+
+	private static nint SetWindowLongAuto(nint hWnd, int nIndex, nint dwNewLong) =>
+		IntPtr.Size == 8 ? SetWindowLongPtr64(hWnd, nIndex, dwNewLong) : SetWindowLong32(hWnd, nIndex, (int)dwNewLong);
+
 	[DllImport("user32.dll")]
 	private static extern nint MonitorFromWindow(nint hwnd, uint dwFlags);
 
 	[DllImport("user32.dll", CharSet = CharSet.Auto)]
 	private static extern bool GetMonitorInfo(nint hMonitor, ref MonitorInfo lpmi);
+
+	[DllImport("user32.dll", SetLastError = true)]
+	private static extern bool GetWindowPlacement(nint hWnd, ref WindowPlacement lpwndpl);
+
+	[DllImport("user32.dll", SetLastError = true)]
+	private static extern bool SetWindowPlacement(nint hWnd, ref WindowPlacement lpwndpl);
+
+	[DllImport("user32.dll", SetLastError = true)]
+	private static extern bool SetWindowPos(nint hWnd, nint hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
+
+	[DllImport("user32.dll", EntryPoint = "GetWindowLong", SetLastError = true)]
+	private static extern int GetWindowLong32(nint hWnd, int nIndex);
+
+	[DllImport("user32.dll", EntryPoint = "GetWindowLongPtr", SetLastError = true)]
+	private static extern nint GetWindowLongPtr64(nint hWnd, int nIndex);
+
+	[DllImport("user32.dll", EntryPoint = "SetWindowLong", SetLastError = true)]
+	private static extern int SetWindowLong32(nint hWnd, int nIndex, int dwNewLong);
+
+	[DllImport("user32.dll", EntryPoint = "SetWindowLongPtr", SetLastError = true)]
+	private static extern nint SetWindowLongPtr64(nint hWnd, int nIndex, nint dwNewLong);
 
 	public Window? CenterToOwner {
 		get => (Window?)GetValue(CenterToOwnerProperty);
@@ -155,6 +307,22 @@ public class WindowBase : Window {
 	public ResizeMode? MyResizeMode { get; set; }
 
 	public DialogCaptionButtons CaptionButtons { get; set; }
+
+	protected override void OnKeyDown(KeyEventArgs e) {
+		base.OnKeyDown(e);
+
+		// Window-level safety net so fullscreen can always be exited even if a child dispatcher missed the key.
+		if (!e.Handled && IsFullScreen) {
+			Key key = ShortcutGesture.ResolveEventKey(e);
+			ModifierKeys mods = ShortcutGesture.NormalizeModifiers(Keyboard.Modifiers);
+			bool matchesToggle = ShortcutService.Instance?.MatchesKey(ShortcutActions.GlobalToggleFullscreen, key, mods, e.IsRepeat)
+				?? (key == Key.F11 && mods == ModifierKeys.None);
+			if (matchesToggle) {
+				SetFullScreen(false);
+				e.Handled = true;
+			}
+		}
+	}
 
 	protected override void OnMouseDown(MouseButtonEventArgs e) {
 		base.OnMouseDown(e);

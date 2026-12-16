@@ -1,5 +1,8 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
 using Xunit;
+using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Interfaces;
 using YiffBrowser.BaseFramework.Models;
@@ -114,6 +117,58 @@ public class RegressionFixesTests {
 		Assert.Equal("wallpaper", E621API.BuildSearchTags(ModuleType.E621, ["wallpaper"]));
 		Assert.Equal("fox", E621API.BuildSearchTags(ModuleType.Floofgens, ["fox"]));
 		Assert.Equal("fox", E621API.BuildSearchTags(ModuleType.BlepArt, ["fox"]));
+	}
+
+	[Fact]
+	public void WindowBase_ToggleFullScreen_PreservesResizeMode_AndDoesNotUnloadContent() {
+		Exception? failure = null;
+		Thread sta = new(() => {
+			WindowBase? window = null;
+			try {
+				Border child = new();
+				int unloadCount = 0;
+				child.Unloaded += (_, _) => unloadCount++;
+
+				window = new WindowBase {
+					Width = 640,
+					Height = 480,
+					ResizeMode = ResizeMode.CanResizeWithGrip,
+					ShowActivated = false,
+					ShowInTaskbar = false,
+					Opacity = 0,
+					Content = child,
+				};
+
+				List<bool> events = [];
+				window.FullScreenChanged += (_, state) => events.Add(state);
+
+				window.Show();
+				Assert.NotEqual(0, window.WindowHandle);
+				Assert.False(window.IsFullScreen);
+
+				window.ToggleFullScreen();
+				Assert.True(window.IsFullScreen);
+				Assert.Equal(ResizeMode.CanResizeWithGrip, window.ResizeMode);
+				Assert.Equal(0, unloadCount);
+
+				window.ToggleFullScreen();
+				Assert.False(window.IsFullScreen);
+				Assert.Equal(ResizeMode.CanResizeWithGrip, window.ResizeMode);
+				Assert.Equal(0, unloadCount);
+				Assert.Equal([true, false], events);
+			} catch (Exception ex) {
+				failure = ex;
+			} finally {
+				window?.Close();
+			}
+		});
+		sta.SetApartmentState(ApartmentState.STA);
+		sta.Start();
+		sta.Join();
+
+		if (failure != null) {
+			throw new AggregateException(failure);
+		}
 	}
 
 	private sealed record TestTemplateItem(string Site, string Id, string Md5, IEnumerable<string> Authors, string Extension) : INameTemplateItem;

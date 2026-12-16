@@ -526,12 +526,15 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 
 		if (CheckAccess()) {
 			Apply();
+			lastNoteImageRect = Rect.Empty;
+			_ = Dispatcher.BeginInvoke(() => RelayoutNotes(), DispatcherPriority.Loaded);
 		} else {
-			Dispatcher.Invoke(Apply);
+			_ = Dispatcher.BeginInvoke(() => {
+				Apply();
+				lastNoteImageRect = Rect.Empty;
+				_ = Dispatcher.BeginInvoke(() => RelayoutNotes(), DispatcherPriority.Loaded);
+			});
 		}
-
-		lastNoteImageRect = Rect.Empty;
-		_ = Dispatcher.BeginInvoke(() => RelayoutNotes(), DispatcherPriority.Loaded);
 	}
 
 	private DelegateCommand? reloadCommand;

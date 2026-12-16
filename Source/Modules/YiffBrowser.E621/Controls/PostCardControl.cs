@@ -500,7 +500,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 
 	private void ImageLoader_Progress(BitmapCacheItem sender, CacheLoadingModel args) {
 		if (!CheckAccess()) {
-			Dispatcher.Invoke(ImageLoader_Progress, sender, args);
+			_ = Dispatcher.BeginInvoke(ImageLoader_Progress, sender, args);
 			return;
 		}
 

@@ -40,6 +40,7 @@ internal sealed class E621ShortcutDispatcher {
 		Detach();
 		hookedWindow = window;
 		hookedWindow.PreviewKeyDown += Window_PreviewKeyDown;
+		hookedWindow.KeyDown += Window_KeyDown;
 		hookedWindow.PreviewKeyUp += Window_PreviewKeyUp;
 		hookedWindow.PreviewMouseDown += Window_PreviewMouseDown;
 		hookedWindow.Deactivated += Window_Deactivated;
@@ -52,6 +53,7 @@ internal sealed class E621ShortcutDispatcher {
 		tabSwitcherHoldModifiers = ModifierKeys.None;
 		if (hookedWindow != null) {
 			hookedWindow.PreviewKeyDown -= Window_PreviewKeyDown;
+			hookedWindow.KeyDown -= Window_KeyDown;
 			hookedWindow.PreviewKeyUp -= Window_PreviewKeyUp;
 			hookedWindow.PreviewMouseDown -= Window_PreviewMouseDown;
 			hookedWindow.Deactivated -= Window_Deactivated;
@@ -95,6 +97,19 @@ internal sealed class E621ShortcutDispatcher {
 			key: key,
 			mods: mods)) {
 			e.Handled = true;
+		}
+	}
+
+	private void Window_KeyDown(object sender, KeyEventArgs e) {
+		if (e.Handled || hookedWindow == null) {
+			return;
+		}
+
+		// Tunneling PreviewKeyDown does not cross PresentationSource boundaries (e.g. when focus is inside a WPF PopupRoot).
+		// Catch unhandled bubbling KeyDown events originating from a separate PresentationSource such as an open Popup.
+		if (e.OriginalSource is Visual srcVisual
+			&& !ReferenceEquals(PresentationSource.FromVisual(srcVisual), PresentationSource.FromVisual(hookedWindow))) {
+			Window_PreviewKeyDown(sender, e);
 		}
 	}
 
@@ -160,6 +175,15 @@ internal sealed class E621ShortcutDispatcher {
 		// 1. Never intercept while a shortcut capture control is recording.
 		if (ShortcutInputGuard.IsCapturingShortcut(focused)) {
 			return false;
+		}
+
+		// 1.5. Always allow F11 / modifier-based fullscreen toggle regardless of active overlays, context menus, or text inputs.
+		if (matchesAction(ShortcutActions.GlobalToggleFullscreen)
+			&& (!isKey || !ShortcutInputGuard.IsTextInputElement(focused) || (key >= Key.F1 && key <= Key.F24) || mods != ModifierKeys.None)) {
+			if (LeftHandNavigationHelper.FindOpenContextMenu() is { } activeMenu) {
+				activeMenu.IsOpen = false;
+			}
+			return ExecuteGlobalAction(vm, ShortcutActions.GlobalToggleFullscreen, mods);
 		}
 
 		// 2. Boss Key / Panic Blur mode.
@@ -229,12 +253,6 @@ internal sealed class E621ShortcutDispatcher {
 				}
 			}
 			return false;
-		}
-
-		// 4.5. Allow F11 / modifier-based fullscreen toggle even while typing in text inputs (like browsers).
-		if (matchesAction(ShortcutActions.GlobalToggleFullscreen)
-			&& (!isKey || !ShortcutInputGuard.IsTextInputElement(focused) || (key >= Key.F1 && key <= Key.F24) || mods != ModifierKeys.None)) {
-			return ExecuteGlobalAction(vm, ShortcutActions.GlobalToggleFullscreen, mods);
 		}
 
 		// 5. Text input suppression guard.

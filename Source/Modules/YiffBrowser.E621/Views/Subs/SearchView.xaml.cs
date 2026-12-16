@@ -259,7 +259,11 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 
 	private DelegateCommand? loadedCommand;
 	public IDelegateCommand LoadedCommand => loadedCommand ??= new(Loaded);
-	private void Loaded() => SearchBoxService.Focus();
+	private void Loaded() {
+		if (SearchBoxService?.Object is { IsVisible: true }) {
+			SearchBoxService.Focus();
+		}
+	}
 
 	public ICommand SubmitCommand => field ??= new DelegateCommand(Submit);
 	private void Submit() {
@@ -373,7 +377,11 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 	public ICommand OnSearchTextBoxLoadedCommand => field ??= new DelegateCommand(OnSearchTextBoxLoaded);
 	private void OnSearchTextBoxLoaded() => FocusSearchBox();
 
-	public void FocusSearchBox() => DispatcherService.Dispatcher.Invoke(SearchBoxService.Focus, DispatcherPriority.Loaded);
+	public void FocusSearchBox() => DispatcherService?.Dispatcher.BeginInvoke(() => {
+		if (SearchBoxService?.Object is { IsVisible: true }) {
+			SearchBoxService.Focus();
+		}
+	}, DispatcherPriority.Loaded);
 
 	private DelegateCommand? openSearchPanelCommand;
 	public IDelegateCommand OpenSearchPanelCommand => openSearchPanelCommand ??= new(OpenSearchPanel);

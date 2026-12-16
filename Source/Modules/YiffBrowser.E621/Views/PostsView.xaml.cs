@@ -606,8 +606,8 @@ internal class PostsViewModel(
 
 	public string AutoRetryStatusText =>
 		IsAutoRetryOnMaintenanceEnabled && MaintenanceRetryRemainingSeconds > 0
-			? $"Auto-refresh when server comes back online (checking in {MaintenanceRetryRemainingSeconds}s)"
-			: "Auto-refresh when server comes back online";
+			? $"Auto-refresh (checking in {MaintenanceRetryRemainingSeconds}s)"
+			: "Auto-refresh";
 
 	private DelegateCommand? openSiteInBrowserCommand;
 	public ICommand OpenSiteInBrowserCommand => openSiteInBrowserCommand ??= new DelegateCommand(() => $"https://{CurrentDisplayHost}/".OpenInBrowser());
@@ -1146,8 +1146,12 @@ internal class PostsViewModel(
 	private void OnDownloadIndexChanged(object? sender, EventArgs e) {
 		void Refresh() => RefreshDownloadedBadges();
 
-		if (DispatcherService is { } dispatcher) {
-			dispatcher.Invoke(Refresh);
+		if (DispatcherService?.Dispatcher is { } rawDispatcher) {
+			if (rawDispatcher.CheckAccess()) {
+				Refresh();
+			} else {
+				_ = rawDispatcher.BeginInvoke(Refresh);
+			}
 		} else {
 			Refresh();
 		}

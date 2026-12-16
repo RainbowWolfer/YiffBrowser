@@ -350,6 +350,21 @@
 		<Setter Property="SnapsToDevicePixels" Value="True"/>
 		<Setter Property="UseLayoutRounding" Value="True"/>
 		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="c:WindowBase">
+					<Border
+						BorderThickness="{TemplateBinding BorderThickness}"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						Background="{TemplateBinding Background}"
+						SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}">
+						<AdornerDecorator>
+							<ContentPresenter/>
+						</AdornerDecorator>
+					</Border>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
 	</Style>
 
 	<Style TargetType="c:WindowBase" BasedOn="{StaticResource WindowBaseStyle}"/>
@@ -390,6 +405,7 @@
 											<MultiDataTrigger.Conditions>
 												<Condition Binding="{Binding ResizeMode, RelativeSource={RelativeSource AncestorType=Window}}" Value="CanResizeWithGrip"/>
 												<Condition Binding="{Binding WindowState, RelativeSource={RelativeSource AncestorType=Window}}" Value="Normal"/>
+												<Condition Binding="{Binding Path=(c:WindowBase.IsFullScreen), RelativeSource={RelativeSource AncestorType=Window}}" Value="False"/>
 											</MultiDataTrigger.Conditions>
 											<Setter Property="Visibility" Value="Visible"/>
 										</MultiDataTrigger>

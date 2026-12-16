@@ -143,7 +143,7 @@ internal class DownloadDialogViewModel(IDownloadService downloadService) : Dialo
 		}
 
 		if (Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess()) {
-			dispatcher.Invoke(Refresh);
+			_ = dispatcher.BeginInvoke(Refresh);
 		} else {
 			Refresh();
 		}

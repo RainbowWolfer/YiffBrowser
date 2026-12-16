@@ -13,6 +13,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework;
+using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
@@ -148,7 +149,6 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	private int openedPostId;
 	private bool videoOpenRetried;
 	private int playerToken;
-	private bool surfaceHooksReady;
 	private bool playbackShown;
 	private bool resumeWhenVisible;
 	private bool registered;
@@ -166,6 +166,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	private IDisposable? videoPin;
 	private BitmapCacheItem? previewCacheItem;
 	private TagListsService? subscribedTagLists;
+	private WindowBase? subscribedHostWindow;
 	private bool isBlockedByBlacklist;
 
 	/// <summary>Every video this page opened; their RAM copies are dropped when the page closes.</summary>
@@ -203,17 +204,66 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		Loaded += VideoDisplayer_Loaded;
 		Unloaded += VideoDisplayer_Unloaded;
 		IsVisibleChanged += VideoDisplayer_IsVisibleChanged;
+		FlyleafHost.SurfaceCreated += FlyleafHost_SurfaceOrOverlayCreated;
+		FlyleafHost.OverlayCreated += FlyleafHost_SurfaceOrOverlayCreated;
+		FlyleafHost.Loaded += FlyleafHost_Loaded;
+	}
+
+	private void FlyleafHost_SurfaceOrOverlayCreated(object? sender, EventArgs e) {
+		if (!IsLoaded) {
+			return;
+		}
+		AttachSurfaceHooks();
+		if (playbackShown && IsVisible && !isBlockedByBlacklist) {
+			ShowSurface();
+		}
+	}
+
+	private void FlyleafHost_Loaded(object sender, RoutedEventArgs e) {
+		AttachSurfaceHooks();
+		if (playbackShown && IsVisible && !isBlockedByBlacklist) {
+			ShowSurface();
+		}
 	}
 
 	private void VideoDisplayer_Loaded(object sender, RoutedEventArgs e) {
 		if (hookedVideoControlsParameters == null && VideoControlsParameters != null) {
 			HookVideoControlsParameters(null, VideoControlsParameters);
 		}
+		SubscribeHostWindow();
 		SubscribeTagLists();
 		RefreshBlacklistState();
 		LoadPreviewPoster(Post);
+		AttachSurfaceHooks();
 		if (IsVisible && !isBlockedByBlacklist) {
 			ShowPlayback();
+		}
+	}
+
+	private void SubscribeHostWindow() {
+		WindowBase? host = Window.GetWindow(this) as WindowBase;
+		if (ReferenceEquals(subscribedHostWindow, host)) {
+			return;
+		}
+		UnsubscribeHostWindow();
+		subscribedHostWindow = host;
+		if (subscribedHostWindow != null) {
+			subscribedHostWindow.FullScreenChanged += HostWindow_FullScreenChanged;
+		}
+	}
+
+	private void UnsubscribeHostWindow() {
+		if (subscribedHostWindow != null) {
+			subscribedHostWindow.FullScreenChanged -= HostWindow_FullScreenChanged;
+			subscribedHostWindow = null;
+		}
+	}
+
+	private void HostWindow_FullScreenChanged(object? sender, bool isFullScreen) {
+		AttachSurfaceHooks();
+		if (playbackShown && IsLoaded && IsVisible && !isBlockedByBlacklist) {
+			ShowSurface();
+			_ = Dispatcher.BeginInvoke(ShowSurface, DispatcherPriority.Loaded);
 		}
 	}
 
@@ -310,6 +360,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 
 	private void VideoDisplayer_Unloaded(object sender, RoutedEventArgs e) {
 		HookVideoControlsParameters(hookedVideoControlsParameters, null);
+		UnsubscribeHostWindow();
 		UnsubscribeTagLists();
 		UnbindPreviewPoster();
 		ReleasePlayer();
@@ -455,12 +506,15 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			return;
 		}
 		if (playbackShown && Player != null) {
+			AttachSurfaceHooks();
+			ShowSurface();
 			return;
 		}
 
 		playbackShown = true;
 		bool created = Player == null;
 		EnsurePlayer();
+		ShowSurface();
 		if (!dispatcherTimer.IsEnabled) {
 			dispatcherTimer.Start();
 		}
@@ -712,37 +766,56 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	internal static event Action<Window, KeyEventArgs>? ForwardedKeyDown;
 	internal static event Action<Window, MouseButtonEventArgs>? ForwardedMouseDown;
 
+	private Window? hookedSurfaceWindow;
 	private Window? hookedOverlayWindow;
 
 	private void AttachSurfaceHooks() {
-		if (surfaceHooksReady || FlyleafHost.Surface == null) {
-			return;
+		Window? currentSurface = FlyleafHost.Surface;
+		if (!ReferenceEquals(hookedSurfaceWindow, currentSurface)) {
+			if (hookedSurfaceWindow != null) {
+				hookedSurfaceWindow.MouseDown -= Surface_MouseDown;
+				hookedSurfaceWindow.MouseDoubleClick -= Surface_MouseDoubleClick;
+				hookedSurfaceWindow.PreviewKeyDown -= FlyleafWindow_PreviewKeyDown;
+				hookedSurfaceWindow.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
+				hookedSurfaceWindow.ContextMenu = null;
+				hookedSurfaceWindow = null;
+			}
+			if (currentSurface != null) {
+				hookedSurfaceWindow = currentSurface;
+				hookedSurfaceWindow.MouseDown += Surface_MouseDown;
+				hookedSurfaceWindow.MouseDoubleClick += Surface_MouseDoubleClick;
+				hookedSurfaceWindow.PreviewKeyDown += FlyleafWindow_PreviewKeyDown;
+				hookedSurfaceWindow.PreviewMouseDown += FlyleafWindow_PreviewMouseDown;
+				hookedSurfaceWindow.ContextMenu = CreateContextMenu();
+			}
 		}
-		surfaceHooksReady = true;
-		FlyleafHost.Surface.MouseDown += Surface_MouseDown;
-		FlyleafHost.Surface.MouseDoubleClick += Surface_MouseDoubleClick;
-		FlyleafHost.Surface.PreviewKeyDown += FlyleafWindow_PreviewKeyDown;
-		FlyleafHost.Surface.PreviewMouseDown += FlyleafWindow_PreviewMouseDown;
-		FlyleafHost.Surface.ContextMenu = CreateContextMenu();
 
-		if (FlyleafHost.Overlay != null && !ReferenceEquals(FlyleafHost.Overlay, FlyleafHost.Surface)) {
-			hookedOverlayWindow = FlyleafHost.Overlay;
-			hookedOverlayWindow.PreviewKeyDown += FlyleafWindow_PreviewKeyDown;
-			hookedOverlayWindow.PreviewMouseDown += FlyleafWindow_PreviewMouseDown;
+		Window? currentOverlay = FlyleafHost.Overlay;
+		if (ReferenceEquals(currentOverlay, currentSurface)) {
+			currentOverlay = null;
+		}
+		if (!ReferenceEquals(hookedOverlayWindow, currentOverlay)) {
+			if (hookedOverlayWindow != null) {
+				hookedOverlayWindow.PreviewKeyDown -= FlyleafWindow_PreviewKeyDown;
+				hookedOverlayWindow.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
+				hookedOverlayWindow = null;
+			}
+			if (currentOverlay != null) {
+				hookedOverlayWindow = currentOverlay;
+				hookedOverlayWindow.PreviewKeyDown += FlyleafWindow_PreviewKeyDown;
+				hookedOverlayWindow.PreviewMouseDown += FlyleafWindow_PreviewMouseDown;
+			}
 		}
 	}
 
 	private void DetachSurfaceHooks() {
-		if (!surfaceHooksReady) {
-			return;
-		}
-		surfaceHooksReady = false;
-		if (FlyleafHost.Surface != null) {
-			FlyleafHost.Surface.MouseDown -= Surface_MouseDown;
-			FlyleafHost.Surface.MouseDoubleClick -= Surface_MouseDoubleClick;
-			FlyleafHost.Surface.PreviewKeyDown -= FlyleafWindow_PreviewKeyDown;
-			FlyleafHost.Surface.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
-			FlyleafHost.Surface.ContextMenu = null;
+		if (hookedSurfaceWindow != null) {
+			hookedSurfaceWindow.MouseDown -= Surface_MouseDown;
+			hookedSurfaceWindow.MouseDoubleClick -= Surface_MouseDoubleClick;
+			hookedSurfaceWindow.PreviewKeyDown -= FlyleafWindow_PreviewKeyDown;
+			hookedSurfaceWindow.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
+			hookedSurfaceWindow.ContextMenu = null;
+			hookedSurfaceWindow = null;
 		}
 		if (hookedOverlayWindow != null) {
 			hookedOverlayWindow.PreviewKeyDown -= FlyleafWindow_PreviewKeyDown;
@@ -844,6 +917,24 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			return true;
 		}
 		return LeftHandNavigationHelper.TryOpenContextMenu(this, System.Windows.Controls.Primitives.PlacementMode.Center);
+	}
+
+	private void ShowSurface() {
+		if (!IsLoaded || !IsVisible || isBlockedByBlacklist || AppConfig.SafeMode) {
+			return;
+		}
+		try {
+			if (FlyleafHost.Surface is { IsVisible: false } surface) {
+				surface.Show();
+			}
+			if (FlyleafHost.Overlay is { IsVisible: false } overlay && !ReferenceEquals(overlay, FlyleafHost.Surface)) {
+				overlay.Show();
+			}
+			FlyleafHost.InvalidateMeasure();
+			FlyleafHost.InvalidateVisual();
+		} catch (Exception ex) {
+			Debug.WriteLine(ex.Message);
+		}
 	}
 
 	private void HideSurface() {
