@@ -1,0 +1,88 @@
+# Yiff Browser 项目规则（AGENTS.md）
+
+## 1. 项目定位与协作约定
+- **项目简介**：基于 **.NET 10 + C# 14 + WPF + HandyControl + FlyleafLib** 的现代化多站点图片/视频桌面浏览器，支持 **E621、E926、E6AI、Floofgens、Blep.art** 多窗口独立或合并任务栏浏览（作者：`RainbowWolfer`，安装包默认路径规范：`C:\Program Files\RainbowWolfer\Yiff Browser\`）。
+- **语言与沟通习惯**：
+  - 与用户交流、方案讨论、总结汇报、规则文档**统一使用简洁清晰的中文**；涉及设计取舍或存在多套方案时，先给出推荐方案与清晰对比（善用 `/grill-me` 风格对齐需求），确认后再动手。
+  - 软件 **UI 界面文案、Toast 提示、日志、代码标识符与注释、Git Commit Message 保持地道英文**（多语言资源位于 `Source/YiffBrowser.Strings/AppStrings.*.resx`）。
+  - 公开文档、Issue/PR 模板及对外展示截图保持 **SFW（Safe For Work）**。
+
+---
+
+## 2. 工程架构与模块职责
+解决方案入口为根目录 `YiffBrowser.slnx`，使用本地包源 `./Nugets`（`nuget.config`）解析 `RW.Common`、`RW.Common.WPF`、`RW.Base.WPF`、`RW.Icons` 及 Debug 专用 MCP 探针包：
+
+- `Source/YiffBrowser`：启动壳层、单进程多窗口生命周期、托盘菜单（`SystemTrayContextMenu`）、Debug 双 WPF MCP 探针启动与销毁（`App.Mcp.cs`，**仅 `#if DEBUG` 编译引入**，严禁打入 `Release` 产物）。
+- `Source/YiffBrowser.BaseFramework`：跨站点通用底座
+  - `Controls/`：`WindowBase`（固定窗口模板 + 原子级 Win32 全屏切换）、`ImageViewer`（窗口/容器尺寸变化时按视口模式自适应缩放与中心锚点保持）、`ShortcutCaptureBox`、`ShortcutCheatSheetOverlay`。
+  - `Shortcuts/`：`ShortcutActions`（全量动作 ID 与默认主/副双键位注册表）、`ShortcutService`（重绑定、清除、双键位、冲突检测、重置）、`LeftHandNavigationHelper`（左手单手焦点移动与菜单导航辅助）。
+  - `Services/`：`BitmapCacheService` & `VideoCacheService`（带加载阶段 `CacheLoadingStage`、实时字节大小与可配置内存 LRU 上限的二级缓存）、`NetworkTrafficService`（实时速率与分类流量统计）、`SiteStatusService`（HTTP 502/503/520+ 站点维护识别与自动重连倒计时）、`AppSettingsService`、`AppProfileService`、`SettingsPackageService`（支持 `MergeDeduplicate` 与 `Replace` 的全量设置/列表导入导出与隐私脱敏）。
+- `Source/Modules/YiffBrowser.E621`：多站点核心业务模块（通过 `ModuleType` 区分站点）
+  - **站点路由特殊规则**：`E926` 搜索与数据请求走 `e621.net` API Host 并强制合并 `rating:s` 安全分级标签；`E621`、`E6AI`、`Floofgens`（`floofgens.net`）、`BlepArt`（`blep.art`）直连各自 API Host。
+  - **核心业务功能**：浏览器式彩色可折叠标签组（`TabControlEx` 四方向停靠 + 悬停预览 + 拖拽归组 + Overview 视图）、`Ctrl+Tab` MRU 最近访问切换面板与 `Ctrl+1..9` 直达、页签原地 `Edit Tags` 弹窗、支持布尔条件表达式（与/或/非/括号/元标签）的 `TagMatcher` AST 黑名单与高亮徽章（`HighlightBadgeControl`）及云端同步（含进度锁定与一键撤销 Pull）、本地收藏夹（`LocalCollectionService`）、按站点持久化隐藏指定帖子（`HiddenPostsService`，在普通网格/翻页中强制隐藏，在 `Collection`、`Relations` 及单贴 `id:12345` 标签页中自动放行）、原图/GIF/视频当前帧复制到剪贴板（`PostImageClipboardHelper`）。
+- `Source/YiffBrowser.Resources`：通过 T4 模板生成强类型图标与图片资源（`Icons/App` 与 `Icons/Sites` 分目录管理，图标优先采用纯净无多余外框描边的 SVG 并与 `RW.Icons` 视觉规范统一）。
+- `Source/YiffBrowser.Redist`：内置 FFmpeg 原生运行库。
+- `Source/Tests/YiffBrowser.E621.Tests`：xUnit 单元测试集（改完功能必须同步补充单测并确保 100% 通过）。
+- `scripts/` & `Installer/`：`Publish Win64.bat`、`Publish Single EXE.bat`、`Installer/Build Installer.bat`（修改版本号时须保持 `Directory.Build.props` 与 Inno Setup `.iss` 脚本同步）。
+
+---
+
+## 3. C# / XAML 代码风格铁律（严格遵循 `.editorconfig`）
+1. **Tab 缩进 + CRLF**：所有 `.cs` 与 `.xaml` 一律使用 **Tab（宽度 4）** 缩进，`CRLF` 换行。
+2. **左花括号同行（K&R 风格，非 C# 默认 Allman）**：
+   - `csharp_new_line_before_open_brace = none`：`class`、方法、`if / else / try / catch / finally / foreach / switch` 的 `{` **必须写在同一行末尾**，严禁另起一行。
+   - 命名空间一律使用文件级声明（`namespace Foo.Bar;`），`using` 置于 `namespace` 之外。
+3. **显式类型优先（禁用 `var`）**：
+   - `csharp_style_var_* = false`：局部变量与循环变量**一律写出显式类型**（结合目标类型 `new(...)` 与 C# 集合表达式 `[]`），不要写 `var`；成员访问不加冗余 `this.`。
+4. **0 警告 / 0 错误门禁**：
+   - 构建必须保持 **0 Warnings, 0 Errors**。在 `async` 方法中调用火后即忘的 `Dispatcher.BeginInvoke(...)` 时，必须写成 `_ = Dispatcher.BeginInvoke(...)` 消除 `CS4014` 警告。
+
+---
+
+## 4. 交互体验与数据安全设计准则
+1. **左手单手全键盘操作一等公民**：
+   - 核心交互围绕左手单手设计：`WASD` 上下左右（方向键为副键位）、`E` 确认/展开、`Q` 返回、`F` 打开右键菜单、`C` 下载、`V` 选中。
+   - 详情页 `Tab` 键焦点按**视觉左 → 中 → 右**循环（`Shift+Tab` 为右 → 中 → 左）；左侧标签列表到顶再按 `W` 进入搜索框，按 `Esc` 退回列表；右侧 `Description / Comments / Relations` 支持 `4 / 5 / 6` 或 `Shift+Q / Shift+E` 切页，进入焦点后内部支持 `WASD / E / F` 翻阅评论与点击关系卡片。
+   - **任何新增快捷键**必须注册到 `ShortcutActions.cs`，通过 `ShortcutUI` 接入动态提示，并确保 `ShortcutSystemTests` 零键位冲突测试通过。
+2. **拒绝“AI 味”碎片化 UI，坚持样式收敛与交互闭环**：
+   - 严禁在多个 XAML 里复制粘贴近似的圆角卡片/徽章模板——统一收敛到共享控件或 `Theme.xaml` / `FrameworkTheme.xaml` 样式，保证改一处全局生效。
+   - 交互细节必须严丝合缝：自定义列表项/按钮必须有清晰的 `MouseOver` 与 `Pressed` 反馈；鼠标按下后移出元素再松开不得误判点击或导致外部 Popup 意外关闭；分页跳转后列表 `ScrollViewer` 必须回到顶部；网络异步操作（如云端黑名单 Push/Pull、异步复制大图）期间必须展示进度/Toast 并锁定并发编辑。
+3. **保护用户多窗口会话与隐私红线**：
+   - 用户日常同时开启多个站点窗口与大量标签页，状态保存在 `%LOCALAPPDATA%\RainbowWolfer\YiffBrowser\Data\AppProfile.json`。
+   - 修改 `AppProfileModel` / `ModuleSessionState` 必须严格向后兼容，**绝不能导致用户已打开的标签页丢失**；新增延迟防抖落盘的服务必须接入 `E621SessionFlush.FlushAll()` 确保退出时不丢数据。
+   - `SettingsPackageService` 导出设置包时，**严禁包含密码、API Key、代理密码、`SyncedUser` 等敏感隐私字段**。
+
+---
+
+## 5. WPF / HandyControl / Flyleaf 必守避坑清单
+1. **严禁在 UI / Loaded / Resize 链路使用同步 `Dispatcher.Invoke`**：
+   - 窗口缩放（`HwndTarget.OnResize`）或可视树 `BroadcastLoadedEvent` 期间 WPF 会挂起 Dispatcher，此时调用非 `Send` 优先级的 `Dispatcher.Invoke` 会触发嵌套 `PushFrame` 直接崩溃（`InvalidOperationException: 暂停调度程序处理时，无法执行此操作`）。一律使用 `CheckAccess()` 判断后直接执行，或使用 `_ = Dispatcher.BeginInvoke(...)`。
+2. **严禁运行时动态修改 `Window.ResizeMode`**：
+   - WPF 默认 `Window` 样式对 `ResizeMode == CanResizeWithGrip` 带有模板触发器，运行时切换 `ResizeMode` 会**替换整个 `Window.Template` 并卸载重建整窗所有控件**（引发明显卡顿、状态重置及视频断流）。`WindowBaseStyle` 已锁定固定 `ControlTemplate`，全屏切换必须走 `WindowBase.SetFullScreen` 的 Win32 `WINDOWPLACEMENT` + `GWL_STYLE` + 单次 `SetWindowPos(..., SWP_FRAMECHANGED)` 原子路径。
+3. **Flyleaf `FlyleafHost` 原生子窗口（`Surface` & `Overlay`）规范**：
+   - `FlyleafHost` 使用独立的 Win32 子窗口承载 D3D 视频画面（`Surface`）与 WPF 叠加层（`Overlay`）：
+     - `VideoDisplayer` 中 `ShowSurface()` 与 `HideSurface()` 必须严格成对对称调用，否则会出现“声音继续播放但视频画面消失”。
+     - 键盘与鼠标侧键转发钩子必须对 `Surface` 与 `Overlay` **分别独立追踪挂载**，并监听 `SurfaceCreated` / `OverlayCreated`。
+     - 视频当前帧截图直接调用 `Player.TakeSnapshotToBitmapSource()`；通过 MCP 截取含视频画面或已展开 Popup/右键菜单的截图时，必须指定 `mode='screen'`（`render` 模式无法捕获子 HWND 与独立 Popup）。
+4. **WPF `<Popup>`（`PopupRoot`）隧道事件断层**：
+   - 当键盘焦点位于 `<Popup>` 内部（如搜索框弹窗、Edit Tags 弹窗）时，`PopupRoot` 属于独立 `PresentationSource`，主窗口的隧道事件 `Window.PreviewKeyDown` **不会触发**。全局热键（如 `F11` 全屏）依赖 `E621ShortcutDispatcher` 中跨 `PresentationSource` 的冒泡 `Window_KeyDown` 以及 `WindowBase.OnKeyDown` 兜底，切勿移除。
+5. **严禁在 `<Style>` 内的 `<ContextMenu>` 上直接挂载事件特性**：
+   - 在 `<Style><Setter Property="ContextMenu">` 内对 `ContextMenu` 或 `MenuItem` 写 `Opened="..."` / `Click="..."` 会导致 XAML 编译或运行时实例化报错；必须改用宿主元素上的 `<EventSetter Event="ContextMenuOpening">` 或 `wpf:CommandProxy` 命令绑定。
+6. **严禁在隐藏的 `ProgressBar` 上硬编码 `IsIndeterminate="True"`**：
+   - 即使 `Visibility="Collapsed"`，硬编码 `IsIndeterminate="True"` 仍可能驱动 WPF 渲染线程后台持续重绘耗电耗 GPU；必须绑定到活跃状态布尔值（如 `IsIndeterminate="{Binding IsLoading}"`）。
+7. **图标枚举与终端环境注意事项**：
+   - 使用 `RW.Icons.IconNameEnum` 时必须先在代码库核实枚举项名称存在，禁止凭猜测填写不存在的图标名。
+   - 本机终端为 **Windows PowerShell 5.1**：禁止使用 `&&` / `||`、禁止假定 `grep / head / tail`、`Get-ChildItem` 递归限深用 `-Depth`（无 `-MaxDepth`）；在命令行校验 Windows 剪贴板图片时必须用 `powershell -STA`。
+
+---
+
+## 6. 构建、测试与真机闭环流程
+每次完成功能或修复 Bug 后，按以下标准闭环交付（详见 `.agents/skills/verify-yiffbrowser/SKILL.md`）：
+1. **编译前先安全退出运行中的进程**：先对运行中的 `YiffBrowser` 调用优雅关闭（保存多窗口会话）并确保进程退出后再执行 `dotnet build`，避免文件锁冲突。
+2. **构建与单测门禁**：
+   - `dotnet build Source\YiffBrowser\YiffBrowser.csproj -c Debug --nologo`（**0 警告、0 错误**）
+   - `dotnet test YiffBrowser.slnx -c Debug --nologo --verbosity minimal`（**100% 通过**）
+3. **双 WPF MCP 真机实测**：
+   - 涉及 `AppProfile.json` 破坏性测试（如批量隐藏/关闭标签页）前先备份 `AppProfile.json`。
+   - 用 `wpfbuddy-mcp` 启动 Debug 版 `YiffBrowser.exe`，用 `wpf-visual-tree` 附加进程，实测新功能交互、调用 `wpf_get_binding_errors` 确保 **0 WPF 绑定错误**，并截图用 `read_file` 目视检查排版与配色（无重叠、无截断、无违和感）。
+   - 验证完毕后清理测试脏数据，将最新版 `YiffBrowser.exe` 保持运行状态交还用户。
