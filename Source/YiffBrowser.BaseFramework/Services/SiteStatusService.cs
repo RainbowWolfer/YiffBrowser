@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Net;
 
 namespace YiffBrowser.BaseFramework.Services;
@@ -76,7 +77,7 @@ public sealed class SiteStatusService {
 
 		SiteHealthSnapshot next = new(key, SiteHealthState.Healthy, null, null, statusCode, DateTime.Now);
 		snapshots[key] = next;
-		StatusChanged?.Invoke(this, next);
+		RaiseStatusChanged(next);
 	}
 
 	public void ReportFailure(
@@ -128,7 +129,26 @@ public sealed class SiteStatusService {
 			|| previous.RetryAfterSeconds != next.RetryAfterSeconds;
 
 		if (changed) {
-			StatusChanged?.Invoke(this, next);
+			RaiseStatusChanged(next);
+		}
+	}
+
+	private void RaiseStatusChanged(SiteHealthSnapshot next) {
+		EventHandler<SiteHealthSnapshot>? handlers = StatusChanged;
+		if (handlers == null) {
+			return;
+		}
+
+		foreach (Delegate entry in handlers.GetInvocationList()) {
+			if (entry is not EventHandler<SiteHealthSnapshot> handler) {
+				continue;
+			}
+
+			try {
+				handler(this, next);
+			} catch (Exception ex) {
+				Debug.WriteLine($"SiteStatusService.StatusChanged subscriber failed: {ex}");
+			}
 		}
 	}
 

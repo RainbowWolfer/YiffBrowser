@@ -14,7 +14,14 @@
 ; ==================== 构建产物路径 ====================
 #define BuildOutputDir "..\bin\Publish\win-x64"
 #define MainExePath BuildOutputDir + "\" + MyAppExeName
-#define MyAppVersion GetVersionNumbersString(MainExePath)
+#define ExeFileVersion GetVersionNumbersString(MainExePath)
+#ifndef MyAppVersion
+  #if Copy(ExeFileVersion, Len(ExeFileVersion) - 1, 2) == ".0"
+    #define MyAppVersion Copy(ExeFileVersion, 1, Len(ExeFileVersion) - 2)
+  #else
+    #define MyAppVersion ExeFileVersion
+  #endif
+#endif
 
 ; ==================== 安装包输出 ====================
 #define SetupOutputDir ".\Output"
@@ -32,9 +39,11 @@ AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
 
-VersionInfoVersion={#MyAppVersion}
+VersionInfoVersion={#ExeFileVersion}
+VersionInfoTextVersion={#MyAppVersion}
 VersionInfoProductName={#MyAppDisplayName}
-VersionInfoProductVersion={#MyAppVersion}
+VersionInfoProductVersion={#ExeFileVersion}
+VersionInfoProductTextVersion={#MyAppVersion}
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppDisplayName} Installer
 VersionInfoCopyright=Copyright (C) {#CopyrightYear} {#MyAppPublisher}
@@ -62,7 +71,11 @@ WizardStyle=modern
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+#if !defined(ForceLocalChineseIsl) && FileExists(AddBackslash(CompilerPath) + "Languages\ChineseSimplified.isl")
 Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+#else
+Name: "chinesesimplified"; MessagesFile: "Languages\ChineseSimplified.isl"
+#endif
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Name: "japanese"; MessagesFile: "compiler:Languages\Japanese.isl"
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"

@@ -127,6 +127,7 @@ internal partial class E621MainViewModel(
 	public string CurrentSiteDisplayName => ViewParameter?.ModuleType.GetDisplayName() ?? string.Empty;
 
 	private bool siteStatusSubscribed;
+	private string cachedSiteApiHost = string.Empty;
 	private SiteHealthState lastObservedSiteState = SiteHealthState.Healthy;
 
 	public SiteHealthSnapshot CurrentSiteHealth =>
@@ -210,16 +211,21 @@ internal partial class E621MainViewModel(
 	}
 
 	private void OnSiteStatusServiceChanged(object? sender, SiteHealthSnapshot snapshot) {
-		if (ViewParameter == null) {
-			return;
-		}
-
-		string myApiHost = E621API.GetApiHost(ViewParameter.ModuleType);
-		if (!string.Equals(snapshot.Host, myApiHost, StringComparison.OrdinalIgnoreCase)) {
+		string targetHost = Volatile.Read(ref cachedSiteApiHost);
+		if (targetHost.Length == 0 || !string.Equals(snapshot.Host, targetHost, StringComparison.OrdinalIgnoreCase)) {
 			return;
 		}
 
 		void Apply() {
+			if (ViewParameter == null) {
+				return;
+			}
+
+			string myApiHost = E621API.GetApiHost(ViewParameter.ModuleType);
+			if (!string.Equals(snapshot.Host, myApiHost, StringComparison.OrdinalIgnoreCase)) {
+				return;
+			}
+
 			SiteHealthState previous = lastObservedSiteState;
 			lastObservedSiteState = snapshot.State;
 			RaiseSiteHealthProperties();
@@ -230,11 +236,11 @@ internal partial class E621MainViewModel(
 			}
 		}
 
-		Dispatcher dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-		if (dispatcher.CheckAccess()) {
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.CheckAccess()) {
 			Apply();
 		} else {
-			dispatcher.BeginInvoke(Apply);
+			_ = dispatcher.BeginInvoke(Apply);
 		}
 	}
 
@@ -690,6 +696,7 @@ internal partial class E621MainViewModel(
 	private bool sessionFlushRegistered;
 
 	public void Initialize(ViewParameter parameter) {
+		Volatile.Write(ref cachedSiteApiHost, E621API.GetApiHost(parameter.ModuleType));
 		ViewParameter = parameter;
 		RaisePropertyChanged(() => CurrentSiteDisplayName);
 

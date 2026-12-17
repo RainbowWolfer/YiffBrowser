@@ -12,12 +12,24 @@ if errorlevel 1 (
 
 set "RID=win-x64"
 set "NO_PAUSE=0"
+set "APP_VERSION="
 
-for %%A in (%*) do (
-    if /I "%%~A"=="--no-pause" (
-        set "NO_PAUSE=1"
-    )
+:ParseArgs
+if "%~1"=="" goto :AfterArgs
+if /I "%~1"=="--no-pause" (
+    set "NO_PAUSE=1"
+    shift
+    goto :ParseArgs
 )
+if /I "%~1"=="--version" (
+    set "APP_VERSION=%~2"
+    shift
+    shift
+    goto :ParseArgs
+)
+shift
+goto :ParseArgs
+:AfterArgs
 
 set "PROJ=%REPO_ROOT%\Source\YiffBrowser\YiffBrowser.csproj"
 set "OUT_DIR=%REPO_ROOT%\bin\Publish\%RID%"
@@ -35,7 +47,11 @@ echo.
 echo [INFO] Publishing YiffBrowser (%RID%, self-contained)...
 echo [INFO] Project: %PROJ%
 echo [INFO] Output:  %OUT_DIR%
+if defined APP_VERSION echo [INFO] Version: %APP_VERSION%
 echo.
+
+set "VERSION_ARG="
+if defined APP_VERSION set "VERSION_ARG=-p:Version=%APP_VERSION%"
 
 dotnet publish "%PROJ%" ^
     -c Release ^
@@ -44,7 +60,8 @@ dotnet publish "%PROJ%" ^
     --output "%OUT_DIR%" ^
     -p:PublishSingleFile=false ^
     -p:DebugType=None ^
-    -p:IncludeSymbols=false
+    -p:IncludeSymbols=false ^
+    %VERSION_ARG%
 if errorlevel 1 (
     echo.
     echo [ERROR] Publish failed. Check the errors above.

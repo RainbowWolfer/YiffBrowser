@@ -44,7 +44,7 @@ jobs:
       - name: Publish Win64 self-contained build
         shell: cmd
         run: |
-          call "scripts\Publish Win64.bat" --no-pause
+          call "scripts\Publish Win64.bat" --no-pause --version "${{ steps.version.outputs.version }}"
 
       - name: Ensure Inno Setup is installed
         shell: pwsh
@@ -65,7 +65,7 @@ jobs:
       - name: Build Inno Setup Installer
         shell: cmd
         run: |
-          call "Installer\Build Installer.bat" --no-pause
+          call "Installer\Build Installer.bat" --no-pause --version "${{ steps.version.outputs.version }}"
 
       - name: Package release artifacts & checksums
         shell: pwsh
@@ -77,9 +77,11 @@ jobs:
           $zipPath = Join-Path $outDir "YiffBrowser_V${ver}_Win64_Portable.zip"
           Compress-Archive -Path "bin\Publish\win-x64\*" -DestinationPath $zipPath -Force
 
-          Get-ChildItem "Installer\Output\*.exe" | ForEach-Object {
-            Copy-Item $_.FullName -Destination $outDir -Force
+          $installerPath = "Installer\Output\YiffBrowser_V${ver}_Win64_Installer.exe"
+          if (-not (Test-Path $installerPath)) {
+            throw "Expected installer artifact not found: $installerPath"
           }
+          Copy-Item $installerPath -Destination $outDir -Force
 
           $checksumFile = Join-Path $outDir "SHA256SUMS.txt"
           Get-ChildItem $outDir -File | Where-Object { $_.Name -ne "SHA256SUMS.txt" } | ForEach-Object {

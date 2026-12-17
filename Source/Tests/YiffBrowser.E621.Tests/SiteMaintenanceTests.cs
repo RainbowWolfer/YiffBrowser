@@ -1,8 +1,19 @@
+using RW.Base.WPF.Events;
+using RW.Base.WPF.ViewModelServices;
+using RW.Common;
+using System.Collections.ObjectModel;
 using System.Net;
+using System.Windows.Controls;
+using System.Windows.Threading;
 using Xunit;
+using YiffBrowser.BaseFramework.Interfaces;
+using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModels;
+using YiffBrowser.E621.Enums;
+using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.Services;
+using YiffBrowser.E621.Views;
 
 namespace YiffBrowser.E621.Tests;
 
@@ -194,4 +205,169 @@ public class SiteMaintenanceTests {
 		Assert.Contains("maintenance", msg, StringComparison.OrdinalIgnoreCase);
 		Assert.Contains("network", msg, StringComparison.OrdinalIgnoreCase);
 	}
+
+	[Fact]
+	public void SiteStatusService_isolates_faulty_StatusChanged_subscriber_and_notifies_remaining_listeners() {
+		SiteStatusService service = new();
+		List<SiteHealthState> firstWindowStates = [];
+		List<SiteHealthState> secondWindowStates = [];
+
+		service.StatusChanged += (_, snap) => firstWindowStates.Add(snap.State);
+		service.StatusChanged += (_, snap) => {
+			if (snap.IsHealthy) {
+				throw new InvalidOperationException("Cross-thread DependencyObject access simulated.");
+			}
+		};
+		service.StatusChanged += (_, snap) => secondWindowStates.Add(snap.State);
+
+		service.ReportFailure(
+			"e621.net",
+			HttpFailureKind.Maintenance,
+			HttpStatusCode.ServiceUnavailable,
+			"The site is temporarily unavailable.",
+			retryAfterSeconds: 60);
+
+		Exception? ex = Record.Exception(() => service.ReportSuccess("e621.net", HttpStatusCode.OK));
+		Assert.Null(ex);
+		Assert.Equal([SiteHealthState.Maintenance, SiteHealthState.Healthy], firstWindowStates);
+		Assert.Equal([SiteHealthState.Maintenance, SiteHealthState.Healthy], secondWindowStates);
+		Assert.True(service.GetStatus("e621.net").IsHealthy);
+	}
+
+	[Fact]
+	public void PostsViewModel_background_thread_events_do_not_touch_STA_bound_DispatcherService() {
+		Exception? failure = null;
+		Thread sta = new(() => {
+			PostsViewModel? vm = null;
+			try {
+				Dispatcher staDispatcher = Dispatcher.CurrentDispatcher;
+				SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(staDispatcher));
+
+				SiteStatusService.Instance.ResetForTests();
+				SiteStatusService.Instance.ReportFailure(
+					"e621.net",
+					HttpFailureKind.Maintenance,
+					HttpStatusCode.ServiceUnavailable,
+					"Down for maintenance",
+					retryAfterSeconds: 60);
+
+				StubDownloadIndexService downloadIndex = new();
+				vm = new PostsViewModel(
+					new StubViewConfigService(),
+					new EventAggregator(),
+					new StubAppSettingsService(),
+					new StubDownloadService(),
+					downloadIndex);
+
+				((DevExpress.Mvvm.ISupportServices)vm).ServiceContainer.RegisterService(new StaBoundDispatcherService(staDispatcher));
+
+				// Prove the STA VerifyAccess() trap throws InvalidOperationException when DispatcherService is touched off-thread.
+				Exception? backgroundDirectAccess = Task.Run(() => Record.Exception(() => _ = vm.DispatcherService?.Dispatcher)).GetAwaiter().GetResult();
+				Assert.IsType<InvalidOperationException>(backgroundDirectAccess);
+
+				// Set ModuleType = E926 (whose API host is e621.net) without triggering live HTTP Refresh.
+				typeof(PostsViewModel).GetProperty(nameof(PostsViewModel.ModuleType))!
+					.SetValue(vm, ModuleType.E926);
+
+				// Fire both SiteStatusService recovery and DownloadIndexService change from a ThreadPool worker thread.
+				Exception? backgroundEventEx = Task.Run(() => Record.Exception(() => {
+					SiteStatusService.Instance.ReportSuccess("e621.net", HttpStatusCode.OK);
+					downloadIndex.RaiseIndexChanged();
+				})).GetAwaiter().GetResult();
+
+				Assert.Null(backgroundEventEx);
+
+				// Drain queued Background priority BeginInvoke callbacks on the STA Dispatcher cleanly.
+				DispatcherFrame frame = new();
+				_ = staDispatcher.BeginInvoke(
+					DispatcherPriority.SystemIdle,
+					new Action(() => frame.Continue = false));
+				Dispatcher.PushFrame(frame);
+			} catch (Exception ex) {
+				failure = ex;
+			} finally {
+				vm?.Dispose();
+				SiteStatusService.Instance.ResetForTests();
+			}
+		});
+		sta.SetApartmentState(ApartmentState.STA);
+		sta.Start();
+		Assert.True(sta.Join(TimeSpan.FromSeconds(15)));
+		if (failure != null) {
+			throw new AggregateException("STA cross-thread test failed", failure);
+		}
+	}
+
+	private sealed class StaBoundDispatcherService(Dispatcher ownerDispatcher) : IDispatcherServiceEx {
+		public Dispatcher Dispatcher {
+			get {
+				ownerDispatcher.VerifyAccess();
+				return ownerDispatcher;
+			}
+		}
+
+		public Task BeginInvoke(Action action) {
+			ownerDispatcher.VerifyAccess();
+			return ownerDispatcher.BeginInvoke(action).Task;
+		}
+
+		public void Invoke(Action action) {
+			ownerDispatcher.VerifyAccess();
+			ownerDispatcher.Invoke(action);
+		}
+	}
+
+#pragma warning disable CS0067
+	private sealed class StubViewConfigService : IViewConfigService {
+		public event TypedEventHandler<IViewConfigService, EventArgs>? PostItemSizeChanged;
+		public Dock TabDock { get; set; } = Dock.Top;
+		public double PostItemHeight { get; set; } = 220;
+		public double PostItemWidth { get; set; } = 200;
+		public IReadOnlyList<PostItemWidthOption> PostItemWidthOptions { get; } = [];
+		public PostItemWidthOption SelectedPostItemWidthOption { get; set; } = new("Default", 200);
+	}
+
+	private sealed class StubAppSettingsService : IAppSettingsService {
+		public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+		public string FilePath => string.Empty;
+		public AppSettingsModel Model { get; set; } = new();
+		public AppSettingsModel GetDefaultModel() => new();
+		public void LoadSettings() { }
+		public Task LoadSettingsAsync() => Task.CompletedTask;
+		public void SaveSettings() { }
+		public Task SaveSettingsAsync() => Task.CompletedTask;
+		public void ResetSettings() => Model = new();
+	}
+
+	private sealed class StubDownloadService : IDownloadService {
+		public ObservableCollection<DownloadItem> DownloadItems { get; } = [];
+		public LoadingStatus OverallStatus { get; } = new();
+		public event EventHandler<int>? DownloadsQueued;
+		public void StartDownloads(IEnumerable<IDownloadable> items, string destinationFolder) { }
+		public void ClearCompleted() { }
+		public void ClearFailed() { }
+		public void RemoveItem(DownloadItem item) { }
+		public void CancelActive() { }
+		public void PauseActive() { }
+		public void ResumePaused() { }
+		public void RetryFailed() { }
+		public void RecreateHttpClient() { }
+		public void ApplyConcurrencyLimit() { }
+		public void FlushPersistence() { }
+	}
+
+	private sealed class StubDownloadIndexService : IDownloadIndexService {
+		public event EventHandler? IndexChanged;
+		public string? CurrentRootFolder => null;
+		public void EnsureRoot(string? downloadRootFolder) { }
+		public bool IsDownloaded(string site, string itemId) => false;
+		public bool IsDownloaded(string site, string itemId, out string? absolutePath) {
+			absolutePath = null;
+			return false;
+		}
+		public void Upsert(string downloadRootFolder, string site, string itemId, string? md5, string absoluteFilePath) { }
+		public void RaiseIndexChanged() => IndexChanged?.Invoke(this, EventArgs.Empty);
+		public void Dispose() { }
+	}
+#pragma warning restore CS0067
 }

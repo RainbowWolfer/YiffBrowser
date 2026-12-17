@@ -11,11 +11,24 @@ if errorlevel 1 (
 )
 
 set "NO_PAUSE=0"
-for %%A in (%*) do (
-    if /I "%%~A"=="--no-pause" (
-        set "NO_PAUSE=1"
-    )
+set "APP_VERSION="
+
+:ParseArgs
+if "%~1"=="" goto :AfterArgs
+if /I "%~1"=="--no-pause" (
+    set "NO_PAUSE=1"
+    shift
+    goto :ParseArgs
 )
+if /I "%~1"=="--version" (
+    set "APP_VERSION=%~2"
+    shift
+    shift
+    goto :ParseArgs
+)
+shift
+goto :ParseArgs
+:AfterArgs
 
 set "ISS_FILE=%SCRIPT_DIR%YiffBrowser.iss"
 set "PUBLISH_EXE=%SCRIPT_DIR%..\bin\Publish\win-x64\YiffBrowser.exe"
@@ -46,9 +59,14 @@ if not defined ISCC_EXE (
 
 echo [INFO] Compiling installer: %ISS_FILE%
 echo [INFO] Compiler: %ISCC_EXE%
+if defined APP_VERSION echo [INFO] Version:  %APP_VERSION%
 echo.
 
-"%ISCC_EXE%" "%ISS_FILE%"
+if defined APP_VERSION (
+    "%ISCC_EXE%" "/DMyAppVersion=%APP_VERSION%" "%ISS_FILE%"
+) else (
+    "%ISCC_EXE%" "%ISS_FILE%"
+)
 if errorlevel 1 (
     echo.
     echo [ERROR] Installer compilation failed.

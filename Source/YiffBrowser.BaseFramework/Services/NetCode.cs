@@ -212,7 +212,7 @@ public static class NetCode {
 							serverMessage = null;
 							retryAfterSeconds = null;
 							helper = "";
-							SiteStatusService.Instance.ReportSuccess(host, code);
+							ReportSiteSuccessSafe(host, code);
 							break;
 						}
 
@@ -248,7 +248,7 @@ public static class NetCode {
 						}
 
 						resultType = HttpResultType.Error;
-						SiteStatusService.Instance.ReportFailure(host, failureKind, code, serverMessage ?? helper, retryAfterSeconds);
+						ReportSiteFailureSafe(host, failureKind, code, serverMessage ?? helper, retryAfterSeconds);
 						break;
 					}
 				} finally {
@@ -257,13 +257,13 @@ public static class NetCode {
 			}
 		} catch (OperationCanceledException) when (token.IsCancellationRequested) {
 			resultType = HttpResultType.Canceled;
-		} catch (OperationCanceledException) {
+		} catch (OperationCanceledException) when (resultType != HttpResultType.Success) {
 			resultType = HttpResultType.Error;
 			code = HttpStatusCode.RequestTimeout;
 			failureKind = HttpFailureKind.Timeout;
 			helper = "Request timed out";
 			responseContent = helper;
-		} catch (Exception e) when (e is HttpRequestException or UriFormatException or System.IO.IOException or InvalidOperationException) {
+		} catch (Exception e) when (resultType != HttpResultType.Success && e is HttpRequestException or UriFormatException or System.IO.IOException or InvalidOperationException) {
 			resultType = HttpResultType.Error;
 			failureKind = HttpFailureKind.NetworkError;
 			helper = FormatExceptionFailure(e);
@@ -507,6 +507,28 @@ public static class NetCode {
 			string authRaw = $"{username}:{api}";
 			string encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(authRaw));
 			request.Headers.Authorization = new AuthenticationHeaderValue("Basic", encoded);
+		}
+	}
+
+	private static void ReportSiteSuccessSafe(string? host, HttpStatusCode statusCode) {
+		try {
+			SiteStatusService.Instance.ReportSuccess(host, statusCode);
+		} catch (Exception ex) {
+			Debug.WriteLine(ex);
+		}
+	}
+
+	private static void ReportSiteFailureSafe(
+		string? host,
+		HttpFailureKind failureKind,
+		HttpStatusCode statusCode,
+		string? message,
+		int? retryAfterSeconds
+	) {
+		try {
+			SiteStatusService.Instance.ReportFailure(host, failureKind, statusCode, message, retryAfterSeconds);
+		} catch (Exception ex) {
+			Debug.WriteLine(ex);
 		}
 	}
 

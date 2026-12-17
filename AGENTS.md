@@ -70,7 +70,9 @@
    - 在 `<Style><Setter Property="ContextMenu">` 内对 `ContextMenu` 或 `MenuItem` 写 `Opened="..."` / `Click="..."` 会导致 XAML 编译或运行时实例化报错；必须改用宿主元素上的 `<EventSetter Event="ContextMenuOpening">` 或 `wpf:CommandProxy` 命令绑定。
 6. **严禁在隐藏的 `ProgressBar` 上硬编码 `IsIndeterminate="True"`**：
    - 即使 `Visibility="Collapsed"`，硬编码 `IsIndeterminate="True"` 仍可能驱动 WPF 渲染线程后台持续重绘耗电耗 GPU；必须绑定到活跃状态布尔值（如 `IsIndeterminate="{Binding IsLoading}"`）。
-7. **图标枚举与终端环境注意事项**：
+7. **严禁在后台线程访问 DevExpress `DispatcherService` / `GetService<T>()` 或 `BindableBase.GetProperty`**：
+   - DevExpress `ViewModelBase.GetService<T>()`（包括 `DispatcherService`）底层通过 XAML 附加的 `ServiceBase`（`DependencyObject`）读取 `AssociatedObject`，在 `ConfigureAwait(false)` 网络回调线程或后台事件（如 `SiteStatusService.StatusChanged`、`DownloadIndexService.IndexChanged`）中访问会直接触发 `DependencyObject.VerifyAccess()` 抛 `InvalidOperationException: 调用线程无法访问此对象，因为另一个线程拥有该对象`；切回 UI 线程一律使用 `Application.Current?.Dispatcher`（或构造期在 `DispatcherSynchronizationContext` 下捕获的 `Dispatcher`），全局状态事件总线须对每个订阅者独立 `try/catch` 隔离。
+8. **图标枚举与终端环境注意事项**：
    - 使用 `RW.Icons.IconNameEnum` 时必须先在代码库核实枚举项名称存在，禁止凭猜测填写不存在的图标名。
    - 本机终端为 **Windows PowerShell 5.1**：禁止使用 `&&` / `||`、禁止假定 `grep / head / tail`、`Get-ChildItem` 递归限深用 `-Depth`（无 `-MaxDepth`）；在命令行校验 Windows 剪贴板图片时必须用 `powershell -STA`。
 

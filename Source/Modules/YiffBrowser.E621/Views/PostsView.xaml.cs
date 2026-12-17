@@ -303,8 +303,21 @@ internal class PostsViewModel(
 	public ObservableCollection<PostCardControl> SelectedItems { get; } = [];
 	/// <summary>Posts currently visible after applying <see cref="BlacklistDisplayMode.Hide"/>.</summary>
 	public ObservableCollection<E621Post> VisiblePosts { get; } = [];
+	private readonly Dispatcher? capturedUiDispatcher =
+		Application.Current?.Dispatcher
+		?? (SynchronizationContext.Current is DispatcherSynchronizationContext ? Dispatcher.CurrentDispatcher : null);
+	private string cachedApiHost = string.Empty;
 	private bool isHeadlessHost;
 	private bool disposed;
+
+	internal Dispatcher? UiDispatcherOverride { get; set; }
+
+	/// <summary>
+	/// Resolves the owning UI <see cref="Dispatcher"/> without touching DevExpress <see cref="DispatcherService"/>
+	/// (which queries an attached WPF <see cref="DependencyObject"/> and throws <see cref="InvalidOperationException"/>
+	/// via <c>VerifyAccess()</c> when called from a background thread).
+	/// </summary>
+	private Dispatcher? ResolveUiDispatcher() => UiDispatcherOverride ?? capturedUiDispatcher ?? Application.Current?.Dispatcher;
 
 	public PostTabItem TabItem {
 		get => GetProperty(() => TabItem);
@@ -429,7 +442,10 @@ internal class PostsViewModel(
 
 	public ModuleType ModuleType {
 		get => GetProperty(() => ModuleType);
-		private set => SetProperty(() => ModuleType, value);
+		private set {
+			Volatile.Write(ref cachedApiHost, E621API.GetApiHost(value));
+			SetProperty(() => ModuleType, value);
+		}
 	}
 
 	public E621Post? CurrentPost {
@@ -636,7 +652,7 @@ internal class PostsViewModel(
 		int delaySeconds = Math.Clamp(retryAfterSeconds ?? 60, 15, 180);
 		MaintenanceRetryRemainingSeconds = delaySeconds;
 
-		Dispatcher? dispatcher = DispatcherService?.Dispatcher ?? Application.Current?.Dispatcher;
+		Dispatcher? dispatcher = ResolveUiDispatcher();
 		if (dispatcher == null) {
 			return;
 		}
@@ -682,12 +698,14 @@ internal class PostsViewModel(
 			return;
 		}
 
-		if (!string.Equals(snapshot.Host, CurrentApiHost, StringComparison.OrdinalIgnoreCase)) {
+		string targetHost = Volatile.Read(ref cachedApiHost);
+		if (targetHost.Length > 0 && !string.Equals(snapshot.Host, targetHost, StringComparison.OrdinalIgnoreCase)) {
 			return;
 		}
 
 		void TryRecover() {
 			if (disposed
+				|| !string.Equals(snapshot.Host, CurrentApiHost, StringComparison.OrdinalIgnoreCase)
 				|| !IsAutoRetryOnMaintenanceEnabled
 				|| TabItem == null
 				|| !TabItem.LoadingStatus.IsServerOutage
@@ -699,11 +717,11 @@ internal class PostsViewModel(
 			Refresh(reloadPageCount: true, resetScroll: false);
 		}
 
-		Dispatcher? dispatcher = DispatcherService?.Dispatcher ?? Application.Current?.Dispatcher;
+		Dispatcher? dispatcher = ResolveUiDispatcher();
 		if (dispatcher == null || dispatcher.CheckAccess()) {
 			TryRecover();
 		} else {
-			dispatcher.BeginInvoke(TryRecover, DispatcherPriority.Background);
+			_ = dispatcher.BeginInvoke(TryRecover, DispatcherPriority.Background);
 		}
 	}
 
@@ -957,12 +975,12 @@ internal class PostsViewModel(
 	}
 
 	private void OnLocalCollectionsChanged(object? sender, EventArgs e) {
-		if (disposed || !IsLocalCollectionTab || TabItem?.CollectionId is not { } colId) {
+		if (disposed) {
 			return;
 		}
 
 		void Sync() {
-			if (disposed || TabItem == null) {
+			if (disposed || !IsLocalCollectionTab || TabItem == null || TabItem.CollectionId is not { } colId) {
 				return;
 			}
 
@@ -987,11 +1005,11 @@ internal class PostsViewModel(
 			}
 		}
 
-		Dispatcher? dispatcher = DispatcherService?.Dispatcher ?? Application.Current?.Dispatcher;
+		Dispatcher? dispatcher = ResolveUiDispatcher();
 		if (dispatcher == null || dispatcher.CheckAccess()) {
 			Sync();
 		} else {
-			dispatcher.BeginInvoke(Sync);
+			_ = dispatcher.BeginInvoke(Sync);
 		}
 	}
 
@@ -1005,14 +1023,14 @@ internal class PostsViewModel(
 		}
 
 		tagListSyncQueued = true;
-		Dispatcher? dispatcher = DispatcherService?.Dispatcher ?? Application.Current?.Dispatcher;
+		Dispatcher? dispatcher = ResolveUiDispatcher();
 		if (dispatcher == null) {
 			tagListSyncQueued = false;
 			SyncCardsWithTagLists();
 			return;
 		}
 
-		dispatcher.BeginInvoke(() => {
+		_ = dispatcher.BeginInvoke(() => {
 			tagListSyncQueued = false;
 			if (!disposed) {
 				SyncCardsWithTagLists();
@@ -1130,30 +1148,40 @@ internal class PostsViewModel(
 	}
 
 	private void OnAppSettingsChanged(AppSettingsChangedEventArgs args) {
-		DownloadConfig?.AppSettingsDownloadFolder = args.Model.DownloadFolderPath;
+		void Apply() {
+			if (disposed) {
+				return;
+			}
 
-		DownloadIndexService.EnsureRoot(args.Model.DownloadFolderPath);
+			DownloadConfig?.AppSettingsDownloadFolder = args.Model.DownloadFolderPath;
 
-		foreach (PostCardControl card in Items) {
-			card.GifAutoPlayType = args.Model.GifAutoPlayType;
+			DownloadIndexService.EnsureRoot(args.Model.DownloadFolderPath);
+
+			foreach (PostCardControl card in Items) {
+				card.GifAutoPlayType = args.Model.GifAutoPlayType;
+			}
+
+			QueueTagListSync();
+			RefreshDownloadedBadges();
+			downloadPostCommand?.RaiseCanExecuteChanged();
 		}
 
-		QueueTagListSync();
-		RefreshDownloadedBadges();
-		downloadPostCommand?.RaiseCanExecuteChanged();
+		Dispatcher? dispatcher = ResolveUiDispatcher();
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			Apply();
+		} else {
+			_ = dispatcher.BeginInvoke(Apply);
+		}
 	}
 
 	private void OnDownloadIndexChanged(object? sender, EventArgs e) {
 		void Refresh() => RefreshDownloadedBadges();
 
-		if (DispatcherService?.Dispatcher is { } rawDispatcher) {
-			if (rawDispatcher.CheckAccess()) {
-				Refresh();
-			} else {
-				_ = rawDispatcher.BeginInvoke(Refresh);
-			}
-		} else {
+		Dispatcher? dispatcher = ResolveUiDispatcher();
+		if (dispatcher == null || dispatcher.CheckAccess()) {
 			Refresh();
+		} else {
+			_ = dispatcher.BeginInvoke(Refresh);
 		}
 	}
 

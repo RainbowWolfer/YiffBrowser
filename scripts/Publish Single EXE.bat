@@ -14,14 +14,25 @@ rem   scripts\Publish Single EXE.bat win-x64 --no-pause
 
 set "RID=win-x64"
 set "NO_PAUSE=0"
+set "APP_VERSION="
 
-for %%A in (%*) do (
-  if /I "%%~A"=="--no-pause" (
-    set "NO_PAUSE=1"
-  ) else (
-    set "RID=%%~A"
-  )
+:parse_args
+if "%~1"=="" goto :after_args
+if /I "%~1"=="--no-pause" (
+  set "NO_PAUSE=1"
+  shift
+  goto :parse_args
 )
+if /I "%~1"=="--version" (
+  set "APP_VERSION=%~2"
+  shift
+  shift
+  goto :parse_args
+)
+set "RID=%~1"
+shift
+goto :parse_args
+:after_args
 
 if /I not "%RID%"=="win-x64" (
   echo [warn] Bundled FFmpeg native DLLs in YiffBrowser.Redist\FFmpeg are x64 only.
@@ -46,9 +57,13 @@ if exist "%OUT%" (
 echo Publishing YiffBrowser as a self-contained single-file app
 echo   RID:    %RID%
 echo   Output: %OUT%
+if defined APP_VERSION echo   Version: %APP_VERSION%
 echo.
 
-dotnet publish "%PROJ%" -c Release -r %RID% --self-contained true --output "%OUT%" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=embedded -p:IncludeSymbols=false
+set "VERSION_ARG="
+if defined APP_VERSION set "VERSION_ARG=-p:Version=%APP_VERSION%"
+
+dotnet publish "%PROJ%" -c Release -r %RID% --self-contained true --output "%OUT%" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=embedded -p:IncludeSymbols=false %VERSION_ARG%
 
 if errorlevel 1 (
   echo.
