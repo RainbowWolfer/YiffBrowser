@@ -44,7 +44,7 @@ jobs:
       - name: Publish Win64 self-contained build
         shell: cmd
         run: |
-          call "scripts\Publish Win64.bat" --no-pause --version "${{ steps.version.outputs.version }}"
+          call "Scripts\Publish Win64.bat" --no-pause --version "${{ steps.version.outputs.version }}"
 
       - name: Ensure Inno Setup is installed
         shell: pwsh

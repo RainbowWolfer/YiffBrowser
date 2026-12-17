@@ -8,9 +8,9 @@ rem FFmpeg native DLLs stay in bin\Publish\<RID>\FFmpeg\ because Flyleaf loads t
 rem Note: Bundled FFmpeg DLLs in Source\YiffBrowser.Redist\FFmpeg are x64 (AMD64).
 rem
 rem Usage:
-rem   scripts\Publish Single EXE.bat
-rem   scripts\Publish Single EXE.bat win-x64
-rem   scripts\Publish Single EXE.bat win-x64 --no-pause
+rem   Scripts\Publish Single EXE.bat
+rem   Scripts\Publish Single EXE.bat win-x64
+rem   Scripts\Publish Single EXE.bat win-x64 --no-pause
 
 set "RID=win-x64"
 set "NO_PAUSE=0"

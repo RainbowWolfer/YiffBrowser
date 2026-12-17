@@ -101,8 +101,8 @@ dotnet test Source/Tests/YiffBrowser.E621.Tests/YiffBrowser.E621.Tests.csproj -c
 
 ### 打包脚本
 
-- `scripts\Publish Win64.bat` — 发布自包含 Win64 便携目录（输出至 `bin\Publish\win-x64`）
-- `scripts\Publish Single EXE.bat` — 发布单文件版（`FFmpeg\` 目录需与主程序同级保留）
+- `Scripts\Publish Win64.bat` — 发布自包含 Win64 便携目录（输出至 `bin\Publish\win-x64`）
+- `Scripts\Publish Single EXE.bat` — 发布单文件版（`FFmpeg\` 目录需与主程序同级保留）
 - `Installer\Build Installer.bat` — 基于 `bin\Publish\win-x64` 编译 Inno Setup 安装包
 
 ---

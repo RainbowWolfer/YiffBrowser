@@ -101,8 +101,8 @@ dotnet test Source/Tests/YiffBrowser.E621.Tests/YiffBrowser.E621.Tests.csproj -c
 
 ### Packaging Scripts
 
-- `scripts\Publish Win64.bat` — Self-contained Win64 folder publish (`bin\Publish\win-x64`)
-- `scripts\Publish Single EXE.bat` — Self-contained single-file publish (keeps `FFmpeg\` alongside the exe)
+- `Scripts\Publish Win64.bat` — Self-contained Win64 folder publish (`bin\Publish\win-x64`)
+- `Scripts\Publish Single EXE.bat` — Self-contained single-file publish (keeps `FFmpeg\` alongside the exe)
 - `Installer\Build Installer.bat` — Compiles the Inno Setup installer from `bin\Publish\win-x64`
 
 ---

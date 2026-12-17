@@ -23,7 +23,7 @@
 - `Source/YiffBrowser.Resources`：通过 T4 模板生成强类型图标与图片资源（`Icons/App` 与 `Icons/Sites` 分目录管理，图标优先采用纯净无多余外框描边的 SVG 并与 `RW.Icons` 视觉规范统一）。
 - `Source/YiffBrowser.Redist`：内置 FFmpeg 原生运行库。
 - `Source/Tests/YiffBrowser.E621.Tests`：xUnit 单元测试集（改完功能必须同步补充单测并确保 100% 通过）。
-- `scripts/` & `Installer/`：`Publish Win64.bat`、`Publish Single EXE.bat`、`Installer/Build Installer.bat`（修改版本号时须保持 `Directory.Build.props` 与 Inno Setup `.iss` 脚本同步）。
+- `Scripts/` & `Installer/`：`Publish Win64.bat`、`Publish Single EXE.bat`、`Installer/Build Installer.bat`（修改版本号时须保持 `Directory.Build.props` 与 Inno Setup `.iss` 脚本同步）。
 
 ---
 
