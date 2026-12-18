@@ -220,7 +220,32 @@ public partial class App : ApplicationBase {
 
 	protected override void ShowFatalDialog(Exception exception) => MessageBox.Show(exception.ToString(), "Fatal Error");
 
-	private void ShowModule(ModuleType type) => EnsureWindow(type).ActivateWindow();
+	private void ShowModule(ModuleType type) {
+		bool alreadyCreated = GetCreatedWindow(type) != null;
+		E621MainWindow window = EnsureWindow(type);
+		if (!alreadyCreated) {
+			ModuleWindowState? savedState = FindSavedWindowState(type);
+			if (savedState != null) {
+				bool previousRestoring = isRestoringWindows;
+				isRestoringWindows = true;
+				try {
+					ApplyWindowGeometry(window, savedState);
+					window.ActivateWindow();
+					ApplyWindowState(window, savedState);
+				} finally {
+					isRestoringWindows = previousRestoring;
+				}
+				ScheduleCaptureWindowStates();
+				return;
+			}
+		}
+
+		window.ActivateWindow();
+	}
+
+	private ModuleWindowState? FindSavedWindowState(ModuleType type) =>
+		AppProfileService.Model.Windows.LastOrDefault(w =>
+			string.Equals(w.Module, type.ToString(), StringComparison.OrdinalIgnoreCase));
 
 	private IEnumerable<E621MainWindow> EnumerateCreatedWindows() => moduleWindows.Values;
 
@@ -248,11 +273,12 @@ public partial class App : ApplicationBase {
 		return window;
 	}
 
-	private void HookWindowStateEvents(Window window) {
+	private void HookWindowStateEvents(E621MainWindow window) {
 		window.LocationChanged += (_, _) => ScheduleCaptureWindowStates();
 		window.SizeChanged += (_, _) => ScheduleCaptureWindowStates();
 		window.StateChanged += (_, _) => ScheduleCaptureWindowStates();
 		window.IsVisibleChanged += (_, _) => ScheduleCaptureWindowStates();
+		window.FullScreenChanged += (_, _) => ScheduleCaptureWindowStates();
 		window.Activated += Window_Activated;
 	}
 
@@ -267,6 +293,9 @@ public partial class App : ApplicationBase {
 
 	private void ScheduleCaptureWindowStates() {
 		if (isRestoringWindows || AppManager.IsShuttingDown) {
+			return;
+		}
+		if (EnumerateCreatedWindows().Any(w => w.IsTransitioningFullScreen)) {
 			return;
 		}
 
@@ -288,20 +317,12 @@ public partial class App : ApplicationBase {
 	}
 
 	private static ModuleWindowState CaptureWindowState(E621MainWindow window) {
-		Rect restoreBounds = window.RestoreBounds;
-		bool useRestore = window.WindowState != WindowState.Normal;
-		double left = useRestore ? restoreBounds.Left : window.Left;
-		double top = useRestore ? restoreBounds.Top : window.Top;
-		double width = useRestore ? restoreBounds.Width : window.Width;
-		double height = useRestore ? restoreBounds.Height : window.Height;
-
-		if (width <= 0) {
-			width = 1270;
-		}
-
-		if (height <= 0) {
-			height = 800;
-		}
+		Rect normalBounds = window.GetPersistedNormalBounds();
+		WindowState persistedState = window.GetPersistedWindowState();
+		double left = double.IsFinite(normalBounds.Left) ? normalBounds.Left : 0;
+		double top = double.IsFinite(normalBounds.Top) ? normalBounds.Top : 0;
+		double width = normalBounds.Width > 0 ? normalBounds.Width : 1270;
+		double height = normalBounds.Height > 0 ? normalBounds.Height : 800;
 
 		return new ModuleWindowState {
 			Module = window.ModuleType.ToString(),
@@ -310,7 +331,8 @@ public partial class App : ApplicationBase {
 			Top = top,
 			Width = width,
 			Height = height,
-			WindowState = window.WindowState.ToString(),
+			WindowState = persistedState.ToString(),
+			IsFullScreen = window.IsFullScreen,
 			RestoreLeft = left,
 			RestoreTop = top,
 			RestoreWidth = width,
@@ -335,7 +357,7 @@ public partial class App : ApplicationBase {
 				E621MainWindow window = EnsureWindow(type);
 				ApplyWindowGeometry(window, state);
 				window.Show();
-				ApplyWindowState(window, state.WindowState);
+				ApplyWindowState(window, state);
 				openWindows.Add(window);
 			}
 
@@ -363,7 +385,7 @@ public partial class App : ApplicationBase {
 
 				fallback.ActivateWindow();
 				if (fallbackState != null) {
-					ApplyWindowState(fallback, fallbackState.WindowState);
+					ApplyWindowState(fallback, fallbackState);
 				}
 				focusWindow = fallback;
 			} else {
@@ -399,14 +421,19 @@ public partial class App : ApplicationBase {
 		window.Top = clamped.Top;
 		window.Width = clamped.Width;
 		window.Height = clamped.Height;
+		window.SeedPersistedGeometry(clamped, ParsePersistedWindowState(state.WindowState));
 	}
 
-	private static void ApplyWindowState(E621MainWindow window, string? windowStateName) {
-		if (!Enum.TryParse(windowStateName, ignoreCase: true, out WindowState windowState)) {
-			windowState = WindowState.Normal;
-		}
+	private static WindowState ParsePersistedWindowState(string? windowStateName) =>
+		Enum.TryParse(windowStateName, ignoreCase: true, out WindowState parsed) && parsed == WindowState.Maximized
+			? WindowState.Maximized
+			: WindowState.Normal;
 
-		window.WindowState = windowState;
+	private static void ApplyWindowState(E621MainWindow window, ModuleWindowState state) {
+		window.WindowState = ParsePersistedWindowState(state.WindowState);
+		if (state.IsFullScreen) {
+			window.SetFullScreen(true);
+		}
 	}
 
 	private void Window_Closing(object? sender, CancelEventArgs e) {

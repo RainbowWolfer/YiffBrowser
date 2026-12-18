@@ -1,3 +1,4 @@
+using Newtonsoft.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -140,7 +141,10 @@ public class RegressionFixesTests {
 				};
 
 				List<bool> events = [];
-				window.FullScreenChanged += (_, state) => events.Add(state);
+				window.FullScreenChanged += (_, state) => {
+					Assert.False(window.IsTransitioningFullScreen);
+					events.Add(state);
+				};
 
 				window.Show();
 				Assert.NotEqual(0, window.WindowHandle);
@@ -166,6 +170,176 @@ public class RegressionFixesTests {
 		sta.Start();
 		sta.Join();
 
+		if (failure != null) {
+			throw new AggregateException(failure);
+		}
+	}
+
+	[Fact]
+	public void WindowBase_FullScreenFromNormal_PreservesPreFullScreenBoundsAndState() {
+		RunOnSta(() => {
+			WindowBase window = new() {
+				WindowStartupLocation = WindowStartupLocation.Manual,
+				Left = 120,
+				Top = 140,
+				Width = 840,
+				Height = 620,
+				ShowActivated = false,
+				ShowInTaskbar = false,
+				Opacity = 0,
+			};
+			try {
+				window.Show();
+				window.ToggleFullScreen();
+
+				Assert.True(window.IsFullScreen);
+				Assert.Equal(WindowState.Normal, window.GetPersistedWindowState());
+				Rect persisted = window.GetPersistedNormalBounds();
+				Assert.Equal(120, persisted.Left, 1.0);
+				Assert.Equal(140, persisted.Top, 1.0);
+				Assert.Equal(840, persisted.Width, 1.0);
+				Assert.Equal(620, persisted.Height, 1.0);
+
+				window.ToggleFullScreen();
+				Assert.False(window.IsFullScreen);
+				Assert.Equal(WindowState.Normal, window.GetPersistedWindowState());
+				Rect afterExit = window.GetPersistedNormalBounds();
+				Assert.Equal(840, afterExit.Width, 1.0);
+				Assert.Equal(620, afterExit.Height, 1.0);
+			} finally {
+				window.Close();
+			}
+		});
+	}
+
+	[Fact]
+	public void WindowBase_FullScreenFromMaximized_AndMinimized_PreservesMaximizedAndNormalBounds() {
+		RunOnSta(() => {
+			WindowBase window = new() {
+				WindowStartupLocation = WindowStartupLocation.Manual,
+				Left = 150,
+				Top = 160,
+				Width = 860,
+				Height = 640,
+				ShowActivated = false,
+				ShowInTaskbar = false,
+				Opacity = 0,
+			};
+			try {
+				window.Show();
+				window.WindowState = WindowState.Maximized;
+				Assert.Equal(WindowState.Maximized, window.GetPersistedWindowState());
+
+				window.SetFullScreen(true);
+				Assert.True(window.IsFullScreen);
+				Assert.Equal(WindowState.Maximized, window.GetPersistedWindowState());
+				Rect duringFs = window.GetPersistedNormalBounds();
+				Assert.Equal(150, duringFs.Left, 1.0);
+				Assert.Equal(160, duringFs.Top, 1.0);
+				Assert.Equal(860, duringFs.Width, 1.0);
+				Assert.Equal(640, duringFs.Height, 1.0);
+
+				window.SetFullScreen(false);
+				Assert.False(window.IsFullScreen);
+				Assert.Equal(WindowState.Maximized, window.WindowState);
+
+				window.WindowState = WindowState.Minimized;
+				Assert.Equal(WindowState.Maximized, window.GetPersistedWindowState());
+				Rect duringMin = window.GetPersistedNormalBounds();
+				Assert.Equal(860, duringMin.Width, 1.0);
+				Assert.Equal(640, duringMin.Height, 1.0);
+			} finally {
+				window.Close();
+			}
+		});
+	}
+
+	[Fact]
+	public void WindowBase_RestoredDirectlyIntoMaximizedAndFullScreen_ExitsBackToMaximized() {
+		RunOnSta(() => {
+			Rect seeded = new(180, 130, 880, 660);
+			WindowBase window = new() {
+				WindowStartupLocation = WindowStartupLocation.Manual,
+				Left = seeded.Left,
+				Top = seeded.Top,
+				Width = seeded.Width,
+				Height = seeded.Height,
+				ShowActivated = false,
+				ShowInTaskbar = false,
+				Opacity = 0,
+			};
+			try {
+				window.SeedPersistedGeometry(seeded, WindowState.Maximized);
+				window.Show();
+				window.WindowState = WindowState.Maximized;
+				window.SetFullScreen(true);
+
+				Assert.True(window.IsFullScreen);
+				Assert.Equal(WindowState.Maximized, window.GetPersistedWindowState());
+				Rect persisted = window.GetPersistedNormalBounds();
+				Assert.Equal(180, persisted.Left, 1.0);
+				Assert.Equal(130, persisted.Top, 1.0);
+				Assert.Equal(880, persisted.Width, 1.0);
+				Assert.Equal(660, persisted.Height, 1.0);
+
+				window.SetFullScreen(false);
+				Assert.False(window.IsFullScreen);
+				Assert.Equal(WindowState.Maximized, window.WindowState);
+			} finally {
+				window.Close();
+			}
+		});
+	}
+
+	[Fact]
+	public void WindowBoundsHelper_ClampToWorkAreas_PreservesNegativeMonitor_AndRescuesDeadZoneWindow() {
+		List<Rect> workAreas = [
+			new Rect(0, 0, 2048, 1112),
+			new Rect(-1152, -470, 1152, 2008),
+		];
+		Rect virtualBounds = new(-1152, -470, 3200, 2048);
+
+		Rect secondary = WindowBoundsHelper.ClampToWorkAreas(-950, -300, 900, 1200, workAreas, virtualBounds);
+		Assert.Equal(-950, secondary.Left);
+		Assert.Equal(-300, secondary.Top);
+		Assert.Equal(900, secondary.Width);
+		Assert.Equal(1200, secondary.Height);
+
+		Rect deadZone = WindowBoundsHelper.ClampToWorkAreas(400, -300, 1200, 800, workAreas, virtualBounds);
+		Rect deadZoneTitle = new(deadZone.Left, deadZone.Top, deadZone.Width, 40);
+		Assert.Contains(workAreas, a => {
+			Rect inter = Rect.Intersect(deadZoneTitle, a);
+			return !inter.IsEmpty && inter.Width >= 80 && inter.Height >= 12;
+		});
+	}
+
+	[Fact]
+	public void ModuleWindowState_JsonRoundTrip_DefaultsIsFullScreenFalse_AndPersistsTrue() {
+		const string legacyJson = """{"Module":"Floofgens","IsOpen":true,"WindowState":"Maximized","RestoreWidth":1200,"RestoreHeight":750}""";
+		ModuleWindowState legacy = JsonConvert.DeserializeObject<ModuleWindowState>(legacyJson)!;
+		Assert.False(legacy.IsFullScreen);
+		Assert.Equal("Maximized", legacy.WindowState);
+
+		legacy.IsFullScreen = true;
+		string serialized = JsonConvert.SerializeObject(legacy);
+		ModuleWindowState reloaded = JsonConvert.DeserializeObject<ModuleWindowState>(serialized)!;
+		Assert.True(reloaded.IsFullScreen);
+		Assert.Equal(1200, reloaded.RestoreWidth);
+		Assert.Equal(750, reloaded.RestoreHeight);
+	}
+
+	private static void RunOnSta(Action action) {
+		Exception? failure = null;
+		Thread sta = new(() => {
+			try {
+				action();
+			} catch (Exception ex) {
+				failure = ex;
+			}
+		});
+		sta.SetApartmentState(ApartmentState.STA);
+		sta.Start();
+		sta.Join();
 		if (failure != null) {
 			throw new AggregateException(failure);
 		}

@@ -33,9 +33,87 @@ public class WindowBase : Window {
 	private nint savedHwndExStyle;
 	private bool usedNativeFullScreen;
 	private bool isTransitioningFullScreen;
+	private WindowState lastNonMinimizedState = WindowState.Normal;
+	private Rect lastNormalBounds = Rect.Empty;
+	private WindowState preFullScreenWindowState = WindowState.Normal;
+	private Rect preFullScreenNormalBounds = Rect.Empty;
 
+	public bool IsTransitioningFullScreen => isTransitioningFullScreen;
 	public nint WindowHandle { get; private set; }
 	public HwndSource? HwndSource { get; private set; }
+
+	public void SeedPersistedGeometry(Rect normalBounds, WindowState nonMinimizedState) {
+		if (IsValidBounds(normalBounds)) {
+			lastNormalBounds = normalBounds;
+		}
+		lastNonMinimizedState = nonMinimizedState == WindowState.Maximized
+			? WindowState.Maximized
+			: WindowState.Normal;
+	}
+
+	public WindowState GetPersistedWindowState() {
+		if (IsFullScreen) {
+			return preFullScreenWindowState == WindowState.Maximized
+				? WindowState.Maximized
+				: WindowState.Normal;
+		}
+		if (WindowState == WindowState.Minimized) {
+			return lastNonMinimizedState == WindowState.Maximized
+				? WindowState.Maximized
+				: WindowState.Normal;
+		}
+		return WindowState == WindowState.Maximized
+			? WindowState.Maximized
+			: WindowState.Normal;
+	}
+
+	public Rect GetPersistedNormalBounds() {
+		if (IsFullScreen && IsValidBounds(preFullScreenNormalBounds)) {
+			return preFullScreenNormalBounds;
+		}
+		return CaptureCurrentNormalBounds();
+	}
+
+	private Rect CaptureCurrentNormalBounds() {
+		if (WindowState == WindowState.Normal) {
+			Rect current = new(Left, Top, Width, Height);
+			if (IsValidBounds(current)) {
+				return current;
+			}
+		} else {
+			if (IsValidBounds(lastNormalBounds)) {
+				return lastNormalBounds;
+			}
+			Rect restore = RestoreBounds;
+			if (IsValidBounds(restore)) {
+				return restore;
+			}
+		}
+
+		if (IsValidBounds(lastNormalBounds)) {
+			return lastNormalBounds;
+		}
+
+		Rect fallback = RestoreBounds;
+		if (IsValidBounds(fallback)) {
+			return fallback;
+		}
+
+		return new Rect(
+			double.IsFinite(Left) ? Left : 0,
+			double.IsFinite(Top) ? Top : 0,
+			double.IsFinite(Width) && Width > 0 ? Width : 1270,
+			double.IsFinite(Height) && Height > 0 ? Height : 800);
+	}
+
+	private static bool IsValidBounds(Rect rect) =>
+		!rect.IsEmpty
+		&& double.IsFinite(rect.Left)
+		&& double.IsFinite(rect.Top)
+		&& double.IsFinite(rect.Width)
+		&& double.IsFinite(rect.Height)
+		&& rect.Width >= 100
+		&& rect.Height >= 100;
 
 	public void ToggleFullScreen() => SetFullScreen(!IsFullScreen);
 
@@ -44,11 +122,17 @@ public class WindowBase : Window {
 			return;
 		}
 
+		bool transitioned = false;
 		isTransitioningFullScreen = true;
 		try {
 			nint hwnd = WindowHandle != 0 ? WindowHandle : new WindowInteropHelper(this).Handle;
 
 			if (enable) {
+				preFullScreenWindowState = WindowState == WindowState.Minimized
+					? lastNonMinimizedState
+					: (WindowState == WindowState.Maximized ? WindowState.Maximized : WindowState.Normal);
+				preFullScreenNormalBounds = CaptureCurrentNormalBounds();
+
 				if (hwnd != 0) {
 					WindowPlacement placement = new() { Length = Marshal.SizeOf<WindowPlacement>() };
 					savedHasPlacement = GetWindowPlacement(hwnd, ref placement);
@@ -88,10 +172,10 @@ public class WindowBase : Window {
 					Height = monitorDipBounds.Height;
 				}
 
-				FullScreenChanged?.Invoke(this, true);
 				if (IsVisible) {
 					Activate();
 				}
+				transitioned = true;
 			} else {
 				SetValue(IsFullScreenPropertyKey, false);
 
@@ -135,13 +219,22 @@ public class WindowBase : Window {
 					}
 				}
 
-				FullScreenChanged?.Invoke(this, false);
+				lastNonMinimizedState = preFullScreenWindowState;
+				if (IsValidBounds(preFullScreenNormalBounds)) {
+					lastNormalBounds = preFullScreenNormalBounds;
+				}
+
 				if (IsVisible) {
 					Activate();
 				}
+				transitioned = true;
 			}
 		} finally {
 			isTransitioningFullScreen = false;
+		}
+
+		if (transitioned) {
+			FullScreenChanged?.Invoke(this, enable);
 		}
 	}
 
@@ -329,6 +422,53 @@ public class WindowBase : Window {
 
 		if (Content is FrameworkElement frameworkElement) {
 			frameworkElement.Focus();
+		}
+	}
+
+	protected override void OnStateChanged(EventArgs e) {
+		base.OnStateChanged(e);
+
+		if (IsFullScreen || isTransitioningFullScreen) {
+			return;
+		}
+
+		if (WindowState != WindowState.Minimized) {
+			lastNonMinimizedState = WindowState;
+		}
+
+		if (WindowState == WindowState.Normal) {
+			Rect current = new(Left, Top, Width, Height);
+			if (IsValidBounds(current)) {
+				lastNormalBounds = current;
+			}
+		} else if (!IsValidBounds(lastNormalBounds) && IsValidBounds(RestoreBounds)) {
+			lastNormalBounds = RestoreBounds;
+		}
+	}
+
+	protected override void OnLocationChanged(EventArgs e) {
+		base.OnLocationChanged(e);
+
+		if (IsFullScreen || isTransitioningFullScreen || WindowState != WindowState.Normal) {
+			return;
+		}
+
+		Rect current = new(Left, Top, Width, Height);
+		if (IsValidBounds(current)) {
+			lastNormalBounds = current;
+		}
+	}
+
+	protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo) {
+		base.OnRenderSizeChanged(sizeInfo);
+
+		if (IsFullScreen || isTransitioningFullScreen || WindowState != WindowState.Normal) {
+			return;
+		}
+
+		Rect current = new(Left, Top, Width, Height);
+		if (IsValidBounds(current)) {
+			lastNormalBounds = current;
 		}
 	}
 

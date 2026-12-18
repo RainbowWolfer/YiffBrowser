@@ -5,7 +5,8 @@ using System.Windows.Interop;
 namespace YiffBrowser.BaseFramework.Controls;
 
 internal static class WindowFrameTheme {
-	public static bool IsDark() => ThemeManager.Current.ActualApplicationTheme is ApplicationTheme.Dark;
+	public static bool IsDark() =>
+		!ThemeManager.Current.CheckAccess() || ThemeManager.Current.ActualApplicationTheme is ApplicationTheme.Dark;
 
 	public static void Apply(nint handle, bool isDark) {
 		if (handle == 0) {

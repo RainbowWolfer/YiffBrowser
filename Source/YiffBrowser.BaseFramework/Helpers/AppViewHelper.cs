@@ -27,6 +27,11 @@ public static class AppViewHelper {
 			return;
 		}
 		window.Show();
+		if (window.WindowState == WindowState.Minimized) {
+			window.WindowState = window is Controls.WindowBase windowBase
+				? windowBase.GetPersistedWindowState()
+				: WindowState.Normal;
+		}
 		window.Activate();
 		window.Focus();
 		window.Dispatcher.BeginInvoke(() => {

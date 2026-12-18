@@ -118,8 +118,9 @@ public class ModuleWindowState {
 	public double Top { get; set; }
 	public double Width { get; set; } = 1270;
 	public double Height { get; set; } = 800;
-	/// <summary>Normal, Minimized, or Maximized.</summary>
+	/// <summary>Normal or Maximized (Minimized is never persisted as a launch target).</summary>
 	public string WindowState { get; set; } = nameof(System.Windows.WindowState.Normal);
+	public bool IsFullScreen { get; set; }
 	public double RestoreLeft { get; set; }
 	public double RestoreTop { get; set; }
 	public double RestoreWidth { get; set; } = 1270;
