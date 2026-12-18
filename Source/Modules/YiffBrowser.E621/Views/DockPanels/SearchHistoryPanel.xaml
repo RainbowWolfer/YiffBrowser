@@ -162,7 +162,7 @@
 				</DataGrid>
 
 				<Border HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
-					<ProgressBar Width="150" Height="8" IsIndeterminate="True"/>
+					<ProgressBar Width="150" Height="8" IsIndeterminate="{Binding LoadingStatus.ShowLoading}"/>
 				</Border>
 
 				<Border HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding LoadingStatus.ErrorMessage, Converter={StaticResource String2VisibilityConverter}}">

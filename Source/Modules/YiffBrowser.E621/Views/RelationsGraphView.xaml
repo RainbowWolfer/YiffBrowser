@@ -82,7 +82,7 @@
 			<ProgressBar
 				Height="4"
 				DockPanel.Dock="Top"
-				IsIndeterminate="True"
+				IsIndeterminate="{Binding IsLoading}"
 				Visibility="{Binding LoadingVisibility}"/>
 
 			<Grid>

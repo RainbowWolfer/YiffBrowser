@@ -57,7 +57,7 @@
 			</Button>
 
 			<Border Visibility="{Binding UserService.IsUserLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
-				<ProgressBar Style="{StaticResource ProgressBarBaseStyle}" Height="20" IsIndeterminate="True"/>
+				<ProgressBar Style="{StaticResource ProgressBarBaseStyle}" Height="20" IsIndeterminate="{Binding UserService.IsUserLoading}"/>
 			</Border>
 
 		</Grid>

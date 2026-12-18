@@ -1156,7 +1156,7 @@
 												</Grid>
 
 												<Grid Visibility="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
-													<ProgressBar Height="18" Background="{DynamicResource BorderBrush}" IsIndeterminate="True"/>
+													<ProgressBar Height="18" Background="{DynamicResource BorderBrush}" IsIndeterminate="{Binding LoadingStatus.ShowLoading}"/>
 													<TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="Refreshing Max Page"/>
 												</Grid>
 											</wpf:SpacingStackPanel>
@@ -1214,8 +1214,7 @@
 									Width="40"
 									Height="40"
 									Margin="4"
-									wpf:ProgressBarExtension.Progress="{Binding DownloadConfig.LoadingStatus_GetPosts.Progress}"
-									IsIndeterminate="{Binding DownloadConfig.LoadingStatus_GetPosts.ShowLoading}"/>
+									wpf:ProgressBarExtension.Progress="{Binding DownloadConfig.LoadingStatus_GetPosts.Progress}"/>
 								<TextBlock
 									d:Text="Loading Posts"
 									Margin="4"

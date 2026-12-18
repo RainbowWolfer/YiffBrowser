@@ -158,7 +158,7 @@
 							<ProgressBar
 								Height="6"
 								Margin="0,4,0,0"
-								IsIndeterminate="True"
+								IsIndeterminate="{Binding RandomTagsLoadingStatus.ShowLoading}"
 								Visibility="{Binding RandomTagsLoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 							<hc:TextBox
@@ -292,7 +292,7 @@
 					<ProgressBar
 						Height="8"
 						VerticalAlignment="Top"
-						IsIndeterminate="True"
+						IsIndeterminate="{Binding TagsSearchService.IsLoading}"
 						Visibility="{Binding TagsSearchService.IsLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 					<TextBlock

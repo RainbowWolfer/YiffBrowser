@@ -1198,7 +1198,7 @@
 												Width="16"
 												Height="16"
 												Margin="0,0,6,0"
-												IsIndeterminate="True"/>
+												IsIndeterminate="{Binding IsGeneratingDiagnosticsFile}"/>
 											<TextBlock VerticalAlignment="Center" Text="Exporting..."/>
 										</StackPanel>
 									</c:BoolContent.TrueContent>

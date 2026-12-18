@@ -76,7 +76,7 @@
 						Width="72"
 						Height="4"
 						VerticalAlignment="Center"
-						IsIndeterminate="True"
+						IsIndeterminate="{Binding IsLoadingNotes}"
 						Visibility="{Binding NotesLoadFailed, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 					<TextBlock
 						Margin="8,0,0,0"

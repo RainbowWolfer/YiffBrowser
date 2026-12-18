@@ -144,7 +144,7 @@
 					HorizontalAlignment="Center"
 					VerticalAlignment="Top"
 					Visibility="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
-					<ProgressBar Width="180" Height="8" IsIndeterminate="True"/>
+					<ProgressBar Width="180" Height="8" IsIndeterminate="{Binding LoadingStatus.ShowLoading}"/>
 				</Border>
 			</Grid>
 		</Border>

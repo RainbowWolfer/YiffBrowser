@@ -388,8 +388,14 @@ internal class RelationsGraphViewModel : ViewModelBase, IDisposable {
 
 	public Visibility LoadingVisibility {
 		get => GetProperty(() => LoadingVisibility);
-		private set => SetProperty(() => LoadingVisibility, value);
+		private set {
+			if (SetProperty(() => LoadingVisibility, value)) {
+				RaisePropertyChanged(nameof(IsLoading));
+			}
+		}
 	}
+
+	public bool IsLoading => LoadingVisibility == Visibility.Visible;
 
 	public Visibility EmptyVisibility {
 		get => GetProperty(() => EmptyVisibility);

@@ -980,6 +980,15 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type ProgressBar}">
+					<ControlTemplate.Resources>
+						<Storyboard x:Key="IsIndeterminate" RepeatBehavior="Forever">
+							<DoubleAnimationUsingKeyFrames Storyboard.TargetName="AnimationSlider" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)">
+								<EasingDoubleKeyFrame KeyTime="0" Value="-0.375"/>
+								<EasingDoubleKeyFrame KeyTime="0:0:1" Value="0.375"/>
+								<EasingDoubleKeyFrame KeyTime="0:0:2" Value="1.125"/>
+							</DoubleAnimationUsingKeyFrames>
+						</Storyboard>
+					</ControlTemplate.Resources>
 					<Grid x:Name="TemplateRoot">
 						<wpf:ClippingBorder
 							BorderThickness="{TemplateBinding BorderThickness}"
@@ -990,38 +999,25 @@
 								<Rectangle x:Name="PART_Track"/>
 								<Grid x:Name="PART_Indicator" HorizontalAlignment="Left" ClipToBounds="True">
 									<Rectangle x:Name="Indicator" Fill="{TemplateBinding Foreground}"/>
-									<Rectangle x:Name="Animation" Fill="{TemplateBinding Foreground}" RenderTransformOrigin="0.5,0.5">
-										<Rectangle.RenderTransform>
-											<TransformGroup>
-												<ScaleTransform/>
-												<SkewTransform/>
-												<RotateTransform/>
-												<TranslateTransform/>
-											</TransformGroup>
-										</Rectangle.RenderTransform>
-									</Rectangle>
+									<Viewbox x:Name="Animation"
+										Stretch="Fill"
+										IsHitTestVisible="False"
+										Visibility="Collapsed">
+										<Grid Width="1" Height="1" ClipToBounds="True">
+											<Rectangle x:Name="AnimationSlider"
+												Width="0.25"
+												Height="1"
+												HorizontalAlignment="Left"
+												Fill="{TemplateBinding Foreground}">
+												<Rectangle.RenderTransform>
+													<TranslateTransform X="-0.375"/>
+												</Rectangle.RenderTransform>
+											</Rectangle>
+										</Grid>
+									</Viewbox>
 								</Grid>
 							</Grid>
 						</wpf:ClippingBorder>
-						<VisualStateManager.VisualStateGroups>
-							<VisualStateGroup x:Name="CommonStates">
-								<VisualState x:Name="Determinate"/>
-								<VisualState x:Name="Indeterminate">
-									<Storyboard RepeatBehavior="Forever">
-										<DoubleAnimationUsingKeyFrames Storyboard.TargetName="Animation" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)">
-											<EasingDoubleKeyFrame KeyTime="0" Value="0.25"/>
-											<EasingDoubleKeyFrame KeyTime="0:0:1" Value="0.25"/>
-											<EasingDoubleKeyFrame KeyTime="0:0:2" Value="0.25"/>
-										</DoubleAnimationUsingKeyFrames>
-										<PointAnimationUsingKeyFrames Storyboard.TargetName="Animation" Storyboard.TargetProperty="(UIElement.RenderTransformOrigin)">
-											<EasingPointKeyFrame KeyTime="0" Value="-0.5,0.5"/>
-											<EasingPointKeyFrame KeyTime="0:0:1" Value="0.5,0.5"/>
-											<EasingPointKeyFrame KeyTime="0:0:2" Value="1.5,0.5"/>
-										</PointAnimationUsingKeyFrames>
-									</Storyboard>
-								</VisualState>
-							</VisualStateGroup>
-						</VisualStateManager.VisualStateGroups>
 					</Grid>
 					<ControlTemplate.Triggers>
 						<Trigger Property="Orientation" Value="Vertical">
@@ -1033,7 +1029,20 @@
 						</Trigger>
 						<Trigger Property="IsIndeterminate" Value="True">
 							<Setter TargetName="Indicator" Property="Visibility" Value="Collapsed"/>
+							<Setter TargetName="Animation" Property="Visibility" Value="Visible"/>
 						</Trigger>
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="IsIndeterminate" Value="True"/>
+								<Condition Property="IsVisible" Value="True"/>
+							</MultiTrigger.Conditions>
+							<MultiTrigger.EnterActions>
+								<BeginStoryboard x:Name="IndeterminateStoryboard" Storyboard="{StaticResource IsIndeterminate}"/>
+							</MultiTrigger.EnterActions>
+							<MultiTrigger.ExitActions>
+								<RemoveStoryboard BeginStoryboardName="IndeterminateStoryboard"/>
+							</MultiTrigger.ExitActions>
+						</MultiTrigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>

@@ -78,7 +78,7 @@
 										Width="16"
 										Height="4"
 										VerticalAlignment="Center"
-										IsIndeterminate="True"
+										IsIndeterminate="{Binding IsLoadingNotes}"
 										Visibility="{Binding IsLoadingNotes, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 								</Grid>
 							</ToggleButton>

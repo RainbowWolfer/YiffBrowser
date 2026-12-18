@@ -102,6 +102,20 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 
 	public static readonly DependencyProperty LoadingStatusProperty = LoadingStatusPropertyKey.DependencyProperty;
 
+	public bool IsInViewport {
+		get => (bool)GetValue(IsInViewportProperty);
+		private set => SetValue(IsInViewportPropertyKey, value);
+	}
+
+	private static readonly DependencyPropertyKey IsInViewportPropertyKey = DependencyProperty.RegisterReadOnly(
+		nameof(IsInViewport),
+		typeof(bool),
+		typeof(PostCardControl),
+		new PropertyMetadata(false)
+	);
+
+	public static readonly DependencyProperty IsInViewportProperty = IsInViewportPropertyKey.DependencyProperty;
+
 
 	public double LoadingProgress {
 		get => (double)GetValue(LoadingProgressProperty);
@@ -313,6 +327,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		IsVisibleChanged += (_, e) => {
 			if (e.NewValue is false) {
 				inViewport = false;
+				IsInViewport = false;
 				UpdateLoad();
 			} else if (e.NewValue is true) {
 				FindParent<PostCardListBox>(this)?.ScheduleRefreshDownloadVisibility();
@@ -325,6 +340,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		Unloaded += (_, _) => {
 			UnhookParentPressed();
 			inViewport = false;
+			IsInViewport = false;
 			UpdateLoad();
 		};
 
@@ -361,6 +377,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		}
 
 		inViewport = visible;
+		IsInViewport = visible;
 		UpdateLoad();
 	}
 

@@ -627,10 +627,17 @@
 						</Trigger>
 						<Trigger Property="LoadingStatus" Value="NotStarted">
 							<Setter TargetName="LoadingProgressBar" Property="Visibility" Value="Visible"/>
-							<Setter TargetName="LoadingProgressBar" Property="IsIndeterminate" Value="True"/>
+							<Setter TargetName="LoadingProgressBar" Property="IsIndeterminate" Value="False"/>
 							<Setter TargetName="LoadingInfoPill" Property="Visibility" Value="Visible"/>
 							<Setter TargetName="LoadingErrorPill" Property="Visibility" Value="Collapsed"/>
 						</Trigger>
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="LoadingStatus" Value="NotStarted"/>
+								<Condition Property="IsInViewport" Value="True"/>
+							</MultiTrigger.Conditions>
+							<Setter TargetName="LoadingProgressBar" Property="IsIndeterminate" Value="True"/>
+						</MultiTrigger>
 
 					</ControlTemplate.Triggers>
 
@@ -1663,7 +1670,7 @@
 										Maximum="1"
 										BorderThickness="0"
 										wpf:ProgressBarExtension.Progress="{TemplateBinding Progress}"
-										IsIndeterminate="True"/>
+										IsIndeterminate="False"/>
 								</DockPanel>
 								<DockPanel Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ErrorMessage, Converter={StaticResource String2VisibilityConverter}}">
 									<Border
@@ -1685,6 +1692,15 @@
 							</Grid>
 						</DockPanel>
 					</Border>
+					<ControlTemplate.Triggers>
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="Progress" Value="{x:Null}"/>
+								<Condition Property="IsVisible" Value="True"/>
+							</MultiTrigger.Conditions>
+							<Setter TargetName="ProgressBar" Property="IsIndeterminate" Value="True"/>
+						</MultiTrigger>
+					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>
 		</Setter>
@@ -1829,7 +1845,7 @@
 										<ProgressBar
 											Height="6"
 											VerticalAlignment="Top"
-											IsIndeterminate="True"
+											IsIndeterminate="{Binding Comment.LoadingStatus.ShowLoading}"
 											Visibility="{Binding Comment.LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 									</Grid>

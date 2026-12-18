@@ -657,7 +657,100 @@
 
 
 
-	<Style x:Key="ProgressBar.Custom" TargetType="ProgressBar">
+	<ControlTemplate x:Key="ProgressBarBaseTemplate" TargetType="ProgressBar">
+		<ControlTemplate.Resources>
+			<Storyboard x:Key="IsIndeterminate" RepeatBehavior="Forever">
+				<DoubleAnimationUsingKeyFrames Storyboard.TargetName="AnimationSlider" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)">
+					<EasingDoubleKeyFrame KeyTime="0" Value="-0.375"/>
+					<EasingDoubleKeyFrame KeyTime="0:0:1" Value="0.375"/>
+					<EasingDoubleKeyFrame KeyTime="0:0:2" Value="1.125"/>
+				</DoubleAnimationUsingKeyFrames>
+			</Storyboard>
+		</ControlTemplate.Resources>
+		<Border x:Name="TemplateRoot"
+			BorderThickness="{TemplateBinding BorderThickness}"
+			BorderBrush="{TemplateBinding BorderBrush}"
+			Background="{TemplateBinding Background}"
+			CornerRadius="{Binding Path=(hc:BorderElement.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}">
+			<hc:SimplePanel>
+				<Rectangle x:Name="PART_Track"/>
+				<TextBlock
+					x:Name="TextTrack"
+					HorizontalAlignment="Center"
+					VerticalAlignment="Center"
+					Foreground="{TemplateBinding Foreground}"
+					Text="{Binding Path=(hc:VisualElement.Text), RelativeSource={RelativeSource TemplatedParent}}"
+					Visibility="{Binding Visibility, ElementName=PART_GlowRect}"/>
+				<Border x:Name="PART_Indicator"
+					Style="{StaticResource BorderClip}"
+					HorizontalAlignment="Left"
+					CornerRadius="{Binding Path=(hc:BorderElement.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}">
+					<hc:SimplePanel>
+						<Border x:Name="Indicator" Background="{TemplateBinding Foreground}">
+							<Border Width="{Binding ActualWidth, ElementName=TemplateRoot}">
+								<TextBlock
+									x:Name="TextIndicator"
+									HorizontalAlignment="Center"
+									VerticalAlignment="Center"
+									Foreground="{DynamicResource TextIconBrush}"
+									Text="{Binding Path=(hc:VisualElement.Text), RelativeSource={RelativeSource TemplatedParent}}"/>
+							</Border>
+						</Border>
+						<Rectangle x:Name="PART_GlowRect"
+							Width="100"
+							Margin="-100,0,0,0"
+							HorizontalAlignment="Left"
+							Fill="{StaticResource ProgressBarIndicatorAnimatedFill}"/>
+						<Viewbox x:Name="Animation"
+							Stretch="Fill"
+							IsHitTestVisible="False"
+							Visibility="Collapsed">
+							<Grid Width="1" Height="1" ClipToBounds="True">
+								<Rectangle x:Name="AnimationSlider"
+									Width="0.25"
+									Height="1"
+									HorizontalAlignment="Left"
+									Fill="{TemplateBinding Foreground}">
+									<Rectangle.RenderTransform>
+										<TranslateTransform X="-0.375"/>
+									</Rectangle.RenderTransform>
+								</Rectangle>
+							</Grid>
+						</Viewbox>
+					</hc:SimplePanel>
+				</Border>
+			</hc:SimplePanel>
+		</Border>
+		<ControlTemplate.Triggers>
+			<Trigger Property="Orientation" Value="Vertical">
+				<Setter Property="Height" Value="{x:Static system:Double.NaN}"/>
+				<Setter TargetName="TemplateRoot" Property="LayoutTransform">
+					<Setter.Value>
+						<RotateTransform Angle="-90"/>
+					</Setter.Value>
+				</Setter>
+			</Trigger>
+			<Trigger Property="IsIndeterminate" Value="True">
+				<Setter TargetName="Indicator" Property="Visibility" Value="Collapsed"/>
+				<Setter TargetName="PART_GlowRect" Property="Visibility" Value="Collapsed"/>
+				<Setter TargetName="Animation" Property="Visibility" Value="Visible"/>
+			</Trigger>
+			<MultiTrigger>
+				<MultiTrigger.Conditions>
+					<Condition Property="IsIndeterminate" Value="True"/>
+					<Condition Property="IsVisible" Value="True"/>
+				</MultiTrigger.Conditions>
+				<MultiTrigger.EnterActions>
+					<BeginStoryboard x:Name="IndeterminateStoryboard" Storyboard="{StaticResource IsIndeterminate}"/>
+				</MultiTrigger.EnterActions>
+				<MultiTrigger.ExitActions>
+					<RemoveStoryboard BeginStoryboardName="IndeterminateStoryboard"/>
+				</MultiTrigger.ExitActions>
+			</MultiTrigger>
+		</ControlTemplate.Triggers>
+	</ControlTemplate>
+
+	<Style x:Key="ProgressBarBaseStyle" TargetType="ProgressBar">
 		<Setter Property="hc:VisualElement.Text">
 			<Setter.Value>
 				<MultiBinding Converter="{StaticResource Number2PercentageConverter}" StringFormat="{}{0:F0} %">
@@ -668,72 +761,59 @@
 		</Setter>
 		<Setter Property="Height" Value="20"/>
 		<Setter Property="hc:BorderElement.CornerRadius" Value="{StaticResource DefaultCornerRadius}"/>
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
 		<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
 		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+		<Setter Property="BorderThickness" Value="0"/>
+		<Setter Property="Template" Value="{StaticResource ProgressBarBaseTemplate}"/>
+	</Style>
+
+	<Style TargetType="ProgressBar" BasedOn="{StaticResource ProgressBarBaseStyle}"/>
+
+	<Style x:Key="ProgressBar.Custom" TargetType="ProgressBar" BasedOn="{StaticResource ProgressBarBaseStyle}">
+		<Setter Property="hc:VisualElement.Text" Value=""/>
+	</Style>
+
+	<Style x:Key="ProgressBarFlat" TargetType="ProgressBar">
+		<Setter Property="Height" Value="4"/>
+		<Setter Property="MinHeight" Value="0"/>
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+		<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
 		<Setter Property="BorderThickness" Value="0"/>
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="ProgressBar">
 					<ControlTemplate.Resources>
 						<Storyboard x:Key="IsIndeterminate" RepeatBehavior="Forever">
-							<DoubleAnimationUsingKeyFrames Storyboard.TargetName="Animation" Storyboard.TargetProperty="(UIElement.RenderTransform).(TransformGroup.Children)[0].(ScaleTransform.ScaleX)">
-								<EasingDoubleKeyFrame KeyTime="0" Value="0.25"/>
-								<EasingDoubleKeyFrame KeyTime="0:0:1" Value="0.25"/>
-								<EasingDoubleKeyFrame KeyTime="0:0:2" Value="0.25"/>
+							<DoubleAnimationUsingKeyFrames Storyboard.TargetName="AnimationSlider" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)">
+								<EasingDoubleKeyFrame KeyTime="0" Value="-0.375"/>
+								<EasingDoubleKeyFrame KeyTime="0:0:1" Value="0.375"/>
+								<EasingDoubleKeyFrame KeyTime="0:0:2" Value="1.125"/>
 							</DoubleAnimationUsingKeyFrames>
-							<PointAnimationUsingKeyFrames Storyboard.TargetName="Animation" Storyboard.TargetProperty="(UIElement.RenderTransformOrigin)">
-								<EasingPointKeyFrame KeyTime="0" Value="-0.5,0.5"/>
-								<EasingPointKeyFrame KeyTime="0:0:1" Value="0.5,0.5"/>
-								<EasingPointKeyFrame KeyTime="0:0:2" Value="1.5,0.5"/>
-							</PointAnimationUsingKeyFrames>
 						</Storyboard>
 					</ControlTemplate.Resources>
-					<Border x:Name="TemplateRoot"
-						BorderThickness="{TemplateBinding BorderThickness}"
-						BorderBrush="{TemplateBinding BorderBrush}"
-						Background="{TemplateBinding Background}"
-						CornerRadius="{Binding Path=(hc:BorderElement.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}">
-						<hc:SimplePanel>
-							<Rectangle x:Name="PART_Track"/>
-							<!--<TextBlock
-								HorizontalAlignment="Center"
-								VerticalAlignment="Center"
-								Foreground="{TemplateBinding Foreground}"
-								Text="{Binding Path=(hc:VisualElement.Text), RelativeSource={RelativeSource TemplatedParent}}"
-								Visibility="{Binding Visibility, ElementName=PART_GlowRect}"/>-->
-							<Border x:Name="PART_Indicator"
-								Style="{StaticResource BorderClip}"
-								HorizontalAlignment="Left"
-								CornerRadius="{Binding Path=(hc:BorderElement.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}">
-								<hc:SimplePanel>
-									<Border x:Name="Indicator" Background="{TemplateBinding Foreground}">
-										<Border Width="{Binding ActualWidth, ElementName=TemplateRoot}">
-											<!--<TextBlock
-												HorizontalAlignment="Center"
-												VerticalAlignment="Center"
-												Foreground="{DynamicResource TextIconBrush}"
-												Text="{Binding Path=(hc:VisualElement.Text), RelativeSource={RelativeSource TemplatedParent}}"/>-->
-										</Border>
-									</Border>
-									<Rectangle x:Name="PART_GlowRect"
-										Width="100"
-										Margin="-100,0,0,0"
-										HorizontalAlignment="Left"
-										Fill="{StaticResource ProgressBarIndicatorAnimatedFill}"/>
-									<Rectangle x:Name="Animation"
-										Fill="{TemplateBinding Foreground}"
-										RenderTransformOrigin="0.5,0.5"
-										Visibility="Collapsed">
-										<Rectangle.RenderTransform>
-											<TransformGroup>
-												<ScaleTransform/>
-											</TransformGroup>
-										</Rectangle.RenderTransform>
-									</Rectangle>
-								</hc:SimplePanel>
-							</Border>
-						</hc:SimplePanel>
-					</Border>
+					<hc:SimplePanel x:Name="TemplateRoot" ClipToBounds="True" SnapsToDevicePixels="True">
+						<Rectangle x:Name="PART_Track" Fill="{TemplateBinding Background}"/>
+						<Decorator x:Name="PART_Indicator" HorizontalAlignment="Left">
+							<Rectangle x:Name="Indicator" Fill="{TemplateBinding Foreground}"/>
+						</Decorator>
+						<Viewbox x:Name="Animation"
+							Stretch="Fill"
+							IsHitTestVisible="False"
+							Visibility="Collapsed">
+							<Grid Width="1" Height="1" ClipToBounds="True">
+								<Rectangle x:Name="AnimationSlider"
+									Width="0.25"
+									Height="1"
+									HorizontalAlignment="Left"
+									Fill="{TemplateBinding Foreground}">
+									<Rectangle.RenderTransform>
+										<TranslateTransform X="-0.375"/>
+									</Rectangle.RenderTransform>
+								</Rectangle>
+							</Grid>
+						</Viewbox>
+					</hc:SimplePanel>
 					<ControlTemplate.Triggers>
 						<Trigger Property="Orientation" Value="Vertical">
 							<Setter Property="Height" Value="{x:Static system:Double.NaN}"/>
@@ -743,14 +823,22 @@
 								</Setter.Value>
 							</Setter>
 						</Trigger>
-						<Trigger Property="IsIndeterminate" Value="true">
-							<Trigger.EnterActions>
-								<BeginStoryboard Storyboard="{StaticResource IsIndeterminate}"/>
-							</Trigger.EnterActions>
+						<Trigger Property="IsIndeterminate" Value="True">
 							<Setter TargetName="Indicator" Property="Visibility" Value="Collapsed"/>
-							<Setter TargetName="PART_GlowRect" Property="Visibility" Value="Collapsed"/>
 							<Setter TargetName="Animation" Property="Visibility" Value="Visible"/>
 						</Trigger>
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="IsIndeterminate" Value="True"/>
+								<Condition Property="IsVisible" Value="True"/>
+							</MultiTrigger.Conditions>
+							<MultiTrigger.EnterActions>
+								<BeginStoryboard x:Name="IndeterminateStoryboard" Storyboard="{StaticResource IsIndeterminate}"/>
+							</MultiTrigger.EnterActions>
+							<MultiTrigger.ExitActions>
+								<RemoveStoryboard BeginStoryboardName="IndeterminateStoryboard"/>
+							</MultiTrigger.ExitActions>
+						</MultiTrigger>
 					</ControlTemplate.Triggers>
 				</ControlTemplate>
 			</Setter.Value>
