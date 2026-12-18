@@ -68,8 +68,9 @@
    - 当键盘焦点位于 `<Popup>` 内部（如搜索框弹窗、Edit Tags 弹窗）时，`PopupRoot` 属于独立 `PresentationSource`，主窗口的隧道事件 `Window.PreviewKeyDown` **不会触发**。全局热键（如 `F11` 全屏）依赖 `E621ShortcutDispatcher` 中跨 `PresentationSource` 的冒泡 `Window_KeyDown` 以及 `WindowBase.OnKeyDown` 兜底，切勿移除。
 5. **严禁在 `<Style>` 内的 `<ContextMenu>` 上直接挂载事件特性**：
    - 在 `<Style><Setter Property="ContextMenu">` 内对 `ContextMenu` 或 `MenuItem` 写 `Opened="..."` / `Click="..."` 会导致 XAML 编译或运行时实例化报错；必须改用宿主元素上的 `<EventSetter Event="ContextMenuOpening">` 或 `wpf:CommandProxy` 命令绑定。
-6. **严禁在隐藏的 `ProgressBar` 上硬编码 `IsIndeterminate="True"`**：
-   - 即使 `Visibility="Collapsed"`，硬编码 `IsIndeterminate="True"` 仍可能驱动 WPF 渲染线程后台持续重绘耗电耗 GPU；必须绑定到活跃状态布尔值（如 `IsIndeterminate="{Binding IsLoading}"`）。
+6. **严禁硬编码 `IsIndeterminate="True"` 或回退 HandyControl 默认 `ProgressBar` 模板**：
+   - HandyControl 原生 `ProgressBar` 模板动画化 `RenderTransformOrigin`（带 `AffectsArrange`，每帧触发整棵 `PersistentTabContentHost` 常驻树重排与 UIA 遍历）且缺少 `RemoveStoryboard` 导致永久时钟泄漏。`FrameworkTheme.xaml` 已全局覆写 `ProgressBarBaseStyle` / `ProgressBarFlat` / `ProgressBar.Custom`（纯 `TranslateTransform` + `IsIndeterminate && IsVisible` `MultiTrigger` 配对 `RemoveStoryboard`），切勿移除。
+   - 业务侧 `ProgressBar` / `CircleProgressBar` 必须绑定活跃加载布尔属性（通过 `ProgressBarExtension.Progress` 驱动的控件由 `CustomInitialize.cs` 按 `IsVisible` 自动启停）；未虚拟化的 `PostCardControl` 在 `NotStarted` 态必须保持 `IsInViewport == True` 门控，严禁对视口外卡片开启无限动画。
 7. **严禁在后台线程访问 DevExpress `DispatcherService` / `GetService<T>()` 或 `BindableBase.GetProperty`**：
    - DevExpress `ViewModelBase.GetService<T>()`（包括 `DispatcherService`）底层通过 XAML 附加的 `ServiceBase`（`DependencyObject`）读取 `AssociatedObject`，在 `ConfigureAwait(false)` 网络回调线程或后台事件（如 `SiteStatusService.StatusChanged`、`DownloadIndexService.IndexChanged`）中访问会直接触发 `DependencyObject.VerifyAccess()` 抛 `InvalidOperationException: 调用线程无法访问此对象，因为另一个线程拥有该对象`；切回 UI 线程一律使用 `Application.Current?.Dispatcher`（或构造期在 `DispatcherSynchronizationContext` 下捕获的 `Dispatcher`），全局状态事件总线须对每个订阅者独立 `try/catch` 隔离。
 8. **图标枚举与终端环境注意事项**：
