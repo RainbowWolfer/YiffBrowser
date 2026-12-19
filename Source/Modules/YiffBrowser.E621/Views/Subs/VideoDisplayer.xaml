@@ -66,13 +66,16 @@
 				Visibility="{Binding IsFileReady, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 		</Border>
 
-		<!-- WPF poster image shown while loading or while video is hidden behind a blacklist cover (blur-friendly, avoids Win32 HWND airspace). -->
-		<Image
+		<!-- WPF poster / freeze-frame image shown while loading, behind a blacklist cover, or while an in-window modal overlay occludes video (blur-friendly, avoids Win32 HWND airspace). -->
+		<Border
 			Grid.Row="1"
+			Background="Black"
 			DataContext="{Binding RelativeSource={RelativeSource AncestorType=local:VideoDisplayer}}"
-			Source="{Binding PreviewBitmap, Converter={StaticResource NullImageSourceConverter}}"
-			Stretch="Uniform"
-			Visibility="{Binding ShowPosterImage, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+			Visibility="{Binding ShowPosterImage, Converter={StaticResource Boolean2VisibilityConverter}}">
+			<Image
+				Source="{Binding ActivePosterBitmap, Converter={StaticResource NullImageSourceConverter}}"
+				Stretch="Uniform"/>
+		</Border>
 
 		<fl:FlyleafHost x:Name="FlyleafHost"
 			DataContext="{Binding RelativeSource={RelativeSource AncestorType=local:VideoDisplayer}}"

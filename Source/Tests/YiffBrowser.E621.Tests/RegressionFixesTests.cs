@@ -1,4 +1,7 @@
+using DevExpress.Mvvm;
 using Newtonsoft.Json;
+using RW.Base.WPF.ViewModelServices;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -12,6 +15,8 @@ using YiffBrowser.BaseFramework.Utilities;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
+using YiffBrowser.E621.ViewModels;
+using YiffBrowser.E621.Views.Subs;
 
 namespace YiffBrowser.E621.Tests;
 
@@ -326,6 +331,88 @@ public class RegressionFixesTests {
 		Assert.True(reloaded.IsFullScreen);
 		Assert.Equal(1200, reloaded.RestoreWidth);
 		Assert.Equal(750, reloaded.RestoreHeight);
+	}
+
+	[Theory]
+	[InlineData(false, nameof(DownloadMode.None), false)]
+	[InlineData(true, nameof(DownloadMode.None), true)]
+	[InlineData(false, nameof(DownloadMode.CustomDownload), true)]
+	[InlineData(false, nameof(DownloadMode.DownloadSelected), true)]
+	[InlineData(false, nameof(DownloadMode.DownloadCurrentPage), true)]
+	[InlineData(true, nameof(DownloadMode.CustomDownload), true)]
+	public void VideoDisplayer_ComputeOverlayOcclusion_MatchesExpected(bool hasWindowModal, string downloadModeName, bool expected) {
+		DownloadMode downloadMode = Enum.Parse<DownloadMode>(downloadModeName);
+		Assert.Equal(expected, VideoDisplayer.ComputeOverlayOcclusion(hasWindowModal, downloadMode));
+	}
+
+	[Fact]
+	public void E621MainViewModel_HasWindowModalOverlay_TracksModalStates_AndCommitSwitchesTabFirst() {
+		RunOnSta(() => {
+			E621MainViewModel vm = new(null!, null!, null!, null!, null!, null!, null!, null!);
+			((ISupportServices)vm).ServiceContainer.RegisterService(
+				nameof(E621MainViewModel.SearchPopupService),
+				new TypedUIObjectService());
+			List<string?> raised = [];
+			vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+			Assert.False(vm.HasWindowModalOverlay);
+
+			vm.IsPanicBlurActive = true;
+			Assert.True(vm.HasWindowModalOverlay);
+			Assert.Contains(nameof(E621MainViewModel.HasWindowModalOverlay), raised);
+
+			raised.Clear();
+			vm.IsPanicBlurActive = false;
+			Assert.False(vm.HasWindowModalOverlay);
+			Assert.Contains(nameof(E621MainViewModel.HasWindowModalOverlay), raised);
+
+			raised.Clear();
+			vm.IsShortcutCheatSheetVisible = true;
+			Assert.True(vm.HasWindowModalOverlay);
+			Assert.Contains(nameof(E621MainViewModel.HasWindowModalOverlay), raised);
+
+			raised.Clear();
+			vm.IsShortcutCheatSheetVisible = false;
+			Assert.False(vm.HasWindowModalOverlay);
+			Assert.Contains(nameof(E621MainViewModel.HasWindowModalOverlay), raised);
+
+			// Populate two lightweight tabs and verify StepTabSwitcher -> CommitTabSwitcher ordering
+			PostTabItem tabA = (PostTabItem)RuntimeHelpers.GetUninitializedObject(typeof(PostTabItem));
+			PostTabItem tabB = (PostTabItem)RuntimeHelpers.GetUninitializedObject(typeof(PostTabItem));
+			vm.Tabs.Add(tabA);
+			vm.Tabs.Add(tabB);
+			vm.TabSelectedIndex = 0;
+
+			raised.Clear();
+			bool opened = vm.StepTabSwitcher(+1);
+			Assert.True(opened);
+			Assert.True(vm.IsTabSwitcherVisible);
+			Assert.True(vm.HasWindowModalOverlay);
+			Assert.Contains(nameof(E621MainViewModel.HasWindowModalOverlay), raised);
+
+			// Cancel closes overlay without changing tab
+			vm.CancelTabSwitcher();
+			Assert.False(vm.IsTabSwitcherVisible);
+			Assert.False(vm.HasWindowModalOverlay);
+			Assert.Equal(0, vm.TabSelectedIndex);
+
+			// Re-open and commit: TabSelectedIndex MUST change before IsTabSwitcherVisible flips to false
+			Assert.True(vm.StepTabSwitcher(+1));
+			List<string?> commitOrder = [];
+			vm.PropertyChanged += (_, e) => commitOrder.Add(e.PropertyName);
+
+			vm.CommitTabSwitcher();
+			Assert.Equal(1, vm.TabSelectedIndex);
+			Assert.False(vm.IsTabSwitcherVisible);
+			Assert.False(vm.HasWindowModalOverlay);
+
+			int tabChangedIdx = commitOrder.IndexOf(nameof(E621MainViewModel.TabSelectedIndex));
+			int switcherClosedIdx = commitOrder.IndexOf(nameof(E621MainViewModel.IsTabSwitcherVisible));
+			Assert.True(tabChangedIdx >= 0, "Expected TabSelectedIndex PropertyChanged");
+			Assert.True(switcherClosedIdx >= 0, "Expected IsTabSwitcherVisible PropertyChanged");
+			Assert.True(tabChangedIdx < switcherClosedIdx,
+				$"Expected TabSelectedIndex ({tabChangedIdx}) before IsTabSwitcherVisible ({switcherClosedIdx})");
+		});
 	}
 
 	private static void RunOnSta(Action action) {

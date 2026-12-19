@@ -24,6 +24,7 @@ using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
+using YiffBrowser.E621.ViewModels;
 
 namespace YiffBrowser.E621.Views.Subs;
 
@@ -167,7 +168,12 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	private BitmapCacheItem? previewCacheItem;
 	private TagListsService? subscribedTagLists;
 	private WindowBase? subscribedHostWindow;
+	private E621MainViewModel? subscribedMainViewModel;
+	private PostsViewModel? subscribedPostsViewModel;
 	private bool isBlockedByBlacklist;
+	private bool isOccludedByOverlay;
+	private bool isRestoringSurface;
+	private bool isPausedByPanicBlur;
 
 	/// <summary>Every video this page opened; their RAM copies are dropped when the page closes.</summary>
 	private readonly HashSet<VideoCacheItem> openedVideos = [];
@@ -182,15 +188,32 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			if (!ReferenceEquals(field, value)) {
 				field = value;
 				Raise(nameof(PreviewBitmap));
+				Raise(nameof(ActivePosterBitmap));
 			}
 		}
 	}
 
+	public BitmapSource? OverlaySnapshotBitmap {
+		get;
+		private set {
+			if (!ReferenceEquals(field, value)) {
+				field = value;
+				Raise(nameof(OverlaySnapshotBitmap));
+				Raise(nameof(ActivePosterBitmap));
+			}
+		}
+	}
+
+	public ImageSource? ActivePosterBitmap => (ImageSource?)OverlaySnapshotBitmap ?? PreviewBitmap;
+
+	internal static bool ComputeOverlayOcclusion(bool hasWindowModalOverlay, DownloadMode downloadMode) =>
+		hasWindowModalOverlay || downloadMode != DownloadMode.None;
+
 	internal bool IsBlockedByBlacklist => isBlockedByBlacklist;
 
-	public bool IsVideoHostVisible => !AppConfig.SafeMode && !isBlockedByBlacklist;
+	public bool IsVideoHostVisible => !AppConfig.SafeMode && !isBlockedByBlacklist && !isOccludedByOverlay;
 
-	public bool ShowPosterImage => !AppConfig.SafeMode && (isBlockedByBlacklist || !IsFileReady);
+	public bool ShowPosterImage => !AppConfig.SafeMode && (isBlockedByBlacklist || isOccludedByOverlay || isRestoringSurface || !IsFileReady);
 
 	public VideoDisplayer() {
 		LoadingStatus = new BaseFramework.ViewModels.LoadingStatus();
@@ -204,6 +227,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		Loaded += VideoDisplayer_Loaded;
 		Unloaded += VideoDisplayer_Unloaded;
 		IsVisibleChanged += VideoDisplayer_IsVisibleChanged;
+		DataContextChanged += VideoDisplayer_DataContextChanged;
 		FlyleafHost.SurfaceCreated += FlyleafHost_SurfaceOrOverlayCreated;
 		FlyleafHost.OverlayCreated += FlyleafHost_SurfaceOrOverlayCreated;
 		FlyleafHost.Loaded += FlyleafHost_Loaded;
@@ -226,17 +250,160 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		}
 	}
 
+	private void VideoDisplayer_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e) {
+		if (IsLoaded) {
+			SubscribeOverlaySources();
+			RefreshOverlayOcclusionState();
+		}
+	}
+
 	private void VideoDisplayer_Loaded(object sender, RoutedEventArgs e) {
 		if (hookedVideoControlsParameters == null && VideoControlsParameters != null) {
 			HookVideoControlsParameters(null, VideoControlsParameters);
 		}
 		SubscribeHostWindow();
 		SubscribeTagLists();
+		SubscribeOverlaySources();
 		RefreshBlacklistState();
+		RefreshOverlayOcclusionState();
 		LoadPreviewPoster(Post);
 		AttachSurfaceHooks();
 		if (IsVisible && !isBlockedByBlacklist) {
 			ShowPlayback();
+		}
+	}
+
+	private void SubscribeOverlaySources() {
+		PostsViewModel? postsVm = (DataContext as PostDetailViewModel)?.ParentViewModel
+			?? VisualHelper.GetParent<PostsView>(this)?.DataContext as PostsViewModel;
+		if (!ReferenceEquals(subscribedPostsViewModel, postsVm)) {
+			if (subscribedPostsViewModel != null) {
+				subscribedPostsViewModel.PropertyChanged -= PostsViewModel_PropertyChanged;
+			}
+			subscribedPostsViewModel = postsVm;
+			if (subscribedPostsViewModel != null) {
+				subscribedPostsViewModel.PropertyChanged += PostsViewModel_PropertyChanged;
+			}
+		}
+
+		E621MainViewModel? mainVm = postsVm?.TabItem.ParentViewModel
+			?? VisualHelper.GetParent<E621MainView>(this)?.DataContext as E621MainViewModel;
+		if (!ReferenceEquals(subscribedMainViewModel, mainVm)) {
+			if (subscribedMainViewModel != null) {
+				subscribedMainViewModel.PropertyChanged -= MainViewModel_PropertyChanged;
+			}
+			subscribedMainViewModel = mainVm;
+			if (subscribedMainViewModel != null) {
+				subscribedMainViewModel.PropertyChanged += MainViewModel_PropertyChanged;
+			}
+		}
+	}
+
+	private void UnsubscribeOverlaySources() {
+		if (subscribedPostsViewModel != null) {
+			subscribedPostsViewModel.PropertyChanged -= PostsViewModel_PropertyChanged;
+			subscribedPostsViewModel = null;
+		}
+		if (subscribedMainViewModel != null) {
+			subscribedMainViewModel.PropertyChanged -= MainViewModel_PropertyChanged;
+			subscribedMainViewModel = null;
+		}
+	}
+
+	private void MainViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e) {
+		if (e.PropertyName is nameof(E621MainViewModel.HasWindowModalOverlay)
+			or nameof(E621MainViewModel.IsTabSwitcherVisible)
+			or nameof(E621MainViewModel.IsShortcutCheatSheetVisible)
+			or nameof(E621MainViewModel.IsPanicBlurActive)) {
+			RefreshOverlayOcclusionState();
+		}
+	}
+
+	private void PostsViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e) {
+		if (e.PropertyName == nameof(PostsViewModel.DownloadMode)) {
+			RefreshOverlayOcclusionState();
+		}
+	}
+
+	private BitmapSource? TryCaptureVideoFrameSnapshot() {
+		if (Player == null || !IsFileReady || isBlockedByBlacklist) {
+			return null;
+		}
+		try {
+			BitmapSource? snapshot = Player.TakeSnapshotToBitmapSource();
+			if (snapshot != null && snapshot.CanFreeze && !snapshot.IsFrozen) {
+				snapshot.Freeze();
+			}
+			return snapshot;
+		} catch (Exception ex) {
+			Debug.WriteLine(ex);
+			return null;
+		}
+	}
+
+	private void RefreshOverlayOcclusionState() {
+		bool hasWindowModal = subscribedMainViewModel?.HasWindowModalOverlay == true;
+		DownloadMode downloadMode = subscribedPostsViewModel?.DownloadMode ?? DownloadMode.None;
+		bool occluded = ComputeOverlayOcclusion(hasWindowModal, downloadMode);
+
+		if (occluded && !isOccludedByOverlay) {
+			if (IsLoaded && IsVisible) {
+				BitmapSource? snapshot = TryCaptureVideoFrameSnapshot();
+				if (snapshot != null) {
+					OverlaySnapshotBitmap = snapshot;
+				}
+			}
+			isRestoringSurface = false;
+			isOccludedByOverlay = true;
+			Raise(nameof(ShowPosterImage));
+			Raise(nameof(IsVideoHostVisible));
+			HideSurface();
+		} else if (!occluded && isOccludedByOverlay) {
+			isOccludedByOverlay = false;
+			bool canShowLiveSurface = playbackShown && IsLoaded && IsVisible && !isBlockedByBlacklist && !AppConfig.SafeMode;
+			isRestoringSurface = canShowLiveSurface && OverlaySnapshotBitmap != null;
+			Raise(nameof(IsVideoHostVisible));
+			Raise(nameof(ShowPosterImage));
+			if (canShowLiveSurface) {
+				ShowSurface();
+				_ = Dispatcher.BeginInvoke(() => {
+					if (!isOccludedByOverlay) {
+						ShowSurface();
+						if (isRestoringSurface || OverlaySnapshotBitmap != null) {
+							isRestoringSurface = false;
+							OverlaySnapshotBitmap = null;
+							Raise(nameof(ShowPosterImage));
+						}
+					}
+				}, DispatcherPriority.Loaded);
+			} else {
+				isRestoringSurface = false;
+				OverlaySnapshotBitmap = null;
+				Raise(nameof(ShowPosterImage));
+			}
+		}
+
+		if (subscribedMainViewModel?.IsPanicBlurActive == true) {
+			if (!isPausedByPanicBlur && playbackShown && Player != null) {
+				bool playing = IsPlayerPlaying(Player);
+				if (playing || pendingLoopPlay) {
+					isPausedByPanicBlur = true;
+					pendingLoopPlay = false;
+					if (playing) {
+						Player.Pause();
+					}
+					sawPlaying = false;
+					PublishPlaying(false);
+					WindowsMediaSession.Update(this, claim: false);
+				}
+			}
+		} else if (isPausedByPanicBlur) {
+			isPausedByPanicBlur = false;
+			if (playbackShown && IsLoaded && IsVisible && !isBlockedByBlacklist) {
+				PlayExclusive();
+			} else {
+				resumeWhenVisible = true;
+			}
 		}
 	}
 
@@ -362,13 +529,19 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		HookVideoControlsParameters(hookedVideoControlsParameters, null);
 		UnsubscribeHostWindow();
 		UnsubscribeTagLists();
+		UnsubscribeOverlaySources();
+		isRestoringSurface = false;
+		isPausedByPanicBlur = false;
+		OverlaySnapshotBitmap = null;
 		UnbindPreviewPoster();
 		ReleasePlayer();
 	}
 
 	private void VideoDisplayer_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) {
 		if (IsVisible && IsLoaded) {
+			SubscribeOverlaySources();
 			RefreshBlacklistState();
+			RefreshOverlayOcclusionState();
 			if (!isBlockedByBlacklist) {
 				ShowPlayback();
 			}
@@ -378,6 +551,9 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	}
 
 	private void OnPostOrModuleChanged() {
+		isPausedByPanicBlur = false;
+		isRestoringSurface = false;
+		OverlaySnapshotBitmap = null;
 		if (IsLoaded) {
 			SubscribeTagLists();
 		}
@@ -538,10 +714,18 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		}
 
 		playbackShown = false;
+		isRestoringSurface = false;
+		if (!isOccludedByOverlay) {
+			OverlaySnapshotBitmap = null;
+		}
+		if (isPausedByPanicBlur) {
+			resumeWhenVisible = true;
+			isPausedByPanicBlur = false;
+		}
 		if (Player != null) {
 			bool playing = IsPlayerPlaying(Player);
 			if (playing || pendingLoopPlay || Player.Status is Status.Paused or Status.Ended or Status.Stopped) {
-				resumeWhenVisible = playing || pendingLoopPlay;
+				resumeWhenVisible = resumeWhenVisible || playing || pendingLoopPlay;
 			}
 			pendingLoopPlay = false;
 			if (playing) {
@@ -561,6 +745,11 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	private void PlayExclusive() {
 		if (Player == null || !IsVisible || !IsLoaded || isBlockedByBlacklist) {
 			resumeWhenVisible = false;
+			return;
+		}
+		if (subscribedMainViewModel?.IsPanicBlurActive == true) {
+			isPausedByPanicBlur = true;
+			resumeWhenVisible = true;
 			return;
 		}
 
@@ -735,6 +924,9 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	internal void ReleasePlayer() {
 		playbackShown = false;
 		resumeWhenVisible = false;
+		isPausedByPanicBlur = false;
+		isRestoringSurface = false;
+		OverlaySnapshotBitmap = null;
 		sawPlaying = false;
 		dispatcherTimer.Stop();
 		videoCacheItem?.Updated -= Item_Updated;
@@ -764,6 +956,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	}
 
 	internal static event Action<Window, KeyEventArgs>? ForwardedKeyDown;
+	internal static event Action<Window, KeyEventArgs>? ForwardedKeyUp;
 	internal static event Action<Window, MouseButtonEventArgs>? ForwardedMouseDown;
 
 	private Window? hookedSurfaceWindow;
@@ -776,6 +969,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				hookedSurfaceWindow.MouseDown -= Surface_MouseDown;
 				hookedSurfaceWindow.MouseDoubleClick -= Surface_MouseDoubleClick;
 				hookedSurfaceWindow.PreviewKeyDown -= FlyleafWindow_PreviewKeyDown;
+				hookedSurfaceWindow.PreviewKeyUp -= FlyleafWindow_PreviewKeyUp;
 				hookedSurfaceWindow.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
 				hookedSurfaceWindow.ContextMenu = null;
 				hookedSurfaceWindow = null;
@@ -785,6 +979,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				hookedSurfaceWindow.MouseDown += Surface_MouseDown;
 				hookedSurfaceWindow.MouseDoubleClick += Surface_MouseDoubleClick;
 				hookedSurfaceWindow.PreviewKeyDown += FlyleafWindow_PreviewKeyDown;
+				hookedSurfaceWindow.PreviewKeyUp += FlyleafWindow_PreviewKeyUp;
 				hookedSurfaceWindow.PreviewMouseDown += FlyleafWindow_PreviewMouseDown;
 				hookedSurfaceWindow.ContextMenu = CreateContextMenu();
 			}
@@ -797,12 +992,14 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		if (!ReferenceEquals(hookedOverlayWindow, currentOverlay)) {
 			if (hookedOverlayWindow != null) {
 				hookedOverlayWindow.PreviewKeyDown -= FlyleafWindow_PreviewKeyDown;
+				hookedOverlayWindow.PreviewKeyUp -= FlyleafWindow_PreviewKeyUp;
 				hookedOverlayWindow.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
 				hookedOverlayWindow = null;
 			}
 			if (currentOverlay != null) {
 				hookedOverlayWindow = currentOverlay;
 				hookedOverlayWindow.PreviewKeyDown += FlyleafWindow_PreviewKeyDown;
+				hookedOverlayWindow.PreviewKeyUp += FlyleafWindow_PreviewKeyUp;
 				hookedOverlayWindow.PreviewMouseDown += FlyleafWindow_PreviewMouseDown;
 			}
 		}
@@ -813,12 +1010,14 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			hookedSurfaceWindow.MouseDown -= Surface_MouseDown;
 			hookedSurfaceWindow.MouseDoubleClick -= Surface_MouseDoubleClick;
 			hookedSurfaceWindow.PreviewKeyDown -= FlyleafWindow_PreviewKeyDown;
+			hookedSurfaceWindow.PreviewKeyUp -= FlyleafWindow_PreviewKeyUp;
 			hookedSurfaceWindow.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
 			hookedSurfaceWindow.ContextMenu = null;
 			hookedSurfaceWindow = null;
 		}
 		if (hookedOverlayWindow != null) {
 			hookedOverlayWindow.PreviewKeyDown -= FlyleafWindow_PreviewKeyDown;
+			hookedOverlayWindow.PreviewKeyUp -= FlyleafWindow_PreviewKeyUp;
 			hookedOverlayWindow.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
 			hookedOverlayWindow = null;
 		}
@@ -827,6 +1026,12 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	private void FlyleafWindow_PreviewKeyDown(object sender, KeyEventArgs e) {
 		if (Window.GetWindow(this) is { } hostWindow) {
 			ForwardedKeyDown?.Invoke(hostWindow, e);
+		}
+	}
+
+	private void FlyleafWindow_PreviewKeyUp(object sender, KeyEventArgs e) {
+		if (Window.GetWindow(this) is { } hostWindow) {
+			ForwardedKeyUp?.Invoke(hostWindow, e);
 		}
 	}
 
@@ -920,7 +1125,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	}
 
 	private void ShowSurface() {
-		if (!IsLoaded || !IsVisible || isBlockedByBlacklist || AppConfig.SafeMode) {
+		if (!IsLoaded || !IsVisible || isBlockedByBlacklist || isOccludedByOverlay || AppConfig.SafeMode) {
 			return;
 		}
 		try {
@@ -939,8 +1144,13 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 
 	private void HideSurface() {
 		try {
+			bool surfaceHadFocus = FlyleafHost.Surface?.IsKeyboardFocusWithin == true
+				|| FlyleafHost.Overlay?.IsKeyboardFocusWithin == true;
 			FlyleafHost.Overlay?.Hide();
 			FlyleafHost.Surface?.Hide();
+			if (surfaceHadFocus && Window.GetWindow(this) is { } hostWindow) {
+				hostWindow.Focus();
+			}
 		} catch (Exception ex) {
 			Debug.WriteLine(ex.Message);
 		}

@@ -1,8 +1,18 @@
+﻿
+
+
+
+
+
+
+
+
 namespace YiffBrowser.Resources.Icons;
 
 public static class IconResources
 {
     public const string AssemblyName = "YiffBrowser.Resources";
+
 
     public static class App
     {
@@ -43,14 +53,14 @@ public static class IconResources
         /// <summary> Sites/E621.png </summary>
         public static string E621_PNG { get; } = $"pack://application:,,,/{AssemblyName};component/Icons/Sites/E621.png";
 
+        /// <summary> Sites/E621Icon.png </summary>
+        public static string E621Icon_PNG { get; } = $"pack://application:,,,/{AssemblyName};component/Icons/Sites/E621Icon.png";
+
         /// <summary> Sites/E621_Bigger.png </summary>
         public static string E621_Bigger_PNG { get; } = $"pack://application:,,,/{AssemblyName};component/Icons/Sites/E621_Bigger.png";
 
         /// <summary> Sites/E621_Light.png </summary>
         public static string E621_Light_PNG { get; } = $"pack://application:,,,/{AssemblyName};component/Icons/Sites/E621_Light.png";
-
-        /// <summary> Sites/E621Icon.png </summary>
-        public static string E621Icon_PNG { get; } = $"pack://application:,,,/{AssemblyName};component/Icons/Sites/E621Icon.png";
 
         /// <summary> Sites/E6AI.png </summary>
         public static string E6AI_PNG { get; } = $"pack://application:,,,/{AssemblyName};component/Icons/Sites/E6AI.png";
@@ -137,4 +147,5 @@ public static class IconResources
         public static string YouTube_PNG { get; } = $"pack://application:,,,/{AssemblyName};component/Icons/Sites/YouTube.png";
 
     }
+
 }

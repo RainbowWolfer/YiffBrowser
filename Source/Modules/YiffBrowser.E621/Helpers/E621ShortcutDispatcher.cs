@@ -46,6 +46,7 @@ internal sealed class E621ShortcutDispatcher {
 		hookedWindow.PreviewMouseDown += Window_PreviewMouseDown;
 		hookedWindow.Deactivated += Window_Deactivated;
 		VideoDisplayer.ForwardedKeyDown += OnForwardedKeyDown;
+		VideoDisplayer.ForwardedKeyUp += OnForwardedKeyUp;
 		VideoDisplayer.ForwardedMouseDown += OnForwardedMouseDown;
 	}
 
@@ -61,12 +62,19 @@ internal sealed class E621ShortcutDispatcher {
 			hookedWindow = null;
 		}
 		VideoDisplayer.ForwardedKeyDown -= OnForwardedKeyDown;
+		VideoDisplayer.ForwardedKeyUp -= OnForwardedKeyUp;
 		VideoDisplayer.ForwardedMouseDown -= OnForwardedMouseDown;
 	}
 
 	private void OnForwardedKeyDown(Window hostWindow, KeyEventArgs e) {
 		if (ReferenceEquals(hostWindow, hookedWindow) && !e.Handled) {
 			Window_PreviewKeyDown(hostWindow, e);
+		}
+	}
+
+	private void OnForwardedKeyUp(Window hostWindow, KeyEventArgs e) {
+		if (ReferenceEquals(hostWindow, hookedWindow) && !e.Handled) {
+			Window_PreviewKeyUp(hostWindow, e);
 		}
 	}
 

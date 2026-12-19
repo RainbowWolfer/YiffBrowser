@@ -253,14 +253,24 @@ internal partial class E621MainViewModel(
 		RaisePropertyChanged(() => SiteStatusToolTip);
 	}
 
+	public bool HasWindowModalOverlay => IsTabSwitcherVisible || IsShortcutCheatSheetVisible || IsPanicBlurActive;
+
 	public bool IsPanicBlurActive {
 		get => GetProperty(() => IsPanicBlurActive);
-		set => SetProperty(() => IsPanicBlurActive, value);
+		set {
+			if (SetProperty(() => IsPanicBlurActive, value)) {
+				RaisePropertyChanged(() => HasWindowModalOverlay);
+			}
+		}
 	}
 
 	public bool IsShortcutCheatSheetVisible {
 		get => GetProperty(() => IsShortcutCheatSheetVisible);
-		set => SetProperty(() => IsShortcutCheatSheetVisible, value);
+		set {
+			if (SetProperty(() => IsShortcutCheatSheetVisible, value)) {
+				RaisePropertyChanged(() => HasWindowModalOverlay);
+			}
+		}
 	}
 
 	public string PanicBlurResumeHint {
@@ -335,8 +345,15 @@ internal partial class E621MainViewModel(
 
 	public bool IsTabSwitcherVisible {
 		get => GetProperty(() => IsTabSwitcherVisible);
-		private set => SetProperty(() => IsTabSwitcherVisible, value);
+		private set {
+			if (SetProperty(() => IsTabSwitcherVisible, value)) {
+				RaisePropertyChanged(() => HasWindowModalOverlay);
+			}
+		}
 	}
+
+	private DelegateCommand? stepTabSwitcherCommand;
+	public ICommand StepTabSwitcherCommand => stepTabSwitcherCommand ??= new DelegateCommand(() => StepTabSwitcher(+1));
 
 	internal bool StepTabSwitcher(int delta) {
 		if (Tabs.Count <= 1) {
@@ -379,23 +396,19 @@ internal partial class E621MainViewModel(
 		}
 
 		TabSwitcherEntry? chosen = entry ?? SelectedTabSwitcherItem;
+		if (chosen != null) {
+			int targetIndex = Tabs.IndexOf(chosen.Tab);
+			if (targetIndex >= 0) {
+				if (IsTabOverviewVisible) {
+					IsTabsManageSelecting = false;
+					ShowTabsManage = false;
+				}
+
+				TabSelectedIndex = targetIndex;
+			}
+		}
+
 		IsTabSwitcherVisible = false;
-
-		if (chosen == null) {
-			return;
-		}
-
-		int targetIndex = Tabs.IndexOf(chosen.Tab);
-		if (targetIndex < 0) {
-			return;
-		}
-
-		if (IsTabOverviewVisible) {
-			IsTabsManageSelecting = false;
-			ShowTabsManage = false;
-		}
-
-		TabSelectedIndex = targetIndex;
 	}
 
 	internal void CancelTabSwitcher() {
