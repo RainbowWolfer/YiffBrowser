@@ -81,11 +81,12 @@
 
 ## 6. 构建、测试与真机闭环流程
 每次完成功能或修复 Bug 后，按以下标准闭环交付（详见 `.agents/skills/verify-yiffbrowser/SKILL.md`）：
-1. **编译前先安全退出运行中的进程**：先对运行中的 `YiffBrowser` 调用优雅关闭（保存多窗口会话）并确保进程退出后再执行 `dotnet build`，避免文件锁冲突。
+1. **靶机优先、保护主力机会话**：
+   - 当局域网靶机 `WolferSurface` 在线（`Test-Path Z:\Apps` 为 `True`）时，**切勿关闭主力机日常运行中的正式版 `YiffBrowser`**；只在编译目录被本机旧 Debug 实例锁定时才处理该 Debug 进程。
+   - 若靶机离线回退本机测试，编译前须先备份 `AppProfile.json` 再停止旧进程。
 2. **构建与单测门禁**：
    - `dotnet build Source\YiffBrowser\YiffBrowser.csproj -c Debug --nologo`（**0 警告、0 错误**）
    - `dotnet test YiffBrowser.slnx -c Debug --nologo --verbosity minimal`（**100% 通过**）
 3. **双 WPF MCP 真机实测**：
-   - 涉及 `AppProfile.json` 破坏性测试（如批量隐藏/关闭标签页）前先备份 `AppProfile.json`。
-   - 用 `wpfbuddy-mcp` 启动 Debug 版 `YiffBrowser.exe`，用 `wpf-visual-tree` 附加进程，实测新功能交互、调用 `wpf_get_binding_errors` 确保 **0 WPF 绑定错误**，并截图用 `read_file` 目视检查排版与配色（无重叠、无截断、无违和感）。
-   - 验证完毕后清理测试脏数据，将最新版 `YiffBrowser.exe` 保持运行状态交还用户。
+   - **首选路径（Surface 靶机在线）**：先停靶机旧 `YiffBrowser` 实例，用 `robocopy` 将 Debug 产物增量同步至 `Z:\Apps\YiffBrowser`，通过 `surface-wpfbuddy` 启动并由 `surface-visual-tree` 附加进程完成交互、`0` 绑定错误校验与截图目视检查（`mode='screen'` 前先 `wpf_focus_window`），全程零抢占主力机键鼠焦点。
+   - **回退路径（Surface 靶机离线）**：先备份主力机 `AppProfile.json`，用本机 `wpfbuddy-mcp` 与 `wpf-visual-tree` 实测，验证完毕后清理脏数据/恢复会话并保持最新版运行交还用户。
