@@ -30,7 +30,7 @@ public partial class SearchPanel : UserControl {
 internal class SearchPanelItem : DockPanelItemBase<SearchPanel> {
 	public SearchPanelItem() {
 		Name = "Search";
-		Icon = IconNameEnum.Search;
+		Icon = IconNameEnum.Search_Regular;
 	}
 }
 

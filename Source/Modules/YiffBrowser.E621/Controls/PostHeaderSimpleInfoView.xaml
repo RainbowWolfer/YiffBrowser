@@ -3,6 +3,7 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:bf="YiffBrowser.BaseFramework"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Controls"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -53,7 +54,7 @@
 				CornerRadius="4">
 				<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel2}">
 					<Border x:Name="TypeBorder" Padding="2,0">
-						<bf:IconText x:Name="TypeIcon" FontSize="20" Icon="Gif"/>
+						<icons:IconView x:Name="TypeIcon" FontSize="20" Icon="Gif_Regular"/>
 					</Border>
 					<TextBlock x:Name="DurationText"
 						d:Visibility="Visible"
@@ -71,7 +72,7 @@
 						wpf:ToolTipExtension.FastToolTip="True"
 						CornerRadius="4"
 						ToolTip="This post has 'no_sound' tag">
-						<bf:IconText VerticalAlignment="Center" FontSize="20" Icon="SpeakerOff"/>
+						<icons:IconView VerticalAlignment="Center" FontSize="20" Icon="SpeakerOff_Regular"/>
 					</Border>
 
 					<Border x:Name="Icon_Sound"
@@ -80,11 +81,11 @@
 						wpf:ToolTipExtension.FastToolTip="True"
 						CornerRadius="4"
 						ToolTip="This post has 'sound' tag">
-						<bf:IconText
+						<icons:IconView
 							VerticalAlignment="Center"
 							FontSize="20"
 							Foreground="Orange"
-							Icon="Speaker2"/>
+							Icon="Speaker2_Regular"/>
 					</Border>
 
 					<Border x:Name="Icon_SoundWarning"
@@ -93,11 +94,11 @@
 						wpf:ToolTipExtension.FastToolTip="True"
 						CornerRadius="4"
 						ToolTip="This post has 'sound_warning' tag">
-						<bf:IconText
+						<icons:IconView
 							VerticalAlignment="Center"
 							FontSize="20"
 							Foreground="Red"
-							Icon="Speaker2"/>
+							Icon="Speaker2_Regular"/>
 					</Border>
 
 				</wpf:SpacingStackPanel>
@@ -124,7 +125,7 @@
 					<Border Style="{StaticResource IDFlyoutInfoBorderStyle}" Grid.Row="0">
 						<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
 							<TextBlock Text="Created Date"/>
-							<bf:IconText Margin="10,0,0,0" Icon="DateTime"/>
+							<icons:IconView Margin="10,0,0,0" Icon="DateTime"/>
 						</StackPanel>
 					</Border>
 					<TextBlock x:Name="CreatedDateText" Style="{StaticResource IDFlyoutInfoTextStyle}" Grid.Row="0"/>
@@ -132,7 +133,7 @@
 					<Border Style="{StaticResource IDFlyoutInfoBorderStyle}" Grid.Row="1">
 						<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
 							<TextBlock Text="Updated Date"/>
-							<bf:IconText Margin="10,0,0,0" Icon="CalendarLtr"/>
+							<icons:IconView Margin="10,0,0,0" Icon="CalendarLtr_Regular"/>
 						</StackPanel>
 					</Border>
 					<TextBlock x:Name="UpdatedAtText" Style="{StaticResource IDFlyoutInfoTextStyle}" Grid.Row="1"/>
@@ -140,7 +141,7 @@
 					<Border Style="{StaticResource IDFlyoutInfoBorderStyle}" Grid.Row="2">
 						<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
 							<TextBlock Text="Size"/>
-							<bf:IconText Margin="10,0,0,0" Icon="DateTime"/>
+							<icons:IconView Margin="10,0,0,0" Icon="DateTime"/>
 						</StackPanel>
 					</Border>
 					<TextBlock x:Name="SizeInfoText" Style="{StaticResource IDFlyoutInfoTextStyle}" Grid.Row="2"/>
@@ -148,7 +149,7 @@
 					<Border Style="{StaticResource IDFlyoutInfoBorderStyle}" Grid.Row="3">
 						<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
 							<TextBlock Text="Approver ID"/>
-							<bf:IconText Margin="10,0,0,0" Icon="Folder"/>
+							<icons:IconView Margin="10,0,0,0" Icon="Folder_Regular"/>
 						</StackPanel>
 					</Border>
 					<TextBlock x:Name="ApproverIdText" Style="{StaticResource IDFlyoutInfoTextStyle}" Grid.Row="3"/>
@@ -156,7 +157,7 @@
 					<Border Style="{StaticResource IDFlyoutInfoBorderStyle}" Grid.Row="4">
 						<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
 							<TextBlock Text="Uploader ID"/>
-							<bf:IconText Margin="10,0,0,0" Icon="ArrowUpload"/>
+							<icons:IconView Margin="10,0,0,0" Icon="ArrowUpload_Regular"/>
 						</StackPanel>
 					</Border>
 					<TextBlock x:Name="UploaderId" Style="{StaticResource IDFlyoutInfoTextStyle}" Grid.Row="4"/>
@@ -174,7 +175,7 @@
 							HorizontalAlignment="Stretch"
 							Click="CopyUrlButton_Click">
 							<StackPanel Orientation="Horizontal">
-								<bf:IconText Icon="Copy"/>
+								<icons:IconView Icon="Copy_Regular"/>
 								<TextBlock Margin="10,0,0,0" Text="Copy URL"/>
 							</StackPanel>
 						</Button>
@@ -187,7 +188,7 @@
 							HorizontalAlignment="Stretch"
 							Click="OpenBrowserButton_Click">
 							<StackPanel Orientation="Horizontal">
-								<bf:IconText Icon="Globe"/>
+								<icons:IconView Icon="Globe_Regular"/>
 								<TextBlock Margin="10,0,0,0" Text="Open In Browser"/>
 							</StackPanel>
 						</Button>

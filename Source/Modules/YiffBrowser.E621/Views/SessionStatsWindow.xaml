@@ -5,6 +5,7 @@
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:wpf="RW.Common.WPF"
@@ -77,7 +78,7 @@
 									IsChecked="True"
 									Checked="MainTabRadio_Checked">
 									<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-										<bf:IconText Margin="0,0,5,0" FontSize="12" Icon="DataBarVertical"/>
+										<icons:IconView Margin="0,0,5,0" FontSize="12" Icon="DataBarVertical_Regular"/>
 										<TextBlock Text="Session"/>
 									</StackPanel>
 								</RadioButton>
@@ -87,7 +88,7 @@
 									GroupName="StatsMainTab"
 									Checked="MainTabRadio_Checked">
 									<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-										<bf:IconText Margin="0,0,5,0" FontSize="12" Icon="Globe"/>
+										<icons:IconView Margin="0,0,5,0" FontSize="12" Icon="Globe_Regular"/>
 										<TextBlock Text="Traffic"/>
 									</StackPanel>
 								</RadioButton>
@@ -101,7 +102,7 @@
 							Padding="10,0"
 							Click="ResetSessionButton_Click"
 							ToolTip="Reset current session statistics">
-							<bf:HorizontalIconText IconName="ArrowClockwise" Spacing="5" Text="Reset"/>
+							<bf:HorizontalIconText IconName="ArrowClockwise_Regular" Spacing="5" Text="Reset"/>
 						</Button>
 
 						<!-- Traffic Reset Dropdown Button -->
@@ -113,19 +114,19 @@
 							ToolTip="Reset traffic counters"
 							Visibility="Collapsed">
 							<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-								<bf:IconText Margin="0,0,5,0" Icon="ArrowClockwise"/>
+								<icons:IconView Margin="0,0,5,0" Icon="ArrowClockwise_Regular"/>
 								<TextBlock VerticalAlignment="Center" Text="Reset"/>
-								<bf:IconText Margin="4,0,0,0" FontSize="10" Icon="ChevronDown"/>
+								<icons:IconView Margin="4,0,0,0" FontSize="10" Icon="ChevronDown_Regular"/>
 							</StackPanel>
 							<Button.ContextMenu>
 								<ContextMenu>
 									<MenuItem
-										bf:IconExtension.Icon="ArrowClockwise"
+										bf:IconExtension.Icon="ArrowClockwise_Regular"
 										Click="ResetTrafficSession_Click"
 										Header="Reset Session Traffic"/>
 									<Separator/>
 									<MenuItem
-										bf:IconExtension.Icon="Delete"
+										bf:IconExtension.Icon="Delete_Regular"
 										Click="ClearTrafficHistory_Click"
 										Header="Clear Saved History (Today / 7d / All-Time)"/>
 								</ContextMenu>
@@ -135,13 +136,13 @@
 
 					<StackPanel VerticalAlignment="Center">
 						<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-							<bf:IconText
+							<icons:IconView
 								x:Name="HeaderIcon"
 								Margin="0,0,8,0"
 								VerticalAlignment="Center"
 								FontSize="20"
 								Foreground="{DynamicResource PrimaryBrush}"
-								Icon="DataBarVertical"/>
+								Icon="DataBarVertical_Regular"/>
 							<TextBlock
 								x:Name="HeaderTitleText"
 								VerticalAlignment="Center"
@@ -175,7 +176,7 @@
 									CornerRadius="8">
 									<StackPanel>
 										<StackPanel Orientation="Horizontal" Opacity="0.72">
-											<bf:IconText Margin="0,0,5,0" Foreground="{DynamicResource PrimaryBrush}" Icon="EyeOpen"/>
+											<icons:IconView Margin="0,0,5,0" Foreground="{DynamicResource PrimaryBrush}" Icon="EyeOpen"/>
 											<TextBlock FontSize="12" Text="Viewed"/>
 										</StackPanel>
 										<TextBlock x:Name="ViewedCountText" Margin="0,6,0,2" FontSize="22" FontWeight="Bold" Text="0"/>
@@ -192,7 +193,7 @@
 									CornerRadius="8">
 									<StackPanel>
 										<StackPanel Orientation="Horizontal" Opacity="0.72">
-											<bf:IconText Margin="0,0,5,0" Foreground="{DynamicResource DangerBrush}" Icon="HeartFilled"/>
+											<icons:IconView Margin="0,0,5,0" Foreground="{DynamicResource DangerBrush}" Icon="Heart_Filled"/>
 											<TextBlock FontSize="12" Text="Favorites"/>
 										</StackPanel>
 										<TextBlock x:Name="FavoritesCountText" Margin="0,6,0,2" FontSize="22" FontWeight="Bold" Text="0"/>
@@ -209,7 +210,7 @@
 									CornerRadius="8">
 									<StackPanel>
 										<StackPanel Orientation="Horizontal" Opacity="0.72">
-											<bf:IconText Margin="0,0,5,0" Foreground="{DynamicResource SuccessBrush}" Icon="ArrowUp"/>
+											<icons:IconView Margin="0,0,5,0" Foreground="{DynamicResource SuccessBrush}" Icon="ArrowUp_Regular"/>
 											<TextBlock FontSize="12" Text="Votes"/>
 										</StackPanel>
 										<TextBlock x:Name="VotesCountText" Margin="0,6,0,2" FontSize="22" FontWeight="Bold" Text="0"/>
@@ -226,7 +227,7 @@
 									CornerRadius="8">
 									<StackPanel>
 										<StackPanel Orientation="Horizontal" Opacity="0.72">
-											<bf:IconText Margin="0,0,5,0" Foreground="{DynamicResource WarningBrush}" Icon="ArrowDownload"/>
+											<icons:IconView Margin="0,0,5,0" Foreground="{DynamicResource WarningBrush}" Icon="ArrowDownload_Regular"/>
 											<TextBlock FontSize="12" Text="Downloads"/>
 										</StackPanel>
 										<TextBlock x:Name="DownloadsCountText" Margin="0,6,0,2" FontSize="22" FontWeight="Bold" Text="0"/>
@@ -521,7 +522,7 @@
 									CornerRadius="8">
 									<StackPanel>
 										<StackPanel Orientation="Horizontal" Opacity="0.72">
-											<bf:IconText Margin="0,0,5,0" Foreground="#38BDF8" Icon="ArrowDown"/>
+											<icons:IconView Margin="0,0,5,0" Foreground="#38BDF8" Icon="ArrowDown_Regular"/>
 											<TextBlock FontSize="12" Text="Live Speed"/>
 										</StackPanel>
 										<TextBlock x:Name="TrafficSpeedText" Margin="0,6,0,2" FontSize="19" FontWeight="Bold" Text="0 B/s"/>
@@ -538,7 +539,7 @@
 									CornerRadius="8">
 									<StackPanel>
 										<StackPanel Orientation="Horizontal" Opacity="0.72">
-											<bf:IconText Margin="0,0,5,0" Foreground="{DynamicResource PrimaryBrush}" Icon="ArrowDownload"/>
+											<icons:IconView Margin="0,0,5,0" Foreground="{DynamicResource PrimaryBrush}" Icon="ArrowDownload_Regular"/>
 											<TextBlock FontSize="12" Text="Downloaded"/>
 										</StackPanel>
 										<TextBlock x:Name="TrafficDownloadedText" Margin="0,6,0,2" FontSize="19" FontWeight="Bold" Text="0 B"/>
@@ -555,7 +556,7 @@
 									CornerRadius="8">
 									<StackPanel>
 										<StackPanel Orientation="Horizontal" Opacity="0.72">
-											<bf:IconText Margin="0,0,5,0" Foreground="#10B981" Icon="Globe"/>
+											<icons:IconView Margin="0,0,5,0" Foreground="#10B981" Icon="Globe_Regular"/>
 											<TextBlock FontSize="12" Text="Requests"/>
 										</StackPanel>
 										<TextBlock x:Name="TrafficRequestsText" Margin="0,6,0,2" FontSize="19" FontWeight="Bold" Text="0"/>
@@ -572,7 +573,7 @@
 									CornerRadius="8">
 									<StackPanel>
 										<StackPanel Orientation="Horizontal" Opacity="0.72">
-											<bf:IconText Margin="0,0,5,0" Foreground="#F59E0B" Icon="Cloud"/>
+											<icons:IconView Margin="0,0,5,0" Foreground="#F59E0B" Icon="Cloud_Regular"/>
 											<TextBlock FontSize="12" Text="Cache Saved"/>
 										</StackPanel>
 										<TextBlock x:Name="TrafficCacheSavedText" Margin="0,6,0,2" FontSize="19" FontWeight="Bold" Text="0 B"/>

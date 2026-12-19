@@ -10,6 +10,7 @@
 	xmlns:enums="clr-namespace:YiffBrowser.BaseFramework.Enums"
 	xmlns:ex="clr-namespace:YiffBrowser.BaseFramework.Extensions"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:local="clr-namespace:YiffBrowser.BaseFramework.Views.Dialogs"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:models="clr-namespace:YiffBrowser.BaseFramework.Models"
@@ -164,7 +165,7 @@
 				<!-- ==================== GENERAL ==================== -->
 				<TabItem AutomationProperties.AutomationId="GeneralTab" AutomationProperties.Name="General">
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Settings" Text="General"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Settings_Regular" Text="General"/>
 					</TabItem.Header>
 
 					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
@@ -186,7 +187,7 @@
 							</DockPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="PanelLeft" Text="WINDOW &amp; TRAY"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="PanelLeft_Regular" Text="WINDOW &amp; TRAY"/>
 
 							<StackPanel Margin="0,0,0,10">
 								<CheckBox Content="Enable system tray icon" IsChecked="{Binding Model.EnableTrayIcon}"/>
@@ -199,7 +200,7 @@
 							</StackPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Save" Text="BACKUP &amp; TRANSFER"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Save_Regular" Text="BACKUP &amp; TRANSFER"/>
 
 							<DockPanel LastChildFill="True">
 								<StackPanel VerticalAlignment="Center" DockPanel.Dock="Right" Orientation="Horizontal">
@@ -218,7 +219,7 @@
 				<!-- ==================== SHORTCUTS ==================== -->
 				<TabItem AutomationProperties.AutomationId="ShortcutsTab" AutomationProperties.Name="Shortcuts">
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Edit" Text="Shortcuts"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Edit_Regular" Text="Shortcuts"/>
 					</TabItem.Header>
 
 					<Grid Margin="20,16">
@@ -383,7 +384,7 @@
 														VerticalAlignment="Center"
 														Command="{Binding ResetCommand}"
 														ToolTip="Reset to default">
-														<c:IconText FontSize="13" Icon="ArrowUndo"/>
+														<icons:IconView FontSize="13" Icon="ArrowUndo_Regular"/>
 													</Button>
 												</Grid>
 
@@ -437,7 +438,7 @@
 
 					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
-							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Image" Text="MEDIA DISPLAY"/>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Image_Regular" Text="MEDIA DISPLAY"/>
 
 							<DockPanel LastChildFill="True">
 								<hc:ComboBox
@@ -491,12 +492,12 @@
 				<!-- ==================== VIDEO ==================== -->
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Video" Text="Video"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Video_Regular" Text="Video"/>
 					</TabItem.Header>
 
 					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
-							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Speaker2" Text="PLAYBACK DEFAULTS"/>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Speaker2_Regular" Text="PLAYBACK DEFAULTS"/>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
 								<StackPanel
@@ -537,7 +538,7 @@
 							</StackPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Play" Text="CONTROL BAR"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Play_Regular" Text="CONTROL BAR"/>
 
 							<StackPanel Margin="0,0,0,10">
 								<CheckBox Content="Always show control bar" IsChecked="{Binding VideoControls.AlwaysShowControls}"/>
@@ -559,7 +560,7 @@
 							</DockPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="DataBarVertical" Text="SCRUBBER BAR"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="DataBarVertical_Regular" Text="SCRUBBER BAR"/>
 
 							<StackPanel Margin="0,0,0,10">
 								<CheckBox Content="Show scrubber bar" IsChecked="{Binding VideoControls.ShowScrubberBar}"/>
@@ -597,7 +598,7 @@
 							</StackPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Clock" Text="TIME DISPLAY"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Clock_Regular" Text="TIME DISPLAY"/>
 
 							<StackPanel Margin="0,0,0,10">
 								<CheckBox Content="Show time display" IsChecked="{Binding VideoControls.ShowTimeDisplay}"/>
@@ -662,12 +663,12 @@
 				<!-- ==================== DOWNLOAD ==================== -->
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="ArrowDownload" Text="Download"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="ArrowDownload_Regular" Text="Download"/>
 					</TabItem.Header>
 
 					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
-							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Folder" Text="DESTINATION"/>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Folder_Regular" Text="DESTINATION"/>
 
 							<c:FolderSelectionControl Path="{Binding Model.DownloadFolderPath}"/>
 
@@ -682,7 +683,7 @@
 							</StackPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="ArrowDownload" Text="QUEUE &amp; COLLISIONS"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="ArrowDownload_Regular" Text="QUEUE &amp; COLLISIONS"/>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
 								<hc:NumericUpDown
@@ -713,7 +714,7 @@
 							</DockPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Edit" Text="FILE NAMING"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Edit_Regular" Text="FILE NAMING"/>
 
 							<DockPanel LastChildFill="True">
 								<wpf:MenuButton
@@ -723,7 +724,7 @@
 									DockPanel.Dock="Right"
 									Focusable="False"
 									ToolTip="Common presets">
-									<c:IconText Icon="ChevronDown"/>
+									<icons:IconView Icon="ChevronDown_Regular"/>
 									<wpf:MenuButton.ContextMenu>
 										<ContextMenu Style="{DynamicResource ContextMenu.Custom}" DataContext="{Binding Source={StaticResource ViewModel}, Path=Data}" ItemsSource="{Binding AvailableFileNamePresets}">
 											<ContextMenu.ItemContainerStyle>
@@ -782,12 +783,12 @@
 				<!-- ==================== STORAGE & CACHE ==================== -->
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="FolderOpen" Text="Storage"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="FolderOpen_Regular" Text="Storage"/>
 					</TabItem.Header>
 
 					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
-							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="DataBarVertical" Text="MEMORY CACHE"/>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="DataBarVertical_Regular" Text="MEMORY CACHE"/>
 
 							<DockPanel LastChildFill="True">
 								<hc:NumericUpDown
@@ -805,7 +806,7 @@
 							</DockPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Save" Text="DISK CACHE"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Save_Regular" Text="DISK CACHE"/>
 
 							<CheckBox Content="Enable local disk media cache" IsChecked="{Binding EnableMediaCache}"/>
 							<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,10" Text="Stores previews and media on disk separately from downloads."/>
@@ -844,7 +845,7 @@
 							</StackPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="FolderOpen" Text="APPLICATION FOLDERS"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="FolderOpen_Regular" Text="APPLICATION FOLDERS"/>
 
 							<TextBlock
 								Style="{StaticResource RowTitle}"
@@ -866,12 +867,12 @@
 				<!-- ==================== NETWORK & SITES ==================== -->
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Globe" Text="Network"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Globe_Regular" Text="Network"/>
 					</TabItem.Header>
 
 					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
-							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Globe" Text="PROXY"/>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Globe_Regular" Text="PROXY"/>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
 								<hc:ComboBox
@@ -922,7 +923,7 @@
 							</StackPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Cloud" Text="SITES"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Cloud_Regular" Text="SITES"/>
 
 							<ItemsControl ItemsSource="{Binding ServiceProviders}">
 								<ItemsControl.ItemTemplate>
@@ -959,7 +960,7 @@
 													CommandParameter="{Binding}"
 													DockPanel.Dock="Right"
 													ToolTip="Navigate to website">
-													<c:IconText Icon="Globe"/>
+													<icons:IconView Icon="Globe_Regular"/>
 												</Button>
 												<StackPanel VerticalAlignment="Center">
 													<StackPanel Orientation="Horizontal">
@@ -984,7 +985,7 @@
 				<!-- ==================== ABOUT ==================== -->
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Info" Text="About"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Info_Regular" Text="About"/>
 					</TabItem.Header>
 
 					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
@@ -1062,7 +1063,7 @@
 							<Border Style="{StaticResource RowDivider}" Margin="0,0,0,12"/>
 
 							<!-- Compact Two-Column Environment Table -->
-							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Info" Text="ENVIRONMENT"/>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Info_Regular" Text="ENVIRONMENT"/>
 							<Grid Margin="0,0,0,12">
 								<Grid.ColumnDefinitions>
 									<ColumnDefinition Width="130"/>

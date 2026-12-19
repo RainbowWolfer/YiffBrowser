@@ -129,7 +129,7 @@ public partial class PostTabControlView : UserControl {
 		}
 
 		GroupEditorCollapseText.Text = group.IsCollapsed ? "Expand Group" : "Collapse Group";
-		GroupEditorCollapseIcon.Icon = group.IsCollapsed ? IconNameEnum.ChevronDown : IconNameEnum.ChevronUp;
+		GroupEditorCollapseIcon.Icon = group.IsCollapsed ? IconNameEnum.ChevronDown_Regular : IconNameEnum.ChevronUp_Regular;
 
 		GroupEditorPopup.PlacementTarget = anchor;
 		GroupEditorPopup.Placement = GetPopupPlacementForDock();
@@ -362,7 +362,7 @@ public partial class PostTabControlView : UserControl {
 			Header = newGroupHeader,
 			Tag = DynamicGroupMenuTag,
 		};
-		IconExtension.SetIcon(newGroupItem, IconNameEnum.AddCircle);
+		IconExtension.SetIcon(newGroupItem, IconNameEnum.AddCircle_Regular);
 		newGroupItem.Click += (_, _) => vm.CreateGroupFromTabs(targets, openEditor: true);
 		menu.Items.Insert(insertIndex++, newGroupItem);
 
@@ -371,7 +371,7 @@ public partial class PostTabControlView : UserControl {
 				Header = "Add to Group",
 				Tag = DynamicGroupMenuTag,
 			};
-			IconExtension.SetIcon(addToGroupMenu, IconNameEnum.Folder);
+			IconExtension.SetIcon(addToGroupMenu, IconNameEnum.Folder_Regular);
 
 			int candidateCount = 0;
 			foreach (TabGroupItem grp in vm.TabGroups) {
@@ -399,7 +399,7 @@ public partial class PostTabControlView : UserControl {
 				Header = targets.Count > 1 ? "Remove Tabs from Group" : "Remove from Group",
 				Tag = DynamicGroupMenuTag,
 			};
-			IconExtension.SetIcon(removeItem, IconNameEnum.SubtractCircle);
+			IconExtension.SetIcon(removeItem, IconNameEnum.SubtractCircle_Regular);
 			removeItem.Click += (_, _) => vm.RemoveTabsFromGroup(targets);
 			menu.Items.Insert(insertIndex++, removeItem);
 		}

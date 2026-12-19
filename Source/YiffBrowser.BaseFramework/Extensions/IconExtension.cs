@@ -2,7 +2,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using YiffBrowser.BaseFramework.Controls;
 
 namespace YiffBrowser.BaseFramework.Extensions;
 
@@ -25,22 +24,28 @@ public static class IconExtension {
 
 		IconNameEnum icon = e.NewValue is IconNameEnum name ? name : IconNameEnum.Empty;
 		if (icon == IconNameEnum.Empty) {
-			if (item.Icon is IconText) {
+			if (item.Icon is IconView) {
 				item.Icon = null;
 			}
 
 			return;
 		}
 
-		if (item.Icon is IconText iconText) {
-			iconText.Icon = icon;
+		if (item.Icon is IconView existingView) {
+			existingView.Icon = icon;
 			return;
 		}
 
-		item.Icon = new IconText {
+		IconView iconView = new() {
 			Icon = icon,
+			FontSize = 16.0,
 			VerticalAlignment = VerticalAlignment.Center,
 		};
+		if (item.ReadLocalValue(ForegroundProperty) != DependencyProperty.UnsetValue && GetForeground(item) is Brush brush) {
+			iconView.Foreground = brush;
+		}
+
+		item.Icon = iconView;
 	}
 
 	public static Brush GetForeground(DependencyObject obj) => (Brush)obj.GetValue(ForegroundProperty);
@@ -55,10 +60,10 @@ public static class IconExtension {
 	);
 
 	private static void OnForegroundChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
-		if (GetIconText(d) is IconText iconText && e.NewValue is Brush brush) {
-			iconText.Foreground = brush;
+		if (GetIconView(d) is IconView iconView && e.NewValue is Brush brush) {
+			iconView.Foreground = brush;
 		}
 	}
 
-	private static IconText? GetIconText(DependencyObject obj) => obj is MenuItem { Icon: IconText iconText } ? iconText : null;
+	private static IconView? GetIconView(DependencyObject obj) => obj is MenuItem { Icon: IconView iconView } ? iconView : null;
 }

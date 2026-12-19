@@ -146,7 +146,7 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 
 	public string SubmitToolTip => IsEditingTab ? "Update tab tags (Enter)" : "Search";
 
-	public IconNameEnum SubmitIcon => IsEditingTab ? IconNameEnum.Checkmark : IconNameEnum.Search;
+	public IconNameEnum SubmitIcon => IsEditingTab ? IconNameEnum.Checkmark_Regular : IconNameEnum.Search_Regular;
 
 	public void BeginEditTab(PostTabItem tab) {
 		EditingTab = tab;

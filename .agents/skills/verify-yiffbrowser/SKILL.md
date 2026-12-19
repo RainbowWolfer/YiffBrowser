@@ -13,7 +13,7 @@ description: >-
 
 ## 1. 零警告构建与全量单元测试门禁
 
-- 若局域网 Surface 靶机在线（`Test-Path Z:\Apps` 为 `True`）且本机无 Debug 实例锁住 `Source\YiffBrowser\bin\Debug\...`，**不要关闭主力机日常运行中的 `YiffBrowser`**，直接执行构建与测试。
+- 若局域网 Surface 靶机在线（`Test-Path Z:\Apps` 为 `True`）且本机无 Debug 实例锁住 `bin\Debug\net10.0-windows10.0.19041.0`，**不要关闭主力机日常运行中的 `YiffBrowser`**，直接执行构建与测试。
 - 若本机旧 Debug 实例锁住编译输出，或需要回退到路径 B 本机测试，先按路径 B 备份 `%LOCALAPPDATA%\RainbowWolfer\YiffBrowser\Data\AppProfile.json` 再停止旧进程。
 
 ```powershell
@@ -36,7 +36,7 @@ if ($LASTEXITCODE -eq 0) {
      ```
 2. **增量同步 Debug 产物到 `Z:\Apps\YiffBrowser`**：
    ```powershell
-   robocopy "Source\YiffBrowser\bin\Debug\net10.0-windows10.0.19041.0" "Z:\Apps\YiffBrowser" /MIR /MT:8 /NFL /NDL /NJH /NJS
+   robocopy "bin\Debug\net10.0-windows10.0.19041.0" "Z:\Apps\YiffBrowser" /MIR /MT:8 /NFL /NDL /NJH /NJS
    ```
    *(注：`robocopy` 退出码 `0..7` 均为成功，仅 `>= 8` 代表出错。)*
 3. **远端启动并附加双 MCP**：
@@ -58,8 +58,8 @@ if ($LASTEXITCODE -eq 0) {
    *(注：先备份 `AppProfile.json` 再强杀可防止逐个 `CloseMainWindow()` 时只把最后关闭的单个窗口记入 `OpenModules`，从而完整保留用户原本的多窗口状态。)*
 3. **本机启动并附加双 MCP**：
    - 调用 `wpfbuddy-mcp` 的 `wpf_launch_app`：
-     - `executablePath`: `<repo-root>\Source\YiffBrowser\bin\Debug\net10.0-windows10.0.19041.0\YiffBrowser.exe`
-     - `workingDirectory`: `<repo-root>\Source\YiffBrowser\bin\Debug\net10.0-windows10.0.19041.0`
+     - `executablePath`: `<repo-root>\bin\Debug\net10.0-windows10.0.19041.0\YiffBrowser.exe`
+     - `workingDirectory`: `<repo-root>\bin\Debug\net10.0-windows10.0.19041.0`
    - 使用返回的 `processId` 调用 `wpf-visual-tree` 的 `wpf_attach`（无需 `auto_inject`）。
 
 ## 3. 真机交互、零绑定错误与视觉自检（双路径通用）

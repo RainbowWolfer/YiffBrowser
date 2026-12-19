@@ -8,6 +8,7 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:wpf="RW.Common.WPF"
@@ -100,7 +101,7 @@
 											</Style.Triggers>
 										</Style>
 									</Button.Style>
-									<bf:IconText Icon="Copy"/>
+									<icons:IconView Icon="Copy_Regular"/>
 								</Button>
 								<TextBlock
 									Margin="0,0,6,0"
@@ -308,7 +309,7 @@
 										FontSize="24"
 										Foreground="{DynamicResource DangerBrush}"
 										IconForeground="{DynamicResource DangerBrush}"
-										IconName="Warning"
+										IconName="Warning_Regular"
 										IconSize="28"
 										Text="Error Loading"/>
 									<TextBlock
@@ -428,7 +429,7 @@
 									</Style.Triggers>
 								</Style>
 							</Button.Style>
-							<bf:HorizontalIconText IconName="Organization" Spacing="6" Text="Open relationship graph"/>
+							<bf:HorizontalIconText IconName="Organization_Regular" Spacing="6" Text="Open relationship graph"/>
 						</Button>
 
 						<TextBlock

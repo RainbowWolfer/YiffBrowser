@@ -5,6 +5,7 @@
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Controls"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:models="clr-namespace:YiffBrowser.E621.Models"
@@ -58,14 +59,14 @@
 													VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
 													RecognizesAccessKey="True"
 													SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
-												<bf:IconText x:Name="HeaderArrow"
+												<icons:IconView x:Name="HeaderArrow"
 													Grid.Column="1"
 													Width="16"
 													Height="16"
 													Margin="4,0,0,0"
 													VerticalAlignment="Center"
 													FontSize="10"
-													Icon="ChevronDown"
+													Icon="ChevronDown_Regular"
 													IsHitTestVisible="False"
 													Opacity="0.7"/>
 											</Grid>
@@ -142,20 +143,20 @@
 
 			<ListBox.Resources>
 				<ContextMenu x:Key="TagItemContextMenu" Opened="TagItemContextMenu_Opened">
-					<MenuItem bf:IconExtension.Icon="Copy" Click="CopyTag_Click" Header="Copy Tag"/>
-					<MenuItem bf:IconExtension.Icon="Copy" Click="CopyAllTags_Click" Header="Copy All Tags"/>
+					<MenuItem bf:IconExtension.Icon="Copy_Regular" Click="CopyTag_Click" Header="Copy Tag"/>
+					<MenuItem bf:IconExtension.Icon="Copy_Regular" Click="CopyAllTags_Click" Header="Copy All Tags"/>
 					<Separator/>
-					<MenuItem bf:IconExtension.Icon="AddCircle" Header="Search With Tag">
+					<MenuItem bf:IconExtension.Icon="AddCircle_Regular" Header="Search With Tag">
 						<MenuItem Click="SearchWithTagIncludeCurrent_Click" Header="Include Current Tags"/>
 						<MenuItem Click="SearchWithTagNew_Click" Header="New Search"/>
 					</MenuItem>
-					<MenuItem bf:IconExtension.Icon="SubtractCircle" Header="Search Without Tag">
+					<MenuItem bf:IconExtension.Icon="SubtractCircle_Regular" Header="Search Without Tag">
 						<MenuItem Click="SearchWithoutTagIncludeCurrent_Click" Header="Include Current Tags"/>
 						<MenuItem Click="SearchWithoutTagNew_Click" Header="New Search"/>
 					</MenuItem>
 					<Separator/>
-					<MenuItem bf:IconExtension.Icon="Globe" Click="OpenTagInBrowser_Click" Header="Open in Browser"/>
-					<MenuItem bf:IconExtension.Icon="Info" Click="ShowWiki_Click" Header="Wiki"/>
+					<MenuItem bf:IconExtension.Icon="Globe_Regular" Click="OpenTagInBrowser_Click" Header="Open in Browser"/>
+					<MenuItem bf:IconExtension.Icon="Info_Regular" Click="ShowWiki_Click" Header="Wiki"/>
 					<Separator/>
 					<MenuItem
 						bf:IconExtension.Icon="Block"
@@ -163,16 +164,16 @@
 						Header="Add to Block"
 						Tag="Block"/>
 					<MenuItem
-						bf:IconExtension.Icon="Highlight"
+						bf:IconExtension.Icon="Highlight_Regular"
 						Click="HighlightTag_Click"
 						Header="Add Highlight Rule"
 						Tag="Highlight"/>
 					<MenuItem
-						bf:IconExtension.Icon="Heart"
+						bf:IconExtension.Icon="Heart_Regular"
 						Click="FollowTag_Click"
 						Header="Follow Tag"
 						Tag="Follow"/>
-					<MenuItem bf:IconExtension.Icon="Bookmark" Click="BookmarkTag_Click" Header="Add to Bookmarks"/>
+					<MenuItem bf:IconExtension.Icon="Bookmark_Regular" Click="BookmarkTag_Click" Header="Add to Bookmarks"/>
 				</ContextMenu>
 			</ListBox.Resources>
 
@@ -193,8 +194,8 @@
 										<Expander Style="{StaticResource TagsGroupExpander}" IsExpanded="True">
 											<Expander.ContextMenu>
 												<ContextMenu>
-													<MenuItem bf:IconExtension.Icon="Copy" Click="CopyCategoryTags_Click" Header="Copy Category Tags"/>
-													<MenuItem bf:IconExtension.Icon="Search" Click="SearchCategoryTags_Click" Header="Search Category Tags"/>
+													<MenuItem bf:IconExtension.Icon="Copy_Regular" Click="CopyCategoryTags_Click" Header="Copy Category Tags"/>
+													<MenuItem bf:IconExtension.Icon="Search_Regular" Click="SearchCategoryTags_Click" Header="Search Category Tags"/>
 												</ContextMenu>
 											</Expander.ContextMenu>
 											<Expander.Header>
@@ -238,7 +239,7 @@
 								VerticalAlignment="Center"
 								DockPanel.Dock="Right"
 								Orientation="Horizontal">
-								<bf:IconText
+								<icons:IconView
 									Margin="0,0,3,0"
 									VerticalAlignment="Center"
 									FontSize="12"
@@ -264,7 +265,7 @@
 												VerticalAlignment="Center"
 												Background="Transparent"
 												ToolTip="{Binding ToolTipText}">
-												<bf:IconText FontSize="12" Foreground="{Binding Brush}" Icon="{Binding Glyph, Converter={StaticResource GlyphToIconConverter}}"/>
+												<icons:IconView FontSize="12" Foreground="{Binding Brush}" Icon="{Binding Glyph, Converter={StaticResource GlyphToIconConverter}}"/>
 											</Border>
 										</DataTemplate>
 									</ItemsControl.ItemTemplate>

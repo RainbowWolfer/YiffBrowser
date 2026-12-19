@@ -6,6 +6,7 @@
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:wpf="RW.Common.WPF"
@@ -30,7 +31,7 @@
 			<DockPanel>
 				<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}" Margin="4">
 					<Button Command="{Binding RefreshCommand}" ToolTip="Refresh">
-						<bf:IconText Icon="ArrowClockwise"/>
+						<icons:IconView Icon="ArrowClockwise_Regular"/>
 					</Button>
 					<hc:SearchBar
 						Style="{StaticResource SearchBarPlus}"
@@ -88,7 +89,7 @@
 												Background="Transparent"
 												Command="{StaticResource OpenPoolCommand}"
 												CommandParameter="{Binding}">
-												<bf:HorizontalIconText IconName="Open" Text="Open"/>
+												<bf:HorizontalIconText IconName="Open_Regular" Text="Open"/>
 											</Button>
 										</DataTemplate>
 									</DataGridTemplateColumn.CellTemplate>
@@ -129,7 +130,7 @@
 												Background="Transparent"
 												Command="{StaticResource OpenSetCommand}"
 												CommandParameter="{Binding}">
-												<bf:HorizontalIconText IconName="Open" Text="Open"/>
+												<bf:HorizontalIconText IconName="Open_Regular" Text="Open"/>
 											</Button>
 										</DataTemplate>
 									</DataGridTemplateColumn.CellTemplate>

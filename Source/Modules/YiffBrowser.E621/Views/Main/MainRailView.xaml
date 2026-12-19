@@ -11,6 +11,7 @@
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
 	xmlns:ex="clr-namespace:YiffBrowser.E621.Extensions"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:i="clr-namespace:YiffBrowser.E621.Interfaces"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -62,7 +63,7 @@
 						Height="32"
 						bf:ShortcutUI.ToolTipActionId="Global.Search"
 						bf:ShortcutUI.ToolTipPrefix="Search">
-						<bf:IconText Icon="Search"/>
+						<icons:IconView Icon="Search_Regular"/>
 					</Button>
 
 					<Button
@@ -72,7 +73,7 @@
 						bf:ShortcutUI.ToolTipActionId="Global.OpenTagsPanel"
 						bf:ShortcutUI.ToolTipPrefix="Open Tags Management Panel"
 						Command="{Binding OpenTagsManagementPanelCommand}">
-						<bf:IconText Icon="Manage"/>
+						<icons:IconView Icon="Manage"/>
 					</Button>
 
 					<Button
@@ -82,7 +83,7 @@
 						bf:ShortcutUI.ToolTipActionId="Global.OpenPoolsPanel"
 						bf:ShortcutUI.ToolTipPrefix="Open Pools &amp; Sets Panel"
 						Command="{Binding OpenPoolsPanelCommand}">
-						<bf:IconText Icon="Tag"/>
+						<icons:IconView Icon="Tag_Regular"/>
 					</Button>
 
 					<Button
@@ -92,7 +93,7 @@
 						bf:ShortcutUI.ToolTipActionId="Global.OpenSearchHistoryPanel"
 						bf:ShortcutUI.ToolTipPrefix="Open Search History Panel"
 						Command="{Binding OpenSearchHistoryPanelCommand}">
-						<bf:IconText Icon="History"/>
+						<icons:IconView Icon="History_Regular"/>
 					</Button>
 
 					<Button
@@ -102,7 +103,7 @@
 						bf:ShortcutUI.ToolTipActionId="Global.OpenClosedTabsPanel"
 						bf:ShortcutUI.ToolTipPrefix="Open Closed Tabs Panel"
 						Command="{Binding OpenClosedTabsPanelCommand}">
-						<bf:IconText Icon="ArrowUndo"/>
+						<icons:IconView Icon="ArrowUndo_Regular"/>
 					</Button>
 
 					<Button
@@ -113,7 +114,7 @@
 						bf:ShortcutUI.ToolTipActionId="Global.OpenCollectionsPanel"
 						bf:ShortcutUI.ToolTipPrefix="Open Collections Panel"
 						Command="{Binding OpenCollectionsPanelCommand}">
-						<bf:IconText Icon="Bookmark"/>
+						<icons:IconView Icon="Bookmark_Regular"/>
 					</Button>
 
 					<Border Style="{StaticResource VerticalSeparator}"/>
@@ -126,9 +127,9 @@
 						bf:ShortcutUI.ToolTipPrefix="Open Download Panel"
 						Command="{Binding OpenDownloadCommand}">
 						<Grid Width="16" Height="16">
-							<bf:IconText Icon="ArrowDownload">
-								<bf:IconText.Style>
-									<Style TargetType="bf:IconText" BasedOn="{StaticResource {x:Type bf:IconText}}">
+							<icons:IconView Icon="ArrowDownload_Regular">
+								<icons:IconView.Style>
+									<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
 										<Setter Property="Opacity" Value="1"/>
 										<Style.Triggers>
 											<DataTrigger Binding="{Binding IsDownloadButtonFeedbackActive}" Value="True">
@@ -136,14 +137,14 @@
 											</DataTrigger>
 										</Style.Triggers>
 									</Style>
-								</bf:IconText.Style>
-							</bf:IconText>
-							<bf:IconText Icon="Checkmark" RenderTransformOrigin="0.5,0.5">
-								<bf:IconText.RenderTransform>
+								</icons:IconView.Style>
+							</icons:IconView>
+							<icons:IconView Icon="Checkmark_Regular" RenderTransformOrigin="0.5,0.5">
+								<icons:IconView.RenderTransform>
 									<ScaleTransform ScaleX="1" ScaleY="1"/>
-								</bf:IconText.RenderTransform>
-								<bf:IconText.Style>
-									<Style TargetType="bf:IconText" BasedOn="{StaticResource {x:Type bf:IconText}}">
+								</icons:IconView.RenderTransform>
+								<icons:IconView.Style>
+									<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
 										<Setter Property="Opacity" Value="0"/>
 										<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
 										<Style.Triggers>
@@ -178,8 +179,8 @@
 											</DataTrigger>
 										</Style.Triggers>
 									</Style>
-								</bf:IconText.Style>
-							</bf:IconText>
+								</icons:IconView.Style>
+							</icons:IconView>
 						</Grid>
 					</Button>
 
@@ -194,7 +195,7 @@
 						bf:ShortcutUI.ToolTipActionId="Global.SwitchTheme"
 						bf:ShortcutUI.ToolTipPrefix="Switch Theme"
 						Command="{Binding SwitchThemeCommand}">
-						<bf:IconText Icon="BlueLight"/>
+						<icons:IconView Icon="BlueLight"/>
 					</Button>
 
 					<Button x:Name="UserButton"
@@ -203,18 +204,18 @@
 						Height="32"
 						ToolTip="User">
 						<Grid>
-							<bf:IconText d:Icon="Person" Visibility="{Binding UserService.IsUserLoading, Converter={StaticResource Boolean2VisibilityReConverter}}">
-								<bf:IconText.Style>
-									<Style TargetType="bf:IconText" BasedOn="{StaticResource IconText}">
-										<Setter Property="Icon" Value="Person"/>
+							<icons:IconView d:Icon="Person_Regular" Visibility="{Binding UserService.IsUserLoading, Converter={StaticResource Boolean2VisibilityReConverter}}">
+								<icons:IconView.Style>
+									<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
+										<Setter Property="Icon" Value="Person_Regular"/>
 										<Style.Triggers>
 											<DataTrigger Binding="{Binding IsLoggedIn}" Value="True">
-												<Setter Property="Icon" Value="PersonFilled"/>
+												<Setter Property="Icon" Value="Person_Filled"/>
 											</DataTrigger>
 										</Style.Triggers>
 									</Style>
-								</bf:IconText.Style>
-							</bf:IconText>
+								</icons:IconView.Style>
+							</icons:IconView>
 							<Border Visibility="{Binding UserService.IsUserLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
 								<!--<ProgressBar
 										Width="20"
@@ -234,7 +235,7 @@
 						bf:ShortcutUI.ToolTipActionId="Global.OpenSettings"
 						bf:ShortcutUI.ToolTipPrefix="Settings"
 						Command="{Binding ShowAppSettingsDialogCommand}">
-						<bf:IconText Icon="Settings"/>
+						<icons:IconView Icon="Settings_Regular"/>
 					</Button>
 
 					<!--<Button
@@ -243,7 +244,7 @@
 							Height="32"
 							Command="{Binding ShowAppSettingsDialogCommand}"
 							ToolTip="About">
-							<bf:IconText Icon="Info"/>
+							<icons:IconView Icon="Info_Regular"/>
 						</Button>-->
 
 					<StackPanel TextBlock.Foreground="{DynamicResource PrimaryTextBrush}">

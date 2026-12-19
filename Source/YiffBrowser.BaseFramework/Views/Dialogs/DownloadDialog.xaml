@@ -11,6 +11,7 @@
 	xmlns:enums="clr-namespace:YiffBrowser.BaseFramework.Enums"
 	xmlns:ex="clr-namespace:YiffBrowser.BaseFramework.Extensions"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:local="clr-namespace:YiffBrowser.BaseFramework.Views.Dialogs"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:tools="clr-namespace:HandyControl.Tools;assembly=HandyControl"
@@ -88,7 +89,7 @@
 													</Style.Triggers>
 												</Style>
 											</Button.Style>
-											<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="Pause"/>
+											<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="Pause_Regular"/>
 										</Button>
 
 										<Button x:Name="ResumeAllButton"
@@ -108,7 +109,7 @@
 													</Style.Triggers>
 												</Style>
 											</Button.Style>
-											<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="Play"/>
+											<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="Play_Regular"/>
 										</Button>
 
 										<Button x:Name="CancelAllButton"
@@ -127,7 +128,7 @@
 													</Style.Triggers>
 												</Style>
 											</Button.Style>
-											<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="Dismiss"/>
+											<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="Dismiss_Regular"/>
 										</Button>
 
 										<Button x:Name="ClearCompletedButton"
@@ -146,7 +147,7 @@
 													</Style.Triggers>
 												</Style>
 											</Button.Style>
-											<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="Delete"/>
+											<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="Delete_Regular"/>
 										</Button>
 
 										<Button x:Name="RetryFailedButton"
@@ -165,7 +166,7 @@
 													</Style.Triggers>
 												</Style>
 											</Button.Style>
-											<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="ArrowClockwise"/>
+											<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="ArrowClockwise_Regular"/>
 										</Button>
 
 										<Button x:Name="ClearFailedButton"
@@ -184,7 +185,7 @@
 													</Style.Triggers>
 												</Style>
 											</Button.Style>
-											<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="Delete"/>
+											<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="Delete_Regular"/>
 										</Button>
 									</wpf:SpacingStackPanel>
 
@@ -580,7 +581,7 @@
 										</Style.Triggers>
 									</Style>
 								</Button.Style>
-								<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="Pause"/>
+								<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="Pause_Regular"/>
 							</Button>
 							<Button Command="{Binding ResumeCommand}" ToolTip="Resume">
 								<Button.Style>
@@ -592,7 +593,7 @@
 										</Style.Triggers>
 									</Style>
 								</Button.Style>
-								<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="Play"/>
+								<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="Play_Regular"/>
 							</Button>
 							<Button Command="{Binding CancelCommand}" ToolTip="Cancel">
 								<Button.Style>
@@ -600,7 +601,7 @@
 										<Setter Property="Visibility" Value="Visible"/>
 									</Style>
 								</Button.Style>
-								<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="Dismiss"/>
+								<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="Dismiss_Regular"/>
 							</Button>
 						</wpf:SpacingStackPanel>
 					</Grid>
@@ -751,7 +752,7 @@
 									</Style.Triggers>
 								</Style>
 							</Button.Style>
-							<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="ArrowClockwise"/>
+							<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="ArrowClockwise_Regular"/>
 						</Button>
 						<Button Command="{Binding OpenFolderCommand}" ToolTip="Open Folder">
 							<Button.Style>
@@ -763,7 +764,7 @@
 									</Style.Triggers>
 								</Style>
 							</Button.Style>
-							<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="FolderOpen"/>
+							<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="FolderOpen_Regular"/>
 						</Button>
 						<Button Command="{Binding RemoveFromListCommand}" ToolTip="Remove">
 							<Button.Style>
@@ -771,7 +772,7 @@
 									<Setter Property="Visibility" Value="Visible"/>
 								</Style>
 							</Button.Style>
-							<c:IconText Foreground="{DynamicResource PrimaryTextBrush}" Icon="Dismiss"/>
+							<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="Dismiss_Regular"/>
 						</Button>
 					</wpf:SpacingStackPanel>
 				</Grid>
@@ -879,11 +880,11 @@
 							HorizontalAlignment="Center"
 							VerticalAlignment="Center"
 							Visibility="{Binding HasActiveItems, Converter={StaticResource Boolean2VisibilityReConverter}}">
-							<c:IconText
+							<icons:IconView
 								Margin="0,0,0,8"
 								FontSize="32"
 								Foreground="{DynamicResource PrimaryTextBrush}"
-								Icon="ArrowDownload"
+								Icon="ArrowDownload_Regular"
 								Opacity="0.35"/>
 							<TextBlock
 								HorizontalAlignment="Center"
@@ -918,11 +919,11 @@
 							HorizontalAlignment="Center"
 							VerticalAlignment="Center"
 							Visibility="{Binding HasCompletedItems, Converter={StaticResource Boolean2VisibilityReConverter}}">
-							<c:IconText
+							<icons:IconView
 								Margin="0,0,0,8"
 								FontSize="32"
 								Foreground="{DynamicResource PrimaryTextBrush}"
-								Icon="Checkmark"
+								Icon="Checkmark_Regular"
 								Opacity="0.35"/>
 							<TextBlock
 								HorizontalAlignment="Center"
@@ -957,11 +958,11 @@
 							HorizontalAlignment="Center"
 							VerticalAlignment="Center"
 							Visibility="{Binding HasFailedItems, Converter={StaticResource Boolean2VisibilityReConverter}}">
-							<c:IconText
+							<icons:IconView
 								Margin="0,0,0,8"
 								FontSize="32"
 								Foreground="{DynamicResource PrimaryTextBrush}"
-								Icon="ErrorCircle"
+								Icon="ErrorCircle_Regular"
 								Opacity="0.35"/>
 							<TextBlock
 								HorizontalAlignment="Center"

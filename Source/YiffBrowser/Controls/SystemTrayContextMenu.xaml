@@ -14,7 +14,7 @@
 	mc:Ignorable="d">
 
 	<MenuItem x:Name="ShowWindow"
-		bf:IconExtension.Icon="Bookmark"
+		bf:IconExtension.Icon="Bookmark_Regular"
 		Click="ShowWindow_Click"
 		Header="Show Window"/>
 	<MenuItem x:Name="DisableTrayIcon"
@@ -23,7 +23,7 @@
 		Header="Disable Tray Icon"/>
 	<Separator/>
 	<MenuItem x:Name="Exit"
-		bf:IconExtension.Icon="Dismiss"
+		bf:IconExtension.Icon="Dismiss_Regular"
 		Click="Exit_Click"
 		Header="Exit"/>
 

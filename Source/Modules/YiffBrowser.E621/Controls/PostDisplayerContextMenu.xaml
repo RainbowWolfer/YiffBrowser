@@ -11,30 +11,30 @@
 	DataContext="{Binding RelativeSource={RelativeSource Mode=Self}}"
 	mc:Ignorable="d">
 
-	<MenuItem f:IconExtension.Icon="Copy" f:ShortcutUI.ActionId="Detail.CopyUrl" Command="{Binding Displayer.DataContext.CopyPostUrlCommand}" Header="Copy Post URL"/>
-	<MenuItem f:IconExtension.Icon="Globe" f:ShortcutUI.ActionId="Detail.OpenInBrowser" Command="{Binding Displayer.DataContext.OpenPostInBrowserCommand}" Header="Open in Browser"/>
+	<MenuItem f:IconExtension.Icon="Copy_Regular" f:ShortcutUI.ActionId="Detail.CopyUrl" Command="{Binding Displayer.DataContext.CopyPostUrlCommand}" Header="Copy Post URL"/>
+	<MenuItem f:IconExtension.Icon="Globe_Regular" f:ShortcutUI.ActionId="Detail.OpenInBrowser" Command="{Binding Displayer.DataContext.OpenPostInBrowserCommand}" Header="Open in Browser"/>
 
 	<Separator/>
 
-	<MenuItem f:IconExtension.Icon="ArrowDownload" f:ShortcutUI.ActionId="Detail.Download" Command="{Binding Displayer.DataContext.DownloadPostCommand}" Header="Quick Download"/>
+	<MenuItem f:IconExtension.Icon="ArrowDownload_Regular" f:ShortcutUI.ActionId="Detail.Download" Command="{Binding Displayer.DataContext.DownloadPostCommand}" Header="Quick Download"/>
 	<MenuItem
-		f:IconExtension.Icon="SelectAllOn"
+		f:IconExtension.Icon="SelectAllOn_Regular"
 		f:ShortcutUI.ActionId="Detail.ToggleSelect"
 		Header="Toggle Select"
 		IsCheckable="True"
 		IsChecked="{Binding Displayer.DataContext.IsCurrentPostSelected, Mode=TwoWay}"/>
-	<MenuItem f:IconExtension.Icon="ArrowClockwise" f:ShortcutUI.ActionId="Detail.Reload" Command="{Binding Displayer.ReloadCommand}" Header="Reload"/>
+	<MenuItem f:IconExtension.Icon="ArrowClockwise_Regular" f:ShortcutUI.ActionId="Detail.Reload" Command="{Binding Displayer.ReloadCommand}" Header="Reload"/>
 	<MenuItem f:IconExtension.Icon="Block" Command="{Binding Displayer.DataContext.ToggleHidePostCommand}" Header="{Binding Displayer.DataContext.HidePostMenuHeader}"/>
 
 	<Separator/>
 
-	<MenuItem f:IconExtension.Icon="ArrowLeft" f:ShortcutUI.ActionId="Detail.PreviousPost" Command="{Binding Displayer.DataContext.ParentViewModel.PreviousPostCommand}" Header="Previous Post"/>
-	<MenuItem f:IconExtension.Icon="ArrowRight" f:ShortcutUI.ActionId="Detail.NextPost" Command="{Binding Displayer.DataContext.ParentViewModel.NextPostCommand}" Header="Next Post"/>
-	<MenuItem f:IconExtension.Icon="ChevronLeft" f:ShortcutUI.ActionId="Nav.Back" Command="{Binding Displayer.DataContext.ParentViewModel.QuitPostDetailViewCommand}" Header="Back to List"/>
+	<MenuItem f:IconExtension.Icon="ArrowLeft_Regular" f:ShortcutUI.ActionId="Detail.PreviousPost" Command="{Binding Displayer.DataContext.ParentViewModel.PreviousPostCommand}" Header="Previous Post"/>
+	<MenuItem f:IconExtension.Icon="ArrowRight_Regular" f:ShortcutUI.ActionId="Detail.NextPost" Command="{Binding Displayer.DataContext.ParentViewModel.NextPostCommand}" Header="Next Post"/>
+	<MenuItem f:IconExtension.Icon="ChevronLeft_Regular" f:ShortcutUI.ActionId="Nav.Back" Command="{Binding Displayer.DataContext.ParentViewModel.QuitPostDetailViewCommand}" Header="Back to List"/>
 
 	<Separator/>
 
-	<MenuItem f:IconExtension.Icon="Play" Header="Slideshow">
+	<MenuItem f:IconExtension.Icon="Play_Regular" Header="Slideshow">
 		<MenuItem
 			f:ShortcutUI.ActionId="Detail.ToggleSlideshow"
 			Header="Play Slideshow"
@@ -45,7 +45,7 @@
 			IsCheckable="True"
 			IsChecked="{Binding Displayer.DataContext.SlideshowShuffle, Mode=TwoWay}"/>
 		<Separator/>
-		<MenuItem f:IconExtension.Icon="Clock" Header="Interval">
+		<MenuItem f:IconExtension.Icon="Clock_Regular" Header="Interval">
 			<MenuItem Command="{Binding Displayer.DataContext.SetSlideshowIntervalCommand}" CommandParameter="2" Header="2 seconds" IsChecked="{Binding Displayer.DataContext.IsSlideshowInterval2s, Mode=OneWay}"/>
 			<MenuItem Command="{Binding Displayer.DataContext.SetSlideshowIntervalCommand}" CommandParameter="3" Header="3 seconds" IsChecked="{Binding Displayer.DataContext.IsSlideshowInterval3s, Mode=OneWay}"/>
 			<MenuItem Command="{Binding Displayer.DataContext.SetSlideshowIntervalCommand}" CommandParameter="5" Header="5 seconds" IsChecked="{Binding Displayer.DataContext.IsSlideshowInterval5s, Mode=OneWay}"/>
@@ -63,26 +63,26 @@
 	<Separator Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 
 	<MenuItem
-		f:IconExtension.Icon="FullScreenMaximize"
+		f:IconExtension.Icon="FullScreenMaximize_Regular"
 		f:ShortcutUI.ActionId="Image.FitToWindow"
 		Command="{Binding ImageDisplayer.FitToWindowCommand}"
 		Header="Fit to Window"
 		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 	<MenuItem
-		f:IconExtension.Icon="FullScreenMaximize"
+		f:IconExtension.Icon="FullScreenMaximize_Regular"
 		f:ShortcutUI.ActionId="Image.ActualSize"
 		Command="{Binding ImageDisplayer.ActualSizeCommand}"
 		Header="Actual Size"
 		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 	<MenuItem
-		f:IconExtension.Icon="Copy"
+		f:IconExtension.Icon="Copy_Regular"
 		f:ShortcutUI.ActionId="Image.CopyImage"
 		Command="{Binding ImageDisplayer.CopyImageCommand}"
 		Header="Copy Image"
 		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 
 	<MenuItem
-		f:IconExtension.Icon="Copy"
+		f:IconExtension.Icon="Copy_Regular"
 		f:ShortcutUI.ActionId="Video.CopyFrame"
 		Command="{Binding VideoDisplayer.CopyFrameCommand}"
 		Header="Copy Current Frame"
@@ -95,7 +95,7 @@
 		IsCheckable="True"
 		IsChecked="{Binding VideoControlsParameters.AlwaysShowControls, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
 		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}"/>
-	<MenuItem f:IconExtension.Icon="PanelLeft" Header="Control Location" Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}">
+	<MenuItem f:IconExtension.Icon="PanelLeft_Regular" Header="Control Location" Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}">
 		<MenuItem Header="Top" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.ControlLocation, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Top, Mode=TwoWay}"/>
 		<MenuItem Header="Bottom" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.ControlLocation, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Bottom, Mode=TwoWay}"/>
 	</MenuItem>
@@ -105,11 +105,11 @@
 		IsCheckable="True"
 		IsChecked="{Binding VideoControlsParameters.ShowScrubberBar, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
 		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}"/>
-	<MenuItem f:IconExtension.Icon="PanelLeft" Header="Scrubber Bar Location" Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}">
+	<MenuItem f:IconExtension.Icon="PanelLeft_Regular" Header="Scrubber Bar Location" Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}">
 		<MenuItem Header="Top" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.ScrubberBarLocation, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Top, Mode=TwoWay}"/>
 		<MenuItem Header="Bottom" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.ScrubberBarLocation, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Bottom, Mode=TwoWay}"/>
 	</MenuItem>
-	<MenuItem f:IconExtension.Icon="DataBarVertical" Header="Scrubber Bar Height" Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}">
+	<MenuItem f:IconExtension.Icon="DataBarVertical_Regular" Header="Scrubber Bar Height" Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}">
 		<MenuItem Header="1 px" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.ScrubberBarHeight, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Px1, Mode=TwoWay}"/>
 		<MenuItem Header="2 px" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.ScrubberBarHeight, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Px2, Mode=TwoWay}"/>
 		<MenuItem Header="3 px" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.ScrubberBarHeight, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Px3, Mode=TwoWay}"/>
@@ -118,7 +118,7 @@
 		<MenuItem Header="8 px" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.ScrubberBarHeight, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Px8, Mode=TwoWay}"/>
 	</MenuItem>
 
-	<MenuItem f:IconExtension.Icon="Clock" Header="Time Display" Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}">
+	<MenuItem f:IconExtension.Icon="Clock_Regular" Header="Time Display" Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}">
 		<MenuItem Header="Elapsed / Total" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Time_Total, Mode=TwoWay}"/>
 		<MenuItem Header="Elapsed / Remaining" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Time_Ramaining, Mode=TwoWay}"/>
 		<MenuItem Header="Frame / Total" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Frame_Total, Mode=TwoWay}"/>

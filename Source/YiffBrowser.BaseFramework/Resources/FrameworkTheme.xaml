@@ -7,6 +7,7 @@
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:e="clr-namespace:YiffBrowser.BaseFramework.Extensions"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
 	xmlns:sw="clr-namespace:System.Windows;assembly=PresentationFramework"
 	xmlns:sys="clr-namespace:System;assembly=mscorlib"
@@ -52,14 +53,14 @@
 		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 	</Style>
 
-	<Style x:Key="IconText" TargetType="c:IconText">
+	<Style x:Key="IconViewBaseStyle" TargetType="icons:IconView">
 		<Setter Property="HorizontalAlignment" Value="Center"/>
 		<Setter Property="VerticalAlignment" Value="Center"/>
 		<Setter Property="FontSize" Value="16"/>
 		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 	</Style>
 
-	<Style TargetType="c:IconText" BasedOn="{StaticResource IconText}"/>
+	<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}"/>
 
 	<ExponentialEase x:Key="DefaultEasingFunction" EasingMode="EaseOut" Exponent="8"/>
 
@@ -173,13 +174,13 @@
 						CornerRadius="{TemplateBinding CornerRadius}"
 						SnapsToDevicePixels="True">
 						<DockPanel>
-							<c:IconText x:Name="PART_IconText"
+							<icons:IconView x:Name="PART_IconView"
 								VerticalAlignment="Center"
 								FontSize="{TemplateBinding IconSize}"
 								Foreground="{TemplateBinding IconForeground}"
 								Icon="{TemplateBinding IconName}"
 								Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=ShowIcon, Converter={StaticResource Boolean2VisibilityConverter}}"/>
-							<Border Width="{TemplateBinding Spacing}" Visibility="{Binding ElementName=PART_IconText, Path=Visibility}"/>
+							<Border Width="{TemplateBinding Spacing}" Visibility="{Binding ElementName=PART_IconView, Path=Visibility}"/>
 							<TextBlock
 								VerticalAlignment="Center"
 								FontSize="{TemplateBinding FontSize}"
@@ -636,14 +637,14 @@
 								Grid.Column="1"
 								ToolTip="Edit"
 								Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=IsReadonly, Converter={StaticResource Boolean2VisibilityReConverter}}">
-								<c:IconText Icon="Edit"/>
+								<icons:IconView Icon="Edit_Regular"/>
 							</Button>
 
 							<Button x:Name="PART_ButtonShow"
 								Style="{StaticResource ButtonDefault}"
 								Grid.Column="2"
 								ToolTip="Show">
-								<c:IconText Icon="FolderOpen"/>
+								<icons:IconView Icon="FolderOpen_Regular"/>
 							</Button>
 
 						</hc:ElementGroup>

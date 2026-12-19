@@ -73,8 +73,10 @@
    - 业务侧 `ProgressBar` / `CircleProgressBar` 必须绑定活跃加载布尔属性（通过 `ProgressBarExtension.Progress` 驱动的控件由 `CustomInitialize.cs` 按 `IsVisible` 自动启停）；未虚拟化的 `PostCardControl` 在 `NotStarted` 态必须保持 `IsInViewport == True` 门控，严禁对视口外卡片开启无限动画。
 7. **严禁在后台线程访问 DevExpress `DispatcherService` / `GetService<T>()` 或 `BindableBase.GetProperty`**：
    - DevExpress `ViewModelBase.GetService<T>()`（包括 `DispatcherService`）底层通过 XAML 附加的 `ServiceBase`（`DependencyObject`）读取 `AssociatedObject`，在 `ConfigureAwait(false)` 网络回调线程或后台事件（如 `SiteStatusService.StatusChanged`、`DownloadIndexService.IndexChanged`）中访问会直接触发 `DependencyObject.VerifyAccess()` 抛 `InvalidOperationException: 调用线程无法访问此对象，因为另一个线程拥有该对象`；切回 UI 线程一律使用 `Application.Current?.Dispatcher`（或构造期在 `DispatcherSynchronizationContext` 下捕获的 `Dispatcher`），全局状态事件总线须对每个订阅者独立 `try/catch` 隔离。
-8. **图标枚举与终端环境注意事项**：
-   - 使用 `RW.Icons.IconNameEnum` 时必须先在代码库核实枚举项名称存在，禁止凭猜测填写不存在的图标名。
+8. **图标使用规范（`RW.Icons 2.0.0`）与终端环境注意事项**：
+   - 统一使用 `RW.Icons 2.0.0` 原生控件 `<icons:IconView Icon="..."/>`（`xmlns:icons="http://schemas.rainbowwolfer.com/icons"`，由 `FrameworkTheme.xaml` 的 `IconViewBaseStyle` 统一设为默认 `16px` + `PrimaryTextBrush`、`IconSize="Auto"` 自动命中多光学像素网格）、`<bf:HorizontalIconText IconName="..."/>` 或菜单项 `bf:IconExtension.Icon="..."`（内建 `IconView`，`16px`）。**禁止**重新引入 `IconText`、旧 `MarkupExtensions` 或手写 Unicode 字形。
+   - Fluent 图标统一使用带后缀的枚举名（默认 `*_Regular`，实心 `*_Filled`，彩色 `*_Color`，极细 `*_Light`）；自有自定义图标（`Block`、`BlueLight`、`CaretSolidUp`、`DateTime`、`DeveloperTools`、`Empty`、`EyeOpen`、`FavoriteList`、`FlashOn`、`Manage`）保持无后缀原名。使用前须在 `RW.Icons` 枚举中核实名称存在，禁止凭猜测填写。
+   - 持久化与导入兼容：`FluentGlyphMap.FromGlyph` 负责将旧版 Unicode 字形、v1 无后缀 Fluent 枚举名以及 `PersonFilled` / `HeartFilled` 兼容映射至 `2.0.0` 正式枚举，切勿移除。
    - 本机终端为 **Windows PowerShell 5.1**：禁止使用 `&&` / `||`、禁止假定 `grep / head / tail`、`Get-ChildItem` 递归限深用 `-Depth`（无 `-MaxDepth`）；在命令行校验 Windows 剪贴板图片时必须用 `powershell -STA`。
 
 ---
@@ -84,9 +86,9 @@
 1. **靶机优先、保护主力机会话**：
    - 当局域网靶机 `WolferSurface` 在线（`Test-Path Z:\Apps` 为 `True`）时，**切勿关闭主力机日常运行中的正式版 `YiffBrowser`**；只在编译目录被本机旧 Debug 实例锁定时才处理该 Debug 进程。
    - 若靶机离线回退本机测试，编译前须先备份 `AppProfile.json` 再停止旧进程。
-2. **构建与单测门禁**：
+- **构建与单测门禁**（注意 `YiffBrowser.csproj` 输出目录为仓库根目录 `bin\Debug\net10.0-windows10.0.19041.0\`）：
    - `dotnet build Source\YiffBrowser\YiffBrowser.csproj -c Debug --nologo`（**0 警告、0 错误**）
    - `dotnet test YiffBrowser.slnx -c Debug --nologo --verbosity minimal`（**100% 通过**）
 3. **双 WPF MCP 真机实测**：
-   - **首选路径（Surface 靶机在线）**：先停靶机旧 `YiffBrowser` 实例，用 `robocopy` 将 Debug 产物增量同步至 `Z:\Apps\YiffBrowser`，通过 `surface-wpfbuddy` 启动并由 `surface-visual-tree` 附加进程完成交互、`0` 绑定错误校验与截图目视检查（`mode='screen'` 前先 `wpf_focus_window`），全程零抢占主力机键鼠焦点。
+   - **首选路径（Surface 靶机在线）**：先停靶机旧 `YiffBrowser` 实例，用 `robocopy` 将 `bin\Debug\net10.0-windows10.0.19041.0` 增量同步至 `Z:\Apps\YiffBrowser`，通过 `surface-wpfbuddy` 启动并由 `surface-visual-tree` 附加进程完成交互、`0` 绑定错误校验与截图目视检查（`mode='screen'` 前先 `wpf_focus_window`），全程零抢占主力机键鼠焦点。
    - **回退路径（Surface 靶机离线）**：先备份主力机 `AppProfile.json`，用本机 `wpfbuddy-mcp` 与 `wpf-visual-tree` 实测，验证完毕后清理脏数据/恢复会话并保持最新版运行交还用户。

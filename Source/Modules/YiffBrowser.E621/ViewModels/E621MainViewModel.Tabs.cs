@@ -645,7 +645,7 @@ internal partial class E621MainViewModel {
 					Header = only.DisplayText,
 					Command = RestoreClosedTabCommand,
 					Parameter = only,
-					//Icon = IconNameEnum.History,
+					//Icon = IconNameEnum.History_Regular,
 				});
 				continue;
 			}
@@ -653,14 +653,14 @@ internal partial class E621MainViewModel {
 			// Parent is a submenu title only — WPF does not reliably fire Command on parents with children.
 			RecentClosedMenuEntry batchEntry = new() {
 				Header = $"{batch.Tabs.Count} closed tabs",
-				Icon = IconNameEnum.History,
+				Icon = IconNameEnum.History_Regular,
 			};
 
 			batchEntry.Children.Add(new RecentClosedMenuEntry {
 				Header = $"Restore All ({batch.Tabs.Count})",
 				Command = RestoreClosedBatchCommand,
 				Parameter = batch,
-				Icon = IconNameEnum.ArrowUndo,
+				Icon = IconNameEnum.ArrowUndo_Regular,
 			});
 			batchEntry.Children.Add(new RecentClosedMenuEntry { IsSeparator = true });
 
@@ -669,7 +669,7 @@ internal partial class E621MainViewModel {
 					Header = record.DisplayText,
 					Command = RestoreClosedTabCommand,
 					Parameter = record,
-					//Icon = IconNameEnum.History,
+					//Icon = IconNameEnum.History_Regular,
 				});
 			}
 

@@ -11,6 +11,7 @@
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
 	xmlns:ex="clr-namespace:YiffBrowser.E621.Extensions"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:i="clr-namespace:YiffBrowser.E621.Interfaces"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -95,7 +96,7 @@
 
 					<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel2}" Grid.Column="0">
 						<Button Width="70" Height="30" Command="{Binding BackToTabsCommand}">
-							<bf:HorizontalIconText IconName="ChevronLeft" Text="Back"/>
+							<bf:HorizontalIconText IconName="ChevronLeft_Regular" Text="Back"/>
 						</Button>
 						<StackPanel Orientation="Horizontal">
 							<ToggleButton
@@ -103,20 +104,20 @@
 								Width="30"
 								IsChecked="{Binding IsTabsManageSelecting, Mode=TwoWay}"
 								ToolTip="Toggle selection mode">
-								<bf:IconText Icon="SelectAllOn"/>
+								<icons:IconView Icon="SelectAllOn_Regular"/>
 							</ToggleButton>
 							<wpf:MenuButton Style="{StaticResource Button.Split.Right}" ToolTip="Tab actions">
-								<bf:IconText FontSize="12" Icon="ChevronDown"/>
+								<icons:IconView FontSize="12" Icon="ChevronDown_Regular"/>
 								<wpf:MenuButton.ContextMenu>
 									<ContextMenu>
-										<MenuItem bf:IconExtension.Icon="SelectAllOn" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
-										<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
+										<MenuItem bf:IconExtension.Icon="SelectAllOn_Regular" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
+										<MenuItem bf:IconExtension.Icon="SelectAllOff_Regular" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
 										<Separator/>
-										<MenuItem bf:IconExtension.Icon="Dismiss" Command="{StaticResource CloseSelectedTabsCommand}" Header="Close Selected"/>
-										<MenuItem bf:IconExtension.Icon="Delete" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
+										<MenuItem bf:IconExtension.Icon="Dismiss_Regular" Command="{StaticResource CloseSelectedTabsCommand}" Header="Close Selected"/>
+										<MenuItem bf:IconExtension.Icon="Delete_Regular" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
 										<Separator/>
 										<MenuItem
-											bf:IconExtension.Icon="History"
+											bf:IconExtension.Icon="History_Regular"
 											Header="Recent Closed Tabs"
 											ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}"
 											ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
@@ -141,7 +142,7 @@
 							Padding="0"
 							IsChecked="{Binding ShowBookmarksPanel, Mode=TwoWay}"
 							ToolTip="Toggle bookmarks panel">
-							<bf:IconText Icon="Bookmark"/>
+							<icons:IconView Icon="Bookmark_Regular"/>
 						</ToggleButton>
 					</wpf:SpacingStackPanel>
 
@@ -159,14 +160,14 @@
 						<hc:ScrollViewer hc:ScrollViewerAttach.AutoHide="False">
 							<hc:ScrollViewer.ContextMenu>
 								<ContextMenu>
-									<MenuItem bf:IconExtension.Icon="SelectAllOn" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
-									<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
+									<MenuItem bf:IconExtension.Icon="SelectAllOn_Regular" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
+									<MenuItem bf:IconExtension.Icon="SelectAllOff_Regular" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
 									<Separator/>
-									<MenuItem bf:IconExtension.Icon="Dismiss" Command="{StaticResource CloseSelectedTabsCommand}" Header="Close Selected"/>
-									<MenuItem bf:IconExtension.Icon="Delete" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
+									<MenuItem bf:IconExtension.Icon="Dismiss_Regular" Command="{StaticResource CloseSelectedTabsCommand}" Header="Close Selected"/>
+									<MenuItem bf:IconExtension.Icon="Delete_Regular" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
 									<Separator/>
 									<MenuItem
-										bf:IconExtension.Icon="History"
+										bf:IconExtension.Icon="History_Regular"
 										Header="Recent Closed Tabs"
 										ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}"
 										ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
@@ -207,7 +208,7 @@
 															CommandParameter="{Binding Group}"
 															Cursor="Hand"
 															ToolTip="New tab in group">
-															<bf:IconText FontSize="12" Icon="TabAdd"/>
+															<icons:IconView FontSize="12" Icon="TabAdd_Regular"/>
 														</Button>
 														<Button
 															Width="24"
@@ -220,7 +221,7 @@
 															Cursor="Hand"
 															Tag="{Binding Group}"
 															ToolTip="Edit group">
-															<bf:IconText FontSize="12" Icon="Edit"/>
+															<icons:IconView FontSize="12" Icon="Edit_Regular"/>
 														</Button>
 														<Button
 															Width="24"
@@ -233,7 +234,7 @@
 															CommandParameter="{Binding Group}"
 															Cursor="Hand"
 															ToolTip="Ungroup">
-															<bf:IconText FontSize="12" Icon="SubtractCircle"/>
+															<icons:IconView FontSize="12" Icon="SubtractCircle_Regular"/>
 														</Button>
 														<Button
 															Style="{DynamicResource CustomButtonStyle.Danger}"
@@ -247,7 +248,7 @@
 															CommandParameter="{Binding Group}"
 															Cursor="Hand"
 															ToolTip="Close group">
-															<bf:IconText FontSize="12" Icon="Delete"/>
+															<icons:IconView FontSize="12" Icon="Delete_Regular"/>
 														</Button>
 													</StackPanel>
 
@@ -262,22 +263,22 @@
 														CommandParameter="{Binding}"
 														Cursor="Hand">
 														<StackPanel Orientation="Horizontal">
-															<bf:IconText
+															<icons:IconView
 																Margin="0,0,8,0"
 																VerticalAlignment="Center"
 																FontSize="12"
 																Opacity="0.8">
-																<bf:IconText.Style>
-																	<Style TargetType="bf:IconText">
-																		<Setter Property="Icon" Value="ChevronDown"/>
+																<icons:IconView.Style>
+																	<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
+																		<Setter Property="Icon" Value="ChevronDown_Regular"/>
 																		<Style.Triggers>
 																			<DataTrigger Binding="{Binding IsCollapsed}" Value="True">
-																				<Setter Property="Icon" Value="ChevronRight"/>
+																				<Setter Property="Icon" Value="ChevronRight_Regular"/>
 																			</DataTrigger>
 																		</Style.Triggers>
 																	</Style>
-																</bf:IconText.Style>
-															</bf:IconText>
+																</icons:IconView.Style>
+															</icons:IconView>
 															<Border
 																Width="10"
 																Height="10"
@@ -361,80 +362,80 @@
 															<Button.ContextMenu>
 																<ContextMenu>
 																	<MenuItem
-																		bf:IconExtension.Icon="Open"
+																		bf:IconExtension.Icon="Open_Regular"
 																		Command="{StaticResource OpenTabCardCommand}"
 																		CommandParameter="{Binding}"
 																		Header="Open"/>
 																	<Separator/>
 																	<MenuItem
-																		bf:IconExtension.Icon="SelectAllOn"
+																		bf:IconExtension.Icon="SelectAllOn_Regular"
 																		Command="{StaticResource SelectTabCardCommand}"
 																		CommandParameter="{Binding}"
 																		Header="Select"/>
-																	<MenuItem bf:IconExtension.Icon="SelectAllOn" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
-																	<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
+																	<MenuItem bf:IconExtension.Icon="SelectAllOn_Regular" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
+																	<MenuItem bf:IconExtension.Icon="SelectAllOff_Regular" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
 																	<Separator/>
 																	<MenuItem
-																		bf:IconExtension.Icon="Dismiss"
+																		bf:IconExtension.Icon="Dismiss_Regular"
 																		Command="{StaticResource CloseTabCommand}"
 																		CommandParameter="{Binding}"
 																		Header="Close"/>
 																	<MenuItem
-																		bf:IconExtension.Icon="Dismiss"
+																		bf:IconExtension.Icon="Dismiss_Regular"
 																		Command="{StaticResource CloseAllOtherTabsCommand}"
 																		CommandParameter="{Binding}"
 																		Header="Close Others"/>
 																	<MenuItem
-																		bf:IconExtension.Icon="ArrowUp"
+																		bf:IconExtension.Icon="ArrowUp_Regular"
 																		Command="{StaticResource CloseAllBeforeTabsCommand}"
 																		CommandParameter="{Binding}"
 																		Header="Close All Before"/>
 																	<MenuItem
-																		bf:IconExtension.Icon="ArrowDown"
+																		bf:IconExtension.Icon="ArrowDown_Regular"
 																		Command="{StaticResource CloseAllAfterTabsCommand}"
 																		CommandParameter="{Binding}"
 																		Header="Close All After"/>
-																	<MenuItem bf:IconExtension.Icon="Delete" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
+																	<MenuItem bf:IconExtension.Icon="Delete_Regular" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
 																	<Separator/>
 																	<MenuItem
-																		bf:IconExtension.Icon="Copy"
+																		bf:IconExtension.Icon="Copy_Regular"
 																		Command="{StaticResource CloneTabCommand}"
 																		CommandParameter="{Binding}"
 																		Header="Clone"/>
 																	<MenuItem
-																		bf:IconExtension.Icon="ArrowClockwise"
+																		bf:IconExtension.Icon="ArrowClockwise_Regular"
 																		Command="{StaticResource RefreshTabCommand}"
 																		CommandParameter="{Binding}"
 																		Header="Refresh"/>
 																	<MenuItem
-																		bf:IconExtension.Icon="Edit"
+																		bf:IconExtension.Icon="Edit_Regular"
 																		Command="{StaticResource EditTagsCommand}"
 																		CommandParameter="{Binding}"
 																		Header="Edit Tags"/>
 																	<MenuItem
-																		bf:IconExtension.Icon="Copy"
+																		bf:IconExtension.Icon="Copy_Regular"
 																		Command="{StaticResource CopyTabTagsCommand}"
 																		CommandParameter="{Binding}"
 																		Header="Copy Tags"/>
 																	<MenuItem
-																		bf:IconExtension.Icon="Search"
+																		bf:IconExtension.Icon="Search_Regular"
 																		Command="{StaticResource AppendSearchCommand}"
 																		CommandParameter="{Binding}"
 																		Header="Append Search"/>
 																	<MenuItem
-																		bf:IconExtension.Icon="ArrowUpload"
+																		bf:IconExtension.Icon="ArrowUpload_Regular"
 																		Command="{StaticResource MoveTabToFrontCommand}"
 																		CommandParameter="{Binding}"
 																		Header="Move to Front"/>
 																	<Separator/>
 																	<MenuItem
-																		bf:IconExtension.Icon="Bookmark"
+																		bf:IconExtension.Icon="Bookmark_Regular"
 																		Command="{StaticResource AddTabToBookmarksCommand}"
 																		CommandParameter="{Binding}"
 																		Header="Add to Bookmarks"/>
 																	<Separator/>
 																	<MenuItem
-																		bf:IconExtension.Icon="History"
+																		bf:IconExtension.Icon="History_Regular"
 																		Header="Recent Closed Tabs"
 																		ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}"
 																		ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
@@ -594,13 +595,13 @@
 														Stroke="{DynamicResource PrimaryTextBrush}"
 														StrokeThickness="2"
 														Visibility="Collapsed"/>
-													<bf:IconText
+													<icons:IconView
 														x:Name="SelectionCheck"
 														HorizontalAlignment="Center"
 														VerticalAlignment="Center"
 														FontSize="11"
 														Foreground="{Binding ForegroundBrush}"
-														Icon="Checkmark"
+														Icon="Checkmark_Regular"
 														Visibility="Collapsed"/>
 												</Grid>
 											</Button>

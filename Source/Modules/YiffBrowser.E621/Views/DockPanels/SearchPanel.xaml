@@ -10,6 +10,7 @@
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:wpf="RW.Common.WPF"
@@ -149,7 +150,7 @@
 
 							<DockPanel>
 								<Button Command="{Binding CopyRandomTagsCommand}" ToolTip="Copy">
-									<bf:IconText Icon="Copy"/>
+									<icons:IconView Icon="Copy_Regular"/>
 								</Button>
 								<Border Width="4"/>
 								<Button HorizontalAlignment="Stretch" Command="{Binding GetRandomTagsCommand}" Content="Get Random Tags"/>
@@ -224,7 +225,7 @@
 									Height="20"
 									Padding="0"
 									BorderThickness="0">
-									<bf:IconText Icon="Dismiss"/>
+									<icons:IconView Icon="Dismiss_Regular"/>
 								</Button>
 							</wpf:SpacingStackPanel>
 						</Border>-->
@@ -322,7 +323,7 @@
 
 				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel3}" VerticalAlignment="Bottom">
 					<Button Style="{StaticResource ButtonPrimary}" Command="{Binding SubmitCommand}">
-						<bf:HorizontalIconText IconName="Search" Text="Search"/>
+						<bf:HorizontalIconText IconName="Search_Regular" Text="Search"/>
 					</Button>
 				</wpf:SpacingStackPanel>
 

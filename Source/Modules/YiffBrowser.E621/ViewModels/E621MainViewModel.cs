@@ -148,7 +148,7 @@ internal partial class E621MainViewModel(
 
 	public IconNameEnum SiteStatusPillIcon => CurrentSiteHealth.State switch {
 		SiteHealthState.Maintenance => IconNameEnum.Manage,
-		_ => IconNameEnum.Warning,
+		_ => IconNameEnum.Warning_Regular,
 	};
 
 	public string SiteStatusToolTip {
@@ -461,7 +461,7 @@ internal partial class E621MainViewModel(
 		}
 	}
 
-	public IconNameEnum FullscreenButtonIcon => IsFullScreen ? IconNameEnum.FullScreenMinimize : IconNameEnum.FullScreenMaximize;
+	public IconNameEnum FullscreenButtonIcon => IsFullScreen ? IconNameEnum.FullScreenMinimize_Regular : IconNameEnum.FullScreenMaximize_Regular;
 
 	private DelegateCommand? toggleFullscreenCommand;
 	public ICommand ToggleFullscreenCommand => toggleFullscreenCommand ??= new DelegateCommand(ToggleFullscreen);
@@ -1336,16 +1336,16 @@ internal sealed class TabSwitcherEntry(PostTabItem tab, int tabNumber, bool isCu
 		_ => $"Tab #{TabNumber} · Page {Tab.CurrentPage} · {Tab.Posts.Count} posts",
 	};
 	public IconNameEnum Icon => Tab.IsVideoPlaying
-		? IconNameEnum.Speaker1
+		? IconNameEnum.Speaker1_Regular
 		: Tab.IsViewingVideoDetail
-			? IconNameEnum.Video
+			? IconNameEnum.Video_Regular
 			: Tab.IsViewingImageDetail
-				? IconNameEnum.Image
+				? IconNameEnum.Image_Regular
 				: Tab.Kind switch {
-					PostTabKind.Pool => IconNameEnum.BookOpen,
-					PostTabKind.Set => IconNameEnum.Tag,
-					PostTabKind.Relations => IconNameEnum.BranchForkHint,
-					PostTabKind.Collection => IconNameEnum.Bookmark,
-					_ => IconNameEnum.Search,
+					PostTabKind.Pool => IconNameEnum.BookOpen_Regular,
+					PostTabKind.Set => IconNameEnum.Tag_Regular,
+					PostTabKind.Relations => IconNameEnum.BranchForkHint_Regular,
+					PostTabKind.Collection => IconNameEnum.Bookmark_Regular,
+					_ => IconNameEnum.Search_Regular,
 				};
 }

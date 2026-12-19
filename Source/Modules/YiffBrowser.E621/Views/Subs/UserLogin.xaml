@@ -22,11 +22,11 @@
 	</dxmvvm:Interaction.Behaviors>
 
 	<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel}" Margin="2">
-		<bf:HorizontalIconText Margin="4,2" IconName="Person" Text="Username"/>
+		<bf:HorizontalIconText Margin="4,2" IconName="Person_Regular" Text="Username"/>
 
 		<TextBox Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"/>
 
-		<bf:HorizontalIconText Margin="4,2" IconName="Password" Text="API Key"/>
+		<bf:HorizontalIconText Margin="4,2" IconName="Password_Regular" Text="API Key"/>
 
 		<hc:PasswordBox IsSafeEnabled="False" ShowEyeButton="True" UnsafePassword="{Binding ApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 

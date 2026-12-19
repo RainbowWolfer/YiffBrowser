@@ -46,7 +46,7 @@ internal sealed class BlockGroupItem : BindableBase {
 	public bool IsAccount => State.IsAccount;
 	public bool CanRename => !IsAccount;
 	public bool CanDelete => !IsAccount;
-	public IconNameEnum Icon => IsAccount ? IconNameEnum.Person : IconNameEnum.Block;
+	public IconNameEnum Icon => IsAccount ? IconNameEnum.Person_Regular : IconNameEnum.Block;
 
 	public ObservableCollection<BlockRuleItem> Rules { get; } = [];
 
@@ -349,7 +349,7 @@ internal sealed class HighlightGroupItem : BindableBase {
 	public bool IsFollow => State.IsFollow;
 	public bool CanRename => !IsFollow;
 	public bool CanDelete => !IsFollow;
-	public IconNameEnum Icon => IsFollow ? IconNameEnum.Heart : IconNameEnum.Highlight;
+	public IconNameEnum Icon => IsFollow ? IconNameEnum.Heart_Regular : IconNameEnum.Highlight_Regular;
 
 	public ObservableCollection<HighlightRuleItem> Rules { get; } = [];
 

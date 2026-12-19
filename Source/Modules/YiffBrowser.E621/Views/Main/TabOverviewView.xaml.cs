@@ -149,7 +149,7 @@ public partial class TabOverviewView : UserControl {
 			Header = newGroupHeader,
 			Tag = DynamicGroupMenuTag,
 		};
-		IconExtension.SetIcon(newGroupItem, IconNameEnum.AddCircle);
+		IconExtension.SetIcon(newGroupItem, IconNameEnum.AddCircle_Regular);
 		newGroupItem.Click += (_, _) => vm.CreateGroupFromTabs(targets, openEditor: true);
 		menu.Items.Insert(insertIndex++, newGroupItem);
 
@@ -158,7 +158,7 @@ public partial class TabOverviewView : UserControl {
 				Header = "Add to Group",
 				Tag = DynamicGroupMenuTag,
 			};
-			IconExtension.SetIcon(addToGroupMenu, IconNameEnum.Folder);
+			IconExtension.SetIcon(addToGroupMenu, IconNameEnum.Folder_Regular);
 
 			int candidateCount = 0;
 			foreach (TabGroupItem grp in vm.TabGroups) {
@@ -185,7 +185,7 @@ public partial class TabOverviewView : UserControl {
 				Header = targets.Count > 1 ? "Remove Tabs from Group" : "Remove from Group",
 				Tag = DynamicGroupMenuTag,
 			};
-			IconExtension.SetIcon(removeItem, IconNameEnum.SubtractCircle);
+			IconExtension.SetIcon(removeItem, IconNameEnum.SubtractCircle_Regular);
 			removeItem.Click += (_, _) => vm.RemoveTabsFromGroup(targets);
 			menu.Items.Insert(insertIndex++, removeItem);
 		}

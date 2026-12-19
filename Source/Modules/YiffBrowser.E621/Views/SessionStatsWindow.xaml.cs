@@ -155,7 +155,7 @@ public partial class SessionStatsWindow : WindowBase {
 		ResetTrafficButton.Visibility = isTraffic ? Visibility.Visible : Visibility.Collapsed;
 
 		HeaderTitleText.Text = isTraffic ? "Traffic Statistics" : "Session Statistics";
-		HeaderIcon.Icon = isTraffic ? IconNameEnum.Globe : IconNameEnum.DataBarVertical;
+		HeaderIcon.Icon = isTraffic ? IconNameEnum.Globe_Regular : IconNameEnum.DataBarVertical_Regular;
 		if (isTraffic) {
 			HeaderIcon.Foreground = TrafficAccentBrush;
 		} else {

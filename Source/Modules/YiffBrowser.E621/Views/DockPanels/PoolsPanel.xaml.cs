@@ -20,7 +20,7 @@ public partial class PoolsPanel : UserControl {
 internal class PoolsPanelItem : DockPanelItemBase<PoolsPanel> {
 	public PoolsPanelItem() {
 		Name = "Pools & Sets";
-		Icon = IconNameEnum.Tag;
+		Icon = IconNameEnum.Tag_Regular;
 	}
 }
 

@@ -6,6 +6,7 @@
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:wpf="RW.Common.WPF"
@@ -46,7 +47,7 @@
 					Padding="10,0"
 					Command="{Binding CreateCollectionCommand}"
 					ToolTip="Create a new local collection">
-					<bf:HorizontalIconText IconName="Add" Spacing="5" Text="Create"/>
+					<bf:HorizontalIconText IconName="Add_Regular" Spacing="5" Text="Create"/>
 				</Button>
 				<Button
 					Height="28"
@@ -54,7 +55,7 @@
 					Padding="8,0"
 					Command="{Binding RefreshCommand}"
 					ToolTip="Refresh collections">
-					<bf:IconText Icon="ArrowClockwise"/>
+					<icons:IconView Icon="ArrowClockwise_Regular"/>
 				</Button>
 			</StackPanel>
 
@@ -87,23 +88,23 @@
 							<Setter.Value>
 								<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
 									<MenuItem
-										bf:IconExtension.Icon="Open"
+										bf:IconExtension.Icon="Open_Regular"
 										Command="{StaticResource OpenCollectionCommand}"
 										CommandParameter="{Binding}"
 										Header="Open in New Tab"/>
 									<MenuItem
-										bf:IconExtension.Icon="TabAdd"
+										bf:IconExtension.Icon="TabAdd_Regular"
 										Command="{StaticResource OpenCollectionInBackgroundCommand}"
 										CommandParameter="{Binding}"
 										Header="Open in Background Tab"/>
 									<Separator/>
 									<MenuItem
-										bf:IconExtension.Icon="Edit"
+										bf:IconExtension.Icon="Edit_Regular"
 										Command="{StaticResource RenameCollectionCommand}"
 										CommandParameter="{Binding}"
 										Header="Rename..."/>
 									<MenuItem
-										bf:IconExtension.Icon="Delete"
+										bf:IconExtension.Icon="Delete_Regular"
 										Command="{StaticResource DeleteCollectionCommand}"
 										CommandParameter="{Binding}"
 										Header="Delete"/>
@@ -118,9 +119,9 @@
 						<DataGridTemplateColumn.CellTemplate>
 							<DataTemplate>
 								<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-									<bf:IconText Margin="0,0,7,0" Icon="Bookmark">
-										<bf:IconText.Style>
-											<Style TargetType="bf:IconText">
+									<icons:IconView Margin="0,0,7,0" Icon="Bookmark_Regular">
+										<icons:IconView.Style>
+											<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
 												<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
 												<Style.Triggers>
 													<DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=DataGridRow}, Path=IsSelected}" Value="True">
@@ -128,8 +129,8 @@
 													</DataTrigger>
 												</Style.Triggers>
 											</Style>
-										</bf:IconText.Style>
-									</bf:IconText>
+										</icons:IconView.Style>
+									</icons:IconView>
 									<TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
 								</StackPanel>
 							</DataTemplate>
@@ -150,7 +151,7 @@
 										Command="{StaticResource OpenCollectionCommand}"
 										CommandParameter="{Binding}"
 										ToolTip="Open collection in a tab">
-										<bf:HorizontalIconText IconName="Open" Spacing="4" Text="Open"/>
+										<bf:HorizontalIconText IconName="Open_Regular" Spacing="4" Text="Open"/>
 									</Button>
 									<Button
 										Height="23"
@@ -162,7 +163,7 @@
 										Command="{StaticResource RenameCollectionCommand}"
 										CommandParameter="{Binding}"
 										ToolTip="Rename collection">
-										<bf:HorizontalIconText IconName="Edit" Spacing="4" Text="Rename"/>
+										<bf:HorizontalIconText IconName="Edit_Regular" Spacing="4" Text="Rename"/>
 									</Button>
 									<Button
 										Height="23"
@@ -174,7 +175,7 @@
 										Command="{StaticResource DeleteCollectionCommand}"
 										CommandParameter="{Binding}"
 										ToolTip="Delete collection">
-										<bf:IconText Foreground="{DynamicResource DangerBrush}" Icon="Delete"/>
+										<icons:IconView Foreground="{DynamicResource DangerBrush}" Icon="Delete_Regular"/>
 									</Button>
 								</StackPanel>
 							</DataTemplate>
@@ -188,7 +189,7 @@
 				HorizontalAlignment="Center"
 				VerticalAlignment="Center"
 				Visibility="{Binding HasCollections, Converter={StaticResource Boolean2VisibilityReConverter}}">
-				<bf:IconText HorizontalAlignment="Center" FontSize="26" Opacity="0.45" Icon="Bookmark"/>
+				<icons:IconView HorizontalAlignment="Center" FontSize="26" Opacity="0.45" Icon="Bookmark_Regular"/>
 				<TextBlock
 					Margin="0,8,0,2"
 					HorizontalAlignment="Center"

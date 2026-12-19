@@ -8,6 +8,7 @@
 	xmlns:dd="urn:gong-wpf-dragdrop"
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:wpf="RW.Common.WPF"
@@ -34,11 +35,11 @@
 			<DockPanel>
 				<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}" Margin="4">
 					<Button Command="{Binding GotoSearchPanelCommand}" ToolTip="Goto Search Panel">
-						<bf:HorizontalIconText IconName="Search" Text="Search Panel"/>
+						<bf:HorizontalIconText IconName="Search_Regular" Text="Search Panel"/>
 					</Button>
 
 					<Button Command="{Binding RefreshCommand}" ToolTip="Refresh">
-						<bf:IconText Icon="ArrowClockwise"/>
+						<icons:IconView Icon="ArrowClockwise_Regular"/>
 					</Button>
 
 					<hc:SearchBar
@@ -94,7 +95,7 @@
 												Background="Transparent"
 												Command="{StaticResource SearchRecordCommand}"
 												CommandParameter="{Binding}">
-												<bf:HorizontalIconText IconName="Search" Text="Search"/>
+												<bf:HorizontalIconText IconName="Search_Regular" Text="Search"/>
 											</Button>
 
 											<Button
@@ -104,7 +105,7 @@
 												Background="Transparent"
 												Command="{StaticResource CopyRecordCommand}"
 												CommandParameter="{Binding}">
-												<bf:HorizontalIconText IconName="Copy" Text="Copy"/>
+												<bf:HorizontalIconText IconName="Copy_Regular" Text="Copy"/>
 											</Button>
 
 											<!--<Button Name="DeleteButton"
@@ -114,7 +115,7 @@
 												Background="Transparent">
 												<bf:HorizontalIconText
 													Foreground="{DynamicResource DangerBrush}"
-													IconName="Dismiss"
+													IconName="Dismiss_Regular"
 													IconForeground="{DynamicResource DangerBrush}"
 													Text="Delete"/>
 											</Button>-->
@@ -142,17 +143,17 @@
 								<Setter.Value>
 									<ContextMenu>
 										<MenuItem
-											bf:IconExtension.Icon="Copy"
+											bf:IconExtension.Icon="Copy_Regular"
 											Command="{StaticResource CopyRecordCommand}"
 											CommandParameter="{Binding}"
 											Header="Copy"/>
 										<MenuItem
-											bf:IconExtension.Icon="Search"
+											bf:IconExtension.Icon="Search_Regular"
 											Command="{StaticResource SearchRecordCommand}"
 											CommandParameter="{Binding}"
 											Header="Search"/>
 										<Separator/>
-										<MenuItem bf:IconExtension.Icon="Delete" Command="{StaticResource DeleteSelectedCommand}" Header="Delete Selected"/>
+										<MenuItem bf:IconExtension.Icon="Delete_Regular" Command="{StaticResource DeleteSelectedCommand}" Header="Delete Selected"/>
 									</ContextMenu>
 								</Setter.Value>
 							</Setter>

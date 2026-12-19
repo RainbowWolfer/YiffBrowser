@@ -7,6 +7,7 @@
 	xmlns:c="clr-namespace:YiffBrowser.E621.Controls"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.Subs"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:wpf="RW.Common.WPF"
@@ -257,11 +258,11 @@
 							CornerRadius="4">
 							<Grid>
 								<Border Background="{DynamicResource SecondaryRegionBrush}">
-									<bf:IconText
+									<icons:IconView
 										HorizontalAlignment="Center"
 										VerticalAlignment="Center"
 										FontSize="28"
-										Icon="Person"/>
+										Icon="Person_Regular"/>
 								</Border>
 
 								<Image Source="{Binding AvatarUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill" Visibility="{Binding AvatarUrl, Converter={StaticResource String2VisibilityConverter}}"/>
@@ -279,7 +280,7 @@
 										<SolidColorBrush Opacity="0.72" Color="Black"/>
 									</Border.Background>
 									<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-										<bf:IconText FontSize="12" Foreground="White" Icon="Open"/>
+										<icons:IconView FontSize="12" Foreground="White" Icon="Open_Regular"/>
 										<TextBlock
 											Margin="4,0,0,0"
 											VerticalAlignment="Center"
@@ -326,11 +327,11 @@
 					ToolTip="{Binding JoinedDateToolTip}"
 					Visibility="{Binding JoinedDaysText, Converter={StaticResource String2VisibilityConverter}}">
 					<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-						<bf:IconText
+						<icons:IconView
 							Margin="0,0,4,0"
 							FontSize="12"
 							Foreground="{DynamicResource WarningBrush}"
-							Icon="CalendarLtr"
+							Icon="CalendarLtr_Regular"
 							Visibility="{Binding IsAnniversaryToday, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 						<TextBlock
 							d:Text="Joined 1,234 days ago"
@@ -343,7 +344,7 @@
 			</WrapPanel>
 
 			<StackPanel>
-				<bf:HorizontalIconText Margin="4,2" IconName="Attach" Text="User ID"/>
+				<bf:HorizontalIconText Margin="4,2" IconName="Attach_Regular" Text="User ID"/>
 				<DockPanel>
 					<Button
 						Style="{StaticResource CopyFieldButtonStyle}"
@@ -353,10 +354,10 @@
 						ToolTip="Copy User ID">
 						<bf:BoolContent Bool="{Binding IsCopiedId}">
 							<bf:BoolContent.TrueContent>
-								<bf:IconText Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark"/>
+								<icons:IconView Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark_Regular"/>
 							</bf:BoolContent.TrueContent>
 							<bf:BoolContent.FalseContent>
-								<bf:IconText Icon="Copy"/>
+								<icons:IconView Icon="Copy_Regular"/>
 							</bf:BoolContent.FalseContent>
 						</bf:BoolContent>
 					</Button>
@@ -365,7 +366,7 @@
 			</StackPanel>
 
 			<StackPanel>
-				<bf:HorizontalIconText Margin="4,2" IconName="Person" Text="Username"/>
+				<bf:HorizontalIconText Margin="4,2" IconName="Person_Regular" Text="Username"/>
 				<DockPanel>
 					<Button
 						Style="{StaticResource CopyFieldButtonStyle}"
@@ -375,10 +376,10 @@
 						ToolTip="Copy Username">
 						<bf:BoolContent Bool="{Binding IsCopiedUsername}">
 							<bf:BoolContent.TrueContent>
-								<bf:IconText Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark"/>
+								<icons:IconView Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark_Regular"/>
 							</bf:BoolContent.TrueContent>
 							<bf:BoolContent.FalseContent>
-								<bf:IconText Icon="Copy"/>
+								<icons:IconView Icon="Copy_Regular"/>
 							</bf:BoolContent.FalseContent>
 						</bf:BoolContent>
 					</Button>
@@ -387,7 +388,7 @@
 			</StackPanel>
 
 			<StackPanel>
-				<bf:HorizontalIconText Margin="4,2" IconName="Mail" Text="Email"/>
+				<bf:HorizontalIconText Margin="4,2" IconName="Mail_Regular" Text="Email"/>
 				<DockPanel>
 					<Button
 						Style="{StaticResource CopyFieldButtonStyle}"
@@ -397,10 +398,10 @@
 						ToolTip="Copy Email">
 						<bf:BoolContent Bool="{Binding IsCopiedEmail}">
 							<bf:BoolContent.TrueContent>
-								<bf:IconText Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark"/>
+								<icons:IconView Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark_Regular"/>
 							</bf:BoolContent.TrueContent>
 							<bf:BoolContent.FalseContent>
-								<bf:IconText Icon="Copy"/>
+								<icons:IconView Icon="Copy_Regular"/>
 							</bf:BoolContent.FalseContent>
 						</bf:BoolContent>
 					</Button>
@@ -421,7 +422,7 @@
 				<wpf:SpacingUniformGrid HorizontalAlignment="Stretch" ColumnSpacing="4" Columns="3">
 					<Button bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenFavoritesCommand}" ToolTip="Posts you favorited">
 						<StackPanel>
-							<bf:IconText HorizontalAlignment="Center" Icon="Heart"/>
+							<icons:IconView HorizontalAlignment="Center" Icon="Heart_Regular"/>
 							<TextBlock
 								Margin="0,3,0,0"
 								HorizontalAlignment="Center"
@@ -438,7 +439,7 @@
 					</Button>
 					<Button bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenUploadsCommand}" ToolTip="Posts you uploaded">
 						<StackPanel>
-							<bf:IconText HorizontalAlignment="Center" Icon="ArrowUpload"/>
+							<icons:IconView HorizontalAlignment="Center" Icon="ArrowUpload_Regular"/>
 							<TextBlock
 								Margin="0,3,0,0"
 								HorizontalAlignment="Center"
@@ -455,7 +456,7 @@
 					</Button>
 					<Button bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenVotedCommand}" ToolTip="Posts you voted on">
 						<StackPanel>
-							<bf:IconText HorizontalAlignment="Center" Icon="ArrowUp"/>
+							<icons:IconView HorizontalAlignment="Center" Icon="ArrowUp_Regular"/>
 							<TextBlock
 								Margin="0,3,0,0"
 								HorizontalAlignment="Center"
@@ -471,7 +472,7 @@
 				Padding="0"
 				HorizontalAlignment="Stretch"
 				Command="{Binding LogoutCommand}">
-				<bf:HorizontalIconText IconName="SignOut" Text="Logout"/>
+				<bf:HorizontalIconText IconName="SignOut_Regular" Text="Logout"/>
 			</Button>
 
 		</wpf:SpacingStackPanel>

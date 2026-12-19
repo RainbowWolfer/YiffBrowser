@@ -7,18 +7,18 @@ public class SampleIconExtension : MarkupExtension {
 	private static int next;
 
 	private static readonly IconNameEnum[] Icons = [
-		IconNameEnum.Search,
-		IconNameEnum.Bookmark,
-		IconNameEnum.ArrowDownload,
-		IconNameEnum.ChevronDown,
-		IconNameEnum.ChevronUp,
-		IconNameEnum.Dismiss,
-		IconNameEnum.Toolbox,
-		IconNameEnum.Settings,
-		IconNameEnum.BookmarkMultiple,
-		IconNameEnum.SelectAllOn,
-		IconNameEnum.Delete,
-		IconNameEnum.FolderAdd,
+		IconNameEnum.Search_Regular,
+		IconNameEnum.Bookmark_Regular,
+		IconNameEnum.ArrowDownload_Regular,
+		IconNameEnum.ChevronDown_Regular,
+		IconNameEnum.ChevronUp_Regular,
+		IconNameEnum.Dismiss_Regular,
+		IconNameEnum.Toolbox_Regular,
+		IconNameEnum.Settings_Regular,
+		IconNameEnum.BookmarkMultiple_Regular,
+		IconNameEnum.SelectAllOn_Regular,
+		IconNameEnum.Delete_Regular,
+		IconNameEnum.FolderAdd_Regular,
 	];
 
 	public override object ProvideValue(IServiceProvider serviceProvider) {

@@ -3,6 +3,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:c="clr-namespace:YiffBrowser.BaseFramework.Controls"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:wpf="RW.Common.WPF">
 
 	<ControlTemplate x:Key="SliderThumb.Playback" TargetType="Thumb">
@@ -177,11 +178,11 @@
 										<c:BoolContent Bool="{Binding IsPlaying}">
 
 											<c:BoolContent.TrueContent>
-												<c:IconText Icon="Pause"/>
+												<icons:IconView Icon="Pause_Regular"/>
 											</c:BoolContent.TrueContent>
 
 											<c:BoolContent.FalseContent>
-												<c:IconText Icon="Play"/>
+												<icons:IconView Icon="Play_Regular"/>
 											</c:BoolContent.FalseContent>
 
 										</c:BoolContent>
@@ -196,7 +197,7 @@
 										Command="{Binding Player.Commands.ShowFramePrev}"
 										ToolTip="Previous Frame"
 										Visibility="{Binding VideoControlsParameters.NextPreviousFrameButton, Converter={StaticResource Boolean2VisibilityConverter}}">
-										<c:IconText Icon="Previous"/>
+										<icons:IconView Icon="Previous_Regular"/>
 									</RepeatButton>
 
 									<RepeatButton
@@ -208,7 +209,7 @@
 										Command="{Binding Player.Commands.ShowFrameNext}"
 										ToolTip="Next Frame"
 										Visibility="{Binding VideoControlsParameters.NextPreviousFrameButton, Converter={StaticResource Boolean2VisibilityConverter}}">
-										<c:IconText Icon="Next"/>
+										<icons:IconView Icon="Next_Regular"/>
 									</RepeatButton>
 
 									<ToggleButton
@@ -221,7 +222,7 @@
 										IsChecked="{Binding Player.LoopPlayback, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
 										ToolTip="Loop"
 										Visibility="{Binding VideoControlsParameters.LoopButton, Converter={StaticResource Boolean2VisibilityConverter}}">
-										<c:IconText Icon="ArrowClockwise"/>
+										<icons:IconView Icon="ArrowClockwise_Regular"/>
 									</ToggleButton>
 
 									<ToggleButton
@@ -234,7 +235,7 @@
 										IsChecked="{Binding Player.ReversePlayback, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
 										ToolTip="Reverse Playback"
 										Visibility="{Binding VideoControlsParameters.ReversePlaybackButton, Converter={StaticResource Boolean2VisibilityConverter}}">
-										<c:IconText Icon="ArrowUndo"/>
+										<icons:IconView Icon="ArrowUndo_Regular"/>
 									</ToggleButton>
 
 									<Button x:Name="VolumnButton"
@@ -248,10 +249,10 @@
 										Visibility="{Binding VideoControlsParameters.VolumeButton, Converter={StaticResource Boolean2VisibilityConverter}}">
 										<c:BoolContent Bool="{Binding Player.Audio.Mute}">
 											<c:BoolContent.TrueContent>
-												<c:IconText Icon="SpeakerMute"/>
+												<icons:IconView Icon="SpeakerMute_Regular"/>
 											</c:BoolContent.TrueContent>
 											<c:BoolContent.FalseContent>
-												<c:IconText Icon="Speaker2"/>
+												<icons:IconView Icon="Speaker2_Regular"/>
 											</c:BoolContent.FalseContent>
 										</c:BoolContent>
 									</Button>
@@ -281,10 +282,10 @@
 												<Button Command="{Binding Player.Commands.ToggleMute}">
 													<c:BoolContent Bool="{Binding Player.Audio.Mute}">
 														<c:BoolContent.TrueContent>
-															<c:IconText Icon="SpeakerMute"/>
+															<icons:IconView Icon="SpeakerMute_Regular"/>
 														</c:BoolContent.TrueContent>
 														<c:BoolContent.FalseContent>
-															<c:IconText Icon="Speaker2"/>
+															<icons:IconView Icon="Speaker2_Regular"/>
 														</c:BoolContent.FalseContent>
 													</c:BoolContent>
 												</Button>

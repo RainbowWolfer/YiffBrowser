@@ -11,6 +11,7 @@
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
 	xmlns:ex="clr-namespace:YiffBrowser.E621.Extensions"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:i="clr-namespace:YiffBrowser.E621.Interfaces"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -52,7 +53,7 @@
 				<TabControl.ItemTemplate>
 					<DataTemplate DataType="{x:Type i:IDockPanel}">
 						<DockPanel>
-							<bf:IconText d:Icon="{ex:SampleIcon}" Margin="0,0,8,0" Icon="{Binding Icon}"/>
+							<icons:IconView d:Icon="{ex:SampleIcon}" Margin="0,0,8,0" Icon="{Binding Icon}"/>
 							<TextBlock Text="{Binding Name}"/>
 						</DockPanel>
 					</DataTemplate>
@@ -64,11 +65,11 @@
 						<Setter Property="ContextMenu">
 							<Setter.Value>
 								<ContextMenu>
-									<MenuItem bf:IconExtension.Icon="ChevronDown" Command="{StaticResource CollapseDockPanelCommand}" Header="Collapse Panel"/>
-									<MenuItem bf:IconExtension.Icon="ChevronUp" Command="{StaticResource ExpandDockPanelCommand}" Header="Expand Panel"/>
+									<MenuItem bf:IconExtension.Icon="ChevronDown_Regular" Command="{StaticResource CollapseDockPanelCommand}" Header="Collapse Panel"/>
+									<MenuItem bf:IconExtension.Icon="ChevronUp_Regular" Command="{StaticResource ExpandDockPanelCommand}" Header="Expand Panel"/>
 									<Separator/>
 									<MenuItem
-										bf:IconExtension.Icon="Dismiss"
+										bf:IconExtension.Icon="Dismiss_Regular"
 										Command="{StaticResource CloseDockPanelCommand}"
 										CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
 										Header="Close Panel"/>
@@ -107,7 +108,7 @@
 												BorderThickness="1,0,0,0"
 												hc:BorderElement.CornerRadius="0"
 												Command="{StaticResource CollapseDockPanelCommand}">
-												<bf:IconText FontSize="10" Icon="ChevronDown"/>
+												<icons:IconView FontSize="10" Icon="ChevronDown_Regular"/>
 											</Button>
 
 											<Button
@@ -119,7 +120,7 @@
 												Command="{StaticResource CloseDockPanelCommand}"
 												CommandParameter="{Binding}"
 												Visibility="Collapsed">
-												<bf:IconText FontSize="10" Icon="Dismiss"/>
+												<icons:IconView FontSize="10" Icon="Dismiss_Regular"/>
 											</Button>
 										</StackPanel>
 
@@ -141,7 +142,7 @@
 					BorderThickness="1,0,0,0"
 					hc:BorderElement.CornerRadius="0"
 					Command="{Binding CloseAllDockPanelsCommand}">
-					<bf:IconText FontSize="12" Foreground="{DynamicResource DangerBrush}" Icon="Dismiss"/>
+					<icons:IconView FontSize="12" Foreground="{DynamicResource DangerBrush}" Icon="Dismiss_Regular"/>
 				</Button>
 			</StackPanel>
 		</Grid>

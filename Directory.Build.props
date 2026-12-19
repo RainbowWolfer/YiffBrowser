@@ -21,6 +21,7 @@
 		<InformationalVersion>$(Version)-build.$(BuildTime)-$(Configuration)</InformationalVersion>
 
 		<RW_Common_Version>1.0.56</RW_Common_Version>
+		<RW_Icons_Version>2.0.0</RW_Icons_Version>
 
 	</PropertyGroup>
 

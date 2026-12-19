@@ -11,6 +11,7 @@
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
 	xmlns:ex="clr-namespace:YiffBrowser.E621.Extensions"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:models="clr-namespace:YiffBrowser.E621.Models"
@@ -80,7 +81,7 @@
 										DockPanel.Dock="Right"
 										ToolTip="Save these pinned posts as a persistent Local Collection"
 										Visibility="{Binding IsAdHocPinnedTab, Converter={StaticResource Boolean2VisibilityConverter}}">
-										<bf:HorizontalIconText IconName="Bookmark" Spacing="5" Text="Save as Collection"/>
+										<bf:HorizontalIconText IconName="Bookmark_Regular" Spacing="5" Text="Save as Collection"/>
 									</Button>
 									<StackPanel>
 										<TextBlock
@@ -134,7 +135,7 @@
 											Width="30"
 											Height="30"
 											ToolTip="View Config">
-											<bf:IconText Icon="Grid"/>
+											<icons:IconView Icon="Grid_Regular"/>
 										</Button>
 
 										<Button
@@ -144,7 +145,7 @@
 											bf:ShortcutUI.ToolTipActionId="Posts.Refresh"
 											bf:ShortcutUI.ToolTipPrefix="Refresh"
 											Command="{Binding RefreshCommand}">
-											<bf:IconText Icon="ArrowClockwise"/>
+											<icons:IconView Icon="ArrowClockwise_Regular"/>
 										</Button>
 
 										<Border Style="{StaticResource HorizontalSeparator}"/>
@@ -159,11 +160,11 @@
 											IsEnabled="{Binding CanGoLeft}"
 											PreviewMouseDown="PreviousPageButton_PreviewMouseDown"
 											PreviewMouseUp="PreviousPageButton_PreviewMouseUp">
-											<bf:IconText Icon="ChevronLeft"/>
+											<icons:IconView Icon="ChevronLeft_Regular"/>
 											<Button.ContextMenu>
 												<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
-													<MenuItem bf:IconExtension.Icon="Open" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenPreviousPageInNewTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.PreviousPageNewTabHeader}"/>
-													<MenuItem bf:IconExtension.Icon="TabAdd" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenPreviousPageInBackgroundTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.PreviousPageBackgroundTabHeader}"/>
+													<MenuItem bf:IconExtension.Icon="Open_Regular" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenPreviousPageInNewTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.PreviousPageNewTabHeader}"/>
+													<MenuItem bf:IconExtension.Icon="TabAdd_Regular" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenPreviousPageInBackgroundTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.PreviousPageBackgroundTabHeader}"/>
 												</ContextMenu>
 											</Button.ContextMenu>
 										</Button>
@@ -180,8 +181,8 @@
 											<TextBlock d:Text="99" FontSize="16" Text="{Binding CurrentPage}"/>
 											<Button.ContextMenu>
 												<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
-													<MenuItem bf:IconExtension.Icon="Open" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenCurrentPageInNewTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.CurrentPageNewTabHeader}"/>
-													<MenuItem bf:IconExtension.Icon="TabAdd" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenCurrentPageInBackgroundTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.CurrentPageBackgroundTabHeader}"/>
+													<MenuItem bf:IconExtension.Icon="Open_Regular" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenCurrentPageInNewTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.CurrentPageNewTabHeader}"/>
+													<MenuItem bf:IconExtension.Icon="TabAdd_Regular" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenCurrentPageInBackgroundTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.CurrentPageBackgroundTabHeader}"/>
 												</ContextMenu>
 											</Button.ContextMenu>
 										</Button>
@@ -195,11 +196,11 @@
 											Command="{Binding NextPageCommand}"
 											PreviewMouseDown="NextPageButton_PreviewMouseDown"
 											PreviewMouseUp="NextPageButton_PreviewMouseUp">
-											<bf:IconText Icon="ChevronRight"/>
+											<icons:IconView Icon="ChevronRight_Regular"/>
 											<Button.ContextMenu>
 												<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
-													<MenuItem bf:IconExtension.Icon="Open" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenNextPageInNewTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.NextPageNewTabHeader}"/>
-													<MenuItem bf:IconExtension.Icon="TabAdd" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenNextPageInBackgroundTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.NextPageBackgroundTabHeader}"/>
+													<MenuItem bf:IconExtension.Icon="Open_Regular" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenNextPageInNewTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.NextPageNewTabHeader}"/>
+													<MenuItem bf:IconExtension.Icon="TabAdd_Regular" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenNextPageInBackgroundTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.NextPageBackgroundTabHeader}"/>
 												</ContextMenu>
 											</Button.ContextMenu>
 										</Button>
@@ -211,14 +212,14 @@
 											Width="30"
 											Height="30"
 											ToolTip="Download">
-											<bf:IconText Icon="ArrowDownload"/>
+											<icons:IconView Icon="ArrowDownload_Regular"/>
 
 											<wpf:MenuButton.ContextMenu>
 												<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
-													<MenuItem bf:IconExtension.Icon="CheckboxChecked" Command="{Binding DownloadSelectedCommand}" Header="Download Selected"/>
-													<MenuItem bf:IconExtension.Icon="Image" Command="{Binding DownloadCurrentPageCommand}" Header="Download Current Page"/>
+													<MenuItem bf:IconExtension.Icon="CheckboxChecked_Regular" Command="{Binding DownloadSelectedCommand}" Header="Download Selected"/>
+													<MenuItem bf:IconExtension.Icon="Image_Regular" Command="{Binding DownloadCurrentPageCommand}" Header="Download Current Page"/>
 													<Separator/>
-													<MenuItem bf:IconExtension.Icon="Settings" Command="{Binding CustomDownloadCommand}" Header="Custom Download"/>
+													<MenuItem bf:IconExtension.Icon="Settings_Regular" Command="{Binding CustomDownloadCommand}" Header="Custom Download"/>
 												</ContextMenu>
 											</wpf:MenuButton.ContextMenu>
 
@@ -232,7 +233,7 @@
 												bf:ShortcutUI.ToolTipPrefix="Toggle Selection"
 												IsChecked="{Binding IsMultiSelecting, Mode=TwoWay}">
 												<DockPanel>
-													<bf:IconText DockPanel.Dock="Left" Icon="SelectAllOn"/>
+													<icons:IconView DockPanel.Dock="Left" Icon="SelectAllOn_Regular"/>
 													<TextBlock
 														d:Text="0/75"
 														Margin="6,0,0,0"
@@ -242,15 +243,15 @@
 												</DockPanel>
 											</ToggleButton>
 											<wpf:MenuButton Style="{StaticResource Button.Split.Right}" ToolTip="More Selection Options">
-												<bf:IconText FontSize="12" Icon="ChevronDown"/>
+												<icons:IconView FontSize="12" Icon="ChevronDown_Regular"/>
 												<wpf:MenuButton.ContextMenu>
 													<ContextMenu>
-														<MenuItem bf:IconExtension.Icon="SelectAllOn" Command="{Binding SelectAllCommand}" Header="Select All"/>
-														<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{Binding ToggleSelectionCommand}" Header="Toggle Selection"/>
+														<MenuItem bf:IconExtension.Icon="SelectAllOn_Regular" Command="{Binding SelectAllCommand}" Header="Select All"/>
+														<MenuItem bf:IconExtension.Icon="SelectAllOff_Regular" Command="{Binding ToggleSelectionCommand}" Header="Toggle Selection"/>
 														<Separator/>
-														<MenuItem bf:IconExtension.Icon="Tag" Command="{Binding ShowCommonTagsCommand}" Header="Common Tags..."/>
+														<MenuItem bf:IconExtension.Icon="Tag_Regular" Command="{Binding ShowCommonTagsCommand}" Header="Common Tags..."/>
 														<Separator/>
-														<MenuItem bf:IconExtension.Icon="SelectAllOff" Command="{Binding ClearSelectionCommand}" Header="Clear Selection"/>
+														<MenuItem bf:IconExtension.Icon="SelectAllOff_Regular" Command="{Binding ClearSelectionCommand}" Header="Clear Selection"/>
 													</ContextMenu>
 												</wpf:MenuButton.ContextMenu>
 											</wpf:MenuButton>
@@ -399,33 +400,33 @@
 												<Setter.Value>
 													<ContextMenu Style="{DynamicResource ContextMenu.Custom}" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
 														<MenuItem
-															bf:IconExtension.Icon="Open"
+															bf:IconExtension.Icon="Open_Regular"
 															bf:ShortcutUI.ActionId="Nav.Confirm"
 															Command="{StaticResource OpenPostCommand}"
 															CommandParameter="{Binding Post}"
 															Header="Open"/>
 														<MenuItem
-															bf:IconExtension.Icon="TabAdd"
+															bf:IconExtension.Icon="TabAdd_Regular"
 															Command="{StaticResource OpenPostInNewTabCommand}"
 															CommandParameter="{Binding Post}"
 															Header="Open in New Tab"/>
 														<MenuItem
-															bf:IconExtension.Icon="TabAdd"
+															bf:IconExtension.Icon="TabAdd_Regular"
 															Command="{StaticResource OpenPostInBackgroundTabCommand}"
 															CommandParameter="{Binding Post}"
 															Header="Open in Background Tab"/>
 														<MenuItem
-															bf:IconExtension.Icon="TabAdd"
+															bf:IconExtension.Icon="TabAdd_Regular"
 															Command="{StaticResource OpenSelectedInNewTabCommand}"
 															Header="Open Selected in New Tab"
 															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 														<MenuItem
-															bf:IconExtension.Icon="TabAdd"
+															bf:IconExtension.Icon="TabAdd_Regular"
 															Command="{StaticResource OpenSelectedInBackgroundTabCommand}"
 															Header="Open Selected in Background Tab"
 															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 														<MenuItem
-															bf:IconExtension.Icon="Globe"
+															bf:IconExtension.Icon="Globe_Regular"
 															bf:ShortcutUI.ActionId="Posts.OpenInBrowser"
 															Command="{StaticResource OpenPostInBrowserCommand}"
 															CommandParameter="{Binding Post}"
@@ -433,9 +434,9 @@
 
 														<Separator/>
 
-														<MenuItem bf:IconExtension.Icon="Bookmark" Header="Add to Collection" Tag="AddToCollectionMenu"/>
+														<MenuItem bf:IconExtension.Icon="Bookmark_Regular" Header="Add to Collection" Tag="AddToCollectionMenu"/>
 														<MenuItem
-															bf:IconExtension.Icon="Delete"
+															bf:IconExtension.Icon="Delete_Regular"
 															Command="{StaticResource RemoveFromCollectionCommand}"
 															CommandParameter="{Binding}"
 															Header="Remove from Collection"
@@ -444,18 +445,18 @@
 														<Separator/>
 
 														<MenuItem
-															bf:IconExtension.Icon="ArrowDownload"
+															bf:IconExtension.Icon="ArrowDownload_Regular"
 															bf:ShortcutUI.ActionId="Posts.Download"
 															Command="{StaticResource DownloadPostCommand}"
 															CommandParameter="{Binding Post}"
 															Header="Quick Download"/>
 														<MenuItem
-															bf:IconExtension.Icon="Save"
+															bf:IconExtension.Icon="Save_Regular"
 															Command="{StaticResource DownloadSelectedCommand}"
 															Header="Download Selected"
 															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 														<MenuItem
-															bf:IconExtension.Icon="Tag"
+															bf:IconExtension.Icon="Tag_Regular"
 															Command="{StaticResource ShowCommonTagsCommand}"
 															Header="Common Tags..."
 															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
@@ -463,14 +464,14 @@
 														<Separator/>
 
 														<MenuItem
-															bf:IconExtension.Icon="SelectAllOn"
+															bf:IconExtension.Icon="SelectAllOn_Regular"
 															bf:ShortcutUI.ActionId="Posts.ToggleSelectCard"
 															Command="{StaticResource SelectPostCommand}"
 															CommandParameter="{Binding}"
 															Header="Select"
 															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 														<MenuItem
-															bf:IconExtension.Icon="Checkmark"
+															bf:IconExtension.Icon="Checkmark_Regular"
 															bf:ShortcutUI.ActionId="Posts.ToggleSelectCard"
 															Command="{StaticResource DeselectPostCommand}"
 															CommandParameter="{Binding}"
@@ -480,18 +481,18 @@
 														<Separator/>
 
 														<MenuItem
-															bf:IconExtension.Icon="Image"
+															bf:IconExtension.Icon="Image_Regular"
 															bf:ShortcutUI.ActionId="Posts.CopyImage"
 															Command="{StaticResource CopyPostImageCommand}"
 															CommandParameter="{Binding Post}"
 															Header="Copy Image"/>
 														<MenuItem
-															bf:IconExtension.Icon="Copy"
+															bf:IconExtension.Icon="Copy_Regular"
 															Command="{StaticResource CopyPostIdCommand}"
 															CommandParameter="{Binding Post}"
 															Header="Copy Post ID"/>
 														<MenuItem
-															bf:IconExtension.Icon="Link"
+															bf:IconExtension.Icon="Link_Regular"
 															bf:ShortcutUI.ActionId="Posts.CopyLink"
 															Command="{StaticResource CopyPostLinkCommand}"
 															CommandParameter="{Binding Post}"
@@ -538,7 +539,7 @@
 										</Style>
 									</Border.Style>
 									<StackPanel HorizontalAlignment="Center">
-										<bf:IconText FontSize="28" Foreground="{DynamicResource DangerBrush}" Icon="Warning"/>
+										<icons:IconView FontSize="28" Foreground="{DynamicResource DangerBrush}" Icon="Warning_Regular"/>
 										<TextBlock
 											Margin="0,10,0,4"
 											HorizontalAlignment="Center"
@@ -596,7 +597,7 @@
 												Background="#26F59E0B"
 												CornerRadius="10">
 												<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-													<bf:IconText
+													<icons:IconView
 														Margin="0,0,5,0"
 														VerticalAlignment="Center"
 														FontSize="32"
@@ -630,13 +631,13 @@
 											Background="{DynamicResource RegionBrush}"
 											CornerRadius="6">
 											<DockPanel LastChildFill="True">
-												<bf:IconText
+												<icons:IconView
 													Margin="0,1,10,0"
 													VerticalAlignment="Top"
 													DockPanel.Dock="Left"
 													FontSize="15"
 													Foreground="#22C55E"
-													Icon="CheckmarkCircle"/>
+													Icon="CheckmarkCircle_Regular"/>
 												<TextBlock
 													FontSize="12"
 													Foreground="{DynamicResource PrimaryTextBrush}"
@@ -655,7 +656,7 @@
 												Margin="4,0,4,6"
 												Padding="12,0"
 												Command="{Binding RefreshCommand}">
-												<bf:HorizontalIconText IconName="ArrowClockwise" Spacing="6" Text="Check Now"/>
+												<bf:HorizontalIconText IconName="ArrowClockwise_Regular" Spacing="6" Text="Check Now"/>
 											</Button>
 
 											<Button
@@ -664,7 +665,7 @@
 												Padding="10,0"
 												Command="{Binding OpenSiteInBrowserCommand}"
 												ToolTip="Open maintenance page in default browser">
-												<bf:HorizontalIconText IconName="Globe" Spacing="6" Text="Open Site"/>
+												<bf:HorizontalIconText IconName="Globe_Regular" Spacing="6" Text="Open Site"/>
 											</Button>
 
 											<Button
@@ -673,7 +674,7 @@
 												Command="{Binding OpenOfficialBlueskyCommand}"
 												ToolTip="https://bsky.app/profile/e621.net"
 												Visibility="{Binding HasOfficialSocialStatusLinks, Converter={StaticResource Boolean2VisibilityConverter}}">
-												<bf:HorizontalIconText IconName="Open" Spacing="5" Text="Bluesky"/>
+												<bf:HorizontalIconText IconName="Open_Regular" Spacing="5" Text="Bluesky"/>
 											</Button>
 
 											<Button
@@ -682,7 +683,7 @@
 												Command="{Binding OpenOfficialTwitterCommand}"
 												ToolTip="https://x.com/e621dotnet"
 												Visibility="{Binding HasOfficialSocialStatusLinks, Converter={StaticResource Boolean2VisibilityConverter}}">
-												<bf:HorizontalIconText IconName="Open" Spacing="5" Text="Twitter / X"/>
+												<bf:HorizontalIconText IconName="Open_Regular" Spacing="5" Text="Twitter / X"/>
 											</Button>
 										</WrapPanel>
 
@@ -723,11 +724,11 @@
 									</Border.Style>
 									<StackPanel HorizontalAlignment="Stretch">
 										<StackPanel Visibility="{Binding IsCollectionTab, Converter={StaticResource Boolean2VisibilityConverter}}">
-											<bf:IconText
+											<icons:IconView
 												HorizontalAlignment="Center"
 												FontSize="30"
 												Foreground="{DynamicResource PrimaryBrush}"
-												Icon="Bookmark"
+												Icon="Bookmark_Regular"
 												Opacity="0.8"/>
 											<TextBlock
 												Margin="0,10,0,6"
@@ -1023,7 +1024,7 @@
 										Padding="0"
 										BorderThickness="0"
 										Command="{Binding OpenSettingsCommand}">
-										<bf:IconText Icon="Settings"/>
+										<icons:IconView Icon="Settings_Regular"/>
 									</Button>
 									<Button
 										Width="24"
@@ -1031,7 +1032,7 @@
 										Padding="0"
 										BorderThickness="0"
 										Command="{Binding DismissDownloadCommand}">
-										<bf:IconText Icon="Dismiss"/>
+										<icons:IconView Icon="Dismiss_Regular"/>
 									</Button>
 								</wpf:SpacingStackPanel>
 							</DockPanel>
@@ -1269,10 +1270,10 @@
 							Command="{Binding CloseCommonTagsCommand}"
 							DockPanel.Dock="Right"
 							ToolTip="Close (Esc)">
-							<bf:IconText Icon="Dismiss"/>
+							<icons:IconView Icon="Dismiss_Regular"/>
 						</Button>
 						<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-							<bf:IconText Margin="0,0,8,0" FontSize="28" Icon="Tag"/>
+							<icons:IconView Margin="0,0,8,0" FontSize="28" Icon="Tag_Regular"/>
 							<StackPanel>
 								<TextBlock FontSize="16" FontWeight="SemiBold" Text="Common Tags"/>
 								<TextBlock
@@ -1292,10 +1293,10 @@
 						</StackPanel>
 						<StackPanel HorizontalAlignment="Right" DockPanel.Dock="Right" Orientation="Horizontal">
 							<Button Margin="0,0,6,0" Command="{Binding CopyCommonTagsCommand}">
-								<bf:HorizontalIconText IconName="Copy" Spacing="5" Text="Copy"/>
+								<bf:HorizontalIconText IconName="Copy_Regular" Spacing="5" Text="Copy"/>
 							</Button>
 							<Button Style="{DynamicResource ButtonPrimary}" Command="{Binding SearchCommonTagsCommand}">
-								<bf:HorizontalIconText IconName="Search" Spacing="5" Text="Search Selected"/>
+								<bf:HorizontalIconText IconName="Search_Regular" Spacing="5" Text="Search Selected"/>
 							</Button>
 						</StackPanel>
 					</DockPanel>

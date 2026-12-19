@@ -5,6 +5,7 @@
 	xmlns:c="clr-namespace:YiffBrowser.BaseFramework.Controls"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	SnapsToDevicePixels="True"
 	UseLayoutRounding="True"
@@ -56,7 +57,7 @@
 							Padding="0"
 							ToolTip="Close (Esc / F1)"
 							Click="Close_Click">
-							<c:IconText FontSize="12" Icon="Dismiss"/>
+							<icons:IconView FontSize="12" Icon="Dismiss_Regular"/>
 						</Button>
 					</StackPanel>
 

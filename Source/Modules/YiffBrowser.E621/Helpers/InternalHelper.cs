@@ -18,10 +18,10 @@ internal static class InternalHelper {
 	}
 
 	public static IconNameEnum GetRatingIcon(this E621Rating rating) => rating switch {
-		E621Rating.Safe => IconNameEnum.CheckmarkCircle,
-		E621Rating.Questionable => IconNameEnum.QuestionCircle,
-		E621Rating.Explicit => IconNameEnum.Warning,
-		_ => IconNameEnum.Dismiss,
+		E621Rating.Safe => IconNameEnum.CheckmarkCircle_Regular,
+		E621Rating.Questionable => IconNameEnum.QuestionCircle_Regular,
+		E621Rating.Explicit => IconNameEnum.Warning_Regular,
+		_ => IconNameEnum.Dismiss_Regular,
 	};
 
 }

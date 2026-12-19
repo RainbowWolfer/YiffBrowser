@@ -8,6 +8,7 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.Subs"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:wpf="RW.Common.WPF"
@@ -96,14 +97,14 @@
 					Command="{Binding CancelEditTabCommand}"
 					DockPanel.Dock="Right"
 					ToolTip="Cancel (Esc)">
-					<bf:IconText FontSize="11" Icon="Dismiss"/>
+					<icons:IconView FontSize="11" Icon="Dismiss_Regular"/>
 				</Button>
 				<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-					<bf:IconText
+					<icons:IconView
 						Margin="0,0,5,0"
 						FontSize="12"
 						Foreground="{DynamicResource PrimaryBrush}"
-						Icon="Edit"/>
+						Icon="Edit_Regular"/>
 					<TextBlock
 						VerticalAlignment="Center"
 						FontSize="12"
@@ -151,7 +152,7 @@
 						Command="{Binding SubmitCommand}"
 						DockPanel.Dock="Right"
 						ToolTip="{Binding SubmitToolTip}">
-						<bf:IconText Icon="{Binding SubmitIcon}"/>
+						<icons:IconView Icon="{Binding SubmitIcon}"/>
 					</Button>
 
 					<Button
@@ -181,9 +182,9 @@
 						Padding="0"
 						IsChecked="{Binding IsQuickPresetsOpen, Mode=TwoWay}"
 						ToolTip="Quick Search Presets">
-						<bf:IconText Icon="ChevronDown" RenderTransformOrigin="0.5,0.5">
-							<bf:IconText.Style>
-								<Style TargetType="bf:IconText" BasedOn="{StaticResource {x:Type bf:IconText}}">
+						<icons:IconView Icon="ChevronDown_Regular" RenderTransformOrigin="0.5,0.5">
+							<icons:IconView.Style>
+								<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
 									<Style.Triggers>
 										<DataTrigger Binding="{Binding IsQuickPresetsOpen}" Value="True">
 											<Setter Property="LayoutTransform">
@@ -194,8 +195,8 @@
 										</DataTrigger>
 									</Style.Triggers>
 								</Style>
-							</bf:IconText.Style>
-						</bf:IconText>
+							</icons:IconView.Style>
+						</icons:IconView>
 					</ToggleButton>
 
 					<Border Style="{StaticResource HorizontalSeparator}"/>
@@ -207,7 +208,7 @@
 						Command="{Binding OpenSearchPanelCommand}"
 						DockPanel.Dock="Right"
 						ToolTip="Open Search Panel">
-						<bf:IconText Icon="Open"/>
+						<icons:IconView Icon="Open_Regular"/>
 					</Button>
 
 					<Button
@@ -217,7 +218,7 @@
 						Command="{Binding OpenSearchHistoryPanelCommand}"
 						DockPanel.Dock="Right"
 						ToolTip="Open Search History Panel">
-						<bf:IconText Icon="History"/>
+						<icons:IconView Icon="History_Regular"/>
 					</Button>
 
 				</wpf:SpacingStackPanel>
@@ -248,7 +249,7 @@
 									Command="{Binding SaveCurrentPresetCommand}"
 									ToolTip="Save current input as preset"
 									Visibility="{Binding IsBrowsingPresets, Converter={StaticResource Boolean2VisibilityConverter}}">
-									<bf:HorizontalIconText FontSize="12" IconName="Add" IconSize="12" Spacing="4" Text="Save"/>
+									<bf:HorizontalIconText FontSize="12" IconName="Add_Regular" IconSize="12" Spacing="4" Text="Save"/>
 								</Button>
 								<ToggleButton
 									Height="24"
@@ -256,7 +257,7 @@
 									Padding="7,0"
 									IsChecked="{Binding IsManagingPresets, Mode=TwoWay}"
 									ToolTip="Manage quick search presets">
-									<bf:HorizontalIconText FontSize="12" IconName="Edit" IconSize="12" Spacing="4" Text="Edit"/>
+									<bf:HorizontalIconText FontSize="12" IconName="Edit_Regular" IconSize="12" Spacing="4" Text="Edit"/>
 								</ToggleButton>
 							</StackPanel>
 							<TextBlock
@@ -314,7 +315,7 @@
 												CommandParameter="{Binding}"
 												Opacity="0"
 												ToolTip="Search immediately">
-												<bf:IconText Icon="Search"/>
+												<icons:IconView Icon="Search_Regular"/>
 											</Button>
 										</Grid>
 										<DataTemplate.Triggers>
@@ -372,7 +373,7 @@
 								Padding="0"
 								Command="{Binding AddQuickPresetCommand}"
 								ToolTip="Add preset">
-								<bf:IconText Icon="Add"/>
+								<icons:IconView Icon="Add_Regular"/>
 							</Button>
 						</Grid>
 
@@ -440,21 +441,21 @@
 													Command="{StaticResource MoveQuickPresetUpCommand}"
 													CommandParameter="{Binding}"
 													ToolTip="Move up">
-													<bf:IconText Icon="ChevronUp"/>
+													<icons:IconView Icon="ChevronUp_Regular"/>
 												</Button>
 												<Button
 													Style="{StaticResource PresetIconActionButton}"
 													Command="{StaticResource MoveQuickPresetDownCommand}"
 													CommandParameter="{Binding}"
 													ToolTip="Move down">
-													<bf:IconText Icon="ChevronDown"/>
+													<icons:IconView Icon="ChevronDown_Regular"/>
 												</Button>
 												<Button
 													Style="{StaticResource PresetIconActionButton}"
 													Command="{StaticResource DeleteQuickPresetCommand}"
 													CommandParameter="{Binding}"
 													ToolTip="Delete">
-													<bf:IconText Icon="Dismiss"/>
+													<icons:IconView Icon="Dismiss_Regular"/>
 												</Button>
 											</StackPanel>
 										</Grid>

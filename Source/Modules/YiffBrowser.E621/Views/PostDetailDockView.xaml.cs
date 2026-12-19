@@ -1013,7 +1013,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		ContextMenu menu = new();
 
 		MenuItem copyItem = new() { Header = "Copy Comment" };
-		IconExtension.SetIcon(copyItem, IconNameEnum.Copy);
+		IconExtension.SetIcon(copyItem, IconNameEnum.Copy_Regular);
 		copyItem.Click += (_, _) => {
 			string body = commentVm.Comment.Body ?? string.Empty;
 			if (body.IsNotBlank()) {
@@ -1030,14 +1030,14 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				Header = commentVm.HasVotedUp ? "Remove Upvote" : "Upvote Comment",
 				Command = commentVm.VoteUpCommand,
 			};
-			IconExtension.SetIcon(upvoteItem, IconNameEnum.ChevronUp);
+			IconExtension.SetIcon(upvoteItem, IconNameEnum.ChevronUp_Regular);
 			menu.Items.Add(upvoteItem);
 
 			MenuItem downvoteItem = new() {
 				Header = commentVm.HasVotedDown ? "Remove Downvote" : "Downvote Comment",
 				Command = commentVm.VoteDownCommand,
 			};
-			IconExtension.SetIcon(downvoteItem, IconNameEnum.ChevronDown);
+			IconExtension.SetIcon(downvoteItem, IconNameEnum.ChevronDown_Regular);
 			menu.Items.Add(downvoteItem);
 		}
 

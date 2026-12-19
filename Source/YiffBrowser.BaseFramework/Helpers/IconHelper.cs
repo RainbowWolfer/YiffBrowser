@@ -14,6 +14,11 @@ public static class IconHelper {
 		}
 	}
 
+	public static IconView ToContextMenuIcon(this IconNameEnum icon) => new() {
+		Icon = icon,
+		FontSize = 16.0,
+	};
+
 	public static Image ToContextMenuIcon(this ImageSource imageSource) => new() {
 		Source = imageSource,
 		Height = 16,

@@ -26,7 +26,7 @@ public partial class SearchHistoryPanel : UserControl {
 internal class SearchHistoryPanelItem : DockPanelItemBase<SearchHistoryPanel> {
 	public SearchHistoryPanelItem() {
 		Name = "Search History";
-		Icon = IconNameEnum.History;
+		Icon = IconNameEnum.History_Regular;
 	}
 }
 

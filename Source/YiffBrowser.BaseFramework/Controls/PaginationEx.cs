@@ -30,13 +30,13 @@ public class PaginationEx : Pagination {
 
 		if (GetTemplateChild("PART_ButtonLeft") is Button button_left) {
 			IconElement.SetGeometry(button_left, null);
-			button_left.Content = new IconText { Icon = IconNameEnum.ChevronLeft };
+			button_left.Content = new IconView { Icon = IconNameEnum.ChevronLeft_Regular, FontSize = 16.0 };
 			button_left.Padding = new Thickness(0);
 		}
 
 		if (GetTemplateChild("PART_ButtonRight") is Button button_right) {
 			IconElement.SetGeometry(button_right, null);
-			button_right.Content = new IconText { Icon = IconNameEnum.ChevronRight };
+			button_right.Content = new IconView { Icon = IconNameEnum.ChevronRight_Regular, FontSize = 16.0 };
 			button_right.Padding = new Thickness(0);
 		}
 
@@ -73,13 +73,13 @@ public class PaginationEx : Pagination {
 		MenuItem openForeground = new() {
 			Header = $"Open Page {page} in New Tab",
 		};
-		IconExtension.SetIcon(openForeground, IconNameEnum.Open);
+		IconExtension.SetIcon(openForeground, IconNameEnum.Open_Regular);
 		openForeground.Click += (_, _) => OpenPageInNewTabRequested?.Invoke(page, true);
 
 		MenuItem openBackground = new() {
 			Header = $"Open Page {page} in Background Tab",
 		};
-		IconExtension.SetIcon(openBackground, IconNameEnum.TabAdd);
+		IconExtension.SetIcon(openBackground, IconNameEnum.TabAdd_Regular);
 		openBackground.Click += (_, _) => OpenPageInNewTabRequested?.Invoke(page, false);
 
 		menu.Items.Add(openForeground);

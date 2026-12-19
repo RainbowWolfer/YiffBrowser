@@ -247,4 +247,14 @@ public class TagListsEvaluatorTests {
 			Assert.True(icons.Add(icon), $"Duplicate resolved icon: {icon} ({option.Name})");
 		}
 	}
+
+	[Fact]
+	public void FluentGlyphMap_Resolves_Legacy_V1_Enum_Names_For_Profile_Compatibility() {
+		Assert.Equal(IconNameEnum.Premium_Regular, FluentGlyphMap.FromGlyph("Premium"));
+		Assert.Equal(IconNameEnum.AnimalCat_Regular, FluentGlyphMap.FromGlyph("AnimalCat"));
+		Assert.Equal(IconNameEnum.LockClosed_Regular, FluentGlyphMap.FromGlyph("LockClosed"));
+		Assert.Equal(IconNameEnum.Person_Filled, FluentGlyphMap.FromGlyph("PersonFilled"));
+		Assert.Equal(IconNameEnum.Heart_Filled, FluentGlyphMap.FromGlyph("HeartFilled"));
+		Assert.Equal(IconNameEnum.EyeOpen, FluentGlyphMap.FromGlyph("EyeOpen"));
+	}
 }

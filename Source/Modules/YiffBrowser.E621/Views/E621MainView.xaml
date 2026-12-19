@@ -11,6 +11,7 @@
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
 	xmlns:ex="clr-namespace:YiffBrowser.E621.Extensions"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:i="clr-namespace:YiffBrowser.E621.Interfaces"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -101,10 +102,10 @@
 
 								<GridSplitter.ContextMenu>
 									<ContextMenu>
-										<MenuItem bf:IconExtension.Icon="ChevronDown" Command="{StaticResource CollapseDockPanelCommand}" Header="Collapse Panel"/>
-										<MenuItem bf:IconExtension.Icon="ChevronUp" Command="{StaticResource ExpandDockPanelCommand}" Header="Expand Panel"/>
+										<MenuItem bf:IconExtension.Icon="ChevronDown_Regular" Command="{StaticResource CollapseDockPanelCommand}" Header="Collapse Panel"/>
+										<MenuItem bf:IconExtension.Icon="ChevronUp_Regular" Command="{StaticResource ExpandDockPanelCommand}" Header="Expand Panel"/>
 										<Separator/>
-										<MenuItem bf:IconExtension.Icon="Dismiss" Command="{Binding Source={StaticResource ViewModel}, Path=Data.CloseAllDockPanelsCommand}" Header="Close All Panels"/>
+										<MenuItem bf:IconExtension.Icon="Dismiss_Regular" Command="{Binding Source={StaticResource ViewModel}, Path=Data.CloseAllDockPanelsCommand}" Header="Close All Panels"/>
 									</ContextMenu>
 								</GridSplitter.ContextMenu>
 
@@ -129,12 +130,12 @@
 				<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="240" MaxWidth="360">
 					<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
 						<DockPanel LastChildFill="True">
-							<bf:IconText
+							<icons:IconView
 								Width="16"
 								Margin="4,0,8,0"
 								VerticalAlignment="Center"
 								DockPanel.Dock="Left"
-								Icon="Info"/>
+								Icon="Info_Regular"/>
 							<StackPanel>
 								<TextBlock FontWeight="Bold" Text="{Binding CloseTabsConfirmTitle}"/>
 								<TextBlock
@@ -192,7 +193,7 @@
 							Color="Black"/>
 					</Border.Effect>
 					<StackPanel HorizontalAlignment="Center">
-						<bf:IconText
+						<icons:IconView
 							HorizontalAlignment="Center"
 							FontSize="28"
 							Foreground="{DynamicResource PrimaryBrush}"
@@ -263,12 +264,12 @@
 								</Border>
 
 								<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-									<bf:IconText
+									<icons:IconView
 										Margin="0,0,8,0"
 										VerticalAlignment="Center"
 										FontSize="15"
 										Foreground="{DynamicResource PrimaryBrush}"
-										Icon="History"/>
+										Icon="History_Regular"/>
 									<TextBlock
 										VerticalAlignment="Center"
 										FontSize="13.5"
@@ -413,7 +414,7 @@
 											</StackPanel>
 
 											<!-- Left icon + title -->
-											<bf:IconText
+											<icons:IconView
 												Width="16"
 												Margin="0,0,8,0"
 												VerticalAlignment="Center"

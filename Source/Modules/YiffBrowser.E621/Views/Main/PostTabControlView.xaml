@@ -11,6 +11,7 @@
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
 	xmlns:ex="clr-namespace:YiffBrowser.E621.Extensions"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:i="clr-namespace:YiffBrowser.E621.Interfaces"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -103,14 +104,14 @@
 
 			<c:TabControlEx.HeaderContextMenu>
 				<ContextMenu>
-					<MenuItem bf:IconExtension.Icon="TabAdd" Command="{StaticResource NewTabCommand}" Header="New Tab"/>
-					<MenuItem bf:IconExtension.Icon="Delete" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
+					<MenuItem bf:IconExtension.Icon="TabAdd_Regular" Command="{StaticResource NewTabCommand}" Header="New Tab"/>
+					<MenuItem bf:IconExtension.Icon="Delete_Regular" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
 
 					<MenuItem Header="Recent Closed Tabs" ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}" ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
 
 					<Separator/>
 
-					<MenuItem bf:IconExtension.Icon="PanelLeft" Header="Tab Docks">
+					<MenuItem bf:IconExtension.Icon="PanelLeft_Regular" Header="Tab Docks">
 						<MenuItem Header="Top" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Top}"/>
 
 						<MenuItem Header="Left" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Left}"/>
@@ -130,9 +131,9 @@
 					<Setter Property="ContextMenu">
 						<Setter.Value>
 							<ContextMenu>
-								<MenuItem bf:IconExtension.Icon="TabAdd" Command="{StaticResource NewTabCommand}" Header="New Tab"/>
+								<MenuItem bf:IconExtension.Icon="TabAdd_Regular" Command="{StaticResource NewTabCommand}" Header="New Tab"/>
 								<MenuItem
-									bf:IconExtension.Icon="Copy"
+									bf:IconExtension.Icon="Copy_Regular"
 									Command="{StaticResource CloneTabCommand}"
 									CommandParameter="{Binding}"
 									Header="Clone Tab"/>
@@ -140,22 +141,22 @@
 								<Separator/>
 
 								<MenuItem
-									bf:IconExtension.Icon="ArrowClockwise"
+									bf:IconExtension.Icon="ArrowClockwise_Regular"
 									Command="{StaticResource RefreshTabCommand}"
 									CommandParameter="{Binding}"
 									Header="Refresh"/>
 								<MenuItem
-									bf:IconExtension.Icon="Edit"
+									bf:IconExtension.Icon="Edit_Regular"
 									Command="{StaticResource EditTagsCommand}"
 									CommandParameter="{Binding}"
 									Header="Edit Tags"/>
 								<MenuItem
-									bf:IconExtension.Icon="Copy"
+									bf:IconExtension.Icon="Copy_Regular"
 									Command="{StaticResource CopyTabTagsCommand}"
 									CommandParameter="{Binding}"
 									Header="Copy Tags"/>
 								<MenuItem
-									bf:IconExtension.Icon="Search"
+									bf:IconExtension.Icon="Search_Regular"
 									Command="{StaticResource AppendSearchCommand}"
 									CommandParameter="{Binding}"
 									Header="Append Search"/>
@@ -163,7 +164,7 @@
 								<Separator/>
 
 								<MenuItem
-									bf:IconExtension.Icon="Dismiss"
+									bf:IconExtension.Icon="Dismiss_Regular"
 									Command="{StaticResource PromptCloseTabCommand}"
 									CommandParameter="{Binding}"
 									Header="{Binding Source={StaticResource ViewModel}, Path=Data.TabContextCloseHeader}"/>
@@ -194,7 +195,7 @@
 
 								<Separator/>
 
-								<MenuItem bf:IconExtension.Icon="PanelLeft" Header="Tab Docks">
+								<MenuItem bf:IconExtension.Icon="PanelLeft_Regular" Header="Tab Docks">
 									<MenuItem Header="Top" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static Dock.Top}}"/>
 
 									<MenuItem Header="Left" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static Dock.Left}}"/>
@@ -229,17 +230,17 @@
 
 							<!-- display only when video playing -->
 							<Border Margin="4,0,0,0" DockPanel.Dock="Left" Visibility="{Binding IsVideoPlaying, Converter={StaticResource Boolean2VisibilityConverter}}">
-								<bf:IconText FontSize="14" Icon="Speaker1"/>
+								<icons:IconView FontSize="14" Icon="Speaker1_Regular"/>
 							</Border>
 
 							<!-- display only when viewing detail of picture -->
 							<Border Margin="4,0,0,0" DockPanel.Dock="Left" Visibility="{Binding IsViewingImageDetail, Converter={StaticResource Boolean2VisibilityConverter}}">
-								<bf:IconText FontSize="14" Icon="Image"/>
+								<icons:IconView FontSize="14" Icon="Image_Regular"/>
 							</Border>
 
 							<!-- display only when viewing detail of video (not playing) -->
 							<Border Margin="4,0,0,0" DockPanel.Dock="Left" Visibility="{Binding IsViewingVideoDetail, Converter={StaticResource Boolean2VisibilityConverter}}">
-								<bf:IconText FontSize="14" Icon="Video"/>
+								<icons:IconView FontSize="14" Icon="Video_Regular"/>
 							</Border>
 
 							<StackPanel Name="buttonPanel" DockPanel.Dock="Right" Visibility="Visible">
@@ -253,7 +254,7 @@
 									BorderThickness="0"
 									Cursor="Hand"
 									ToolTip="Close this tab">
-									<bf:IconText VerticalAlignment="Top" FontSize="10" Icon="Dismiss"/>
+									<icons:IconView VerticalAlignment="Top" FontSize="10" Icon="Dismiss_Regular"/>
 								</Button>
 							</StackPanel>
 
@@ -267,7 +268,7 @@
 																RadiusY="1.5"/>-->
 
 							<!--<Border Name="iconPanel" Margin="4,0,0,2" VerticalAlignment="Bottom">
-																<bf:IconText Icon="Dismiss"/>
+																<icons:IconView Icon="Dismiss_Regular"/>
 															</Border>-->
 
 							<TextBlock Margin="4,0,0,2" VerticalAlignment="Bottom" Text="{Binding Title}"/>
@@ -378,13 +379,13 @@
 											Stroke="{DynamicResource PrimaryTextBrush}"
 											StrokeThickness="2"
 											Visibility="Collapsed"/>
-										<bf:IconText
+										<icons:IconView
 											x:Name="SelectionCheck"
 											HorizontalAlignment="Center"
 											VerticalAlignment="Center"
 											FontSize="11"
 											Foreground="{Binding ForegroundBrush}"
-											Icon="Checkmark"
+											Icon="Checkmark_Regular"
 											Visibility="Collapsed"/>
 									</Grid>
 								</Button>
@@ -403,7 +404,7 @@
 						Click="GroupEditorNewTab_Click"
 						Cursor="Hand">
 						<StackPanel Orientation="Horizontal">
-							<bf:IconText Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13" Icon="TabAdd"/>
+							<icons:IconView Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13" Icon="TabAdd_Regular"/>
 							<TextBlock VerticalAlignment="Center" Text="New Tab in Group"/>
 						</StackPanel>
 					</Button>
@@ -418,7 +419,7 @@
 						Click="GroupEditorToggleCollapse_Click"
 						Cursor="Hand">
 						<StackPanel Orientation="Horizontal">
-							<bf:IconText x:Name="GroupEditorCollapseIcon" Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13" Icon="ChevronUp"/>
+							<icons:IconView x:Name="GroupEditorCollapseIcon" Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13" Icon="ChevronUp_Regular"/>
 							<TextBlock x:Name="GroupEditorCollapseText" VerticalAlignment="Center" Text="Collapse Group"/>
 						</StackPanel>
 					</Button>
@@ -432,7 +433,7 @@
 						Click="GroupEditorUngroup_Click"
 						Cursor="Hand">
 						<StackPanel Orientation="Horizontal">
-							<bf:IconText Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13" Icon="SubtractCircle"/>
+							<icons:IconView Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13" Icon="SubtractCircle_Regular"/>
 							<TextBlock VerticalAlignment="Center" Text="Ungroup"/>
 						</StackPanel>
 					</Button>
@@ -447,7 +448,7 @@
 						Click="GroupEditorCloseGroup_Click"
 						Cursor="Hand">
 						<StackPanel Orientation="Horizontal">
-							<bf:IconText Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13" Icon="Delete"/>
+							<icons:IconView Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13" Icon="Delete_Regular"/>
 							<TextBlock VerticalAlignment="Center" Text="Close Group"/>
 						</StackPanel>
 					</Button>
@@ -535,7 +536,7 @@
 												DockPanel.Dock="Right"
 												Tag="{Binding}"
 												ToolTip="Close tab">
-												<bf:IconText FontSize="10" Icon="Dismiss"/>
+												<icons:IconView FontSize="10" Icon="Dismiss_Regular"/>
 											</Button>
 
 											<Border

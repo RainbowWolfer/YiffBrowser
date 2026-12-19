@@ -42,7 +42,7 @@
 			<Button.ContextMenu>
 				<ContextMenu>
 					<MenuItem x:Name="CopyItem"
-						bf:IconExtension.Icon="Copy"
+						bf:IconExtension.Icon="Copy_Regular"
 						Click="CopyItem_Click"
 						Header="Copy"/>
 				</ContextMenu>

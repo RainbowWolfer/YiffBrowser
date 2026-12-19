@@ -5,6 +5,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:b="RW.Base.WPF"
 	xmlns:bf="YiffBrowser.BaseFramework"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:c="clr-namespace:YiffBrowser.E621.Controls"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
@@ -57,7 +58,7 @@
 							Height="30"
 							Click="FitView_Click"
 							ToolTip="Fit to view (Home)">
-							<bf:IconText Icon="FullScreenMaximize"/>
+							<icons:IconView Icon="FullScreenMaximize_Regular"/>
 						</Button>
 						<Button
 							Style="{StaticResource Button.Custom.Icon}"
@@ -65,7 +66,7 @@
 							Height="30"
 							Click="ResetZoom_Click"
 							ToolTip="Reset zoom to 100% (Ctrl+0)">
-							<bf:IconText Icon="ZoomIn"/>
+							<icons:IconView Icon="ZoomIn_Regular"/>
 						</Button>
 						<Button
 							Style="{StaticResource Button.Custom.Icon}"
@@ -73,7 +74,7 @@
 							Height="30"
 							Command="{Binding RefreshCommand}"
 							ToolTip="Refresh">
-							<bf:IconText Icon="ArrowClockwise"/>
+							<icons:IconView Icon="ArrowClockwise_Regular"/>
 						</Button>
 					</StackPanel>
 				</Grid>

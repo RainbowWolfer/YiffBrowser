@@ -10,6 +10,7 @@
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:ex="clr-namespace:YiffBrowser.E621.Extensions"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:models="clr-namespace:YiffBrowser.E621.Models"
@@ -73,7 +74,7 @@
 								ToolTip="{Binding NotesToggleToolTip}"
 								Visibility="{Binding HasNotes, Converter={StaticResource Boolean2VisibilityConverter}}">
 								<Grid>
-									<bf:IconText Icon="CommentNote" Visibility="{Binding IsLoadingNotes, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+									<icons:IconView Icon="CommentNote_Regular" Visibility="{Binding IsLoadingNotes, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 									<ProgressBar
 										Width="16"
 										Height="4"
@@ -92,7 +93,7 @@
 								bf:ShortcutUI.ToolTipActionId="Detail.ToggleSlidePanel"
 								bf:ShortcutUI.ToolTipPrefix="Toggle Slide Panel"
 								IsChecked="{Binding ShowSlidePanel}">
-								<bf:IconText Icon="TableStackAbove"/>
+								<icons:IconView Icon="TableStackAbove_Regular"/>
 							</ToggleButton>
 
 							<ToggleButton
@@ -104,10 +105,10 @@
 								IsChecked="{Binding RightSideGrid.IsExpanded, Mode=TwoWay}">
 								<bf:BoolContent Bool="{Binding RightSideGrid.IsExpanded}">
 									<bf:BoolContent.TrueContent>
-										<bf:IconText Icon="PanelLeft"/>
+										<icons:IconView Icon="PanelLeft_Regular"/>
 									</bf:BoolContent.TrueContent>
 									<bf:BoolContent.FalseContent>
-										<bf:IconText Icon="PanelRight"/>
+										<icons:IconView Icon="PanelRight_Regular"/>
 									</bf:BoolContent.FalseContent>
 								</bf:BoolContent>
 							</ToggleButton>
@@ -126,10 +127,10 @@
 							IsChecked="{Binding LeftSideGrid.IsExpanded, Mode=TwoWay}">
 							<bf:BoolContent Bool="{Binding LeftSideGrid.IsExpanded}">
 								<bf:BoolContent.TrueContent>
-									<bf:IconText Icon="PanelRight"/>
+									<icons:IconView Icon="PanelRight_Regular"/>
 								</bf:BoolContent.TrueContent>
 								<bf:BoolContent.FalseContent>
-									<bf:IconText Icon="PanelLeft"/>
+									<icons:IconView Icon="PanelLeft_Regular"/>
 								</bf:BoolContent.FalseContent>
 							</bf:BoolContent>
 						</ToggleButton>
@@ -137,7 +138,7 @@
 						<Border Style="{StaticResource HorizontalSeparator}"/>
 
 						<Button Width="70" Height="30" bf:ShortcutUI.ToolTipActionId="Nav.Back" bf:ShortcutUI.ToolTipPrefix="Back to List" Command="{Binding ParentViewModel.QuitPostDetailViewCommand}">
-							<bf:HorizontalIconText IconName="ChevronLeft" Text="Back"/>
+							<bf:HorizontalIconText IconName="ChevronLeft_Regular" Text="Back"/>
 						</Button>
 
 						<Button
@@ -147,8 +148,8 @@
 							bf:ShortcutUI.ToolTipActionId="Detail.PreviousPost"
 							bf:ShortcutUI.ToolTipPrefix="Previous Post"
 							Command="{Binding ParentViewModel.PreviousPostCommand}">
-							<!--<bf:HorizontalIconText IconName="ArrowLeft"/>-->
-							<bf:IconText Icon="ArrowLeft"/>
+							<!--<bf:HorizontalIconText IconName="ArrowLeft_Regular"/>-->
+							<icons:IconView Icon="ArrowLeft_Regular"/>
 						</Button>
 
 						<Button
@@ -158,8 +159,8 @@
 							bf:ShortcutUI.ToolTipActionId="Detail.NextPost"
 							bf:ShortcutUI.ToolTipPrefix="Next Post"
 							Command="{Binding ParentViewModel.NextPostCommand}">
-							<!--<bf:HorizontalIconText IconName="ArrowRight"/>-->
-							<bf:IconText Icon="ArrowRight"/>
+							<!--<bf:HorizontalIconText IconName="ArrowRight_Regular"/>-->
+							<icons:IconView Icon="ArrowRight_Regular"/>
 						</Button>
 
 						<!-- Slideshow Split ToggleButton -->
@@ -168,15 +169,15 @@
 								<ToggleButton Style="{StaticResource ToggleButton.Split.Left}" IsChecked="{Binding IsSlideshowRunning, Mode=TwoWay}" ToolTip="{Binding SlideshowToolTip}">
 									<bf:BoolContent Bool="{Binding IsSlideshowRunning}">
 										<bf:BoolContent.TrueContent>
-											<bf:IconText Icon="Pause"/>
+											<icons:IconView Icon="Pause_Regular"/>
 										</bf:BoolContent.TrueContent>
 										<bf:BoolContent.FalseContent>
-											<bf:IconText Icon="Play"/>
+											<icons:IconView Icon="Play_Regular"/>
 										</bf:BoolContent.FalseContent>
 									</bf:BoolContent>
 								</ToggleButton>
 								<Button x:Name="SlideshowSettingsButton" Style="{StaticResource Button.Split.Right}" ToolTip="Slideshow settings">
-									<bf:IconText FontSize="12" Icon="ChevronDown"/>
+									<icons:IconView FontSize="12" Icon="ChevronDown_Regular"/>
 								</Button>
 							</StackPanel>
 
@@ -193,7 +194,7 @@
 											<bf:HorizontalIconText
 												FontSize="12"
 												FontWeight="SemiBold"
-												IconName="Clock"
+												IconName="Clock_Regular"
 												Spacing="6"
 												Text="Slideshow"/>
 										</DockPanel>
@@ -270,10 +271,10 @@
 							</Button.Style>
 							<bf:BoolContent Bool="{Binding IsCurrentPostDownloaded}">
 								<bf:BoolContent.TrueContent>
-									<bf:IconText Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark"/>
+									<icons:IconView Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark_Regular"/>
 								</bf:BoolContent.TrueContent>
 								<bf:BoolContent.FalseContent>
-									<bf:IconText Icon="ArrowDownload"/>
+									<icons:IconView Icon="ArrowDownload_Regular"/>
 								</bf:BoolContent.FalseContent>
 							</bf:BoolContent>
 						</Button>
@@ -285,7 +286,7 @@
 							Padding="0"
 							IsChecked="{Binding IsCurrentPostSelected, Mode=TwoWay}"
 							ToolTip="Toggle Select">
-							<bf:IconText Icon="SelectAllOn"/>
+							<icons:IconView Icon="SelectAllOn_Regular"/>
 						</ToggleButton>
 
 						<Border Style="{StaticResource HorizontalSeparator}"/>
@@ -347,10 +348,10 @@
 								</Grid.Style>
 								<bf:BoolContent Bool="{Binding Post.IsFavorited}">
 									<bf:BoolContent.TrueContent>
-										<bf:IconText Foreground="{DynamicResource DangerBrush}" Icon="HeartFilled"/>
+										<icons:IconView Foreground="{DynamicResource DangerBrush}" Icon="Heart_Filled"/>
 									</bf:BoolContent.TrueContent>
 									<bf:BoolContent.FalseContent>
-										<bf:IconText Icon="Heart"/>
+										<icons:IconView Icon="Heart_Regular"/>
 									</bf:BoolContent.FalseContent>
 								</bf:BoolContent>
 							</Grid>
@@ -364,15 +365,15 @@
 									Padding="0"
 									Command="{Binding VoteUpCommand}"
 									ToolTip="Upvote">
-									<bf:IconText Icon="ChevronUp" RenderTransformOrigin="0.5,0.5">
-										<bf:IconText.RenderTransform>
+									<icons:IconView Icon="ChevronUp_Regular" RenderTransformOrigin="0.5,0.5">
+										<icons:IconView.RenderTransform>
 											<TransformGroup>
 												<ScaleTransform ScaleX="1" ScaleY="1"/>
 												<TranslateTransform Y="0"/>
 											</TransformGroup>
-										</bf:IconText.RenderTransform>
-										<bf:IconText.Style>
-											<Style TargetType="bf:IconText" BasedOn="{StaticResource IconText}">
+										</icons:IconView.RenderTransform>
+										<icons:IconView.Style>
+											<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
 												<Style.Triggers>
 													<DataTrigger Binding="{Binding Post.HasVotedUp}" Value="True">
 														<Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
@@ -402,8 +403,8 @@
 													</DataTrigger>
 												</Style.Triggers>
 											</Style>
-										</bf:IconText.Style>
-									</bf:IconText>
+										</icons:IconView.Style>
+									</icons:IconView>
 								</Button>
 
 								<Button x:Name="ScoreDetailButton"
@@ -434,15 +435,15 @@
 									Padding="0"
 									Command="{Binding VoteDownCommand}"
 									ToolTip="Downvote">
-									<bf:IconText Icon="ChevronDown" RenderTransformOrigin="0.5,0.5">
-										<bf:IconText.RenderTransform>
+									<icons:IconView Icon="ChevronDown_Regular" RenderTransformOrigin="0.5,0.5">
+										<icons:IconView.RenderTransform>
 											<TransformGroup>
 												<ScaleTransform ScaleX="1" ScaleY="1"/>
 												<TranslateTransform Y="0"/>
 											</TransformGroup>
-										</bf:IconText.RenderTransform>
-										<bf:IconText.Style>
-											<Style TargetType="bf:IconText" BasedOn="{StaticResource IconText}">
+										</icons:IconView.RenderTransform>
+										<icons:IconView.Style>
+											<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
 												<Style.Triggers>
 													<DataTrigger Binding="{Binding Post.HasVotedDown}" Value="True">
 														<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
@@ -472,8 +473,8 @@
 													</DataTrigger>
 												</Style.Triggers>
 											</Style>
-										</bf:IconText.Style>
-									</bf:IconText>
+										</icons:IconView.Style>
+									</icons:IconView>
 								</Button>
 							</hc:ButtonGroup>
 
@@ -483,14 +484,14 @@
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}">
 											<Grid>
-												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="ChevronUp" Text="Upvotes"/>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="ChevronUp_Regular" Text="Upvotes"/>
 												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Foreground="{DynamicResource SuccessBrush}" Text="{Binding Post.Score.Up, TargetNullValue=0, FallbackValue=0}"/>
 											</Grid>
 										</Border>
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}">
 											<Grid>
-												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="ChevronDown" Text="Downvotes"/>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="ChevronDown_Regular" Text="Downvotes"/>
 												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Foreground="{DynamicResource DangerBrush}" Text="{Binding Post.Score.DownAbs, TargetNullValue=0, FallbackValue=0}"/>
 											</Grid>
 										</Border>
@@ -504,21 +505,21 @@
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}">
 											<Grid>
-												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="HeartFilled" Text="Favorites"/>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Heart_Filled" Text="Favorites"/>
 												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Post.FavCount, TargetNullValue=0}"/>
 											</Grid>
 										</Border>
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}">
 											<Grid>
-												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Comment" Text="Comments"/>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Comment_Regular" Text="Comments"/>
 												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Post.CommentCount, TargetNullValue=0}"/>
 											</Grid>
 										</Border>
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}">
 											<Grid>
-												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Person" Text="Your vote"/>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Person_Regular" Text="Your vote"/>
 												<TextBlock>
 													<TextBlock.Style>
 														<Style TargetType="TextBlock" BasedOn="{StaticResource ScoreDetailRowValue}">
@@ -553,7 +554,7 @@
 								Padding="7,0"
 								ToolTip="{Binding HighlightButtonToolTip}">
 								<Grid>
-									<bf:IconText Icon="Highlight" Opacity="0.7" Visibility="{Binding HasMatchedHighlights, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+									<icons:IconView Icon="Highlight_Regular" Opacity="0.7" Visibility="{Binding HasMatchedHighlights, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 									<StackPanel VerticalAlignment="Center" Orientation="Horizontal" Visibility="{Binding HasMatchedHighlights, Converter={StaticResource Boolean2VisibilityConverter}}">
 										<ItemsControl VerticalAlignment="Center" ItemsSource="{Binding ToolbarPreviewHighlights}">
 											<ItemsControl.ItemsPanel>
@@ -563,7 +564,7 @@
 											</ItemsControl.ItemsPanel>
 											<ItemsControl.ItemTemplate>
 												<DataTemplate DataType="{x:Type models:HighlightBadge}">
-													<bf:IconText
+													<icons:IconView
 														Margin="0,0,3,0"
 														VerticalAlignment="Center"
 														FontSize="14"
@@ -596,7 +597,7 @@
 											<bf:HorizontalIconText
 												FontSize="12"
 												FontWeight="SemiBold"
-												IconName="Highlight"
+												IconName="Highlight_Regular"
 												Spacing="6"
 												Text="Highlights"/>
 										</DockPanel>
@@ -627,7 +628,7 @@
 																		CommandParameter="{Binding}"
 																		ToolTip="Search rule tags"
 																		Visibility="{Binding HasSearchableTags, Converter={StaticResource Boolean2VisibilityConverter}}">
-																		<bf:IconText Icon="Search"/>
+																		<icons:IconView Icon="Search_Regular"/>
 																	</Button>
 																	<Button
 																		Width="24"
@@ -638,7 +639,7 @@
 																		Command="{StaticResource EditHighlightRuleCommand}"
 																		CommandParameter="{Binding}"
 																		ToolTip="Edit rule">
-																		<bf:IconText Icon="Edit"/>
+																		<icons:IconView Icon="Edit_Regular"/>
 																	</Button>
 																</StackPanel>
 

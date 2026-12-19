@@ -31,7 +31,7 @@ public partial class ClosedTabsPanel : UserControl {
 internal class ClosedTabsPanelItem : DockPanelItemBase<ClosedTabsPanel> {
 	public ClosedTabsPanelItem() {
 		Name = "Closed Tabs";
-		Icon = IconNameEnum.ArrowUndo;
+		Icon = IconNameEnum.ArrowUndo_Regular;
 	}
 
 	public override void Focus() {

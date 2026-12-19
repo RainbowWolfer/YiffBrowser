@@ -59,11 +59,11 @@ public static class E621FileTypeExtension {
 	};
 
 	public static IconNameEnum GetIcon(this E621FileType fileType) => fileType switch {
-		E621FileType.PNG or E621FileType.JPG or E621FileType.WEBP => IconNameEnum.Image,
-		E621FileType.GIF => IconNameEnum.Gif,
-		E621FileType.WEBM or E621FileType.MP4 => IconNameEnum.Video,
-		E621FileType.SWF => IconNameEnum.Document,
-		_ => IconNameEnum.QuestionCircle,
+		E621FileType.PNG or E621FileType.JPG or E621FileType.WEBP => IconNameEnum.Image_Regular,
+		E621FileType.GIF => IconNameEnum.Gif_Regular,
+		E621FileType.WEBM or E621FileType.MP4 => IconNameEnum.Video_Regular,
+		E621FileType.SWF => IconNameEnum.Document_Regular,
+		_ => IconNameEnum.QuestionCircle_Regular,
 	};
 
 	public static E621FileType GetFileType(this E621Post post) {

@@ -125,11 +125,11 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		}
 
 		MenuItem openForeground = new() { Header = $"Open Page {targetPage} in New Tab" };
-		YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(openForeground, RW.Icons.IconNameEnum.Open);
+		YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(openForeground, RW.Icons.IconNameEnum.Open_Regular);
 		openForeground.Click += (_, _) => viewModel.OpenSpecificPageInNewTab(targetPage, activate: true);
 
 		MenuItem openBackground = new() { Header = $"Open Page {targetPage} in Background Tab" };
-		YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(openBackground, RW.Icons.IconNameEnum.TabAdd);
+		YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(openBackground, RW.Icons.IconNameEnum.TabAdd_Regular);
 		openBackground.Click += (_, _) => viewModel.OpenSpecificPageInNewTab(targetPage, activate: false);
 
 		menu.Items.Add(openForeground);
@@ -207,7 +207,7 @@ internal partial class PostsView : UserControl, IPostTabContent {
 				};
 				YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(
 					item,
-					allPresent ? RW.Icons.IconNameEnum.Checkmark : RW.Icons.IconNameEnum.Bookmark);
+					allPresent ? RW.Icons.IconNameEnum.Checkmark_Regular : RW.Icons.IconNameEnum.Bookmark_Regular);
 				string colId = col.Id;
 				item.Click += (_, _) => viewModel.AddPostsToCollection(targetPosts, colId);
 				addMenu.Items.Add(item);
@@ -218,7 +218,7 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		MenuItem createNew = new() {
 			Header = "New Collection...",
 		};
-		YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(createNew, RW.Icons.IconNameEnum.Add);
+		YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(createNew, RW.Icons.IconNameEnum.Add_Regular);
 		createNew.Click += (_, _) => PromptCreateCollectionAndAdd(targetPosts);
 		addMenu.Items.Add(createNew);
 	}

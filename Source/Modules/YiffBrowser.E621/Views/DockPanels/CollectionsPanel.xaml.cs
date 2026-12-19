@@ -37,7 +37,7 @@ public partial class CollectionsPanel : UserControl {
 internal class CollectionsPanelItem : DockPanelItemBase<CollectionsPanel> {
 	public CollectionsPanelItem() {
 		Name = "Collections";
-		Icon = IconNameEnum.Bookmark;
+		Icon = IconNameEnum.Bookmark_Regular;
 	}
 
 	public override void Focus() {

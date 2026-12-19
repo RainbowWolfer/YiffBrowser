@@ -9,6 +9,7 @@
 	xmlns:dd="urn:gong-wpf-dragdrop"
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:models="clr-namespace:YiffBrowser.E621.Models"
 	xmlns:models_e621="clr-namespace:YiffBrowser.E621.Models.E621"
@@ -92,12 +93,12 @@
 									</Border.Effect>
 
 									<DockPanel>
-										<bf:IconText Name="VideoIcon"
+										<icons:IconView Name="VideoIcon"
 											Margin="0,0,4,0"
 											VerticalAlignment="Center"
 											FontSize="14"
 											Foreground="{DynamicResource PrimaryBrush}"
-											Icon="Play"
+											Icon="Play_Regular"
 											Visibility="Collapsed"/>
 										<TextBlock
 											VerticalAlignment="Center"
@@ -126,7 +127,7 @@
 									</Border.Effect>
 
 									<DockPanel Height="26">
-										<bf:IconText Margin="0,0,4,0" VerticalAlignment="Center" Icon="SpeakerOff"/>
+										<icons:IconView Margin="0,0,4,0" VerticalAlignment="Center" Icon="SpeakerOff_Regular"/>
 										<!--<TextBlock VerticalAlignment="Center" FontSize="16" Text="Sound"/>-->
 									</DockPanel>
 
@@ -150,7 +151,7 @@
 									</Border.Effect>
 
 									<DockPanel Height="26">
-										<bf:IconText Margin="0,0,4,0" VerticalAlignment="Center" Icon="Speaker2"/>
+										<icons:IconView Margin="0,0,4,0" VerticalAlignment="Center" Icon="Speaker2_Regular"/>
 										<TextBlock VerticalAlignment="Center" FontSize="16" Text="Sound"/>
 									</DockPanel>
 
@@ -174,7 +175,7 @@
 									</Border.Effect>
 
 									<DockPanel Height="26">
-										<bf:IconText Margin="0,0,4,0" VerticalAlignment="Center" Icon="Speaker2"/>
+										<icons:IconView Margin="0,0,4,0" VerticalAlignment="Center" Icon="Speaker2_Regular"/>
 										<TextBlock VerticalAlignment="Center" FontSize="16" Text="Sound Warning"/>
 									</DockPanel>
 
@@ -386,7 +387,7 @@
 													</Style.Triggers>
 												</Style>
 											</Button.Style>
-											<bf:HorizontalIconText IconName="HeartFilled" Text="{Binding FavCount}">
+											<bf:HorizontalIconText IconName="Heart_Filled" Text="{Binding FavCount}">
 												<bf:HorizontalIconText.Style>
 													<Style TargetType="bf:HorizontalIconText" BasedOn="{StaticResource PostCardStatIcon}">
 														<Style.Triggers>
@@ -401,7 +402,7 @@
 										</Button>
 
 										<Button Style="{StaticResource PostCardStatButton}" Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=OpenCommentsCommand}" ToolTip="Comments">
-											<bf:HorizontalIconText Style="{StaticResource PostCardStatIcon}" IconName="Comment" Text="{Binding CommentCount}"/>
+											<bf:HorizontalIconText Style="{StaticResource PostCardStatIcon}" IconName="Comment_Regular" Text="{Binding CommentCount}"/>
 										</Button>
 
 									</wpf:SpacingStackPanel>
@@ -503,13 +504,13 @@
 									CornerRadius="8"
 									ToolTip="Downloaded"
 									Visibility="{TemplateBinding IsDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}">
-									<bf:IconText
+									<icons:IconView
 										Margin="0,0,1,0"
 										HorizontalAlignment="Center"
 										VerticalAlignment="Center"
 										FontSize="14"
 										Foreground="White"
-										Icon="DocumentCheckmark"/>
+										Icon="DocumentCheckmark_Regular"/>
 								</Border>
 
 								<StackPanel>
@@ -592,12 +593,12 @@
 									<Border.Background>
 										<SolidColorBrush x:Name="SelectionBadgeBrush" Color="#99000000"/>
 									</Border.Background>
-									<bf:IconText x:Name="SelectionCheck"
+									<icons:IconView x:Name="SelectionCheck"
 										HorizontalAlignment="Center"
 										VerticalAlignment="Center"
 										FontSize="12"
 										Foreground="White"
-										Icon="Checkmark"
+										Icon="Checkmark_Regular"
 										Opacity="0"/>
 								</Border>
 
@@ -673,7 +674,7 @@
 								<TextBlock Margin="10,0,10,0" VerticalAlignment="Center" Text="{TemplateBinding FromName}"/>
 
 								<StackPanel Orientation="Horizontal" Visibility="{TemplateBinding ToName, Converter={StaticResource String2VisibilityConverter}}">
-									<bf:IconText VerticalAlignment="Center" FontSize="12" Icon="ArrowRight"/>
+									<icons:IconView VerticalAlignment="Center" FontSize="12" Icon="ArrowRight_Regular"/>
 									<TextBlock Margin="10,0,10,0" VerticalAlignment="Center" Text="{TemplateBinding ToName}"/>
 								</StackPanel>
 
@@ -826,13 +827,13 @@
 								Tag="TabGroupPill"
 								Visibility="Collapsed">
 								<DockPanel LastChildFill="True">
-									<bf:IconText Name="groupPillChevron"
+									<icons:IconView Name="groupPillChevron"
 										Margin="0,0,4,0"
 										VerticalAlignment="Center"
 										DockPanel.Dock="Left"
 										FontSize="10"
 										Foreground="{Binding GroupPillForegroundBrush, FallbackValue=White}"
-										Icon="ChevronDown"
+										Icon="ChevronDown_Regular"
 										Visibility="Collapsed"/>
 									<TextBlock Name="groupPillText"
 										MaxWidth="120"
@@ -890,7 +891,7 @@
 						</DataTrigger>
 
 						<DataTrigger Binding="{Binding IsTabHeaderHidden, FallbackValue=False}" Value="True">
-							<Setter TargetName="groupPillChevron" Property="Icon" Value="ChevronRight"/>
+							<Setter TargetName="groupPillChevron" Property="Icon" Value="ChevronRight_Regular"/>
 						</DataTrigger>
 
 						<Trigger SourceName="PART_GroupPill" Property="IsMouseOver" Value="True">
@@ -1211,7 +1212,7 @@
 													Padding="0"
 													BorderThickness="0"
 													Background="Transparent">
-													<bf:IconText x:Name="TabItemsDropDownButtonIcon" FontSize="12" Icon="ChevronDown"/>
+													<icons:IconView x:Name="TabItemsDropDownButtonIcon" FontSize="12" Icon="ChevronDown_Regular"/>
 												</Button>
 
 												<Button x:Name="TabsManageButton1"
@@ -1224,7 +1225,7 @@
 													hc:BorderElement.CornerRadius="4,0,0,0"
 													Command="{TemplateBinding TabsManageCommand}">
 													<DockPanel>
-														<bf:IconText DockPanel.Dock="Right" Icon="MoreHorizontal"/>
+														<icons:IconView DockPanel.Dock="Right" Icon="MoreHorizontal_Regular"/>
 														<Border Width="4" DockPanel.Dock="Right"/>
 														<TextBlock Text="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Items.Count}" TextAlignment="Left"/>
 													</DockPanel>
@@ -1249,7 +1250,7 @@
 												hc:BorderElement.CornerRadius="0"
 												Command="{TemplateBinding TabsManageCommand}">
 												<DockPanel Background="Transparent">
-													<bf:IconText Icon="MoreHorizontal"/>
+													<icons:IconView Icon="MoreHorizontal_Regular"/>
 													<TextBlock Text="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Items.Count, StringFormat='{}{0} Tabs'}" TextAlignment="Right"/>
 												</DockPanel>
 											</Button>
@@ -1317,7 +1318,7 @@
 																						Cursor="Hand"
 																						Focusable="False"
 																						IsTabStop="False">
-																						<bf:IconText FontSize="10" Icon="Dismiss"/>
+																						<icons:IconView FontSize="10" Icon="Dismiss_Regular"/>
 																					</Button>
 																				</Border>
 
@@ -1354,7 +1355,7 @@
 
 									<!--<Border Grid.Row="1" Grid.Column="1">
 										<Button Style="{StaticResource Button.Custom.Icon}" Width="30" Height="30">
-											<bf:IconText Icon="MoreHorizontal"/>
+											<icons:IconView Icon="MoreHorizontal_Regular"/>
 										</Button>
 									</Border>-->
 								</Grid>
@@ -1390,7 +1391,7 @@
 							<Setter TargetName="rightActionPanel" Property="Visibility" Value="Visible"/>
 							<Setter TargetName="rightActionPanel" Property="VerticalAlignment" Value="Bottom"/>
 							<Setter TargetName="TabsManageButton1" Property="hc:BorderElement.CornerRadius" Value="4,0,0,0"/>
-							<Setter TargetName="TabItemsDropDownButtonIcon" Property="Icon" Value="ChevronDown"/>
+							<Setter TargetName="TabItemsDropDownButtonIcon" Property="Icon" Value="ChevronDown_Regular"/>
 							<Setter TargetName="TabItemsDropDownButtonPopup" Property="Placement" Value="Bottom"/>
 
 							<Setter TargetName="highlightSeparator" Property="Height" Value="1"/>
@@ -1434,7 +1435,7 @@
 							<Setter TargetName="rightActionPanel" Property="Visibility" Value="Visible"/>
 							<Setter TargetName="rightActionPanel" Property="VerticalAlignment" Value="Top"/>
 							<Setter TargetName="TabsManageButton1" Property="hc:BorderElement.CornerRadius" Value="0,0,0,4"/>
-							<Setter TargetName="TabItemsDropDownButtonIcon" Property="Icon" Value="ChevronUp"/>
+							<Setter TargetName="TabItemsDropDownButtonIcon" Property="Icon" Value="ChevronUp_Regular"/>
 							<Setter TargetName="TabItemsDropDownButtonPopup" Property="Placement" Value="Top"/>
 
 							<Setter TargetName="highlightSeparator" Property="Height" Value="1"/>
@@ -1646,7 +1647,7 @@
 									Padding="0"
 									BorderThickness="0"
 									ToolTip="Reload">
-									<bf:IconText FontSize="10" Icon="ArrowClockwise"/>
+									<icons:IconView FontSize="10" Icon="ArrowClockwise_Regular"/>
 								</Button>
 							</Border>
 							<Grid>
@@ -1877,9 +1878,9 @@
 													Padding="0"
 													Command="{Binding Comment.VoteUpCommand}"
 													ToolTip="Upvote">
-													<bf:IconText FontSize="10" Icon="ChevronUp">
-														<bf:IconText.Style>
-															<Style TargetType="bf:IconText" BasedOn="{StaticResource IconText}">
+													<icons:IconView FontSize="10" Icon="ChevronUp_Regular">
+														<icons:IconView.Style>
+															<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
 																<Setter Property="FontSize" Value="10"/>
 																<Style.Triggers>
 																	<DataTrigger Binding="{Binding Comment.HasVotedUp}" Value="True">
@@ -1887,8 +1888,8 @@
 																	</DataTrigger>
 																</Style.Triggers>
 															</Style>
-														</bf:IconText.Style>
-													</bf:IconText>
+														</icons:IconView.Style>
+													</icons:IconView>
 												</Button>
 
 												<Button x:Name="CommentScoreDetailButton"
@@ -1923,9 +1924,9 @@
 													Padding="0"
 													Command="{Binding Comment.VoteDownCommand}"
 													ToolTip="Downvote">
-													<bf:IconText FontSize="10" Icon="ChevronDown">
-														<bf:IconText.Style>
-															<Style TargetType="bf:IconText" BasedOn="{StaticResource IconText}">
+													<icons:IconView FontSize="10" Icon="ChevronDown_Regular">
+														<icons:IconView.Style>
+															<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
 																<Setter Property="FontSize" Value="10"/>
 																<Style.Triggers>
 																	<DataTrigger Binding="{Binding Comment.HasVotedDown}" Value="True">
@@ -1933,8 +1934,8 @@
 																	</DataTrigger>
 																</Style.Triggers>
 															</Style>
-														</bf:IconText.Style>
-													</bf:IconText>
+														</icons:IconView.Style>
+													</icons:IconView>
 												</Button>
 											</hc:ButtonGroup>
 
@@ -1949,7 +1950,7 @@
 														</Border>
 														<Border Style="{StaticResource ScoreDetailRowBorder}">
 															<Grid>
-																<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Person" Text="Your vote"/>
+																<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Person_Regular" Text="Your vote"/>
 																<TextBlock>
 																	<TextBlock.Style>
 																		<Style TargetType="TextBlock" BasedOn="{StaticResource ScoreDetailRowValue}">
@@ -1971,7 +1972,7 @@
 														</Border>
 														<Border Style="{StaticResource ScoreDetailRowBorder}">
 															<Grid>
-																<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Comment" Text="Comment"/>
+																<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Comment_Regular" Text="Comment"/>
 																<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Comment.Comment.Id, StringFormat=#{0}}"/>
 															</Grid>
 														</Border>
@@ -2165,7 +2166,7 @@
 							Width="30"
 							Height="30"
 							Visibility="{Binding HasImageError, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Boolean2VisibilityConverter}}">
-							<bf:IconText FontSize="24" Foreground="{DynamicResource DangerBrush}" Icon="Warning"/>
+							<icons:IconView FontSize="24" Foreground="{DynamicResource DangerBrush}" Icon="Warning_Regular"/>
 						</Border>
 
 						<Border
@@ -2178,12 +2179,12 @@
 							CornerRadius="9"
 							ToolTip="Downloaded"
 							Visibility="{TemplateBinding IsDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}">
-							<bf:IconText
+							<icons:IconView
 								HorizontalAlignment="Center"
 								VerticalAlignment="Center"
 								FontSize="10"
 								Foreground="White"
-								Icon="Checkmark"/>
+								Icon="Checkmark_Regular"/>
 						</Border>
 
 					</Grid>

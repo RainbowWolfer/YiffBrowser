@@ -218,7 +218,7 @@ internal partial class E621MainViewModel {
 		pendingDropTarget = target;
 		BookmarkNode? folder = ResolveFolderTarget(target);
 		string destination = folder == null || string.IsNullOrWhiteSpace(folder.Name) ? "Bookmarks" : folder.Name;
-		BookmarkDropChoiceIcon = folder == null ? IconNameEnum.Bookmark : IconNameEnum.Folder;
+		BookmarkDropChoiceIcon = folder == null ? IconNameEnum.Bookmark_Regular : IconNameEnum.Folder_Regular;
 		BookmarkDropChoiceTitle = $"Add to {destination}";
 		BookmarkDropChoiceDetail = items.Count == 1 ? items[0].Title : $"{items.Count} tabs";
 		BookmarkDropCloseLabel = items.Count == 1 ? "Add Here and Close Tab" : "Add Here and Close Tabs";
