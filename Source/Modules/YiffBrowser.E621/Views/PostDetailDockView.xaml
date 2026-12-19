@@ -51,19 +51,7 @@
 					<ScrollViewer x:Name="DescriptionScrollViewer" Grid.Row="0" Padding="4,4,8,4" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
 						<Border
 							x:Name="DescriptionBorder"
-							Padding="4,2"
-							BorderThickness="2,0,0,0"
-							CornerRadius="3">
-							<Border.Style>
-								<Style TargetType="Border">
-									<Setter Property="BorderBrush" Value="Transparent"/>
-									<Style.Triggers>
-										<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
-											<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-										</DataTrigger>
-									</Style.Triggers>
-								</Style>
-							</Border.Style>
+							Padding="4,2">
 							<c:DTextView
 								x:Name="DescriptionDTextView"
 								Padding="4,0"

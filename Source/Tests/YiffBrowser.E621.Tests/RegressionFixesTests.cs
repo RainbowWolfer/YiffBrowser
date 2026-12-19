@@ -1042,6 +1042,54 @@ public class RegressionFixesTests {
 		Assert.DoesNotContain("True", isIndeterminate);
 	}
 
+	[Fact]
+	public void PostDetailDockView_DescriptionBorder_HasNoLeftAccentFocusLine() {
+		System.IO.DirectoryInfo? dir = new(AppContext.BaseDirectory);
+		while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "YiffBrowser.slnx"))) {
+			dir = dir.Parent;
+		}
+		Assert.NotNull(dir);
+		string xamlPath = System.IO.Path.Combine(
+			dir!.FullName,
+			"Source",
+			"Modules",
+			"YiffBrowser.E621",
+			"Views",
+			"PostDetailDockView.xaml"
+		);
+
+		System.Xml.Linq.XDocument doc = System.Xml.Linq.XDocument.Load(xamlPath);
+		System.Xml.Linq.XNamespace xNs = "http://schemas.microsoft.com/winfx/2006/xaml";
+
+		System.Xml.Linq.XElement descriptionBorder = Assert.Single(
+			doc.Descendants(),
+			e => e.Name.LocalName == "Border" && (string?)e.Attribute(xNs + "Name") == "DescriptionBorder"
+		);
+		Assert.Null(descriptionBorder.Attribute("BorderThickness"));
+		Assert.DoesNotContain(
+			descriptionBorder.Descendants(),
+			e => e.Name.LocalName == "DataTrigger" && ((string?)e.Attribute("Binding") ?? string.Empty).Contains("IsKeyboardFocusedItem")
+		);
+
+		System.Xml.Linq.XElement paletteControl = Assert.Single(
+			doc.Descendants(),
+			e => e.Name.LocalName == "ItemsControl" && (string?)e.Attribute(xNs + "Name") == "PaletteSwatchesControl"
+		);
+		Assert.Contains(
+			paletteControl.Descendants(),
+			e => e.Name.LocalName == "DataTrigger" && ((string?)e.Attribute("Binding") ?? string.Empty).Contains("IsKeyboardFocusedItem")
+		);
+
+		System.Xml.Linq.XElement sourceList = Assert.Single(
+			doc.Descendants(),
+			e => e.Name.LocalName == "ListBox" && (string?)e.Attribute(xNs + "Name") == "SourceUrlsListBox"
+		);
+		Assert.Contains(
+			sourceList.Descendants(),
+			e => e.Name.LocalName == "DataTrigger" && ((string?)e.Attribute("Binding") ?? string.Empty).Contains("IsKeyboardFocusedItem")
+		);
+	}
+
 	private static void RunOnSta(Action action) {
 		Exception? failure = null;
 		Thread sta = new(() => {
