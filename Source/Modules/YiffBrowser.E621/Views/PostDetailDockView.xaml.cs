@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -39,6 +40,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	private FrameworkElement? keyboardFocusedTarget;
 	private FrameworkElement? regionHostElement;
 	private int focusedCommentIndex = -1;
+	private bool isLoadMoreFocused;
 	private bool isKeyboardModeActive;
 
 	public event PropertyChangedEventHandler? PropertyChanged;
@@ -196,7 +198,10 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		}
 	}
 
+	private readonly CommentLoadMoreFooterItem loadMoreFooterItem = new();
+
 	public ObservableCollection<E621CommentViewModel> Comments { get; } = [];
+	public CompositeCollection CommentListItems { get; }
 	public ObservableCollection<RelationNeighborItem> ParentItems { get; } = [];
 	public ObservableCollection<RelationNeighborItem> ChildItems { get; } = [];
 	public ObservableCollection<PoolChipItem> PoolItems { get; } = [];
@@ -223,6 +228,9 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	public bool HasDisplayCommentCount => DisplayCommentCount > 0;
 	public bool IsLoggedIn => ModuleType is ModuleType moduleType && E621UserService.GetUserService(moduleType).LoggedInUser != null;
 	public bool HasMoreComments { get; private set; }
+	public bool IsLoadingMoreComments => isLoadingMoreComments;
+	public bool IsNotLoadingMoreComments => !isLoadingMoreComments;
+	public string LoadMoreCommentsText => isLoadingMoreComments ? "Loading more comments..." : "Load more comments";
 	public bool CanPostComment => IsLoggedIn && DraftComment.IsNotBlank() && !isPostingComment;
 
 	private string draftComment = string.Empty;
@@ -302,6 +310,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		ClearCursorElementOnly();
 		Raise(nameof(ShowDescriptionRawToggle));
 		focusedCommentIndex = -1;
+		isLoadMoreFocused = false;
 		if (isKeyboardModeActive) {
 			Dispatcher.BeginInvoke(() => {
 				if (isKeyboardModeActive) {
@@ -327,11 +336,25 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		}
 		Comments.Clear();
 		commentsPage = 0;
-		HasMoreComments = false;
+		SetHasMoreComments(false);
 		CommentPostError = null;
 		DraftComment = string.Empty;
 		LoadingStatus.Done();
 		RaiseCommentUi();
+	}
+
+	private void SetHasMoreComments(bool value) {
+		HasMoreComments = value;
+		if (value) {
+			if (!CommentListItems.Contains(loadMoreFooterItem)) {
+				CommentListItems.Add(loadMoreFooterItem);
+			}
+		} else {
+			isLoadMoreFocused = false;
+			if (CommentListItems.Contains(loadMoreFooterItem)) {
+				CommentListItems.Remove(loadMoreFooterItem);
+			}
+		}
 	}
 
 	private void RaiseCommentUi() {
@@ -341,6 +364,9 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		Raise(nameof(HasDisplayCommentCount));
 		Raise(nameof(IsLoggedIn));
 		Raise(nameof(HasMoreComments));
+		Raise(nameof(IsLoadingMoreComments));
+		Raise(nameof(IsNotLoadingMoreComments));
+		Raise(nameof(LoadMoreCommentsText));
 		Raise(nameof(CanPostComment));
 	}
 
@@ -364,6 +390,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	}
 
 	private bool isLoadingComments;
+	private bool isLoadingMoreComments;
 
 	private async Task LoadCommentsPageAsync(bool replace) {
 		E621Post? targetPost = Post;
@@ -377,9 +404,14 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		CancellationToken token = newCts.Token;
 
 		int requestedPage = replace ? 1 : commentsPage + 1;
+		int previousCount = Comments.Count;
+		bool wasFocusedOnLoadMore = !replace && isKeyboardModeActive && isLoadMoreFocused;
 		isLoadingComments = true;
+		isLoadingMoreComments = !replace;
 		try {
-			LoadingStatus.Initialize();
+			if (replace) {
+				LoadingStatus.Initialize();
+			}
 			RaiseCommentUi();
 
 			if (replace) {
@@ -388,7 +420,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				}
 				Comments.Clear();
 				commentsPage = 0;
-				HasMoreComments = false;
+				SetHasMoreComments(false);
 			}
 
 			E621Comment[] comments = await E621API.GetAPI(moduleType)
@@ -408,18 +440,27 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			}
 
 			commentsPage = requestedPage;
-			HasMoreComments = comments.Length >= CommentPageSize;
+			SetHasMoreComments(comments.Length >= CommentPageSize);
 			if (targetPost.CommentCount < Comments.Count) {
 				targetPost.CommentCount = Comments.Count;
 			}
 
 			if (!token.IsCancellationRequested) {
 				commentsLoadedForPostId = targetPost.ID;
-				LoadingStatus.Done();
+				if (replace) {
+					LoadingStatus.Done();
+				}
 				RaiseCommentUi();
-				if (isKeyboardModeActive && SelectedTabIndex == 1 && focusedCommentIndex < 0 && Comments.Count > 0) {
+				if (wasFocusedOnLoadMore && Comments.Count > previousCount) {
+					isLoadMoreFocused = false;
 					_ = Dispatcher.BeginInvoke(() => {
-						if (isKeyboardModeActive && SelectedTabIndex == 1 && focusedCommentIndex < 0 && Comments.Count > 0) {
+						if (isKeyboardModeActive && SelectedTabIndex == 1 && Comments.Count > previousCount) {
+							FocusCommentAtIndex(previousCount);
+						}
+					}, DispatcherPriority.Loaded);
+				} else if (isKeyboardModeActive && SelectedTabIndex == 1 && focusedCommentIndex < 0 && !isLoadMoreFocused && Comments.Count > 0) {
+					_ = Dispatcher.BeginInvoke(() => {
+						if (isKeyboardModeActive && SelectedTabIndex == 1 && focusedCommentIndex < 0 && !isLoadMoreFocused && Comments.Count > 0) {
 							EnsureCommentsCursor();
 						}
 					}, DispatcherPriority.Loaded);
@@ -428,13 +469,19 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		} catch (OperationCanceledException) {
 		} catch (Exception ex) {
 			if (!token.IsCancellationRequested && ReferenceEquals(Post, targetPost)) {
-				LoadingStatus.ErrorClose(ex);
+				if (replace) {
+					LoadingStatus.ErrorClose(ex);
+				} else {
+					GetMainViewModel()?.ShowToast("Failed to load more comments");
+				}
 				Log.Error(ex, "Failed to load comments");
 				RaiseCommentUi();
 			}
 		} finally {
 			if (ReferenceEquals(comment_cts, newCts)) {
 				isLoadingComments = false;
+				isLoadingMoreComments = false;
+				RaiseCommentUi();
 			}
 		}
 	}
@@ -660,6 +707,9 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	}
 
 	public PostDetailDockView() {
+		CommentListItems = [
+			new CollectionContainer { Collection = Comments },
+		];
 		InitializeComponent();
 		Loaded += (_, _) => {
 			SubscribeUserService();
@@ -702,6 +752,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	internal void ClearKeyboardCursor() {
 		isKeyboardModeActive = false;
 		focusedCommentIndex = -1;
+		isLoadMoreFocused = false;
 		ClearCursorElementOnly();
 	}
 
@@ -806,9 +857,16 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			int idx = Comments.IndexOf(commentVm);
 			if (idx >= 0) {
 				focusedCommentIndex = idx;
+				isLoadMoreFocused = false;
 				if (isKeyboardModeActive) {
 					SetCursorTarget(lbi);
 				}
+			}
+		} else if (sender is ListBoxItem { DataContext: CommentLoadMoreFooterItem } loadMoreLbi) {
+			focusedCommentIndex = -1;
+			isLoadMoreFocused = true;
+			if (isKeyboardModeActive) {
+				SetCursorTarget(loadMoreLbi);
 			}
 		}
 	}
@@ -1080,9 +1138,6 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 	private List<FrameworkElement> CollectCommentFooterControls() {
 		List<FrameworkElement> footer = [];
-		if (LoadMoreCommentsButton is { IsVisible: true, IsEnabled: true }) {
-			footer.Add(LoadMoreCommentsButton);
-		}
 		if (DraftCommentTextBox is { IsVisible: true, IsEnabled: true }) {
 			footer.Add(DraftCommentTextBox);
 		}
@@ -1098,9 +1153,15 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			return;
 		}
 
+		if (HasMoreComments) {
+			FocusLoadMoreItem();
+			return;
+		}
+
 		List<FrameworkElement> footer = CollectCommentFooterControls();
 		if (footer.Count > 0) {
 			focusedCommentIndex = -1;
+			isLoadMoreFocused = false;
 			SetCursorTarget(footer[0]);
 		}
 	}
@@ -1114,6 +1175,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 		int clamped = Math.Clamp(index, 0, Comments.Count - 1);
 		focusedCommentIndex = clamped;
+		isLoadMoreFocused = false;
 		E621CommentViewModel commentVm = Comments[clamped];
 		CommentsListBox.ScrollIntoView(commentVm);
 		CommentsListBox.UpdateLayout();
@@ -1122,9 +1184,33 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			ScrollViewer? sv = LeftHandNavigationHelper.FindFirstVisibleDescendant<ScrollViewer>(CommentsListBox);
 			SetCursorTarget(container, sv);
 		} else {
-			Dispatcher.BeginInvoke(() => {
+			_ = Dispatcher.BeginInvoke(() => {
 				if (isKeyboardModeActive && SelectedTabIndex == 1 && focusedCommentIndex == clamped
 					&& CommentsListBox.ItemContainerGenerator.ContainerFromIndex(clamped) is ListBoxItem delayedContainer) {
+					ScrollViewer? sv = LeftHandNavigationHelper.FindFirstVisibleDescendant<ScrollViewer>(CommentsListBox);
+					SetCursorTarget(delayedContainer, sv);
+				}
+			}, DispatcherPriority.Loaded);
+		}
+	}
+
+	private void FocusLoadMoreItem() {
+		if (!HasMoreComments || CommentsListBox == null) {
+			return;
+		}
+
+		focusedCommentIndex = -1;
+		isLoadMoreFocused = true;
+		CommentsListBox.ScrollIntoView(loadMoreFooterItem);
+		CommentsListBox.UpdateLayout();
+
+		if (CommentsListBox.ItemContainerGenerator.ContainerFromItem(loadMoreFooterItem) is ListBoxItem container) {
+			ScrollViewer? sv = LeftHandNavigationHelper.FindFirstVisibleDescendant<ScrollViewer>(CommentsListBox);
+			SetCursorTarget(container, sv);
+		} else {
+			_ = Dispatcher.BeginInvoke(() => {
+				if (isKeyboardModeActive && SelectedTabIndex == 1 && isLoadMoreFocused
+					&& CommentsListBox.ItemContainerGenerator.ContainerFromItem(loadMoreFooterItem) is ListBoxItem delayedContainer) {
 					ScrollViewer? sv = LeftHandNavigationHelper.FindFirstVisibleDescendant<ScrollViewer>(CommentsListBox);
 					SetCursorTarget(delayedContainer, sv);
 				}
@@ -1136,12 +1222,14 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		List<FrameworkElement> footer = CollectCommentFooterControls();
 		int totalComments = Comments.Count;
 		int footerIdx = keyboardFocusedTarget != null ? footer.IndexOf(keyboardFocusedTarget) : -1;
-		bool onComment = footerIdx < 0 && focusedCommentIndex >= 0 && focusedCommentIndex < totalComments;
+		bool onLoadMore = footerIdx < 0 && isLoadMoreFocused && HasMoreComments;
+		bool onComment = footerIdx < 0 && !onLoadMore && focusedCommentIndex >= 0 && focusedCommentIndex < totalComments;
 
-		if (!onComment && footerIdx < 0) {
+		if (!onComment && !onLoadMore && footerIdx < 0) {
 			EnsureCommentsCursor();
 			footerIdx = keyboardFocusedTarget != null ? footer.IndexOf(keyboardFocusedTarget) : -1;
-			onComment = footerIdx < 0 && focusedCommentIndex >= 0 && focusedCommentIndex < totalComments;
+			onLoadMore = footerIdx < 0 && isLoadMoreFocused && HasMoreComments;
+			onComment = footerIdx < 0 && !onLoadMore && focusedCommentIndex >= 0 && focusedCommentIndex < totalComments;
 		}
 
 		if (matchesAction(ShortcutActions.NavUp)) {
@@ -1157,12 +1245,22 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				}
 				return true;
 			}
+			if (onLoadMore) {
+				if (totalComments > 0) {
+					FocusCommentAtIndex(totalComments - 1);
+				}
+				return true;
+			}
 			if (footerIdx > 0) {
 				SetCursorTarget(footer[footerIdx - 1]);
 				return true;
 			}
-			if (footerIdx == 0 && totalComments > 0) {
-				FocusCommentAtIndex(totalComments - 1);
+			if (footerIdx == 0) {
+				if (HasMoreComments) {
+					FocusLoadMoreItem();
+				} else if (totalComments > 0) {
+					FocusCommentAtIndex(totalComments - 1);
+				}
 				return true;
 			}
 			return true;
@@ -1175,12 +1273,22 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				}
 				if (focusedCommentIndex < totalComments - 1) {
 					FocusCommentAtIndex(focusedCommentIndex + 1);
+				} else if (HasMoreComments) {
+					FocusLoadMoreItem();
 				} else if (footer.Count > 0) {
 					focusedCommentIndex = -1;
+					isLoadMoreFocused = false;
 					SetCursorTarget(footer[0]);
 				} else if (CommentsListBox != null) {
 					ScrollViewer? sv = LeftHandNavigationHelper.FindFirstVisibleDescendant<ScrollViewer>(CommentsListBox);
 					LeftHandNavigationHelper.ScrollBy(sv, 0, LeftHandNavigationHelper.DirectionalScrollStep);
+				}
+				return true;
+			}
+			if (onLoadMore) {
+				if (footer.Count > 0) {
+					isLoadMoreFocused = false;
+					SetCursorTarget(footer[0]);
 				}
 				return true;
 			}
@@ -1192,8 +1300,8 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		}
 
 		if (matchesAction(ShortcutActions.NavConfirm)) {
-			if (ReferenceEquals(keyboardFocusedTarget, LoadMoreCommentsButton)) {
-				LoadMoreComments_Click(LoadMoreCommentsButton, new RoutedEventArgs());
+			if (onLoadMore) {
+				LoadMoreComments_Click(this, new RoutedEventArgs());
 				return true;
 			}
 			if (ReferenceEquals(keyboardFocusedTarget, DraftCommentTextBox)) {
@@ -1480,6 +1588,8 @@ public sealed class RelationNeighborItem(E621Post post, string role) {
 	public string Title => $"#{Post.ID}";
 	public string? PreviewUrl => Post.Preview?.URL;
 }
+
+public sealed class CommentLoadMoreFooterItem;
 
 public sealed class PoolChipItem {
 	public int PoolId { get; }

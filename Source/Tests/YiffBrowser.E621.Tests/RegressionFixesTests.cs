@@ -993,6 +993,55 @@ public class RegressionFixesTests {
 		Assert.Equal([777123], openedPosts);
 	}
 
+	[Fact]
+	public void PostDetailDockView_LoadMoreComments_IsInsideListFooter_NotPinnedInBottomRow() {
+		System.IO.DirectoryInfo? dir = new(AppContext.BaseDirectory);
+		while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "YiffBrowser.slnx"))) {
+			dir = dir.Parent;
+		}
+		Assert.NotNull(dir);
+		string xamlPath = System.IO.Path.Combine(
+			dir!.FullName,
+			"Source",
+			"Modules",
+			"YiffBrowser.E621",
+			"Views",
+			"PostDetailDockView.xaml"
+		);
+
+		System.Xml.Linq.XDocument doc = System.Xml.Linq.XDocument.Load(xamlPath);
+		System.Xml.Linq.XNamespace xNs = "http://schemas.microsoft.com/winfx/2006/xaml";
+
+		Assert.DoesNotContain(
+			doc.Descendants(),
+			e => (string?)e.Attribute(xNs + "Name") == "LoadMoreCommentsButton"
+		);
+
+		System.Xml.Linq.XElement commentsListBox = Assert.Single(
+			doc.Descendants(),
+			e => e.Name.LocalName == "ListBox" && (string?)e.Attribute(xNs + "Name") == "CommentsListBox"
+		);
+		Assert.Equal("{Binding CommentListItems}", (string?)commentsListBox.Attribute("ItemsSource"));
+
+		List<System.Xml.Linq.XElement> dataTemplates = commentsListBox
+			.Descendants()
+			.Where(e => e.Name.LocalName == "DataTemplate")
+			.ToList();
+		Assert.Contains(dataTemplates, t => (string?)t.Attribute("DataType") == "{x:Type vm:E621CommentViewModel}");
+		System.Xml.Linq.XElement footerTemplate = Assert.Single(
+			dataTemplates,
+			t => (string?)t.Attribute("DataType") == "{x:Type local:CommentLoadMoreFooterItem}"
+		);
+
+		System.Xml.Linq.XElement spinner = Assert.Single(
+			footerTemplate.Descendants(),
+			e => e.Name.LocalName == "CircleProgressBar"
+		);
+		string? isIndeterminate = (string?)spinner.Attribute("IsIndeterminate");
+		Assert.NotNull(isIndeterminate);
+		Assert.DoesNotContain("True", isIndeterminate);
+	}
+
 	private static void RunOnSta(Action action) {
 		Exception? failure = null;
 		Thread sta = new(() => {

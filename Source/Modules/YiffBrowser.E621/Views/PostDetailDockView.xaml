@@ -11,6 +11,7 @@
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vm="clr-namespace:YiffBrowser.E621.ViewModels"
 	xmlns:wpf="RW.Common.WPF"
 	d:DesignHeight="450"
 	d:DesignWidth="500"
@@ -310,24 +311,11 @@
 									ScrollViewer.HorizontalScrollBarVisibility="Disabled"
 									VirtualizingPanel.IsVirtualizing="True"
 									VirtualizingPanel.ScrollUnit="Pixel"
-									VirtualizingPanel.VirtualizationMode="Recycling"
-									ItemsSource="{Binding Comments}"
+									VirtualizingPanel.VirtualizationMode="Standard"
+									ItemsSource="{Binding CommentListItems}"
 									d:ItemsSource="{d:SampleData ItemCount=15}">
-									<ListBox.ItemContainerStyle>
-										<Style TargetType="ListBoxItem" BasedOn="{StaticResource ListBoxItemBaseStyle.Small}">
-											<Setter Property="Padding" Value="0"/>
-											<Setter Property="Margin" Value="0,0,0,6"/>
-											<Setter Property="Focusable" Value="False"/>
-											<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-											<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-											<Setter Property="Background" Value="Transparent"/>
-											<Setter Property="BorderThickness" Value="0"/>
-											<EventSetter Event="PreviewMouseLeftButtonDown" Handler="CommentListBoxItem_PreviewMouseLeftButtonDown"/>
-											<EventSetter Event="MouseRightButtonUp" Handler="CommentListBoxItem_MouseRightButtonUp"/>
-										</Style>
-									</ListBox.ItemContainerStyle>
-									<ListBox.ItemTemplate>
-										<DataTemplate>
+									<ListBox.Resources>
+										<DataTemplate DataType="{x:Type vm:E621CommentViewModel}">
 											<c:CommentControl Comment="{Binding}">
 												<c:CommentControl.Style>
 													<Style TargetType="c:CommentControl" BasedOn="{StaticResource CommentControl}">
@@ -343,7 +331,53 @@
 												</c:CommentControl.Style>
 											</c:CommentControl>
 										</DataTemplate>
-									</ListBox.ItemTemplate>
+										<DataTemplate DataType="{x:Type local:CommentLoadMoreFooterItem}">
+											<Button
+												Height="32"
+												Margin="0,2,0,2"
+												Padding="12,0"
+												HorizontalAlignment="Stretch"
+												Click="LoadMoreComments_Click"
+												Focusable="False"
+												FocusVisualStyle="{x:Null}"
+												IsEnabled="{Binding IsNotLoadingMoreComments, RelativeSource={RelativeSource AncestorType=local:PostDetailDockView}}">
+												<Button.Style>
+													<Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+														<Style.Triggers>
+															<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+																<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+																<Setter Property="BorderThickness" Value="1.5"/>
+															</DataTrigger>
+														</Style.Triggers>
+													</Style>
+												</Button.Style>
+												<StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
+													<hc:CircleProgressBar
+														Width="14"
+														Height="14"
+														Margin="0,0,7,0"
+														VerticalAlignment="Center"
+														ArcThickness="2"
+														IsIndeterminate="{Binding IsLoadingMoreComments, RelativeSource={RelativeSource AncestorType=local:PostDetailDockView}}"
+														Visibility="{Binding IsLoadingMoreComments, RelativeSource={RelativeSource AncestorType=local:PostDetailDockView}, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+													<TextBlock VerticalAlignment="Center" Text="{Binding LoadMoreCommentsText, RelativeSource={RelativeSource AncestorType=local:PostDetailDockView}}"/>
+												</StackPanel>
+											</Button>
+										</DataTemplate>
+									</ListBox.Resources>
+									<ListBox.ItemContainerStyle>
+										<Style TargetType="ListBoxItem" BasedOn="{StaticResource ListBoxItemBaseStyle.Small}">
+											<Setter Property="Padding" Value="0"/>
+											<Setter Property="Margin" Value="0,0,0,6"/>
+											<Setter Property="Focusable" Value="False"/>
+											<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+											<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+											<Setter Property="Background" Value="Transparent"/>
+											<Setter Property="BorderThickness" Value="0"/>
+											<EventSetter Event="PreviewMouseLeftButtonDown" Handler="CommentListBoxItem_PreviewMouseLeftButtonDown"/>
+											<EventSetter Event="MouseRightButtonUp" Handler="CommentListBoxItem_MouseRightButtonUp"/>
+										</Style>
+									</ListBox.ItemContainerStyle>
 								</ListBox>
 							</Border>
 
@@ -367,26 +401,6 @@
 						</Grid>
 
 						<StackPanel Grid.Row="1">
-							<Button
-								x:Name="LoadMoreCommentsButton"
-								Margin="8,2,8,6"
-								Padding="10,5"
-								HorizontalAlignment="Stretch"
-								Click="LoadMoreComments_Click"
-								Content="Load more comments"
-								Visibility="{Binding HasMoreComments, Converter={StaticResource Boolean2VisibilityConverter}}">
-								<Button.Style>
-									<Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
-										<Style.Triggers>
-											<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
-												<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-												<Setter Property="BorderThickness" Value="1.5"/>
-											</DataTrigger>
-										</Style.Triggers>
-									</Style>
-								</Button.Style>
-							</Button>
-
 							<!-- Logged-out compact status bar -->
 							<Border
 								Padding="10,7"
