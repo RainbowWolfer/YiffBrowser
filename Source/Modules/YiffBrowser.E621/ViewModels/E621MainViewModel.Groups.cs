@@ -296,7 +296,9 @@ internal partial class E621MainViewModel {
 		}
 
 		Dictionary<string, TabGroupItem> lookup = BuildGroupLookup();
-		PostTabItem? activeBefore = ActiveTab;
+		PostTabItem? activeBefore = !IsTabOverviewVisible && dragged.Count == 1
+			? dragged[0]
+			: ActiveTab;
 		string? explicitGroupId = forceUngroup
 			? string.Empty
 			: explicitGroup?.Id;

@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -27,7 +28,7 @@ internal class TabControlEx : TabControl {
 			if (current is FrameworkElement fe && (fe.Name == "PART_GroupPill" || Equals(fe.Tag, "TabGroupPill"))) {
 				return fe;
 			}
-			current = VisualTreeHelper.GetParent(current) ?? LogicalTreeHelper.GetParent(current);
+			current = ViewHelper.GetParent(current);
 		}
 		return null;
 	}
@@ -87,9 +88,83 @@ internal class TabControlEx : TabControl {
 
 	private TabItemEx? _lastClickedItem;
 	private bool _isHandlingInternalSelection; // 逻辑锁
+	private bool _isSynchronizingContainerSelection;
+	private bool _isContainerSelectionSyncScheduled;
 
 	private ScrollViewerEx? scrollViewer;
 	private FrameworkElement? headerPanelBorder;
+
+	public TabControlEx() {
+		ItemContainerGenerator.StatusChanged += ItemContainerGenerator_StatusChanged;
+	}
+
+	private void ItemContainerGenerator_StatusChanged(object? sender, EventArgs e) {
+		if (ItemContainerGenerator.Status == GeneratorStatus.ContainersGenerated) {
+			SynchronizeContainerSelectionStates();
+		}
+	}
+
+	internal void ScheduleContainerSelectionSync() {
+		if (_isContainerSelectionSyncScheduled) {
+			return;
+		}
+		_isContainerSelectionSyncScheduled = true;
+		_ = Dispatcher.BeginInvoke(() => {
+			_isContainerSelectionSyncScheduled = false;
+			SynchronizeContainerSelectionStates();
+		}, DispatcherPriority.Input);
+	}
+
+	internal void SynchronizeContainerSelectionStates() {
+		if (_isSynchronizingContainerSelection) {
+			return;
+		}
+
+		_isSynchronizingContainerSelection = true;
+		try {
+			TabItemEx? activeContainer = SelectedItem != null
+				? ItemContainerGenerator.ContainerFromItem(SelectedItem) as TabItemEx
+				: null;
+			if (activeContainer == null && SelectedIndex >= 0 && SelectedIndex < Items.Count) {
+				activeContainer = ItemContainerGenerator.ContainerFromIndex(SelectedIndex) as TabItemEx;
+			}
+
+			bool hasAnySecondarySelection = false;
+			for (int i = 0; i < Items.Count; i++) {
+				if (ItemContainerGenerator.ContainerFromIndex(i) is TabItemEx container) {
+					bool shouldBeSelected = ReferenceEquals(container, activeContainer);
+					if (container.IsSelected != shouldBeSelected) {
+						container.SetCurrentValue(Selector.IsSelectedProperty, shouldBeSelected);
+					}
+					if (container.IsSelected2) {
+						hasAnySecondarySelection = true;
+					}
+				}
+			}
+
+			if (headerPanelBorder is Panel panel) {
+				foreach (UIElement child in panel.Children) {
+					if (child is TabItemEx container) {
+						bool shouldBeSelected = ReferenceEquals(container, activeContainer);
+						if (container.IsSelected != shouldBeSelected) {
+							container.SetCurrentValue(Selector.IsSelectedProperty, shouldBeSelected);
+						}
+						if (container.IsSelected2) {
+							hasAnySecondarySelection = true;
+						}
+					}
+				}
+			}
+
+			if (!_isHandlingInternalSelection && !hasAnySecondarySelection && activeContainer != null) {
+				activeContainer.IsSelected2 = true;
+				_lastClickedItem ??= activeContainer;
+				UpdateSelectedItems();
+			}
+		} finally {
+			_isSynchronizingContainerSelection = false;
+		}
+	}
 
 	public override void OnApplyTemplate() {
 		if (headerPanelBorder != null) {
@@ -202,7 +277,10 @@ internal class TabControlEx : TabControl {
 			UpdateSelectedItems();
 		}
 
-		Dispatcher.BeginInvoke(new Action(() => {
+		SynchronizeContainerSelectionStates();
+
+		_ = Dispatcher.BeginInvoke(new Action(() => {
+			SynchronizeContainerSelectionStates();
 			if (ItemContainerGenerator.ContainerFromItem(SelectedItem) is FrameworkElement container) {
 				scrollViewer?.ScrollToElement(container, 10, TabStripPlacement);
 			}
@@ -214,6 +292,8 @@ internal class TabControlEx : TabControl {
 		if (_lastClickedItem != null && ItemContainerGenerator.IndexFromContainer(_lastClickedItem) < 0) {
 			_lastClickedItem = null;
 		}
+		SynchronizeContainerSelectionStates();
+		ScheduleContainerSelectionSync();
 		// 当标签页被关闭/删除时，同步更新多选列表
 		UpdateSelectedItems();
 	}
@@ -317,6 +397,13 @@ public class TabItemEx : TabItem {
 		}
 
 		base.OnMouseRightButtonDown(e);
+	}
+
+	protected override void OnSelected(RoutedEventArgs e) {
+		base.OnSelected(e);
+		TabControlEx? tabControl = ItemsControl.ItemsControlFromItemContainer(this) as TabControlEx
+			?? this.FindVisualParent<TabControlEx>();
+		tabControl?.ScheduleContainerSelectionSync();
 	}
 
 	protected override void OnContextMenuOpening(ContextMenuEventArgs e) {

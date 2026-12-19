@@ -70,6 +70,8 @@
 			dd:DragDrop.DropHandler="{Binding TabDropHandler}"
 			dd:DragDrop.IsDragSource="True"
 			dd:DragDrop.IsDropTarget="True"
+			dd:DragDrop.MinimumHorizontalDragDistance="10"
+			dd:DragDrop.MinimumVerticalDragDistance="10"
 			Background="{DynamicResource RegionBrush}"
 			SelectedIndex="{Binding TabSelectedIndex, Mode=TwoWay}"
 			SelectedItems="{Binding SelectedTabBarItems, Mode=OneWayToSource}"

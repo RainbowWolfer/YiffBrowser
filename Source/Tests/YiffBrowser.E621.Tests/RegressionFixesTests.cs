@@ -1,10 +1,13 @@
 using DevExpress.Mvvm;
 using Newtonsoft.Json;
 using RW.Base.WPF.ViewModelServices;
+using System.Collections.ObjectModel;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using Xunit;
 using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Helpers;
@@ -12,6 +15,7 @@ using YiffBrowser.BaseFramework.Interfaces;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Utilities;
+using YiffBrowser.E621.Controls;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
@@ -1088,6 +1092,107 @@ public class RegressionFixesTests {
 			sourceList.Descendants(),
 			e => e.Name.LocalName == "DataTrigger" && ((string?)e.Attribute("Binding") ?? string.Empty).Contains("IsKeyboardFocusedItem")
 		);
+	}
+
+	[Fact]
+	public void TabControlEx_OrphanedContainerIsSelectedAndMove_ReconcilesToSingleSelectedTab() {
+		RunOnSta(() => {
+			ObservableCollection<string> items = ["Tab 0", "Tab 1", "Tab 2", "Tab 3", "Tab 4"];
+			TabControlEx tabControl = new() {
+				ItemsSource = items,
+				SelectedIndex = 0,
+			};
+			Window window = new() {
+				Width = 600,
+				Height = 200,
+				ShowActivated = false,
+				ShowInTaskbar = false,
+				Opacity = 0,
+				Content = tabControl,
+			};
+			try {
+				window.Show();
+				window.UpdateLayout();
+
+				TabItemEx container1 = Assert.IsType<TabItemEx>(tabControl.ItemContainerGenerator.ContainerFromIndex(1));
+				TabItemEx container2 = Assert.IsType<TabItemEx>(tabControl.ItemContainerGenerator.ContainerFromIndex(2));
+
+				container1.SetCurrentValue(Selector.IsSelectedProperty, true);
+				container2.SetCurrentValue(Selector.IsSelectedProperty, true);
+				items.Move(3, 1);
+				tabControl.SelectedIndex = 4;
+
+				window.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
+				window.Dispatcher.Invoke(() => { }, DispatcherPriority.Input);
+				window.UpdateLayout();
+
+				List<TabItemEx> selectedContainers = [];
+				for (int i = 0; i < items.Count; i++) {
+					TabItemEx container = Assert.IsType<TabItemEx>(tabControl.ItemContainerGenerator.ContainerFromIndex(i));
+					if (container.IsSelected) {
+						selectedContainers.Add(container);
+					}
+				}
+
+				TabItemEx activeContainer = Assert.IsType<TabItemEx>(tabControl.ItemContainerGenerator.ContainerFromIndex(4));
+				Assert.Single(selectedContainers);
+				Assert.Same(activeContainer, selectedContainers[0]);
+
+				TabItemEx multiTarget = Assert.IsType<TabItemEx>(tabControl.ItemContainerGenerator.ContainerFromIndex(1));
+				tabControl.HandleMultiSelect(multiTarget, MultiSelectMode.Ctrl, willChangeSelection: false);
+
+				window.Dispatcher.Invoke(() => { }, DispatcherPriority.Input);
+
+				List<TabItemEx> isSelectedList = [];
+				List<TabItemEx> isSelected2List = [];
+				for (int i = 0; i < items.Count; i++) {
+					TabItemEx container = Assert.IsType<TabItemEx>(tabControl.ItemContainerGenerator.ContainerFromIndex(i));
+					if (container.IsSelected) {
+						isSelectedList.Add(container);
+					}
+					if (container.IsSelected2) {
+						isSelected2List.Add(container);
+					}
+				}
+
+				Assert.Single(isSelectedList);
+				Assert.Same(activeContainer, isSelectedList[0]);
+				Assert.Equal(2, isSelected2List.Count);
+				Assert.Contains(activeContainer, isSelected2List);
+				Assert.Contains(multiTarget, isSelected2List);
+			} finally {
+				window.Close();
+			}
+		});
+	}
+
+	[Fact]
+	public void PostTabControlView_MainTabControl_SetsTouchFriendlyMinimumDragDistance() {
+		System.IO.DirectoryInfo? dir = new(AppContext.BaseDirectory);
+		while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "YiffBrowser.slnx"))) {
+			dir = dir.Parent;
+		}
+		Assert.NotNull(dir);
+		string xamlPath = System.IO.Path.Combine(
+			dir!.FullName,
+			"Source",
+			"Modules",
+			"YiffBrowser.E621",
+			"Views",
+			"Main",
+			"PostTabControlView.xaml"
+		);
+
+		System.Xml.Linq.XDocument doc = System.Xml.Linq.XDocument.Load(xamlPath);
+		System.Xml.Linq.XNamespace xNs = "http://schemas.microsoft.com/winfx/2006/xaml";
+		System.Xml.Linq.XNamespace ddNs = "urn:gong-wpf-dragdrop";
+
+		System.Xml.Linq.XElement mainTabControl = Assert.Single(
+			doc.Descendants(),
+			e => e.Name.LocalName == "TabControlEx" && (string?)e.Attribute(xNs + "Name") == "MainTabControl"
+		);
+		Assert.Equal("10", (string?)mainTabControl.Attribute(ddNs + "DragDrop.MinimumHorizontalDragDistance"));
+		Assert.Equal("10", (string?)mainTabControl.Attribute(ddNs + "DragDrop.MinimumVerticalDragDistance"));
 	}
 
 	private static void RunOnSta(Action action) {
