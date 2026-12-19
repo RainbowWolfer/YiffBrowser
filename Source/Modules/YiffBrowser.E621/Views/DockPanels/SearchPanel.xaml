@@ -76,10 +76,10 @@
 					<Border Style="{DynamicResource ButtonPopupBorder}" Width="200">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
 							<hc:ButtonGroup Style="{StaticResource ButtonGroupSolid}">
-								<RadioButton Content="=" GroupName="ScoreCompare" IsChecked="{Binding TagsSearchService.ScoreCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Equal}"/>
-								<RadioButton Content="≥" GroupName="ScoreCompare" IsChecked="{Binding TagsSearchService.ScoreCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=GreaterOrEqual}"/>
-								<RadioButton Content="≤" GroupName="ScoreCompare" IsChecked="{Binding TagsSearchService.ScoreCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=LessOrEqual}"/>
-								<RadioButton Content="[ ... ]" GroupName="ScoreCompare" IsChecked="{Binding TagsSearchService.ScoreCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Range}"/>
+								<RadioButton Content="=" IsChecked="{Binding TagsSearchService.ScoreCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Equal}"/>
+								<RadioButton Content="≥" IsChecked="{Binding TagsSearchService.ScoreCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=GreaterOrEqual}"/>
+								<RadioButton Content="≤" IsChecked="{Binding TagsSearchService.ScoreCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=LessOrEqual}"/>
+								<RadioButton Content="[ ... ]" IsChecked="{Binding TagsSearchService.ScoreCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Range}"/>
 							</hc:ButtonGroup>
 							<hc:NumericUpDown
 								Minimum="-999999"
@@ -112,10 +112,10 @@
 					<Border Style="{DynamicResource ButtonPopupBorder}" Width="200">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
 							<hc:ButtonGroup Style="{StaticResource ButtonGroupSolid}">
-								<RadioButton Content="=" GroupName="FavCompare" IsChecked="{Binding TagsSearchService.FavCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Equal}"/>
-								<RadioButton Content="≥" GroupName="FavCompare" IsChecked="{Binding TagsSearchService.FavCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=GreaterOrEqual}"/>
-								<RadioButton Content="≤" GroupName="FavCompare" IsChecked="{Binding TagsSearchService.FavCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=LessOrEqual}"/>
-								<RadioButton Content="[ ... ]" GroupName="FavCompare" IsChecked="{Binding TagsSearchService.FavCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Range}"/>
+								<RadioButton Content="=" IsChecked="{Binding TagsSearchService.FavCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Equal}"/>
+								<RadioButton Content="≥" IsChecked="{Binding TagsSearchService.FavCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=GreaterOrEqual}"/>
+								<RadioButton Content="≤" IsChecked="{Binding TagsSearchService.FavCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=LessOrEqual}"/>
+								<RadioButton Content="[ ... ]" IsChecked="{Binding TagsSearchService.FavCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Range}"/>
 							</hc:ButtonGroup>
 							<hc:NumericUpDown
 								Minimum="0"

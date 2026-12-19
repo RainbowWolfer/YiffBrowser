@@ -41,6 +41,28 @@ public partial class TagsManagementPanel : UserControl {
 			hostWindow.Deactivated += HostWindow_DismissAutocomplete;
 			hostWindow.LocationChanged += HostWindow_DismissAutocomplete;
 		}
+		SyncBlockModeRadioButtons();
+	}
+
+	private void BlockModeRadioButton_Loaded(object sender, RoutedEventArgs e) => SyncBlockModeRadioButtons();
+
+	private void SyncBlockModeRadioButtons() {
+		if (DataContext is not TagsManagementPanelViewModel vm) {
+			return;
+		}
+
+		if (BlockListModeRadioButton.IsChecked != vm.IsBlockListMode) {
+			BlockListModeRadioButton.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, vm.IsBlockListMode);
+		}
+		if (BlockTextModeRadioButton.IsChecked != vm.IsBlockTextMode) {
+			BlockTextModeRadioButton.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, vm.IsBlockTextMode);
+		}
+	}
+
+	private void BlockRulesTextBox_LostFocus(object sender, RoutedEventArgs e) {
+		if (DataContext is TagsManagementPanelViewModel vm) {
+			vm.SelectedBlockGroup?.EnsureTrailingNewline();
+		}
 	}
 
 	private void TagsManagementPanel_Unloaded(object sender, RoutedEventArgs e) {
@@ -681,6 +703,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 			}
 
 			SetProperty(() => SelectedBlockGroup, value);
+			value?.EnsureTrailingNewline();
 			RaisePropertyChanged(() => HasSelectedBlockGroup);
 			RaisePropertyChanged(() => IsSelectedBlockGroupSyncing);
 			RaisePropertyChanged(() => CanEditSelectedBlockGroup);
@@ -697,13 +720,20 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		set {
 			if (SetProperty(() => IsBlockTextMode, value)) {
 				RaisePropertyChanged(() => IsBlockListMode);
+				if (value) {
+					SelectedBlockGroup?.EnsureTrailingNewline();
+				}
 			}
 		}
 	}
 
 	public bool IsBlockListMode {
 		get => !IsBlockTextMode;
-		set => IsBlockTextMode = !value;
+		set {
+			if (value) {
+				IsBlockTextMode = false;
+			}
+		}
 	}
 
 	public string NewBlockRuleText {
@@ -753,16 +783,24 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 
 	public bool IsLoggedIn => service?.IsLoggedIn == true;
 	public bool IsAccountSyncing => service?.IsAccountSyncing == true;
+	public bool HasPendingAccountUpload => service?.HasPendingAccountUpload == true;
 	public string AccountSyncStatusText => service?.AccountSyncStatusText ?? string.Empty;
 	public bool CanSyncAccount => IsLoggedIn && !IsAccountSyncing;
 	public bool IsSelectedBlockGroupSyncing => SelectedBlockGroup?.IsAccount == true && IsAccountSyncing;
 	public bool CanEditSelectedBlockGroup => SelectedBlockGroup != null && !IsSelectedBlockGroupSyncing;
+	public string PushAccountToolTip => HasPendingAccountUpload
+		? "Push blacklist to cloud (unpushed local changes)"
+		: "Push blacklist to cloud";
 
 	public bool IsFollowSyncing => service?.IsFollowSyncing == true;
+	public bool HasPendingFollowUpload => service?.HasPendingFollowUpload == true;
 	public string FollowSyncStatusText => service?.FollowSyncStatusText ?? string.Empty;
 	public bool CanSyncFollow => IsLoggedIn && !IsFollowSyncing;
 	public bool IsSelectedHighlightGroupSyncing => SelectedHighlightGroup?.IsFollow == true && IsFollowSyncing;
 	public bool CanEditSelectedHighlightGroup => SelectedHighlightGroup != null && !IsSelectedHighlightGroupSyncing;
+	public string PushFollowToolTip => HasPendingFollowUpload
+		? "Push followed tags to cloud (unpushed local changes)"
+		: "Push followed tags to cloud";
 
 	public string? BlacklistSyncError => service?.BlacklistSyncError;
 	public string? FollowSyncError => service?.FollowSyncError;
@@ -1005,11 +1043,15 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	private void RaiseSyncProperties() {
 		RaisePropertyChanged(() => IsLoggedIn);
 		RaisePropertyChanged(() => IsAccountSyncing);
+		RaisePropertyChanged(() => HasPendingAccountUpload);
+		RaisePropertyChanged(() => PushAccountToolTip);
 		RaisePropertyChanged(() => AccountSyncStatusText);
 		RaisePropertyChanged(() => CanSyncAccount);
 		RaisePropertyChanged(() => IsSelectedBlockGroupSyncing);
 		RaisePropertyChanged(() => CanEditSelectedBlockGroup);
 		RaisePropertyChanged(() => IsFollowSyncing);
+		RaisePropertyChanged(() => HasPendingFollowUpload);
+		RaisePropertyChanged(() => PushFollowToolTip);
 		RaisePropertyChanged(() => FollowSyncStatusText);
 		RaisePropertyChanged(() => CanSyncFollow);
 		RaisePropertyChanged(() => IsSelectedHighlightGroupSyncing);
@@ -1063,6 +1105,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 			suppressServiceRebuild--;
 		}
 
+		RaiseSyncProperties();
 		RaisePropertyChanged(() => TotalBlockRuleCount);
 		RaisePropertyChanged(() => TotalHighlightRuleCount);
 	}
@@ -1303,6 +1346,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 
 		CloseAutocomplete();
 		FinishActiveBlockInlineEdits(commit: true);
+		SelectedBlockGroup?.EnsureTrailingNewline();
 		await service.UploadAccountAsync();
 	}
 

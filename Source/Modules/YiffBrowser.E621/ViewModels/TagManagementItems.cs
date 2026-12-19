@@ -131,7 +131,7 @@ internal sealed class BlockGroupItem : BindableBase {
 		}
 
 		if (added) {
-			rulesTextDraft = string.Join(Environment.NewLine, State.Rules);
+			rulesTextDraft = FormatRulesText(State.Rules);
 			RaisePropertyChanged(() => RuleCount);
 			RaisePropertyChanged(() => HasRules);
 			RaisePropertyChanged(() => RulesText);
@@ -154,7 +154,7 @@ internal sealed class BlockGroupItem : BindableBase {
 			State.Rules.Remove(item.Text);
 		}
 
-		rulesTextDraft = string.Join(Environment.NewLine, State.Rules);
+		rulesTextDraft = FormatRulesText(State.Rules);
 		RaisePropertyChanged(() => RuleCount);
 		RaisePropertyChanged(() => HasRules);
 		RaisePropertyChanged(() => RulesText);
@@ -180,18 +180,38 @@ internal sealed class BlockGroupItem : BindableBase {
 
 		item.Text = trimmed;
 		State.Rules[index] = trimmed;
-		rulesTextDraft = string.Join(Environment.NewLine, State.Rules);
+		rulesTextDraft = FormatRulesText(State.Rules);
 		RaisePropertyChanged(() => RulesText);
 		notifyChanged(IsAccount);
 	}
 
 	public void SyncRulesFromState() {
 		RebuildRulesList();
-		rulesTextDraft = string.Join(Environment.NewLine, State.Rules);
+		rulesTextDraft = FormatRulesText(State.Rules);
 		RaisePropertyChanged(() => RuleCount);
 		RaisePropertyChanged(() => HasRules);
 		RaisePropertyChanged(() => RulesText);
 	}
+
+	public void EnsureTrailingNewline() {
+		if (State.Rules.Count == 0) {
+			if (rulesTextDraft.Length > 0 && string.IsNullOrWhiteSpace(rulesTextDraft)) {
+				rulesTextDraft = string.Empty;
+				RaisePropertyChanged(() => RulesText);
+			}
+			return;
+		}
+
+		if (!rulesTextDraft.EndsWith('\n')) {
+			rulesTextDraft += Environment.NewLine;
+			RaisePropertyChanged(() => RulesText);
+		}
+	}
+
+	internal static string FormatRulesText(IReadOnlyList<string> rules) =>
+		rules.Count == 0
+			? string.Empty
+			: string.Join(Environment.NewLine, rules) + Environment.NewLine;
 
 	private void RebuildRulesList() {
 		Rules.Clear();

@@ -13,8 +13,9 @@ public class ModuleTagListsState {
 	public List<TagBookmarkNodeState> BookmarkRoots { get; set; } = [];
 
 	/// <summary>
-	/// The account blacklist was edited locally and the server does not have it yet. While set,
-	/// local wins on the next login; otherwise the server copy replaces the local one.
+	/// The account blacklist was edited locally and has not been pushed yet. While set for the same
+	/// <see cref="SyncedUser"/>, startup/login preserves the local rules instead of overwriting them
+	/// with the server copy until the user explicitly pushes or pulls.
 	/// </summary>
 	public bool AccountPendingUpload { get; set; }
 

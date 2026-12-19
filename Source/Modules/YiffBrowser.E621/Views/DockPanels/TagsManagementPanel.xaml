@@ -318,17 +318,19 @@
 								<!-- Mode Toggle (List / Text) -->
 								<hc:ButtonGroup Style="{StaticResource ButtonGroupSolid}" Margin="0,0,0,0" DockPanel.Dock="Left">
 									<RadioButton
+										x:Name="BlockListModeRadioButton"
 										Height="26"
 										Padding="8,0"
 										Content="List"
-										GroupName="BlockEditorMode"
-										IsChecked="{Binding IsBlockListMode, Mode=TwoWay}"/>
+										IsChecked="{Binding IsBlockListMode, Mode=TwoWay}"
+										Loaded="BlockModeRadioButton_Loaded"/>
 									<RadioButton
+										x:Name="BlockTextModeRadioButton"
 										Height="26"
 										Padding="8,0"
 										Content="Text"
-										GroupName="BlockEditorMode"
-										IsChecked="{Binding IsBlockTextMode, Mode=TwoWay}"/>
+										IsChecked="{Binding IsBlockTextMode, Mode=TwoWay}"
+										Loaded="BlockModeRadioButton_Loaded"/>
 								</hc:ButtonGroup>
 
 								<!-- Account Sync Controls -->
@@ -365,8 +367,19 @@
 											Style="{StaticResource CompactIconButton}"
 											Margin="0,0,4,0"
 											IsEnabled="{Binding CanSyncAccount}"
-											ToolTip="Push blacklist to cloud">
-											<icons:IconView Icon="ArrowUpload_Regular"/>
+											ToolTip="{Binding PushAccountToolTip}">
+											<Grid Width="26" Height="26">
+												<icons:IconView HorizontalAlignment="Center" VerticalAlignment="Center" Icon="ArrowUpload_Regular"/>
+												<Ellipse
+													Width="5"
+													Height="5"
+													Margin="0,3,3,0"
+													HorizontalAlignment="Right"
+													VerticalAlignment="Top"
+													Fill="{DynamicResource PrimaryBrush}"
+													IsHitTestVisible="False"
+													Visibility="{Binding HasPendingAccountUpload, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+											</Grid>
 										</Button>
 										<Button
 											Style="{StaticResource CompactIconButton}"
@@ -632,6 +645,7 @@
 
 							<!-- Text Mode -->
 							<TextBox
+								x:Name="BlockRulesTextBox"
 								Padding="8,6"
 								VerticalContentAlignment="Top"
 								BorderThickness="0"
@@ -640,6 +654,7 @@
 								FontFamily="Cascadia Mono, Consolas"
 								FontSize="12"
 								HorizontalScrollBarVisibility="Auto"
+								LostFocus="BlockRulesTextBox_LostFocus"
 								Text="{Binding SelectedBlockGroup.RulesText, UpdateSourceTrigger=PropertyChanged}"
 								TextWrapping="NoWrap"
 								VerticalScrollBarVisibility="Auto"
@@ -815,8 +830,19 @@
 											Style="{StaticResource CompactIconButton}"
 											Margin="0,0,4,0"
 											IsEnabled="{Binding CanSyncFollow}"
-											ToolTip="Push followed tags to cloud">
-											<icons:IconView Icon="ArrowUpload_Regular"/>
+											ToolTip="{Binding PushFollowToolTip}">
+											<Grid Width="26" Height="26">
+												<icons:IconView HorizontalAlignment="Center" VerticalAlignment="Center" Icon="ArrowUpload_Regular"/>
+												<Ellipse
+													Width="5"
+													Height="5"
+													Margin="0,3,3,0"
+													HorizontalAlignment="Right"
+													VerticalAlignment="Top"
+													Fill="{DynamicResource PrimaryBrush}"
+													IsHitTestVisible="False"
+													Visibility="{Binding HasPendingFollowUpload, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+											</Grid>
 										</Button>
 										<Button
 											Style="{StaticResource CompactIconButton}"

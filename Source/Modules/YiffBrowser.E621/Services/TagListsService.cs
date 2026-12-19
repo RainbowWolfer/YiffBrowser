@@ -63,8 +63,6 @@ internal sealed class TagListsService {
 	private readonly IAppProfileService profileService = IoC.GetService<IAppProfileService>();
 	private readonly E621UserService userService;
 	private readonly DebouncedAction saveDebounce;
-	private readonly DebouncedAction uploadDebounce;
-	private readonly DebouncedAction followUploadDebounce;
 	private readonly SemaphoreSlim accountSyncGate = new(1, 1);
 	private readonly SemaphoreSlim followSyncGate = new(1, 1);
 	private readonly HashSet<int> revealedPostIds = [];
@@ -86,8 +84,6 @@ internal sealed class TagListsService {
 			}
 		});
 		saveDebounce = new DebouncedAction(TimeSpan.FromMilliseconds(400), PersistNow);
-		uploadDebounce = new DebouncedAction(TimeSpan.FromSeconds(1), () => _ = UploadAccountAsync());
-		followUploadDebounce = new DebouncedAction(TimeSpan.FromSeconds(1), () => _ = UploadFollowAsync());
 	}
 
 	public ModuleType ModuleType { get; }
@@ -105,6 +101,10 @@ internal sealed class TagListsService {
 	public bool IsAccountUploading { get; private set; }
 
 	public bool IsAccountSyncing => IsAccountPulling || IsAccountUploading;
+
+	public bool HasPendingAccountUpload => State.AccountPendingUpload;
+
+	public bool HasPendingFollowUpload => State.FollowPendingUpload;
 
 	public string AccountSyncStatusText => IsAccountPulling ? "Pulling..." : IsAccountUploading ? "Pushing..." : string.Empty;
 
@@ -188,17 +188,11 @@ internal sealed class TagListsService {
 		if (uploadAccount) {
 			State.AccountPendingUpload = true;
 			accountEditVersion++;
-			if (IsLoggedIn) {
-				uploadDebounce.Schedule();
-			}
 		}
 
 		if (uploadFollow) {
 			State.FollowPendingUpload = true;
 			followEditVersion++;
-			if (IsLoggedIn) {
-				followUploadDebounce.Schedule();
-			}
 		}
 
 		saveDebounce.Schedule();
@@ -477,7 +471,6 @@ internal sealed class TagListsService {
 				return;
 			}
 
-			uploadDebounce.Cancel();
 			IsAccountPulling = true;
 			blacklistSyncError = null;
 			RaiseSyncStateChanged();
@@ -546,7 +539,6 @@ internal sealed class TagListsService {
 				return;
 			}
 
-			followUploadDebounce.Cancel();
 			IsFollowPulling = true;
 			followSyncError = null;
 			RaiseSyncStateChanged();
@@ -611,7 +603,6 @@ internal sealed class TagListsService {
 
 	public async Task UploadAccountAsync() {
 		EnsureLoaded();
-		uploadDebounce.Cancel();
 		await accountSyncGate.WaitAsync();
 		try {
 			if (userService.LoggedInUser?.Name is not string username || username.IsBlank()) {
@@ -642,7 +633,6 @@ internal sealed class TagListsService {
 
 	public async Task UploadFollowAsync() {
 		EnsureLoaded();
-		followUploadDebounce.Cancel();
 		await followSyncGate.WaitAsync();
 		try {
 			if (userService.LoggedInUser?.Name is not string username || username.IsBlank()) {
@@ -699,13 +689,11 @@ internal sealed class TagListsService {
 	}
 
 	/// <summary>
-	/// The server copy wins unless this machine has edits it never managed to upload for the same
-	/// account; then those edits are pushed instead. Either way deletions propagate.
+	/// The server copy wins unless this machine has unpushed local edits for the same account;
+	/// then those local edits are preserved until the user explicitly pushes or pulls.
 	/// </summary>
 	private void SyncWithServer(E621User? user, bool notify) {
 		if (user == null) {
-			uploadDebounce.Cancel();
-			followUploadDebounce.Cancel();
 			blacklistSyncError = null;
 			followSyncError = null;
 			if (notify) {
@@ -715,31 +703,35 @@ internal sealed class TagListsService {
 			return;
 		}
 
-		bool sameAccount = string.Equals(State.SyncedUser, user.Name, StringComparison.OrdinalIgnoreCase);
-		if (!sameAccount) {
-			State.AccountPendingUpload = false;
-			State.FollowPendingUpload = false;
-		}
-
-		if (State.AccountPendingUpload) {
-			uploadDebounce.Schedule();
-		} else {
-			ReplaceAccountRules(user);
-		}
-
-		if (State.FollowPendingUpload) {
-			followUploadDebounce.Schedule();
-		} else {
-			ReplaceFollowRules(user);
-		}
-
-		State.SyncedUser = user.Name;
+		ApplyServerSync(State, user, ReplaceAccountRules, ReplaceFollowRules);
 		blacklistSyncError = null;
 		followSyncError = null;
 		saveDebounce.Schedule();
 		if (notify) {
 			RaiseChanged();
 		}
+	}
+
+	internal static void ApplyServerSync(
+		ModuleTagListsState state,
+		E621User user,
+		Action<E621User> replaceAccountRules,
+		Action<E621User> replaceFollowRules) {
+		bool sameAccount = string.Equals(state.SyncedUser, user.Name, StringComparison.OrdinalIgnoreCase);
+		if (!sameAccount) {
+			state.AccountPendingUpload = false;
+			state.FollowPendingUpload = false;
+		}
+
+		if (!state.AccountPendingUpload) {
+			replaceAccountRules(user);
+		}
+
+		if (!state.FollowPendingUpload) {
+			replaceFollowRules(user);
+		}
+
+		state.SyncedUser = user.Name;
 	}
 
 	private void ReplaceAccountRules(E621User user) =>

@@ -17,6 +17,7 @@ using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
 using YiffBrowser.E621.Views;
+using YiffBrowser.E621.Views.DockPanels;
 using YiffBrowser.E621.Views.Subs;
 
 namespace YiffBrowser.E621.Tests;
@@ -560,6 +561,155 @@ public class RegressionFixesTests {
 		bool expectedPause
 	) {
 		Assert.Equal(expectedPause, VideoDisplayer.ShouldPauseOtherPlayer(allowSimultaneousPlayback, isSameHostWindow));
+	}
+
+	[Fact]
+	public void BlockGroupItem_RulesText_AppendsTrailingNewlineAndPreservesRuleCount() {
+		TagBlockGroupState state = new() {
+			Name = "Account",
+			IsAccount = true,
+			Rules = [],
+		};
+		int accountNotifyCount = 0;
+		BlockGroupItem item = new(state, uploadAccount => {
+			if (uploadAccount) {
+				accountNotifyCount++;
+			}
+		});
+
+		Assert.Equal(string.Empty, item.RulesText);
+		Assert.Equal(0, item.RuleCount);
+
+		item.AddRule("scrafty");
+		item.AddRule("8989to");
+		Assert.Equal(2, item.RuleCount);
+		Assert.Equal($"scrafty{Environment.NewLine}8989to{Environment.NewLine}", item.RulesText);
+		Assert.Equal(2, accountNotifyCount);
+
+		// Typing a new tag on the trailing line updates Rules without resetting RulesText mid-keystroke.
+		string midKeystroke = $"scrafty{Environment.NewLine}8989to{Environment.NewLine}new_tag";
+		item.RulesText = midKeystroke;
+		Assert.Equal(3, item.RuleCount);
+		Assert.Equal(midKeystroke, item.RulesText);
+
+		// Normalizing on blur/switch appends a trailing empty line while keeping RuleCount unchanged.
+		item.EnsureTrailingNewline();
+		Assert.Equal(3, item.RuleCount);
+		Assert.Equal($"{midKeystroke}{Environment.NewLine}", item.RulesText);
+	}
+
+	[Fact]
+	public void TagListsService_ApplyServerSync_PreservesUnpushedLocalRulesForSameAccount() {
+		ModuleTagListsState state = new() {
+			Module = nameof(ModuleType.E621),
+			SyncedUser = "wolf",
+			AccountPendingUpload = true,
+			FollowPendingUpload = true,
+		};
+		E621User serverUser = new() {
+			Name = "wolf",
+			BlacklistedTags = "server_tag",
+			FavoriteTags = "server_fav",
+		};
+		bool replacedAccount = false;
+		bool replacedFollow = false;
+
+		TagListsService.ApplyServerSync(
+			state,
+			serverUser,
+			_ => replacedAccount = true,
+			_ => replacedFollow = true
+		);
+
+		Assert.False(replacedAccount);
+		Assert.False(replacedFollow);
+		Assert.True(state.AccountPendingUpload);
+		Assert.True(state.FollowPendingUpload);
+		Assert.Equal("wolf", state.SyncedUser);
+
+		// Switching accounts clears pending flags and accepts the new account's server state.
+		E621User otherUser = new() {
+			Name = "other_user",
+			BlacklistedTags = "other_tag",
+			FavoriteTags = "other_fav",
+		};
+		TagListsService.ApplyServerSync(
+			state,
+			otherUser,
+			_ => replacedAccount = true,
+			_ => replacedFollow = true
+		);
+
+		Assert.True(replacedAccount);
+		Assert.True(replacedFollow);
+		Assert.False(state.AccountPendingUpload);
+		Assert.False(state.FollowPendingUpload);
+		Assert.Equal("other_user", state.SyncedUser);
+
+		// When there are no pending local edits for the same account, server copy replaces local.
+		replacedAccount = false;
+		replacedFollow = false;
+		TagListsService.ApplyServerSync(
+			state,
+			otherUser,
+			_ => replacedAccount = true,
+			_ => replacedFollow = true
+		);
+
+		Assert.True(replacedAccount);
+		Assert.True(replacedFollow);
+	}
+
+	[Fact]
+	public void TagsManagement_BlockModeRadioButtons_NeverLoseHighlightAcrossDetachedInstances() {
+		RunOnSta(() => {
+			static (HandyControl.Controls.ButtonGroup Group, RadioButton ListBtn, RadioButton TextBtn, TagsManagementPanelViewModel Vm) CreatePair() {
+				TagsManagementPanelViewModel vm = new();
+				RadioButton listBtn = new() { Content = "List", DataContext = vm };
+				RadioButton textBtn = new() { Content = "Text", DataContext = vm };
+				listBtn.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, new System.Windows.Data.Binding(nameof(TagsManagementPanelViewModel.IsBlockListMode)) {
+					Mode = System.Windows.Data.BindingMode.TwoWay,
+				});
+				textBtn.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, new System.Windows.Data.Binding(nameof(TagsManagementPanelViewModel.IsBlockTextMode)) {
+					Mode = System.Windows.Data.BindingMode.TwoWay,
+				});
+				HandyControl.Controls.ButtonGroup group = new() { DataContext = vm };
+				group.Items.Add(listBtn);
+				group.Items.Add(textBtn);
+				listBtn.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)!.UpdateTarget();
+				textBtn.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)!.UpdateTarget();
+				return (group, listBtn, textBtn, vm);
+			}
+
+			(HandyControl.Controls.ButtonGroup _, RadioButton listA, RadioButton textA, TagsManagementPanelViewModel vmA) = CreatePair();
+			(HandyControl.Controls.ButtonGroup _, RadioButton listB, RadioButton textB, TagsManagementPanelViewModel vmB) = CreatePair();
+
+			Assert.True((listA.IsChecked == true) ^ (textA.IsChecked == true));
+			Assert.True((listB.IsChecked == true) ^ (textB.IsChecked == true));
+			Assert.True(listA.IsChecked);
+			Assert.True(listB.IsChecked);
+
+			// Toggling instance A to Text must not uncheck instance B's List button.
+			textA.IsChecked = true;
+			Assert.True(textA.IsChecked);
+			Assert.False(listA.IsChecked);
+			Assert.True(listB.IsChecked);
+			Assert.False(textB.IsChecked);
+
+			// Toggling instance B to Text must leave instance A in Text.
+			vmB.IsBlockTextMode = true;
+			Assert.True(textA.IsChecked);
+			Assert.False(listA.IsChecked);
+			Assert.True(textB.IsChecked);
+			Assert.False(listB.IsChecked);
+
+			// Spurious IsBlockListMode = false must never flip IsBlockTextMode to true.
+			vmA.IsBlockTextMode = false;
+			Assert.True(listA.IsChecked);
+			vmA.IsBlockListMode = false;
+			Assert.True(listA.IsChecked);
+			Assert.False(textA.IsChecked);
+		});
 	}
 
 	private static void RunOnSta(Action action) {
