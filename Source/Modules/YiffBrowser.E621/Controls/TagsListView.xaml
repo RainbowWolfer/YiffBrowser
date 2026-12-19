@@ -311,11 +311,13 @@
 			Placement="MousePoint"
 			StaysOpen="False">
 			<Border
-				MaxWidth="360"
+				MaxWidth="420"
+				MinWidth="260"
 				Padding="12"
 				BorderThickness="1"
 				BorderBrush="{DynamicResource BorderBrush}"
-				Background="{DynamicResource RegionBrush}">
+				Background="{DynamicResource RegionBrush}"
+				CornerRadius="6">
 				<StackPanel>
 					<TextBlock
 						FontSize="16"
@@ -332,8 +334,16 @@
 						Margin="0,0,0,8"
 						IsIndeterminate="{Binding WikiPopup.IsLoading, ElementName=Root}"
 						Visibility="{Binding WikiPopup.IsLoading, ElementName=Root, Converter={StaticResource Boolean2VisibilityConverter}}"/>
-					<ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
-						<TextBlock Text="{Binding WikiPopup.Body, ElementName=Root}" TextWrapping="Wrap"/>
+					<ScrollViewer
+						MaxHeight="280"
+						HorizontalScrollBarVisibility="Disabled"
+						VerticalScrollBarVisibility="Auto">
+						<local:DTextView
+							x:Name="WikiDTextView"
+							DText="{Binding WikiPopup.Body, ElementName=Root}"
+							FontSize="13.5"
+							LinkNavigated="WikiDTextView_LinkNavigated"
+							ModuleType="{Binding ModuleType, ElementName=Root}"/>
 					</ScrollViewer>
 				</StackPanel>
 			</Border>

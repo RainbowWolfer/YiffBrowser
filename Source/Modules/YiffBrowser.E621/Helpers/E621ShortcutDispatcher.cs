@@ -1,3 +1,4 @@
+using RW.Common.WPF.Helpers;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -107,7 +108,8 @@ internal sealed class E621ShortcutDispatcher {
 
 		// Tunneling PreviewKeyDown does not cross PresentationSource boundaries (e.g. when focus is inside a WPF PopupRoot).
 		// Catch unhandled bubbling KeyDown events originating from a separate PresentationSource such as an open Popup.
-		if (e.OriginalSource is Visual srcVisual
+		Visual? srcVisual = e.OriginalSource as Visual ?? (e.OriginalSource as DependencyObject)?.FindVisualParent<Visual>();
+		if (srcVisual != null
 			&& !ReferenceEquals(PresentationSource.FromVisual(srcVisual), PresentationSource.FromVisual(hookedWindow))) {
 			Window_PreviewKeyDown(sender, e);
 		}

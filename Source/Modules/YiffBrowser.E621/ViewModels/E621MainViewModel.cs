@@ -998,36 +998,58 @@ internal partial class E621MainViewModel(
 			inheritGroup: false);
 	}
 
-	public void OpenPoolTab(int poolId) {
+	public void OpenPoolTab(int poolId, bool activate = true) {
 		if (ViewParameter == null || poolId <= 0) {
 			return;
 		}
 
 		int existing = Tabs.ToList().FindIndex(t => t.Kind == PostTabKind.Pool && t.PoolId == poolId);
 		if (existing >= 0) {
-			TabSelectedIndex = existing;
+			if (activate) {
+				if (IsTabOverviewVisible) {
+					IsTabsManageSelecting = false;
+					ShowTabsManage = false;
+				}
+				TabSelectedIndex = existing;
+			} else {
+				ShowToast($"Pool #{poolId} is already open");
+			}
 			return;
 		}
 
 		PostTabItem item = PostTabItem.CreatePool(this, poolId);
-		Tabs.Add(item);
-		TabSelectedIndex = Tabs.Count - 1;
+		InsertTabAdjacent(
+			ActiveTab,
+			item,
+			activate,
+			backgroundToast: activate ? null : $"Opened Pool #{poolId} in background tab");
 	}
 
-	public void OpenSetTab(int setId) {
+	public void OpenSetTab(int setId, bool activate = true) {
 		if (ViewParameter == null || setId <= 0) {
 			return;
 		}
 
 		int existing = Tabs.ToList().FindIndex(t => t.Kind == PostTabKind.Set && t.SetId == setId);
 		if (existing >= 0) {
-			TabSelectedIndex = existing;
+			if (activate) {
+				if (IsTabOverviewVisible) {
+					IsTabsManageSelecting = false;
+					ShowTabsManage = false;
+				}
+				TabSelectedIndex = existing;
+			} else {
+				ShowToast($"Set #{setId} is already open");
+			}
 			return;
 		}
 
 		PostTabItem item = PostTabItem.CreateSet(this, setId);
-		Tabs.Add(item);
-		TabSelectedIndex = Tabs.Count - 1;
+		InsertTabAdjacent(
+			ActiveTab,
+			item,
+			activate,
+			backgroundToast: activate ? null : $"Opened Set #{setId} in background tab");
 	}
 
 	public void OpenRelationsTab(int rootPostId) {
@@ -1046,18 +1068,40 @@ internal partial class E621MainViewModel(
 		TabSelectedIndex = Tabs.Count - 1;
 	}
 
-	public void OpenPostByIdTab(int postId) {
+	public void OpenPostByIdTab(int postId, bool activate = true) {
 		if (ViewParameter == null || postId <= 0) {
 			return;
 		}
 
 		PostTabItem item = new(this, [$"id:{postId}"]) { AutoOpenPostId = postId };
-		Tabs.Add(item);
-		TabSelectedIndex = Tabs.Count - 1;
+		InsertTabAdjacent(
+			ActiveTab,
+			item,
+			activate,
+			backgroundToast: activate ? null : $"Opened #{postId} in background tab");
+	}
 
-		DispatcherService.Dispatcher.BeginInvoke(() => {
-			UserControl.Focus();
-		}, DispatcherPriority.Loaded);
+	public void OpenSearchTab(IReadOnlyList<string> rawTags, bool activate = true) {
+		if (ViewParameter == null || rawTags == null || rawTags.Count == 0) {
+			return;
+		}
+
+		string[] tags = rawTags
+			.Where(t => !string.IsNullOrWhiteSpace(t))
+			.SelectMany(t => t.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+			.ToArray();
+		if (tags.Length == 0) {
+			return;
+		}
+
+		PostTabItem item = CreateTabItem(tags);
+		searchRecordHistoryService.AddRecord(SearchTagsRecord.Create(tags), ViewParameter.ModuleType);
+		SessionStatsService.Instance.RecordSearch();
+		InsertTabAdjacent(
+			ActiveTab,
+			item,
+			activate,
+			backgroundToast: activate ? null : $"Opened \"{string.Join(' ', tags)}\" in background tab");
 	}
 
 	public void ScheduleSessionSave() => WriteSessionToProfile(flush: false);

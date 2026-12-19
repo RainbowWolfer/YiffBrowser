@@ -41,7 +41,7 @@
 						<RowDefinition Height="auto"/>
 					</Grid.RowDefinitions>
 
-					<ScrollViewer x:Name="DescriptionScrollViewer" Padding="4">
+					<ScrollViewer x:Name="DescriptionScrollViewer" Grid.Row="0" Padding="4,4,8,4" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
 						<Border
 							x:Name="DescriptionBorder"
 							Padding="4,2"
@@ -57,14 +57,14 @@
 									</Style.Triggers>
 								</Style>
 							</Border.Style>
-							<TextBox
-								d:Text="No Description"
-								Style="{StaticResource SelectableTextBlock}"
+							<c:DTextView
+								x:Name="DescriptionDTextView"
 								Padding="4,0"
-								VerticalAlignment="Stretch"
-								FontSize="18"
-								Text="{Binding Description, Mode=OneWay}"
-								TextWrapping="Wrap"/>
+								DText="{Binding RawDescription, Mode=OneWay}"
+								EmptyPlaceholder="No Description"
+								FontSize="15"
+								IsRawMode="{Binding IsDescriptionRawMode, Mode=TwoWay}"
+								ModuleType="{Binding EffectiveModuleType}"/>
 						</Border>
 					</ScrollViewer>
 
@@ -574,6 +574,15 @@
 			</TabItem>
 
 		</TabControl>
+
+		<ToggleButton
+			x:Name="DescriptionRawToggleButton"
+			Style="{StaticResource DTextRawToggleButtonStyle}"
+			Margin="0,5,8,0"
+			HorizontalAlignment="Right"
+			VerticalAlignment="Top"
+			IsChecked="{Binding IsDescriptionRawMode, Mode=TwoWay}"
+			Visibility="{Binding ShowDescriptionRawToggle, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 	</Grid>
 
 </UserControl>

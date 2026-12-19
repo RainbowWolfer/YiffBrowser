@@ -758,6 +758,8 @@ public partial class TagsListView : UserControl {
 		CancellationTokenSource cts = new();
 		wikiCts = cts;
 
+		WikiDTextView.ModuleType = GetModuleType();
+		WikiDTextView.MainViewModel = GetMainViewModel();
 		WikiPopup.Title = item.Text.Replace('_', ' ');
 		WikiPopup.Meta = string.Empty;
 		WikiPopup.Body = string.Empty;
@@ -785,6 +787,10 @@ public partial class TagsListView : UserControl {
 				WikiPopup.IsLoading = false;
 			}
 		}
+	}
+
+	private void WikiDTextView_LinkNavigated(object? sender, DText.DTextLinkTarget e) {
+		WikiPopup.IsOpen = false;
 	}
 
 	private void OpenTagInBrowser_Click(object sender, RoutedEventArgs e) {

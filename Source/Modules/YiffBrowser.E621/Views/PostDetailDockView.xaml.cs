@@ -61,10 +61,13 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			if (view.IsLoaded) {
 				view.SubscribeUserService();
 			}
+			view.Raise(nameof(EffectiveModuleType));
 			view.RaiseCommentUi();
 			view.LoadCommentsIfVisible();
 		}
 	}
+
+	public ModuleType EffectiveModuleType => ModuleType ?? Enums.ModuleType.E621;
 
 	public int SelectedTabIndex {
 		get => (int)GetValue(SelectedTabIndexProperty);
@@ -75,8 +78,14 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		nameof(SelectedTabIndex),
 		typeof(int),
 		typeof(PostDetailDockView),
-		new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault)
+		new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnSelectedTabIndexChanged)
 	);
+
+	private static void OnSelectedTabIndexChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is PostDetailDockView view) {
+			view.Raise(nameof(ShowDescriptionRawToggle));
+		}
+	}
 
 	public int CommentsTabRequest {
 		get => (int)GetValue(CommentsTabRequestProperty);
@@ -140,7 +149,12 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 	private static void OnPostChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
 		if (d is PostDetailDockView view) {
+			view.isDescriptionRawMode = false;
 			view.Raise(nameof(Description));
+			view.Raise(nameof(RawDescription));
+			view.Raise(nameof(HasDescription));
+			view.Raise(nameof(ShowDescriptionRawToggle));
+			view.Raise(nameof(IsDescriptionRawMode));
 			view.Raise(nameof(SourceTitle));
 			view.Raise(nameof(SourceURLs));
 			view.Raise(nameof(HasRelations));
@@ -154,6 +168,20 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	}
 
 	public string Description => Post?.Description.NotBlankCheck() ?? "No Description";
+	public string RawDescription => Post?.Description ?? string.Empty;
+	public bool HasDescription => Post?.Description.IsNotBlank() == true;
+	public bool ShowDescriptionRawToggle => SelectedTabIndex == 0 && HasDescription;
+
+	private bool isDescriptionRawMode;
+	public bool IsDescriptionRawMode {
+		get => isDescriptionRawMode;
+		set {
+			if (isDescriptionRawMode != value) {
+				isDescriptionRawMode = value;
+				Raise(nameof(IsDescriptionRawMode));
+			}
+		}
+	}
 	public string[] SourceURLs => Post?.Sources?.ToArray() ?? [];
 
 	public string SourceTitle {
@@ -271,6 +299,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		}
 		LoadCommentsIfVisible();
 		ClearCursorElementOnly();
+		Raise(nameof(ShowDescriptionRawToggle));
 		focusedCommentIndex = -1;
 		if (isKeyboardModeActive) {
 			Dispatcher.BeginInvoke(() => {
@@ -829,6 +858,10 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		}
 
 		if (matchesAction(ShortcutActions.NavContextMenu)) {
+			if (ReferenceEquals(current, DescriptionBorder) && DescriptionDTextView != null) {
+				DescriptionDTextView.OpenContextMenuAt(DescriptionBorder);
+				return true;
+			}
 			if (current is ListBoxItem sourceLbi
 				&& LeftHandNavigationHelper.FindFirstVisibleDescendant<SourceHyperLinkButton>(sourceLbi) is { } linkBtn
 				&& LeftHandNavigationHelper.FindFirstVisibleDescendant<Button>(linkBtn) is { } innerBtn) {
@@ -1022,6 +1055,14 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			}
 		};
 		menu.Items.Add(copyItem);
+
+		DTextView? commentDText = anchor != null ? LeftHandNavigationHelper.FindFirstVisibleDescendant<DTextView>(anchor) : null;
+		if (commentDText != null) {
+			MenuItem toggleRawItem = new() { Header = commentDText.IsRawMode ? "Show Formatted" : "Show Raw Text" };
+			IconExtension.SetIcon(toggleRawItem, IconNameEnum.TextFont_Regular);
+			toggleRawItem.Click += (_, _) => commentDText.IsRawMode = !commentDText.IsRawMode;
+			menu.Items.Add(toggleRawItem);
+		}
 
 		if (commentVm.VoteUpCommand.CanExecute(null) || commentVm.VoteDownCommand.CanExecute(null)) {
 			menu.Items.Add(new Separator());

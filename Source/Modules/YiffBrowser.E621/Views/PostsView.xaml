@@ -97,7 +97,19 @@
 											Text="{Binding CollectionDescription}"
 											TextTrimming="CharacterEllipsis"
 											TextWrapping="Wrap"
-											Visibility="{Binding CollectionDescription, Converter={StaticResource String2VisibilityConverter}}"/>
+											Visibility="{Binding HasPlainCollectionDescription, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+										<ScrollViewer
+											MaxHeight="96"
+											Margin="0,4,0,0"
+											HorizontalScrollBarVisibility="Disabled"
+											VerticalScrollBarVisibility="Auto"
+											Visibility="{Binding HasDTextCollectionDescription, Converter={StaticResource Boolean2VisibilityConverter}}">
+											<c1:DTextView
+												DText="{Binding CollectionDescription}"
+												FontSize="13"
+												ModuleType="{Binding ModuleType}"
+												Opacity="0.92"/>
+										</ScrollViewer>
 									</StackPanel>
 								</DockPanel>
 							</Border>

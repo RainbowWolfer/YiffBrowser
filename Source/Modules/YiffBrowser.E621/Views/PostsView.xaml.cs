@@ -893,6 +893,9 @@ internal class PostsViewModel(
 		}
 	}
 
+	public bool HasDTextCollectionDescription => (IsPoolTab || IsSetTab) && CollectionDescription.IsNotBlank();
+	public bool HasPlainCollectionDescription => !HasDTextCollectionDescription && CollectionDescription.IsNotBlank();
+
 	private void RaiseCollectionHeader() {
 		RaisePropertyChanged(() => IsPoolTab);
 		RaisePropertyChanged(() => IsSetTab);
@@ -903,6 +906,8 @@ internal class PostsViewModel(
 		RaisePropertyChanged(() => CollectionTitle);
 		RaisePropertyChanged(() => CollectionMeta);
 		RaisePropertyChanged(() => CollectionDescription);
+		RaisePropertyChanged(() => HasDTextCollectionDescription);
+		RaisePropertyChanged(() => HasPlainCollectionDescription);
 	}
 
 	public void Dispose() {

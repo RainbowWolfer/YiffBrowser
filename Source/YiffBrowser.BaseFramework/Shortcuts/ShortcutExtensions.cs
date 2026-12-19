@@ -1,3 +1,4 @@
+using RW.Common.WPF.Helpers;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -158,12 +159,10 @@ public static class ShortcutInputGuard {
 	public static void SetIsShortcutCaptureActive(DependencyObject obj, bool value) => obj.SetValue(IsShortcutCaptureActiveProperty, value);
 
 	public static bool IsCapturingShortcut(DependencyObject? focused) {
-		DependencyObject? current = focused;
-		while (current != null) {
+		for (DependencyObject? current = focused; current != null; current = ViewHelper.GetParent(current)) {
 			if (GetIsShortcutCaptureActive(current)) {
 				return true;
 			}
-			current = GetParent(current);
 		}
 		return false;
 	}
@@ -172,8 +171,7 @@ public static class ShortcutInputGuard {
 		if (focused == null) {
 			return false;
 		}
-		DependencyObject? current = focused;
-		while (current != null) {
+		for (DependencyObject? current = focused; current != null; current = ViewHelper.GetParent(current)) {
 			if (current is TextBoxBase or PasswordBox) {
 				if (current is TextBoxBase tb && tb.IsReadOnly) {
 					return false;
@@ -183,7 +181,15 @@ public static class ShortcutInputGuard {
 			if (current is ComboBox { IsEditable: true }) {
 				return true;
 			}
-			current = GetParent(current);
+		}
+		return false;
+	}
+
+	public static bool IsSelectableReadOnlyDocumentFocused(DependencyObject? focused) {
+		for (DependencyObject? current = focused; current != null; current = ViewHelper.GetParent(current)) {
+			if (current is TextBoxBase { IsReadOnly: true } or FlowDocumentScrollViewer { IsSelectionEnabled: true }) {
+				return true;
+			}
 		}
 		return false;
 	}
@@ -191,13 +197,16 @@ public static class ShortcutInputGuard {
 	/// <summary>
 	/// Determines whether a key event should be suppressed from shortcut dispatching because a text
 	/// input control has focus. Allows Escape, F1-F12, and non-editing Ctrl/Alt chords.
+	/// For read-only selectable documents, preserves Ctrl+C and Ctrl+A while allowing single-key navigation.
 	/// </summary>
 	public static bool ShouldSuppressForTextInput(DependencyObject? focused, Key key, ModifierKeys modifiers) {
+		ModifierKeys mods = ShortcutGesture.NormalizeModifiers(modifiers);
 		if (!IsTextInputElement(focused)) {
-			return false;
+			return IsSelectableReadOnlyDocumentFocused(focused)
+				&& mods == ModifierKeys.Control
+				&& key is Key.C or Key.A;
 		}
 
-		ModifierKeys mods = ShortcutGesture.NormalizeModifiers(modifiers);
 		if (key == Key.Escape) {
 			return false;
 		}
@@ -218,15 +227,5 @@ public static class ShortcutInputGuard {
 		}
 
 		return false;
-	}
-
-	private static DependencyObject? GetParent(DependencyObject obj) {
-		if (obj is Visual or System.Windows.Media.Media3D.Visual3D) {
-			DependencyObject? visualParent = VisualTreeHelper.GetParent(obj);
-			if (visualParent != null) {
-				return visualParent;
-			}
-		}
-		return LogicalTreeHelper.GetParent(obj);
 	}
 }
