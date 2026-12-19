@@ -217,13 +217,11 @@
 								</icons:IconView.Style>
 							</icons:IconView>
 							<Border Visibility="{Binding UserService.IsUserLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
-								<!--<ProgressBar
-										Width="20"
-										Height="8"
-										BorderThickness="0"
-										Background="White"
-										IsIndeterminate="True"/>-->
-								<hc:CircleProgressBar Width="20" Height="20" IsIndeterminate="{Binding UserService.IsUserLoading}"/>
+								<hc:CircleProgressBar
+									Width="18"
+									Height="18"
+									ArcThickness="2"
+									IsIndeterminate="{Binding UserService.IsUserLoading}"/>
 							</Border>
 						</Grid>
 					</Button>

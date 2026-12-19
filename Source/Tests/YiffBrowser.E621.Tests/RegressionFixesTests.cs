@@ -771,6 +771,72 @@ public class RegressionFixesTests {
 		Assert.Equal("approver:!38571", PostHeaderInfoFormatter.BuildApproverSearchTag("38571"));
 	}
 
+	[Fact]
+	public void CustomButton_ClippingBorder_DoesNotClipDynamicallyGrowingCenteredContent() {
+		// 1. Structural check: every <wpf:ClippingBorder> in CustomButton.xaml must wrap a stretched <Grid>
+		//    rather than a centered child, otherwise ClippingBorder locks Child.Clip to the initial child size.
+		System.IO.DirectoryInfo? dir = new(AppContext.BaseDirectory);
+		while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "YiffBrowser.slnx"))) {
+			dir = dir.Parent;
+		}
+		Assert.NotNull(dir);
+		string customButtonXamlPath = System.IO.Path.Combine(
+			dir!.FullName,
+			"Source",
+			"YiffBrowser.BaseFramework",
+			"Resources",
+			"CustomButton.xaml"
+		);
+		System.Xml.Linq.XDocument doc = System.Xml.Linq.XDocument.Load(customButtonXamlPath);
+		List<System.Xml.Linq.XElement> clippingBorders = doc
+			.Descendants()
+			.Where(e => e.Name.LocalName == "ClippingBorder")
+			.ToList();
+		Assert.Equal(4, clippingBorders.Count);
+		foreach (System.Xml.Linq.XElement cb in clippingBorders) {
+			System.Xml.Linq.XElement child = Assert.Single(cb.Elements(), e => !e.Name.LocalName.Contains('.'));
+			Assert.Equal("Grid", child.Name.LocalName);
+			Assert.Null(child.Attribute("HorizontalAlignment"));
+			Assert.Null(child.Attribute("VerticalAlignment"));
+		}
+
+		// 2. Runtime layout check: outer stretched Grid keeps ClippingBorder.Child.Clip at full 30x30 inner bounds
+		//    when inner centered content grows from 16x16 (icon) to 20x20 (loading spinner).
+		RunOnSta(() => {
+			Border iconPlaceholder = new() { Width = 16, Height = 16, Visibility = Visibility.Visible };
+			Border spinnerPlaceholder = new() { Width = 20, Height = 20, Visibility = Visibility.Collapsed };
+			Grid innerCenteredGrid = new() {
+				HorizontalAlignment = HorizontalAlignment.Center,
+				VerticalAlignment = VerticalAlignment.Center,
+			};
+			innerCenteredGrid.Children.Add(iconPlaceholder);
+			innerCenteredGrid.Children.Add(spinnerPlaceholder);
+
+			Grid outerStretchedGrid = new();
+			outerStretchedGrid.Children.Add(innerCenteredGrid);
+
+			RW.Common.WPF.Controls.ClippingBorder clippingBorder = new() {
+				Width = 32,
+				Height = 32,
+				BorderThickness = new Thickness(1),
+				CornerRadius = new CornerRadius(4),
+				Child = outerStretchedGrid,
+			};
+
+			clippingBorder.Measure(new Size(32, 32));
+			clippingBorder.Arrange(new Rect(0, 0, 32, 32));
+			clippingBorder.UpdateLayout();
+
+			iconPlaceholder.Visibility = Visibility.Collapsed;
+			spinnerPlaceholder.Visibility = Visibility.Visible;
+			clippingBorder.UpdateLayout();
+
+			System.Windows.Media.RectangleGeometry clipRect = Assert.IsType<System.Windows.Media.RectangleGeometry>(clippingBorder.Child.Clip);
+			Assert.Equal(30, clipRect.Rect.Width);
+			Assert.Equal(30, clipRect.Rect.Height);
+		});
+	}
+
 	private static void RunOnSta(Action action) {
 		Exception? failure = null;
 		Thread sta = new(() => {

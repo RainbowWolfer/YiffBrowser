@@ -15,27 +15,29 @@
 					<hc:SimplePanel>
 						<Border Background="{TemplateBinding Background}" CornerRadius="{Binding Path=(hc:BorderElement.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"/>
 						<wpf:ClippingBorder BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="{Binding Path=(hc:BorderElement.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}">
-							<Grid Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
-								<Grid.ColumnDefinitions>
-									<ColumnDefinition Width="Auto"/>
-									<ColumnDefinition Width="*"/>
-								</Grid.ColumnDefinitions>
-								<Path x:Name="PathMain"
-									Grid.Column="0"
-									Width="{TemplateBinding hc:IconElement.Width}"
-									Height="{TemplateBinding hc:IconElement.Height}"
-									VerticalAlignment="Center"
-									Data="{TemplateBinding hc:IconElement.Geometry}"
-									Fill="{TemplateBinding Foreground}"
-									SnapsToDevicePixels="True"
-									Stretch="Uniform"/>
-								<ContentPresenter x:Name="ContentPresenterMain"
-									Grid.Column="1"
-									Margin="6,0,0,0"
-									HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-									VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-									RecognizesAccessKey="True"
-									SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+							<Grid>
+								<Grid Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="Auto"/>
+										<ColumnDefinition Width="*"/>
+									</Grid.ColumnDefinitions>
+									<Path x:Name="PathMain"
+										Grid.Column="0"
+										Width="{TemplateBinding hc:IconElement.Width}"
+										Height="{TemplateBinding hc:IconElement.Height}"
+										VerticalAlignment="Center"
+										Data="{TemplateBinding hc:IconElement.Geometry}"
+										Fill="{TemplateBinding Foreground}"
+										SnapsToDevicePixels="True"
+										Stretch="Uniform"/>
+									<ContentPresenter x:Name="ContentPresenterMain"
+										Grid.Column="1"
+										Margin="6,0,0,0"
+										HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+										VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+										RecognizesAccessKey="True"
+										SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+								</Grid>
 							</Grid>
 						</wpf:ClippingBorder>
 					</hc:SimplePanel>
@@ -250,19 +252,21 @@
 						BorderBrush="{TemplateBinding BorderBrush}"
 						Background="{TemplateBinding Background}"
 						CornerRadius="{Binding Path=(hc:BorderElement.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}">
-						<ContentControl
-							Margin="{TemplateBinding Padding}"
-							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-							SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}">
-							<Path
-								Width="{TemplateBinding hc:IconElement.Width}"
-								Height="{TemplateBinding hc:IconElement.Height}"
-								Data="{TemplateBinding hc:IconElement.Geometry}"
-								Fill="{TemplateBinding Foreground}"
-								SnapsToDevicePixels="True"
-								Stretch="Uniform"/>
-						</ContentControl>
+						<Grid>
+							<ContentControl
+								Margin="{TemplateBinding Padding}"
+								HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+								VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+								SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}">
+								<Path
+									Width="{TemplateBinding hc:IconElement.Width}"
+									Height="{TemplateBinding hc:IconElement.Height}"
+									Data="{TemplateBinding hc:IconElement.Geometry}"
+									Fill="{TemplateBinding Foreground}"
+									SnapsToDevicePixels="True"
+									Stretch="Uniform"/>
+							</ContentControl>
+						</Grid>
 					</wpf:ClippingBorder>
 				</ControlTemplate>
 			</Setter.Value>
@@ -301,19 +305,21 @@
 						BorderThickness="{TemplateBinding BorderThickness}"
 						BorderBrush="{TemplateBinding BorderBrush}"
 						Background="{TemplateBinding Background}">
-						<ContentControl
-							Margin="{TemplateBinding Padding}"
-							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-							SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}">
-							<Path
-								Width="{TemplateBinding hc:IconElement.Width}"
-								Height="{TemplateBinding hc:IconElement.Height}"
-								Data="{TemplateBinding hc:IconElement.Geometry}"
-								Fill="{TemplateBinding Foreground}"
-								SnapsToDevicePixels="True"
-								Stretch="Uniform"/>
-						</ContentControl>
+						<Grid>
+							<ContentControl
+								Margin="{TemplateBinding Padding}"
+								HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+								VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+								SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}">
+								<Path
+									Width="{TemplateBinding hc:IconElement.Width}"
+									Height="{TemplateBinding hc:IconElement.Height}"
+									Data="{TemplateBinding hc:IconElement.Geometry}"
+									Fill="{TemplateBinding Foreground}"
+									SnapsToDevicePixels="True"
+									Stretch="Uniform"/>
+							</ContentControl>
+						</Grid>
 					</wpf:ClippingBorder>
 				</ControlTemplate>
 			</Setter.Value>
@@ -419,12 +425,14 @@
 						Background="{TemplateBinding Background}"
 						CornerRadius="{Binding Path=(hc:BorderElement.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
 						SnapsToDevicePixels="true">
-						<ContentPresenter
-							Margin="{TemplateBinding Padding}"
-							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-							RecognizesAccessKey="True"
-							SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+						<Grid>
+							<ContentPresenter
+								Margin="{TemplateBinding Padding}"
+								HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+								VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+								RecognizesAccessKey="True"
+								SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+						</Grid>
 					</wpf:ClippingBorder>
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsMouseOver" Value="True">
