@@ -515,7 +515,7 @@ public class DTextView : Control {
 		return section;
 	}
 
-	private void AppendInlines(InlineCollection target, IReadOnlyList<DTextInline> inlines) {
+	private void AppendInlines(InlineCollection target, IReadOnlyList<DTextInline> inlines, bool insideHyperlink = false) {
 		foreach (DTextInline inline in inlines) {
 			switch (inline) {
 				case DTextTextInline text:
@@ -562,7 +562,7 @@ public class DTextView : Control {
 							span.SetResourceReference(TextElement.ForegroundProperty, "SecondaryTextBrush");
 							break;
 					}
-					AppendInlines(span.Inlines, spanNode.Children);
+					AppendInlines(span.Inlines, spanNode.Children, insideHyperlink);
 					target.Add(span);
 					break;
 				}
@@ -571,7 +571,7 @@ public class DTextView : Control {
 					if (TryResolveBrush(colorNode.Color) is { } colorBrush) {
 						span.Foreground = colorBrush;
 					}
-					AppendInlines(span.Inlines, colorNode.Children);
+					AppendInlines(span.Inlines, colorNode.Children, insideHyperlink);
 					target.Add(span);
 					break;
 				}
@@ -587,12 +587,17 @@ public class DTextView : Control {
 						Tag = state,
 						Cursor = Cursors.Hand,
 					};
-					AppendInlines(spoilerSpan.Inlines, spoilerNode.Children);
+					AppendInlines(spoilerSpan.Inlines, spoilerNode.Children, insideHyperlink);
 					DTextFlowViewer.CaptureSpoilerStyles(spoilerSpan, state);
 					target.Add(spoilerSpan);
 					break;
 				}
 				case DTextLinkInline linkNode: {
+					if (insideHyperlink) {
+						// WPF forbids nesting Hyperlink inside Hyperlink (e.g. "https://...":https://... or "[url=...]@user[/url]").
+						AppendInlines(target, linkNode.Children, insideHyperlink: true);
+						break;
+					}
 					Hyperlink link = new() {
 						Tag = linkNode.Target,
 						Cursor = Cursors.Hand,
@@ -608,11 +613,15 @@ public class DTextView : Control {
 					};
 					// Suppress default WPF RequestNavigate because DTextFlowViewer handles click vs drag & Ctrl/Middle click cleanly.
 					link.RequestNavigate += (_, e) => e.Handled = true;
-					AppendInlines(link.Inlines, linkNode.Children);
+					AppendInlines(link.Inlines, linkNode.Children, insideHyperlink: true);
 					target.Add(link);
 					break;
 				}
 				case DTextThumbInline thumbNode: {
+					if (insideHyperlink) {
+						target.Add(new Run($"post #{thumbNode.PostId}"));
+						break;
+					}
 					DTextThumbControl thumb = new() {
 						PostId = thumbNode.PostId,
 						ModuleType = ModuleType,

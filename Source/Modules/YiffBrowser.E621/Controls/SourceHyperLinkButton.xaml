@@ -4,16 +4,13 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Controls"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:wpf="RW.Common.WPF"
 	d:DesignHeight="50"
 	d:DesignWidth="200"
 	mc:Ignorable="d">
-
-	<Control.Resources>
-
-	</Control.Resources>
 
 	<Grid DataContext="{Binding ElementName=Root}">
 
@@ -27,9 +24,26 @@
 			Cursor="Hand">
 
 			<DockPanel VerticalAlignment="Center">
-				<wpf:ClippingBorder Margin="0,2,0,0" CornerRadius="4">
-					<Image Height="20" VerticalAlignment="Center" Source="{Binding URL, Converter={StaticResource UrlIconConverter}}"/>
-				</wpf:ClippingBorder>
+				<Grid Width="20" Height="20" VerticalAlignment="Center">
+					<wpf:ClippingBorder
+						CornerRadius="4"
+						Visibility="{Binding HasSiteIcon, Converter={StaticResource Boolean2VisibilityConverter}}">
+						<Image
+							Width="20"
+							Height="20"
+							RenderOptions.BitmapScalingMode="HighQuality"
+							Source="{Binding SiteIconPath, Converter={StaticResource NullImageSourceConverter}}"
+							Stretch="Uniform"/>
+					</wpf:ClippingBorder>
+					<icons:IconView
+						Width="16"
+						Height="16"
+						HorizontalAlignment="Center"
+						VerticalAlignment="Center"
+						Foreground="{DynamicResource SecondaryTextBrush}"
+						Icon="Globe_Regular"
+						Visibility="{Binding HasSiteIcon, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+				</Grid>
 				<TextBlock
 					Margin="10,0,0,0"
 					VerticalAlignment="Center"
