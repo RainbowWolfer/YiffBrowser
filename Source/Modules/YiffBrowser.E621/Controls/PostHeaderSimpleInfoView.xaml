@@ -3,201 +3,313 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:bf="YiffBrowser.BaseFramework"
-	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:local="clr-namespace:YiffBrowser.E621.Controls"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:wpf="RW.Common.WPF"
 	d:Background="{DynamicResource RegionBrush}"
-	d:DesignHeight="50"
-	d:DesignWidth="400"
+	d:DesignHeight="40"
+	d:DesignWidth="360"
 	mc:Ignorable="d">
 
-	<Control.Resources>
-
-		<Style x:Key="IDFlyoutInfoBorderStyle" TargetType="Border">
-			<Setter Property="Margin" Value="0,0,0,4"/>
-			<Setter Property="Background" Value="{DynamicResource BorderBrush}"/>
-			<Setter Property="Padding" Value="10,5"/>
-			<Setter Property="CornerRadius" Value="5"/>
-		</Style>
-
-		<Style x:Key="IDFlyoutInfoTextStyle" TargetType="TextBlock">
-			<Setter Property="Margin" Value="10,0,0,1"/>
-			<Setter Property="VerticalAlignment" Value="Center"/>
-			<Setter Property="Grid.Column" Value="1"/>
-			<Setter Property="FontWeight" Value="Bold"/>
-		</Style>
-
-
-	</Control.Resources>
-
 	<Grid>
-		<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel3}">
-
-			<Button x:Name="PostIDButton"
-				Height="30"
-				MinWidth="60"
-				Padding="6,0">
+		<Button x:Name="PostIDButton"
+			Height="30"
+			MinWidth="0"
+			Padding="8,0"
+			FocusVisualStyle="{x:Null}"
+			MouseRightButtonUp="PostIDButton_MouseRightButtonUp">
+			<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 				<TextBlock x:Name="PostIDText"
-					FontFamily="Cascadia Mono"
-					FontSize="20"
-					Text="123456 (S)"/>
-			</Button>
+					VerticalAlignment="Center"
+					FontFamily="Cascadia Mono, Consolas"
+					FontSize="13"
+					FontWeight="SemiBold"
+					Foreground="{DynamicResource PrimaryTextBrush}"
+					Text="#123456"/>
 
-			<Border
-				Height="30"
-				Padding="4,0"
-				BorderThickness="1"
-				BorderBrush="{DynamicResource BorderBrush}"
-				Background="{DynamicResource SecondaryRegionBrush}"
-				CornerRadius="4">
-				<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel2}">
-					<Border x:Name="TypeBorder" Padding="2,0">
-						<icons:IconView x:Name="TypeIcon" FontSize="20" Icon="Gif_Regular"/>
-					</Border>
-					<TextBlock x:Name="DurationText"
-						d:Visibility="Visible"
-						Padding="0,0,0,0"
-						VerticalAlignment="Center"
-						FontSize="14"
-						Foreground="{DynamicResource PrimaryTextBrush}"
-						Text="1:00"
-						ToolTip="Media duration"/>
-
-
-					<Border x:Name="Icon_NoSound"
-						Height="30"
-						Padding="4,2"
-						wpf:ToolTipExtension.FastToolTip="True"
-						CornerRadius="4"
-						ToolTip="This post has 'no_sound' tag">
-						<icons:IconView VerticalAlignment="Center" FontSize="20" Icon="SpeakerOff_Regular"/>
-					</Border>
-
-					<Border x:Name="Icon_Sound"
-						Height="30"
-						Padding="4,2"
-						wpf:ToolTipExtension.FastToolTip="True"
-						CornerRadius="4"
-						ToolTip="This post has 'sound' tag">
-						<icons:IconView
+				<Border x:Name="ToolbarRatingBadge"
+					Margin="6,0,0,0"
+					Padding="5,1"
+					VerticalAlignment="Center"
+					BorderThickness="1"
+					CornerRadius="4">
+					<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+						<icons:IconView x:Name="ToolbarRatingIcon" VerticalAlignment="Center" FontSize="12" Icon="CheckmarkCircle_Regular"/>
+						<TextBlock x:Name="ToolbarRatingText"
+							Margin="3,0,0,0"
 							VerticalAlignment="Center"
-							FontSize="20"
-							Foreground="Orange"
-							Icon="Speaker2_Regular"/>
-					</Border>
+							FontSize="11"
+							FontWeight="Bold"
+							Text="S"/>
+					</StackPanel>
+				</Border>
 
-					<Border x:Name="Icon_SoundWarning"
-						Height="30"
-						Padding="4,2"
-						wpf:ToolTipExtension.FastToolTip="True"
-						CornerRadius="4"
-						ToolTip="This post has 'sound_warning' tag">
-						<icons:IconView
-							VerticalAlignment="Center"
-							FontSize="20"
-							Foreground="Red"
-							Icon="Speaker2_Regular"/>
-					</Border>
+				<Border
+					Width="1"
+					Height="14"
+					Margin="7,0"
+					VerticalAlignment="Center"
+					Background="{DynamicResource BorderBrush}"
+					Opacity="0.75"/>
 
-				</wpf:SpacingStackPanel>
-			</Border>
+				<icons:IconView x:Name="TypeIcon" VerticalAlignment="Center" FontSize="15" Icon="Image_Regular"/>
 
-		</wpf:SpacingStackPanel>
+				<TextBlock x:Name="ExtBadgeText"
+					Margin="4,0,0,0"
+					VerticalAlignment="Center"
+					FontSize="11"
+					FontWeight="SemiBold"
+					Foreground="{DynamicResource SecondaryTextBrush}"
+					Text="PNG"/>
 
-		<wpf:ButtonPopup Placement="Bottom" SourceButton="{Binding ElementName=PostIDButton}" VerticalOffset="2">
-			<Border Style="{StaticResource ButtonPopupBorder}" MinWidth="280">
-				<Grid>
-					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="auto"/>
-						<ColumnDefinition Width="*"/>
-					</Grid.ColumnDefinitions>
-					<Grid.RowDefinitions>
-						<RowDefinition Height="auto"/>
-						<RowDefinition Height="auto"/>
-						<RowDefinition Height="auto"/>
-						<RowDefinition Height="auto"/>
-						<RowDefinition Height="auto"/>
-						<RowDefinition Height="auto"/>
-					</Grid.RowDefinitions>
+				<TextBlock x:Name="DurationText"
+					Margin="5,0,0,0"
+					VerticalAlignment="Center"
+					FontFamily="Cascadia Mono, Consolas"
+					FontSize="12"
+					Foreground="{DynamicResource PrimaryTextBrush}"
+					Text="0:03"
+					Visibility="Collapsed"/>
 
-					<Border Style="{StaticResource IDFlyoutInfoBorderStyle}" Grid.Row="0">
-						<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-							<TextBlock Text="Created Date"/>
-							<icons:IconView Margin="10,0,0,0" Icon="DateTime"/>
+				<icons:IconView x:Name="SoundStatusIcon"
+					Margin="5,0,0,0"
+					VerticalAlignment="Center"
+					FontSize="14"
+					Icon="Speaker2_Regular"
+					Visibility="Collapsed"/>
+
+				<icons:IconView
+					Margin="6,0,0,0"
+					VerticalAlignment="Center"
+					FontSize="10"
+					Icon="ChevronDown_Regular"
+					Opacity="0.55"/>
+			</StackPanel>
+		</Button>
+
+		<wpf:ButtonPopup x:Name="DetailPopup"
+			Placement="Bottom"
+			SourceButton="{Binding ElementName=PostIDButton}"
+			StaysOpen="False"
+			VerticalOffset="4">
+			<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="336" MaxWidth="380">
+				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+
+					<!-- Summary Header -->
+					<DockPanel>
+						<StackPanel VerticalAlignment="Center" DockPanel.Dock="Right" Orientation="Horizontal">
+							<Border x:Name="FlagDeletedBadge"
+								Margin="0,0,4,0"
+								Padding="5,1"
+								VerticalAlignment="Center"
+								BorderThickness="1"
+								CornerRadius="4"
+								Visibility="Collapsed">
+								<StackPanel Orientation="Horizontal">
+									<icons:IconView VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource DangerBrush}" Icon="Delete_Regular"/>
+									<TextBlock Margin="3,0,0,0" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}" Text="Deleted"/>
+								</StackPanel>
+							</Border>
+
+							<Border x:Name="FlagFlaggedBadge"
+								Margin="0,0,4,0"
+								Padding="5,1"
+								VerticalAlignment="Center"
+								BorderThickness="1"
+								CornerRadius="4"
+								Visibility="Collapsed">
+								<StackPanel Orientation="Horizontal">
+									<icons:IconView VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource DangerBrush}" Icon="Flag_Regular"/>
+									<TextBlock Margin="3,0,0,0" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}" Text="Flagged"/>
+								</StackPanel>
+							</Border>
+
+							<Border x:Name="FlagPendingBadge"
+								Margin="0,0,4,0"
+								Padding="5,1"
+								VerticalAlignment="Center"
+								BorderThickness="1"
+								CornerRadius="4"
+								Visibility="Collapsed">
+								<StackPanel Orientation="Horizontal">
+									<icons:IconView VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource WarningBrush}" Icon="Clock_Regular"/>
+									<TextBlock Margin="3,0,0,0" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}" Text="Pending"/>
+								</StackPanel>
+							</Border>
+
+							<Border x:Name="PopupExtBadge"
+								Padding="6,1"
+								VerticalAlignment="Center"
+								BorderThickness="1"
+								BorderBrush="{DynamicResource BorderBrush}"
+								Background="{DynamicResource SecondaryRegionBrush}"
+								CornerRadius="4">
+								<TextBlock x:Name="PopupExtText"
+									VerticalAlignment="Center"
+									FontSize="11"
+									FontWeight="SemiBold"
+									Foreground="{DynamicResource SecondaryTextBrush}"
+									Text="PNG"/>
+							</Border>
+
+							<Border x:Name="PopupRatingBadge"
+								Margin="4,0,0,0"
+								Padding="6,1"
+								VerticalAlignment="Center"
+								BorderThickness="1"
+								CornerRadius="4">
+								<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+									<icons:IconView x:Name="PopupRatingIcon" VerticalAlignment="Center" FontSize="12" Icon="CheckmarkCircle_Regular"/>
+									<TextBlock x:Name="PopupRatingText"
+										Margin="3,0,0,0"
+										VerticalAlignment="Center"
+										FontSize="11"
+										FontWeight="Bold"
+										Text="Safe"/>
+								</StackPanel>
+							</Border>
 						</StackPanel>
-					</Border>
-					<TextBlock x:Name="CreatedDateText" Style="{StaticResource IDFlyoutInfoTextStyle}" Grid.Row="0"/>
 
-					<Border Style="{StaticResource IDFlyoutInfoBorderStyle}" Grid.Row="1">
-						<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-							<TextBlock Text="Updated Date"/>
-							<icons:IconView Margin="10,0,0,0" Icon="CalendarLtr_Regular"/>
+						<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+							<TextBlock x:Name="PopupPostIdText"
+								VerticalAlignment="Center"
+								FontFamily="Cascadia Mono, Consolas"
+								FontSize="14"
+								FontWeight="Bold"
+								Foreground="{DynamicResource PrimaryTextBrush}"
+								Text="#123456"/>
+							<Button x:Name="CopyIdButton"
+								Style="{StaticResource DetailPopupIconButton}"
+								Margin="6,0,0,0"
+								bf:ButtonPopupExtension.CloseOnClick="True"
+								Click="CopyIdButton_Click"
+								ToolTip="Copy Post ID">
+								<icons:IconView FontSize="12" Icon="Copy_Regular"/>
+							</Button>
 						</StackPanel>
-					</Border>
-					<TextBlock x:Name="UpdatedAtText" Style="{StaticResource IDFlyoutInfoTextStyle}" Grid.Row="1"/>
+					</DockPanel>
 
-					<Border Style="{StaticResource IDFlyoutInfoBorderStyle}" Grid.Row="2">
-						<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-							<TextBlock Text="Size"/>
-							<icons:IconView Margin="10,0,0,0" Icon="DateTime"/>
-						</StackPanel>
-					</Border>
-					<TextBlock x:Name="SizeInfoText" Style="{StaticResource IDFlyoutInfoTextStyle}" Grid.Row="2"/>
+					<Border Height="1" Margin="0,2" Background="{DynamicResource BorderBrush}" Opacity="0.6"/>
 
-					<Border Style="{StaticResource IDFlyoutInfoBorderStyle}" Grid.Row="3">
-						<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-							<TextBlock Text="Approver ID"/>
-							<icons:IconView Margin="10,0,0,0" Icon="Folder_Regular"/>
-						</StackPanel>
+					<!-- Metadata Rows -->
+					<Border x:Name="FileRow" Style="{StaticResource ScoreDetailRowBorder}">
+						<Grid>
+							<bf:HorizontalIconText x:Name="FileRowLabel" Style="{StaticResource ScoreDetailRowLabel}" IconName="Image_Regular" Text="File"/>
+							<TextBlock x:Name="SizeInfoText" Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas"/>
+						</Grid>
 					</Border>
-					<TextBlock x:Name="ApproverIdText" Style="{StaticResource IDFlyoutInfoTextStyle}" Grid.Row="3"/>
 
-					<Border Style="{StaticResource IDFlyoutInfoBorderStyle}" Grid.Row="4">
-						<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-							<TextBlock Text="Uploader ID"/>
-							<icons:IconView Margin="10,0,0,0" Icon="ArrowUpload_Regular"/>
-						</StackPanel>
+					<Border x:Name="CreatedRow" Style="{StaticResource ScoreDetailRowBorder}">
+						<Grid>
+							<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="CalendarLtr_Regular" Text="Created"/>
+							<TextBlock x:Name="CreatedDateText" Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas"/>
+						</Grid>
 					</Border>
-					<TextBlock x:Name="UploaderId" Style="{StaticResource IDFlyoutInfoTextStyle}" Grid.Row="4"/>
 
-					<Grid Grid.Row="5" Grid.ColumnSpan="2">
+					<Border x:Name="UpdatedRow" Style="{StaticResource ScoreDetailRowBorder}">
+						<Grid>
+							<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="History_Regular" Text="Updated"/>
+							<TextBlock x:Name="UpdatedAtText" Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas"/>
+						</Grid>
+					</Border>
+
+					<Border x:Name="UploaderRow" Style="{StaticResource ScoreDetailRowBorder}">
+						<Grid>
+							<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Person_Regular" Text="Uploader"/>
+							<Button x:Name="UploaderSearchButton"
+								Style="{StaticResource DetailPopupPillButton}"
+								HorizontalAlignment="Right"
+								bf:ButtonPopupExtension.CloseOnClick="True"
+								Click="UploaderSearchButton_Click"
+								MouseRightButtonUp="UploaderSearchButton_MouseRightButtonUp">
+								<StackPanel Orientation="Horizontal">
+									<TextBlock x:Name="UploaderText" MaxWidth="170" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+									<icons:IconView Margin="5,0,0,0" VerticalAlignment="Center" FontSize="11" Icon="Search_Regular" Opacity="0.75"/>
+								</StackPanel>
+							</Button>
+						</Grid>
+					</Border>
+
+					<Border x:Name="ApproverRow" Style="{StaticResource ScoreDetailRowBorder}" Visibility="Collapsed">
+						<Grid>
+							<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="CheckmarkStarburst_Regular" Text="Approver"/>
+							<Button x:Name="ApproverSearchButton"
+								Style="{StaticResource DetailPopupPillButton}"
+								HorizontalAlignment="Right"
+								bf:ButtonPopupExtension.CloseOnClick="True"
+								Click="ApproverSearchButton_Click"
+								MouseRightButtonUp="ApproverSearchButton_MouseRightButtonUp">
+								<StackPanel Orientation="Horizontal">
+									<TextBlock x:Name="ApproverIdText" VerticalAlignment="Center"/>
+									<icons:IconView Margin="5,0,0,0" VerticalAlignment="Center" FontSize="11" Icon="Search_Regular" Opacity="0.75"/>
+								</StackPanel>
+							</Button>
+						</Grid>
+					</Border>
+
+					<Border x:Name="Md5Row" Style="{StaticResource ScoreDetailRowBorder}" Visibility="Collapsed">
+						<Grid>
+							<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="DocumentCheckmark_Regular" Text="MD5"/>
+							<StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+								<TextBlock x:Name="Md5Text"
+									VerticalAlignment="Center"
+									FontFamily="Cascadia Mono, Consolas"
+									FontSize="11.5"
+									Foreground="{DynamicResource SecondaryTextBrush}"/>
+								<Button x:Name="CopyMd5Button"
+									Style="{StaticResource DetailPopupIconButton}"
+									Margin="6,0,0,0"
+									bf:ButtonPopupExtension.CloseOnClick="True"
+									Click="CopyMd5Button_Click"
+									ToolTip="Copy full MD5">
+									<icons:IconView FontSize="12" Icon="Copy_Regular"/>
+								</Button>
+							</StackPanel>
+						</Grid>
+					</Border>
+
+					<!-- Quick Actions -->
+					<Grid Margin="0,2,0,0">
 						<Grid.ColumnDefinitions>
 							<ColumnDefinition Width="*"/>
-							<ColumnDefinition Width="1.3*"/>
+							<ColumnDefinition Width="*"/>
+							<ColumnDefinition Width="*"/>
 						</Grid.ColumnDefinitions>
 
 						<Button x:Name="CopyUrlButton"
-							Height="30"
-							Margin="0,0,3,0"
-							Padding="0"
-							HorizontalAlignment="Stretch"
-							Click="CopyUrlButton_Click">
-							<StackPanel Orientation="Horizontal">
-								<icons:IconView Icon="Copy_Regular"/>
-								<TextBlock Margin="10,0,0,0" Text="Copy URL"/>
-							</StackPanel>
+							Style="{StaticResource DetailPopupActionButton}"
+							Grid.Column="0"
+							Margin="0,0,2,0"
+							bf:ButtonPopupExtension.CloseOnClick="True"
+							Click="CopyUrlButton_Click"
+							ToolTip="Copy post web link">
+							<bf:HorizontalIconText FontSize="12" IconName="Link_Regular" IconSize="14" Spacing="5" Text="Copy Link"/>
+						</Button>
+
+						<Button x:Name="CopyFileUrlButton"
+							Style="{StaticResource DetailPopupActionButton}"
+							Grid.Column="1"
+							Margin="2,0"
+							bf:ButtonPopupExtension.CloseOnClick="True"
+							Click="CopyFileUrlButton_Click"
+							ToolTip="Copy direct media file URL">
+							<bf:HorizontalIconText FontSize="12" IconName="Attach_Regular" IconSize="14" Spacing="5" Text="File URL"/>
 						</Button>
 
 						<Button x:Name="OpenBrowserButton"
-							Grid.Column="1"
-							Height="30"
-							Margin="3,0,0,0"
-							Padding="0"
-							HorizontalAlignment="Stretch"
-							Click="OpenBrowserButton_Click">
-							<StackPanel Orientation="Horizontal">
-								<icons:IconView Icon="Globe_Regular"/>
-								<TextBlock Margin="10,0,0,0" Text="Open In Browser"/>
-							</StackPanel>
+							Style="{StaticResource DetailPopupActionButton}"
+							Grid.Column="2"
+							Margin="2,0,0,0"
+							bf:ButtonPopupExtension.CloseOnClick="True"
+							Click="OpenBrowserButton_Click"
+							ToolTip="Open post in browser">
+							<bf:HorizontalIconText FontSize="12" IconName="Globe_Regular" IconSize="14" Spacing="5" Text="Browser"/>
 						</Button>
-
 					</Grid>
 
-				</Grid>
+				</wpf:SpacingStackPanel>
 			</Border>
 		</wpf:ButtonPopup>
-
 	</Grid>
 </UserControl>

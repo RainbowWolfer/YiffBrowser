@@ -13,6 +13,7 @@ using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Utilities;
 using YiffBrowser.E621.Enums;
+using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
@@ -710,6 +711,64 @@ public class RegressionFixesTests {
 			Assert.True(listA.IsChecked);
 			Assert.False(textA.IsChecked);
 		});
+	}
+
+	[Fact]
+	public void PostHeaderInfoFormatter_FormatsFileSummaryExtensionMd5AndTimestamps() {
+		E621Post post = new() {
+			ID = 2976753,
+			UploaderId = 363322,
+			ApproverId = "38571",
+			CreatedAt = new DateTime(2021, 10, 16, 8, 26, 25, DateTimeKind.Local),
+			UpdatedAt = new DateTime(2026, 12, 19, 21, 12, 47, DateTimeKind.Local),
+			File = new YiffBrowser.E621.Models.E621.File {
+				Width = 640,
+				Height = 640,
+				Ext = ".webm",
+				Size = 216_474,
+				Md5 = "0123456789abcdef0123456789fedcba",
+			},
+		};
+
+		Assert.Equal("WEBM", PostHeaderInfoFormatter.FormatExtensionBadge(post));
+		Assert.Equal("640 × 640 · 211.4 KB", PostHeaderInfoFormatter.FormatFileSummary(post));
+		Assert.Contains("1:1", PostHeaderInfoFormatter.FormatFileToolTip(post));
+		Assert.Contains("216,474 bytes", PostHeaderInfoFormatter.FormatFileToolTip(post));
+
+		E621Post largeVideo = new() {
+			File = new YiffBrowser.E621.Models.E621.File {
+				Width = 1920,
+				Height = 1080,
+				Ext = "mp4",
+				Size = 13_107_200,
+			},
+		};
+		Assert.Equal("1920 × 1080 · 12.5 MB", PostHeaderInfoFormatter.FormatFileSummary(largeVideo));
+		Assert.Contains("16:9", PostHeaderInfoFormatter.FormatFileToolTip(largeVideo));
+
+		E621Post emptyFile = new() { File = new YiffBrowser.E621.Models.E621.File() };
+		Assert.Equal("Unknown", PostHeaderInfoFormatter.FormatFileSummary(emptyFile));
+		Assert.Equal(string.Empty, PostHeaderInfoFormatter.FormatExtensionBadge(new E621Post()));
+
+		Assert.Equal("01234567…fedcba", PostHeaderInfoFormatter.TruncateMd5(post.File.Md5));
+		Assert.Equal("short_hash", PostHeaderInfoFormatter.TruncateMd5("short_hash"));
+		Assert.Equal(string.Empty, PostHeaderInfoFormatter.TruncateMd5("   "));
+
+		Assert.Equal("2021-10-16 08:26", PostHeaderInfoFormatter.FormatTimestamp(post.CreatedAt));
+		Assert.Equal("Unknown", PostHeaderInfoFormatter.FormatTimestamp(null));
+		Assert.False(PostHeaderInfoFormatter.ShouldShowUpdatedAt(post.CreatedAt, null));
+		Assert.False(PostHeaderInfoFormatter.ShouldShowUpdatedAt(post.CreatedAt, post.CreatedAt.Value.AddSeconds(30)));
+		Assert.True(PostHeaderInfoFormatter.ShouldShowUpdatedAt(post.CreatedAt, post.UpdatedAt));
+
+		Assert.Equal("#363322", PostHeaderInfoFormatter.FormatUploaderDisplay(post));
+		Assert.Equal("user:!363322", PostHeaderInfoFormatter.BuildUploaderSearchTag(post));
+		post.UploaderName = "freeedon";
+		Assert.Equal("freeedon", PostHeaderInfoFormatter.FormatUploaderDisplay(post));
+		Assert.Equal("user:freeedon", PostHeaderInfoFormatter.BuildUploaderSearchTag(post));
+
+		Assert.Null(PostHeaderInfoFormatter.BuildApproverSearchTag(null));
+		Assert.Null(PostHeaderInfoFormatter.BuildApproverSearchTag("  "));
+		Assert.Equal("approver:!38571", PostHeaderInfoFormatter.BuildApproverSearchTag("38571"));
 	}
 
 	private static void RunOnSta(Action action) {
