@@ -86,9 +86,12 @@
 1. **靶机优先、保护主力机会话**：
    - 当局域网靶机 `WolferSurface` 在线（`Test-Path Z:\Apps` 为 `True`）时，**切勿关闭主力机日常运行中的正式版 `YiffBrowser`**；只在编译目录被本机旧 Debug 实例锁定时才处理该 Debug 进程。
    - 若靶机离线回退本机测试，编译前须先备份 `AppProfile.json` 再停止旧进程。
-- **构建与单测门禁**（注意 `YiffBrowser.csproj` 输出目录为仓库根目录 `bin\Debug\net10.0-windows10.0.19041.0\`）：
+2. **构建与单测门禁**（注意 `YiffBrowser.csproj` 输出目录为仓库根目录 `bin\Debug\net10.0-windows10.0.19041.0\`）：
    - `dotnet build Source\YiffBrowser\YiffBrowser.csproj -c Debug --nologo`（**0 警告、0 错误**）
    - `dotnet test YiffBrowser.slnx -c Debug --nologo --verbosity minimal`（**100% 通过**）
 3. **双 WPF MCP 真机实测**：
    - **首选路径（Surface 靶机在线）**：先停靶机旧 `YiffBrowser` 实例，用 `robocopy` 将 `bin\Debug\net10.0-windows10.0.19041.0` 增量同步至 `Z:\Apps\YiffBrowser`，通过 `surface-wpfbuddy` 启动并由 `surface-visual-tree` 附加进程完成交互、`0` 绑定错误校验与截图目视检查（`mode='screen'` 前先 `wpf_focus_window`），全程零抢占主力机键鼠焦点。
    - **回退路径（Surface 靶机离线）**：先备份主力机 `AppProfile.json`，用本机 `wpfbuddy-mcp` 与 `wpf-visual-tree` 实测，验证完毕后清理脏数据/恢复会话并保持最新版运行交还用户。
+4. **本地自动提交（严禁自动 Push）**：
+   - 每次独立功能或修复在完成 **0 警告构建、100% 单元测试与真机实测验收** 后，AI 应直接在本地执行 `git commit` 收口变更（提交前核对 `git status` 与 `git diff`，严禁混入临时文件或敏感信息；Commit Message 保持简洁地道的英文，首行祈使句概括核心变更，复杂改动可空一行补充简短英文说明）。
+   - **严禁自动执行 `git push`**（仅在用户明确要求推送时才可执行）。
