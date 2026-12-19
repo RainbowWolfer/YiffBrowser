@@ -1934,7 +1934,7 @@
 		<Setter Property="Background" Value="Transparent"/>
 		<Setter Property="BorderBrush" Value="Transparent"/>
 		<Setter Property="BorderThickness" Value="1"/>
-		<Setter Property="Padding" Value="3,2,7,2"/>
+		<Setter Property="Padding" Value="3,2,6,2"/>
 		<Setter Property="Margin" Value="-3,-2,0,-2"/>
 		<Setter Property="HorizontalContentAlignment" Value="Left"/>
 		<Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -2122,14 +2122,6 @@
 														</TextBlock.Style>
 													</TextBlock>
 												</Border>
-
-												<icons:IconView
-													Margin="4,1,0,0"
-													VerticalAlignment="Center"
-													FontSize="9.5"
-													Foreground="{DynamicResource SecondaryTextBrush}"
-													Icon="ChevronDown_Regular"
-													Opacity="0.55"/>
 											</WrapPanel>
 										</Grid>
 									</Button>
