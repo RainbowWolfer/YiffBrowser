@@ -131,7 +131,7 @@ public class E621API(ModuleType moduleType) {
 	/// Fetches posts by id list (chunked via id:a,b,c) and returns them in the requested order.
 	/// Missing ids are skipped.
 	/// </summary>
-	public async ValueTask<E621Post[]> GetPostsByIdsAsync(IEnumerable<int> ids, CancellationToken? token = null) {
+	public async ValueTask<E621Post[]> GetPostsByIdsAsync(IEnumerable<int> ids, CancellationToken? token = null, bool includeAnyStatus = false) {
 		int[] ordered = ids.Where(id => id > 0).Distinct().ToArray();
 		if (ordered.Length == 0) {
 			return [];
@@ -144,10 +144,11 @@ public class E621API(ModuleType moduleType) {
 			token?.ThrowIfCancellationRequested();
 			int[] chunk = ordered.Skip(i).Take(chunkSize).ToArray();
 			string idTag = "id:" + string.Join(",", chunk);
+			string[] tags = includeAnyStatus ? [idTag, "status:any"] : [idTag];
 			E621Post[] posts = await GetPostsByTagsAsync(new E621PostParameters {
 				Page = 1,
 				PageLimit = chunk.Length,
-				Tags = [idTag],
+				Tags = tags,
 			}, token);
 
 			foreach (E621Post post in posts) {
@@ -162,13 +163,14 @@ public class E621API(ModuleType moduleType) {
 	/// Walks parent chain to root, then BFS children to build the full relationship tree.
 	/// </summary>
 	public async ValueTask<RelationTreeBuildResult> BuildRelationTreeAsync(int seedPostId, CancellationToken? token = null) {
-		Dictionary<int, E621Post> cache = [];
+		Dictionary<int, E621Post?> cache = [];
 
 		async Task<E621Post?> EnsurePost(int id) {
 			if (cache.TryGetValue(id, out E621Post? cached)) {
 				return cached;
 			}
 			E621Post? post = await GetPostAsync(id, token);
+			cache[id] = post;
 			if (post != null) {
 				cache[post.ID] = post;
 			}
@@ -215,16 +217,23 @@ public class E621API(ModuleType moduleType) {
 			}
 
 			if (missing.Count > 0) {
-				E621Post[] fetched = await GetPostsByIdsAsync(missing, token);
+				E621Post[] fetched = await GetPostsByIdsAsync(missing, token, includeAnyStatus: true);
 				foreach (E621Post post in fetched) {
 					cache[post.ID] = post;
+				}
+				foreach (int missingId in missing) {
+					if (!cache.ContainsKey(missingId)) {
+						cache[missingId] = null;
+					}
 				}
 			}
 		}
 
 		HashSet<int> treeVisited = [];
+		List<E621Post> treeOrdered = [];
 		RelationTreeNode BuildNode(E621Post post, int depth) {
 			treeVisited.Add(post.ID);
+			treeOrdered.Add(post);
 			RelationTreeNode node = new() {
 				Post = post,
 				Depth = depth,
@@ -234,7 +243,7 @@ public class E621API(ModuleType moduleType) {
 				.Where(id => id is int and > 0)
 				.Select(id => id!.Value);
 			foreach (int childId in childIds) {
-				if (treeVisited.Add(childId) && cache.TryGetValue(childId, out E621Post? childPost)) {
+				if (treeVisited.Add(childId) && cache.TryGetValue(childId, out E621Post? childPost) && childPost != null) {
 					node.Children.Add(BuildNode(childPost, depth + 1));
 				}
 			}
@@ -242,8 +251,7 @@ public class E621API(ModuleType moduleType) {
 		}
 
 		RelationTreeNode root = BuildNode(rootPost, 0);
-		List<E621Post> flat = [.. cache.Values.OrderBy(p => p.ID)];
-		return new RelationTreeBuildResult(root, flat, cache.Values.ToList());
+		return new RelationTreeBuildResult(root, treeOrdered, treeOrdered);
 	}
 
 	#endregion

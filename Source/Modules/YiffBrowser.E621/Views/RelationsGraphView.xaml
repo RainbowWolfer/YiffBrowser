@@ -5,14 +5,15 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:b="RW.Base.WPF"
 	xmlns:bf="YiffBrowser.BaseFramework"
-	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:c="clr-namespace:YiffBrowser.E621.Controls"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:vms="clr-namespace:YiffBrowser.E621.ViewModels"
 	xmlns:wpf="RW.Common.WPF"
-	d:DataContext="{d:DesignInstance Type=local:RelationsGraphViewModel}"
+	d:DataContext="{d:DesignInstance Type=vms:RelationsGraphViewModel}"
 	d:DesignHeight="450"
 	d:DesignWidth="800"
 	mc:Ignorable="d">
@@ -45,35 +46,74 @@
 							Text="{Binding StatusText}"/>
 					</StackPanel>
 					<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-						<TextBlock
-							Margin="0,0,8,0"
-							VerticalAlignment="Center"
-							FontFamily="Cascadia Mono"
-							FontSize="12"
-							Opacity="0.65"
-							Text="{Binding ElementName=WorldScale, Path=ScaleX, StringFormat={}{0:P0}}"/>
+						<Button
+							Style="{StaticResource Button.Custom.Icon}"
+							Width="Auto"
+							MinWidth="46"
+							Height="28"
+							Margin="0,0,4,0"
+							Padding="6,0"
+							bf:ShortcutUI.ToolTipActionId="Relations.ResetZoom"
+							bf:ShortcutUI.ToolTipPrefix="Reset zoom to 100%"
+							Click="ResetZoom_Click">
+							<TextBlock
+								VerticalAlignment="Center"
+								FontFamily="Cascadia Mono"
+								FontSize="12"
+								Opacity="0.78"
+								Text="{Binding ElementName=WorldScale, Path=ScaleX, StringFormat={}{0:P0}}"/>
+						</Button>
 						<Button
 							Style="{StaticResource Button.Custom.Icon}"
 							Width="30"
 							Height="30"
-							Click="FitView_Click"
-							ToolTip="Fit to view (Home)">
+							bf:ShortcutUI.ToolTipActionId="Relations.ToggleLayout"
+							bf:ShortcutUI.ToolTipPrefix="{Binding OrientationLabel}"
+							Command="{Binding ToggleOrientationCommand}">
+							<icons:IconView Icon="{Binding OrientationIcon}"/>
+						</Button>
+						<Button
+							Style="{StaticResource Button.Custom.Icon}"
+							Width="30"
+							Height="30"
+							bf:ShortcutUI.ToolTipActionId="Relations.FitView"
+							bf:ShortcutUI.ToolTipPrefix="Fit to view"
+							Click="FitView_Click">
 							<icons:IconView Icon="FullScreenMaximize_Regular"/>
 						</Button>
 						<Button
 							Style="{StaticResource Button.Custom.Icon}"
 							Width="30"
 							Height="30"
-							Click="ResetZoom_Click"
-							ToolTip="Reset zoom to 100% (Ctrl+0)">
+							bf:ShortcutUI.ToolTipActionId="Relations.ResetZoom"
+							bf:ShortcutUI.ToolTipPrefix="Reset zoom to 100%"
+							Click="ResetZoom_Click">
 							<icons:IconView Icon="ZoomIn_Regular"/>
+						</Button>
+						<Border Style="{StaticResource HorizontalSeparator}" Margin="4,5"/>
+						<Button
+							Style="{StaticResource Button.Custom.Icon}"
+							Width="30"
+							Height="30"
+							Command="{Binding OpenAllInNewTabCommand}"
+							ToolTip="Open all related posts in a new grid tab">
+							<icons:IconView Icon="Grid_Regular"/>
 						</Button>
 						<Button
 							Style="{StaticResource Button.Custom.Icon}"
 							Width="30"
 							Height="30"
-							Command="{Binding RefreshCommand}"
-							ToolTip="Refresh">
+							Command="{Binding DownloadAllCommand}"
+							ToolTip="Download all related posts">
+							<icons:IconView Icon="ArrowDownload_Regular"/>
+						</Button>
+						<Button
+							Style="{StaticResource Button.Custom.Icon}"
+							Width="30"
+							Height="30"
+							bf:ShortcutUI.ToolTipActionId="Relations.Refresh"
+							bf:ShortcutUI.ToolTipPrefix="Refresh"
+							Command="{Binding RefreshCommand}">
 							<icons:IconView Icon="ArrowClockwise_Regular"/>
 						</Button>
 					</StackPanel>
@@ -87,13 +127,14 @@
 				Visibility="{Binding LoadingVisibility}"/>
 
 			<Grid>
-				<!-- Blender-like viewport: wheel zoom toward cursor, middle-drag pan. -->
+				<!-- Blender-like viewport: wheel zoom toward cursor, left/middle-drag pan, WASD node navigation. -->
 				<Border x:Name="Viewport"
 					Background="Transparent"
 					ClipToBounds="True"
 					Cursor="Arrow"
 					FocusVisualStyle="{x:Null}"
 					Focusable="True"
+					InputMethod.IsInputMethodEnabled="False"
 					MouseLeave="Viewport_MouseLeave"
 					MouseWheel="Viewport_MouseWheel"
 					PreviewMouseDown="Viewport_PreviewMouseDown"
@@ -101,7 +142,7 @@
 					PreviewMouseUp="Viewport_PreviewMouseUp"
 					SizeChanged="Viewport_SizeChanged">
 
-					<!-- World space: grid + graph share one transform (WPF transforms are single-parent). -->
+					<!-- World space: graph shares one transform (WPF transforms are single-parent). -->
 					<Grid x:Name="World"
 						HorizontalAlignment="Left"
 						VerticalAlignment="Top"
@@ -112,8 +153,6 @@
 								<TranslateTransform x:Name="WorldTranslate"/>
 							</TransformGroup>
 						</Grid.RenderTransform>
-
-						<Canvas x:Name="GridCanvas" IsHitTestVisible="False"/>
 
 						<Grid x:Name="GraphHost"
 							Width="{Binding GraphWidth}"
@@ -132,14 +171,34 @@
 									<DataTemplate>
 										<Path
 											Data="{Binding Data}"
-											Opacity="0.4"
-											Stroke="{DynamicResource PrimaryTextBrush}"
-											StrokeThickness="1.5"/>
+											StrokeEndLineCap="Round"
+											StrokeLineJoin="Round"
+											StrokeStartLineCap="Round">
+											<Path.Style>
+												<Style TargetType="Path">
+													<Setter Property="Stroke" Value="{DynamicResource PrimaryTextBrush}"/>
+													<Setter Property="Opacity" Value="0.32"/>
+													<Setter Property="StrokeThickness" Value="1.5"/>
+													<Style.Triggers>
+														<DataTrigger Binding="{Binding IsLineageEdge}" Value="True">
+															<Setter Property="Stroke" Value="{DynamicResource PrimaryBrush}"/>
+															<Setter Property="Opacity" Value="0.72"/>
+															<Setter Property="StrokeThickness" Value="2"/>
+														</DataTrigger>
+														<DataTrigger Binding="{Binding IsActiveEdge}" Value="True">
+															<Setter Property="Stroke" Value="{DynamicResource PrimaryBrush}"/>
+															<Setter Property="Opacity" Value="0.95"/>
+															<Setter Property="StrokeThickness" Value="2.2"/>
+														</DataTrigger>
+													</Style.Triggers>
+												</Style>
+											</Path.Style>
+										</Path>
 									</DataTemplate>
 								</ItemsControl.ItemTemplate>
 							</ItemsControl>
 
-							<ItemsControl ItemsSource="{Binding Nodes}">
+							<ItemsControl x:Name="NodesItemsControl" ItemsSource="{Binding Nodes}">
 								<ItemsControl.ItemsPanel>
 									<ItemsPanelTemplate>
 										<Canvas/>
@@ -153,107 +212,260 @@
 								</ItemsControl.ItemContainerStyle>
 								<ItemsControl.ItemTemplate>
 									<DataTemplate>
-										<Border
-											Width="132"
-											Height="156"
-											Padding="5"
-											CornerRadius="6"
+										<Grid
+											Width="140"
+											Height="166"
 											Cursor="Hand"
+											MouseEnter="NodeCard_MouseEnter"
+											MouseLeave="NodeCard_MouseLeave"
 											MouseLeftButtonDown="NodeCard_MouseLeftButtonDown"
 											MouseLeftButtonUp="NodeCard_MouseLeftButtonUp"
+											MouseRightButtonUp="NodeCard_MouseRightButtonUp"
 											ToolTip="{Binding ToolTipText}">
-											<Border.Style>
-												<Style TargetType="Border">
-													<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
-													<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-													<Setter Property="BorderThickness" Value="{Binding BorderThickness}"/>
-													<Style.Triggers>
-														<DataTrigger Binding="{Binding IsSeed}" Value="True">
-															<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-														</DataTrigger>
-														<Trigger Property="IsMouseOver" Value="True">
-															<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
-															<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-														</Trigger>
-													</Style.Triggers>
-												</Style>
-											</Border.Style>
+											<Border
+												Padding="5"
+												CornerRadius="7">
+												<Border.Style>
+													<Style TargetType="Border">
+														<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
+														<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+														<Setter Property="BorderThickness" Value="1"/>
+														<Style.Triggers>
+															<DataTrigger Binding="{Binding IsDeleted}" Value="True">
+																<Setter Property="Opacity" Value="0.78"/>
+															</DataTrigger>
+															<DataTrigger Binding="{Binding IsOnSeedLineage}" Value="True">
+																<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+																<Setter Property="BorderThickness" Value="1.25"/>
+															</DataTrigger>
+															<DataTrigger Binding="{Binding IsSeed}" Value="True">
+																<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+																<Setter Property="BorderThickness" Value="2"/>
+															</DataTrigger>
+															<Trigger Property="IsMouseOver" Value="True">
+																<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+																<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+															</Trigger>
+														</Style.Triggers>
+													</Style>
+												</Border.Style>
 
-											<DockPanel>
-												<TextBlock
-													HorizontalAlignment="Center"
-													DockPanel.Dock="Bottom"
-													FontSize="10"
-													Opacity="0.7"
-													Text="{Binding Badge}"/>
-												<TextBlock
-													HorizontalAlignment="Center"
-													DockPanel.Dock="Bottom"
-													FontFamily="Cascadia Mono"
-													FontWeight="Bold"
-													Text="{Binding Title}"/>
-												<wpf:ClippingBorder Background="{DynamicResource SecondaryRegionBrush}" CornerRadius="4">
-													<Grid>
-														<Border Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-															<Border.Style>
-																<Style TargetType="Border">
-																	<Style.Triggers>
-																		<DataTrigger Binding="{Binding IsBlurActive, ElementName=GraphBlacklistCover}" Value="True">
-																			<Setter Property="Effect">
-																				<Setter.Value>
-																					<BlurEffect KernelType="Gaussian" Radius="{StaticResource BlacklistBlurRadius.Thumbnail}"/>
-																				</Setter.Value>
-																			</Setter>
-																		</DataTrigger>
-																	</Style.Triggers>
-																</Style>
-															</Border.Style>
-															<Image Source="{Binding PreviewImage, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
-														</Border>
-														<c:BlacklistCover x:Name="GraphBlacklistCover"
-															IsHitTestVisible="False"
-															ModuleType="{Binding ModuleType}"
-															Post="{Binding Post}"
-															RevealOnClick="False"/>
-														<StackPanel
-															Margin="4"
-															HorizontalAlignment="Left"
-															VerticalAlignment="Bottom"
-															Background="{x:Null}"
-															Orientation="Horizontal">
-															<ItemsControl Background="{x:Null}" ItemsSource="{Binding HighlightBadges}">
-																<ItemsControl.ItemsPanel>
-																	<ItemsPanelTemplate>
-																		<StackPanel Orientation="Horizontal"/>
-																	</ItemsPanelTemplate>
-																</ItemsControl.ItemsPanel>
-																<ItemsControl.ItemTemplate>
-																	<DataTemplate>
-																		<c:HighlightBadgeControl
-																			Style="{StaticResource HighlightBadge.Graph}"
-																			Margin="0,0,3,0"
-																			Badge="{Binding}"/>
-																	</DataTemplate>
-																</ItemsControl.ItemTemplate>
-															</ItemsControl>
+												<DockPanel>
+													<TextBlock
+														HorizontalAlignment="Center"
+														DockPanel.Dock="Bottom"
+														FontSize="10.5"
+														Text="{Binding RoleBadgeText}"
+														TextTrimming="CharacterEllipsis">
+														<TextBlock.Style>
+															<Style TargetType="TextBlock">
+																<Setter Property="Opacity" Value="0.75"/>
+																<Style.Triggers>
+																	<DataTrigger Binding="{Binding IsSeed}" Value="True">
+																		<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+																		<Setter Property="FontWeight" Value="SemiBold"/>
+																		<Setter Property="Opacity" Value="1"/>
+																	</DataTrigger>
+																</Style.Triggers>
+															</Style>
+														</TextBlock.Style>
+													</TextBlock>
+													<TextBlock
+														HorizontalAlignment="Center"
+														DockPanel.Dock="Bottom"
+														FontFamily="Cascadia Mono"
+														FontSize="12"
+														FontWeight="Bold"
+														Text="{Binding Title}"/>
+													<wpf:ClippingBorder Background="{DynamicResource SecondaryRegionBrush}" CornerRadius="4">
+														<Grid>
+															<Border Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
+																<Border.Style>
+																	<Style TargetType="Border">
+																		<Style.Triggers>
+																			<MultiDataTrigger>
+																				<MultiDataTrigger.Conditions>
+																					<Condition Binding="{Binding IsBlurActive, ElementName=GraphBlacklistCover}" Value="True"/>
+																					<Condition Binding="{Binding IsBlacklistedRevealed}" Value="False"/>
+																				</MultiDataTrigger.Conditions>
+																				<Setter Property="Effect">
+																					<Setter.Value>
+																						<BlurEffect KernelType="Gaussian" Radius="{StaticResource BlacklistBlurRadius.Thumbnail}"/>
+																					</Setter.Value>
+																				</Setter>
+																			</MultiDataTrigger>
+																		</Style.Triggers>
+																	</Style>
+																</Border.Style>
+																<Image Source="{Binding PreviewImage, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
+															</Border>
+
+															<StackPanel
+																HorizontalAlignment="Center"
+																VerticalAlignment="Center"
+																IsHitTestVisible="False"
+																Visibility="{Binding ShowPlaceholder, Converter={StaticResource Boolean2VisibilityConverter}}">
+																<icons:IconView
+																	HorizontalAlignment="Center"
+																	FontSize="22"
+																	Icon="{Binding PlaceholderIcon}"
+																	Opacity="0.45"/>
+																<TextBlock
+																	Margin="0,3,0,0"
+																	HorizontalAlignment="Center"
+																	FontSize="10"
+																	Opacity="0.55"
+																	Text="{Binding PlaceholderText}"/>
+															</StackPanel>
+
+															<c:BlacklistCover x:Name="GraphBlacklistCover"
+																IsHitTestVisible="False"
+																ModuleType="{Binding ModuleType}"
+																Post="{Binding Post}"
+																RevealOnClick="False"
+																Visibility="{Binding IsBlacklistedRevealed, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+
+															<!-- Top-left rating badge -->
 															<Border
-																Style="{StaticResource HighlightBadge.ExtraPill.Graph}"
-																ToolTip="{Binding ExtraHighlightToolTip}"
-																Visibility="{Binding HasExtraHighlights, Converter={StaticResource Boolean2VisibilityConverter}}">
+																Height="16"
+																MinWidth="16"
+																Margin="4"
+																Padding="4,0"
+																HorizontalAlignment="Left"
+																VerticalAlignment="Top"
+																Background="#CC141418"
+																CornerRadius="4"
+																IsHitTestVisible="False">
 																<TextBlock
 																	HorizontalAlignment="Center"
 																	VerticalAlignment="Center"
-																	FontSize="10"
-																	FontWeight="SemiBold"
-																	Foreground="White"
-																	IsHitTestVisible="False"
-																	Text="{Binding ExtraHighlightCount, StringFormat=+{0}}"/>
+																	FontSize="9.5"
+																	FontWeight="Bold"
+																	Foreground="{Binding RatingBrush}"
+																	Text="{Binding RatingLetter}"/>
 															</Border>
-														</StackPanel>
-													</Grid>
-												</wpf:ClippingBorder>
-											</DockPanel>
-										</Border>
+
+															<!-- Top-right media + sound badge -->
+															<Border
+																Height="16"
+																Margin="4"
+																Padding="5,0"
+																HorizontalAlignment="Right"
+																VerticalAlignment="Top"
+																Background="#CC141418"
+																CornerRadius="4"
+																IsHitTestVisible="False"
+																Visibility="{Binding HasMediaBadge, Converter={StaticResource Boolean2VisibilityConverter}}">
+																<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+																	<icons:IconView
+																		Margin="0,0,3,0"
+																		VerticalAlignment="Center"
+																		FontSize="8.5"
+																		Foreground="White"
+																		Icon="Play_Regular"
+																		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+																	<TextBlock
+																		VerticalAlignment="Center"
+																		FontSize="9.5"
+																		FontWeight="SemiBold"
+																		Foreground="White"
+																		Text="{Binding MediaBadgeText}"/>
+																	<icons:IconView
+																		Margin="3,0,0,0"
+																		VerticalAlignment="Center"
+																		FontSize="9.5"
+																		Foreground="#FBBF24"
+																		Icon="Speaker2_Regular"
+																		Visibility="{Binding HasSound, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+																</StackPanel>
+															</Border>
+
+															<!-- Bottom-left highlight badges -->
+															<StackPanel
+																Margin="4"
+																HorizontalAlignment="Left"
+																VerticalAlignment="Bottom"
+																Background="{x:Null}"
+																Orientation="Horizontal">
+																<ItemsControl Background="{x:Null}" ItemsSource="{Binding HighlightBadges}">
+																	<ItemsControl.ItemsPanel>
+																		<ItemsPanelTemplate>
+																			<StackPanel Orientation="Horizontal"/>
+																		</ItemsPanelTemplate>
+																	</ItemsControl.ItemsPanel>
+																	<ItemsControl.ItemTemplate>
+																		<DataTemplate>
+																			<c:HighlightBadgeControl
+																				Style="{StaticResource HighlightBadge.Graph}"
+																				Margin="0,0,3,0"
+																				Badge="{Binding}"/>
+																		</DataTemplate>
+																	</ItemsControl.ItemTemplate>
+																</ItemsControl>
+																<Border
+																	Style="{StaticResource HighlightBadge.ExtraPill.Graph}"
+																	ToolTip="{Binding ExtraHighlightToolTip}"
+																	Visibility="{Binding HasExtraHighlights, Converter={StaticResource Boolean2VisibilityConverter}}">
+																	<TextBlock
+																		HorizontalAlignment="Center"
+																		VerticalAlignment="Center"
+																		FontSize="10"
+																		FontWeight="SemiBold"
+																		Foreground="White"
+																		IsHitTestVisible="False"
+																		Text="{Binding ExtraHighlightCount, StringFormat=+{0}}"/>
+																</Border>
+															</StackPanel>
+
+															<!-- Bottom-right favorited & downloaded status badges -->
+															<StackPanel
+																Margin="4"
+																HorizontalAlignment="Right"
+																VerticalAlignment="Bottom"
+																IsHitTestVisible="False"
+																Orientation="Horizontal">
+																<Border
+																	Width="18"
+																	Height="18"
+																	Background="#CC18181C"
+																	CornerRadius="9"
+																	Visibility="{Binding IsFavorited, Converter={StaticResource Boolean2VisibilityConverter}}">
+																	<icons:IconView
+																		HorizontalAlignment="Center"
+																		VerticalAlignment="Center"
+																		FontSize="10"
+																		Foreground="{DynamicResource DangerBrush}"
+																		Icon="Heart_Filled"/>
+																</Border>
+																<Border
+																	Width="18"
+																	Height="18"
+																	Margin="3,0,0,0"
+																	Background="{DynamicResource SuccessBrush}"
+																	CornerRadius="9"
+																	Visibility="{Binding IsDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}">
+																	<icons:IconView
+																		HorizontalAlignment="Center"
+																		VerticalAlignment="Center"
+																		FontSize="10"
+																		Foreground="White"
+																		Icon="Checkmark_Regular"/>
+																</Border>
+															</StackPanel>
+														</Grid>
+													</wpf:ClippingBorder>
+												</DockPanel>
+											</Border>
+
+											<!-- Keyboard focus ring overlay -->
+											<Border
+												Margin="-2"
+												BorderThickness="2"
+												BorderBrush="{DynamicResource PrimaryBrush}"
+												CornerRadius="8"
+												IsHitTestVisible="False"
+												Visibility="{Binding IsKeyboardFocused, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+										</Grid>
 									</DataTemplate>
 								</ItemsControl.ItemTemplate>
 							</ItemsControl>
@@ -276,7 +488,7 @@
 					FontSize="12"
 					IsHitTestVisible="False"
 					Opacity="0.45"
-					Text="Scroll: zoom · Middle-drag: pan · Home: fit"/>
+					Text="{Binding HintText}"/>
 			</Grid>
 		</DockPanel>
 

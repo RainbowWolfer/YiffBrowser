@@ -176,6 +176,7 @@ public class DTextView : Control {
 		emptyText = GetTemplateChild(PartEmptyText) as TextBlock;
 
 		if (rawTextBox != null) {
+			InputMethod.SetIsInputMethodEnabled(rawTextBox, false);
 			rawTextBox.PreviewMouseWheel += OnRawTextBoxPreviewMouseWheel;
 		}
 
@@ -744,6 +745,7 @@ public class DTextView : Control {
 			HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
 		};
 		codeTextBox.SetResourceReference(Control.ForegroundProperty, "PrimaryTextBrush");
+		InputMethod.SetIsInputMethodEnabled(codeTextBox, false);
 		codeTextBox.PreviewMouseWheel += OnRawTextBoxPreviewMouseWheel;
 		grid.Children.Add(codeTextBox);
 

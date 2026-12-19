@@ -1,4 +1,5 @@
 using Newtonsoft.Json;
+using System.Windows;
 using System.Windows.Input;
 
 namespace YiffBrowser.BaseFramework.Shortcuts;
@@ -88,7 +89,14 @@ public sealed class ShortcutGesture : IEquatable<ShortcutGesture> {
 
 	public static Key ResolveEventKey(KeyEventArgs e) {
 		Key key = e.Key == Key.System ? e.SystemKey : e.Key;
-		if (key is Key.ImeProcessed or Key.DeadCharProcessed) {
+		if (key == Key.ImeProcessed) {
+			DependencyObject? focused = Keyboard.FocusedElement as DependencyObject;
+			if (!ShortcutInputGuard.IsTextInputElement(focused) && !ShortcutInputGuard.IsCapturingShortcut(focused)) {
+				key = e.ImeProcessedKey;
+			} else {
+				return Key.None;
+			}
+		} else if (key == Key.DeadCharProcessed) {
 			return Key.None;
 		}
 

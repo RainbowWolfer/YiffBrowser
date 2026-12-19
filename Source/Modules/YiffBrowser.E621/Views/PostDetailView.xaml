@@ -816,11 +816,11 @@
 						<ColumnDefinition MaxWidth="500" bf:GridDefinitionExtension.Model="{Binding RightSideGrid}"/>
 					</Grid.ColumnDefinitions>
 
-					<Border x:Name="LeftSidePanelHost" Grid.Column="0" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource BorderBrush}">
+					<Border x:Name="LeftSidePanelHost" Grid.Column="0" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource BorderBrush}" InputMethod.IsInputMethodEnabled="False">
 						<c:TagsListView x:Name="TagsPanel" ModuleType="{Binding ParentViewModel.ModuleType}" Post="{Binding Post}" Tags="{Binding Post.Tags}"/>
 					</Border>
 
-					<Border x:Name="CenterMediaHost" Grid.Column="1" ClipToBounds="True">
+					<Border x:Name="CenterMediaHost" Grid.Column="1" ClipToBounds="True" InputMethod.IsInputMethodEnabled="False">
 						<Grid>
 							<Border ClipToBounds="True">
 								<Border.Style>
@@ -862,7 +862,7 @@
 						</Grid>
 					</Border>
 
-					<Border x:Name="RightSidePanelHost" Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}">
+					<Border x:Name="RightSidePanelHost" Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}" InputMethod.IsInputMethodEnabled="False">
 						<local:PostDetailDockView
 							x:Name="RightDockView"
 							CommentsTabRequest="{Binding ParentViewModel.CommentsTabRequestVersion}"

@@ -32,6 +32,7 @@ internal sealed class DTextFlowViewer : FlowDocumentScrollViewer {
 	public DTextFlowViewer() {
 		IsToolBarVisible = false;
 		IsSelectionEnabled = true;
+		InputMethod.SetIsInputMethodEnabled(this, false);
 		HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
 		VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
 		MinZoom = 100;

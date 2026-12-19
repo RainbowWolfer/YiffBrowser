@@ -516,14 +516,24 @@ internal class PostsViewModel(
 		}
 
 		if (CurrentPost != null) {
-			PostDetailViewModel? detail = detailViewModel ?? PostDetailView.FindViewModelIn(hostRoot);
-			state.OpenPostDetail = detail?.CaptureDetailSessionState() ?? new PostDetailSessionState {
-				PostId = CurrentPost.ID,
-			};
+			state.OpenPostDetail = CaptureOpenDetailSessionState(hostRoot);
 		}
 
 		return state;
 	}
+
+	internal PostDetailSessionState? CaptureOpenDetailSessionState(DependencyObject hostRoot) {
+		if (CurrentPost == null) {
+			return null;
+		}
+		PostDetailViewModel? detail = detailViewModel ?? PostDetailView.FindViewModelIn(hostRoot);
+		return detail?.CaptureDetailSessionState() ?? new PostDetailSessionState {
+			PostId = CurrentPost.ID,
+		};
+	}
+
+	internal Task RestoreOpenPostDetailForHostAsync(PostDetailSessionState detailState, CancellationToken token) =>
+		RestoreOpenPostDetailAsync(detailState, token);
 
 	private static ScrollViewer? FindScrollViewer(DependencyObject root) {
 		if (root is ScrollViewer sv) {

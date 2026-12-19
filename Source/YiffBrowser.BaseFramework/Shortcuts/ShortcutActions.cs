@@ -123,6 +123,14 @@ public static class ShortcutActions {
 	// Relations Graph
 	public const string RelationsFitView = "Relations.FitView";
 	public const string RelationsResetZoom = "Relations.ResetZoom";
+	public const string RelationsToggleLayout = "Relations.ToggleLayout";
+	public const string RelationsDownloadFocused = "Relations.DownloadFocused";
+	public const string RelationsCopyLink = "Relations.CopyLink";
+	public const string RelationsCopyImage = "Relations.CopyImage";
+	public const string RelationsOpenInBrowser = "Relations.OpenInBrowser";
+	public const string RelationsRefresh = "Relations.Refresh";
+	public const string RelationsZoomIn = "Relations.ZoomIn";
+	public const string RelationsZoomOut = "Relations.ZoomOut";
 }
 
 public static class ShortcutRegistry {
@@ -250,6 +258,14 @@ public static class ShortcutRegistry {
 		// ==================== RELATIONS GRAPH ====================
 		new(ShortcutActions.RelationsFitView, ShortcutScope.RelationsGraph, "Fit Graph to View", "Center and fit the entire relations graph into view.", K(Key.R), K(Key.Home)),
 		new(ShortcutActions.RelationsResetZoom, ShortcutScope.RelationsGraph, "Reset Graph Zoom", "Reset graph zoom to 100%.", K(Key.D0), K(Key.D0, ModifierKeys.Control)),
+		new(ShortcutActions.RelationsToggleLayout, ShortcutScope.RelationsGraph, "Toggle Graph Layout Direction", "Switch the relations graph between Top-Down and Left-Right layout.", K(Key.L)),
+		new(ShortcutActions.RelationsDownloadFocused, ShortcutScope.RelationsGraph, "Download Focused Node", "Download the currently focused post node in the relations graph.", K(Key.C)),
+		new(ShortcutActions.RelationsCopyLink, ShortcutScope.RelationsGraph, "Copy Focused Node Link", "Copy the post URL of the currently focused node.", K(Key.C, ModifierKeys.Control)),
+		new(ShortcutActions.RelationsCopyImage, ShortcutScope.RelationsGraph, "Copy Focused Node Image", "Copy the image of the currently focused node to the clipboard.", K(Key.C, ModifierKeys.Control | ModifierKeys.Shift)),
+		new(ShortcutActions.RelationsOpenInBrowser, ShortcutScope.RelationsGraph, "Open Focused Node in Browser", "Open the currently focused node in the default web browser.", K(Key.O, ModifierKeys.Control)),
+		new(ShortcutActions.RelationsRefresh, ShortcutScope.RelationsGraph, "Refresh Relations Graph", "Reload the relationship tree from the server.", K(Key.F5)),
+		new(ShortcutActions.RelationsZoomIn, ShortcutScope.RelationsGraph, "Zoom In Graph", "Zoom into the relations graph canvas.", K(Key.OemPlus), K(Key.Add), SupportsRepeat: true),
+		new(ShortcutActions.RelationsZoomOut, ShortcutScope.RelationsGraph, "Zoom Out Graph", "Zoom out of the relations graph canvas.", K(Key.OemMinus), K(Key.Subtract), SupportsRepeat: true),
 	];
 
 	private static readonly Dictionary<string, ShortcutActionDefinition> ById =

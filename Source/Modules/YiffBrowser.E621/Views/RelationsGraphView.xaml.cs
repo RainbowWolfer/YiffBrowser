@@ -1,19 +1,16 @@
-using DevExpress.Mvvm;
 using RW.Base.WPF.Extensions;
-using RW.Common.Helpers;
-using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Diagnostics;
+using RW.Common.WPF.Helpers;
+using RW.Icons;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
+using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Events;
-using YiffBrowser.BaseFramework.Models;
+using YiffBrowser.BaseFramework.Extensions;
 using YiffBrowser.BaseFramework.Services;
-using YiffBrowser.E621.Enums;
+using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Models.E621;
@@ -25,11 +22,14 @@ namespace YiffBrowser.E621.Views;
 
 internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	private readonly RelationsGraphViewModel viewModel;
+	private readonly IThemeManager? themeManager;
 
 	private const double MinScale = 0.15;
 	private const double MaxScale = 4.0;
+	private const double MaxAutoFitScale = 1.0;
 	private const double ZoomStep = 1.12;
 	private const double GridSpacing = 48;
+	private const double GridDotRadius = 1.2;
 	private const double PanDragThreshold = 3;
 
 	private bool isPanning;
@@ -39,19 +39,34 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	private double panStartTranslateY;
 	private bool pendingFit;
 
-	private RelationGraphNodeVm? pressedNode;
+	private RelationGraphNodeViewModel? pressedNode;
 	private Point pressedNodeScreen;
+	private RelationGraphNodeViewModel? middlePressedNode;
+
+	private double cachedGridSpacing = -1;
+	private bool? cachedIsDarkTheme;
+	private DrawingGroup? cachedGridGroup;
+	private DrawingBrush? cachedTileBrush;
+
+	internal RelationsGraphViewModel ViewModel => viewModel;
+	internal FrameworkElement ViewportElement => Viewport;
 
 	public RelationsGraphView(PostTabItem postTabItem) {
 		InitializeComponent();
 
+		themeManager = IoC.Resolve<IThemeManager>();
+		if (themeManager != null) {
+			themeManager.ThemeChanged += OnThemeChanged;
+		}
+
 		viewModel = IoC.Resolve<RelationsGraphViewModel>()!;
 		viewModel.LayoutReady += OnLayoutReady;
+		viewModel.ReturnedFromDetail += OnReturnedFromDetail;
 		viewModel.Initialize(postTabItem);
 		DataContext = viewModel;
 
 		Loaded += (_, _) => {
-			RedrawGrid();
+			RedrawGrid(forceRebuildBrush: true);
 			if (pendingFit || viewModel.Nodes.Count > 0) {
 				FitToView();
 			}
@@ -66,20 +81,49 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 		}
 	}
 
-	public TabSessionState CaptureSessionState(PostTabItem tabItem) => new() {
-		Tags = tabItem.Tags,
-		CurrentPage = 1,
-		Kind = (int)tabItem.Kind,
-		PoolId = tabItem.PoolId,
-		SetId = tabItem.SetId,
-		RelationsRootPostId = tabItem.RelationsRootPostId,
-	};
+	public TabSessionState CaptureSessionState(PostTabItem tabItem) {
+		TabSessionState state = new() {
+			Tags = tabItem.Tags,
+			CurrentPage = 1,
+			Kind = (int)tabItem.Kind,
+			PoolId = tabItem.PoolId,
+			SetId = tabItem.SetId,
+			RelationsRootPostId = tabItem.RelationsRootPostId,
+			RelationsLayout = (int)viewModel.Orientation,
+			GroupId = tabItem.Group?.Id,
+		};
+		if (!viewModel.HasCompletedInitialLoad && tabItem.RestoredSession is { } pending) {
+			state.RelationsLayout = pending.RelationsLayout;
+			state.OpenPostDetail = pending.OpenPostDetail;
+			return state;
+		}
+		state.OpenPostDetail = viewModel.PostsHost?.CaptureOpenDetailSessionState(this);
+		return state;
+	}
 
 	public void Dispose() {
+		if (themeManager != null) {
+			themeManager.ThemeChanged -= OnThemeChanged;
+		}
 		VideoDisplayer.ReleaseIn(this);
 		PostDetailView.DisposeIn(this);
 		viewModel.LayoutReady -= OnLayoutReady;
+		viewModel.ReturnedFromDetail -= OnReturnedFromDetail;
 		viewModel.Dispose();
+	}
+
+	private void OnThemeChanged(IThemeManager sender, ThemeChangedEventArgs args) {
+		void Refresh() {
+			cachedGridGroup = null;
+			cachedTileBrush = null;
+			RedrawGrid(forceRebuildBrush: true);
+		}
+
+		if (Dispatcher.CheckAccess()) {
+			Refresh();
+		} else {
+			_ = Dispatcher.BeginInvoke(Refresh);
+		}
 	}
 
 	private void OnLayoutReady() {
@@ -89,32 +133,64 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 		}
 	}
 
+	private void OnReturnedFromDetail(RelationGraphNodeViewModel? node) {
+		_ = Dispatcher.BeginInvoke(() => {
+			if (node != null) {
+				EnsureNodeInView(node);
+			}
+			FocusCanvas();
+		}, DispatcherPriority.Loaded);
+	}
+
+	private void NodeCard_MouseEnter(object sender, MouseEventArgs e) {
+		if (sender is FrameworkElement { DataContext: RelationGraphNodeViewModel node }) {
+			viewModel.HoveredNode = node;
+		}
+	}
+
+	private void NodeCard_MouseLeave(object sender, MouseEventArgs e) {
+		if (sender is FrameworkElement { DataContext: RelationGraphNodeViewModel node } && ReferenceEquals(viewModel.HoveredNode, node)) {
+			viewModel.HoveredNode = null;
+		}
+	}
+
 	private void NodeCard_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
 		if (e.ChangedButton != MouseButton.Left) {
 			return;
 		}
-		if (sender is FrameworkElement { DataContext: RelationGraphNodeVm node }) {
+		if (sender is FrameworkElement { DataContext: RelationGraphNodeViewModel node }) {
 			pressedNode = node;
 			pressedNodeScreen = e.GetPosition(Viewport);
 		}
 	}
 
 	private void NodeCard_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) {
-		RelationGraphNodeVm? node = pressedNode;
+		RelationGraphNodeViewModel? node = pressedNode;
 		pressedNode = null;
 
-		// Ignore if this release finishes a pan, or the pointer dragged off the click.
 		if (node == null || isPanning || panMoved) {
 			return;
 		}
 		if ((e.GetPosition(Viewport) - pressedNodeScreen).LengthSquared > PanDragThreshold * PanDragThreshold) {
 			return;
 		}
-		if (sender is not FrameworkElement { DataContext: RelationGraphNodeVm upNode } || upNode != node) {
+		if (sender is not FrameworkElement { DataContext: RelationGraphNodeViewModel upNode } || !ReferenceEquals(upNode, node)) {
 			return;
 		}
 
 		viewModel.OpenNode(node);
+		e.Handled = true;
+	}
+
+	private void NodeCard_MouseRightButtonUp(object sender, MouseButtonEventArgs e) {
+		if (sender is not FrameworkElement { DataContext: RelationGraphNodeViewModel node } el) {
+			return;
+		}
+		if (isPanning && panMoved) {
+			return;
+		}
+
+		OpenNodeContextMenu(node, el, fromKeyboard: false);
 		e.Handled = true;
 	}
 
@@ -141,43 +217,40 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	}
 
 	private void Viewport_MouseWheel(object sender, MouseWheelEventArgs e) {
-		Viewport.Focus();
+		FocusCanvas();
 
 		double factor = e.Delta > 0 ? ZoomStep : 1 / ZoomStep;
-		double oldScale = WorldScale.ScaleX;
-		double newScale = Math.Clamp(oldScale * factor, MinScale, MaxScale);
-		if (Math.Abs(newScale - oldScale) < 0.0001) {
-			e.Handled = true;
-			return;
-		}
-
-		Point mouse = e.GetPosition(Viewport);
-		double worldX = (mouse.X - WorldTranslate.X) / oldScale;
-		double worldY = (mouse.Y - WorldTranslate.Y) / oldScale;
-
-		SetTransform(newScale, mouse.X - (worldX * newScale), mouse.Y - (worldY * newScale));
-		RedrawGrid();
+		Point anchor = e.GetPosition(Viewport);
+		ZoomAround(anchor, factor);
 		e.Handled = true;
 	}
 
 	private void Viewport_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
-		Viewport.Focus();
+		FocusCanvas();
 
-		bool middle = e.ChangedButton == MouseButton.Middle;
-		bool leftOnEmpty = e.ChangedButton == MouseButton.Left && IsEmptyViewportHit(e.OriginalSource);
-
-		if (!middle && !leftOnEmpty) {
+		if (e.ChangedButton == MouseButton.Middle) {
+			middlePressedNode = FindHitNode(e.OriginalSource);
+			isPanning = true;
+			panMoved = false;
+			panStartScreen = e.GetPosition(Viewport);
+			panStartTranslateX = WorldTranslate.X;
+			panStartTranslateY = WorldTranslate.Y;
+			Viewport.CaptureMouse();
+			e.Handled = true;
 			return;
 		}
 
-		isPanning = true;
-		panMoved = false;
-		panStartScreen = e.GetPosition(Viewport);
-		panStartTranslateX = WorldTranslate.X;
-		panStartTranslateY = WorldTranslate.Y;
-		Viewport.CaptureMouse();
-		Viewport.Cursor = Cursors.SizeAll;
-		e.Handled = true;
+		if (e.ChangedButton == MouseButton.Left && IsEmptyViewportHit(e.OriginalSource)) {
+			middlePressedNode = null;
+			isPanning = true;
+			panMoved = false;
+			panStartScreen = e.GetPosition(Viewport);
+			panStartTranslateX = WorldTranslate.X;
+			panStartTranslateY = WorldTranslate.Y;
+			Viewport.CaptureMouse();
+			Viewport.Cursor = Cursors.SizeAll;
+			e.Handled = true;
+		}
 	}
 
 	private void Viewport_PreviewMouseMove(object sender, MouseEventArgs e) {
@@ -189,10 +262,13 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 		Vector delta = current - panStartScreen;
 		if (!panMoved && delta.Length >= PanDragThreshold) {
 			panMoved = true;
+			Viewport.Cursor = Cursors.SizeAll;
 		}
 
-		SetTranslate(panStartTranslateX + delta.X, panStartTranslateY + delta.Y);
-		RedrawGrid();
+		if (panMoved) {
+			SetTranslate(panStartTranslateX + delta.X, panStartTranslateY + delta.Y);
+			RedrawGrid();
+		}
 		e.Handled = true;
 	}
 
@@ -201,7 +277,17 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 			return;
 		}
 
+		RelationGraphNodeViewModel? clickedMiddleNode = middlePressedNode;
+		bool moved = panMoved;
 		EndPan();
+
+		if (e.ChangedButton == MouseButton.Middle && !moved && clickedMiddleNode != null) {
+			RelationGraphNodeViewModel? upNode = FindHitNode(e.OriginalSource);
+			if (ReferenceEquals(upNode, clickedMiddleNode)) {
+				viewModel.OpenNodeInNewTab(clickedMiddleNode.Post, activate: false);
+			}
+		}
+
 		e.Handled = true;
 	}
 
@@ -213,37 +299,60 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 
 	private void EndPan() {
 		isPanning = false;
-		// Must clear this: leaving it true permanently swallowed every later node click.
 		panMoved = false;
 		pressedNode = null;
+		middlePressedNode = null;
 		if (Viewport.IsMouseCaptured) {
 			Viewport.ReleaseMouseCapture();
 		}
 		Viewport.Cursor = Cursors.Arrow;
 	}
 
+	private static RelationGraphNodeViewModel? FindHitNode(object? source) {
+		DependencyObject? current = source as DependencyObject;
+		while (current != null) {
+			if (current is FrameworkElement { DataContext: RelationGraphNodeViewModel node }) {
+				return node;
+			}
+			current = ViewHelper.GetParent(current);
+		}
+		return null;
+	}
+
 	/// <summary>
 	/// Left-drag pans only on empty chrome (viewport / world / graph host), never on a node card.
 	/// </summary>
 	private bool IsEmptyViewportHit(object? source) {
-		if (source is not DependencyObject current) {
-			return false;
-		}
-
+		DependencyObject? current = source as DependencyObject;
 		while (current != null) {
-			if (current is FrameworkElement { DataContext: RelationGraphNodeVm }) {
+			if (current is FrameworkElement { DataContext: RelationGraphNodeViewModel }) {
 				return false;
 			}
 			if (ReferenceEquals(current, Viewport)
 				|| ReferenceEquals(current, World)
-				|| ReferenceEquals(current, GraphHost)
-				|| ReferenceEquals(current, GridCanvas)) {
+				|| ReferenceEquals(current, GraphHost)) {
 				return true;
 			}
-			current = VisualTreeHelper.GetParent(current);
+			current = ViewHelper.GetParent(current);
 		}
 
 		return false;
+	}
+
+	private void ZoomAround(Point viewportAnchor, double factor) {
+		double oldScale = WorldScale.ScaleX;
+		if (oldScale <= 0) {
+			oldScale = 1;
+		}
+		double newScale = Math.Clamp(oldScale * factor, MinScale, MaxScale);
+		if (Math.Abs(newScale - oldScale) < 0.0001) {
+			return;
+		}
+
+		double worldX = (viewportAnchor.X - WorldTranslate.X) / oldScale;
+		double worldY = (viewportAnchor.Y - WorldTranslate.Y) / oldScale;
+		SetTransform(newScale, viewportAnchor.X - (worldX * newScale), viewportAnchor.Y - (worldY * newScale));
+		RedrawGrid();
 	}
 
 	private void FitToView() {
@@ -258,13 +367,52 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 
 		const double padding = 48;
 		double scale = Math.Min((viewW - padding) / graphW, (viewH - padding) / graphH);
-		scale = Math.Clamp(scale, MinScale, MaxScale);
+		scale = Math.Clamp(scale, MinScale, MaxAutoFitScale);
 
 		double tx = (viewW - (graphW * scale)) / 2;
 		double ty = (viewH - (graphH * scale)) / 2;
 		SetTransform(scale, tx, ty);
 		RedrawGrid();
 		pendingFit = false;
+	}
+
+	private void EnsureNodeInView(RelationGraphNodeViewModel node) {
+		double viewW = Viewport.ActualWidth;
+		double viewH = Viewport.ActualHeight;
+		double scale = WorldScale.ScaleX;
+		if (viewW <= 0 || viewH <= 0 || scale <= 0) {
+			return;
+		}
+
+		const double edgeMargin = 32;
+		double left = (node.X * scale) + WorldTranslate.X;
+		double top = (node.Y * scale) + WorldTranslate.Y;
+		double right = ((node.X + RelationGraphLayoutEngine.NodeWidth) * scale) + WorldTranslate.X;
+		double bottom = ((node.Y + RelationGraphLayoutEngine.NodeHeight) * scale) + WorldTranslate.Y;
+
+		double dx = 0;
+		double dy = 0;
+
+		if (right - left > viewW - (edgeMargin * 2)) {
+			dx = (viewW / 2) - ((left + right) / 2);
+		} else if (left < edgeMargin) {
+			dx = edgeMargin - left;
+		} else if (right > viewW - edgeMargin) {
+			dx = (viewW - edgeMargin) - right;
+		}
+
+		if (bottom - top > viewH - (edgeMargin * 2)) {
+			dy = (viewH / 2) - ((top + bottom) / 2);
+		} else if (top < edgeMargin) {
+			dy = edgeMargin - top;
+		} else if (bottom > viewH - edgeMargin) {
+			dy = (viewH - edgeMargin) - bottom;
+		}
+
+		if (Math.Abs(dx) > 0.5 || Math.Abs(dy) > 0.5) {
+			SetTranslate(WorldTranslate.X + dx, WorldTranslate.Y + dy);
+			RedrawGrid();
+		}
 	}
 
 	private void SetTransform(double scale, double translateX, double translateY) {
@@ -280,10 +428,10 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	}
 
 	/// <summary>
-	/// Lightweight tiled dot grid rendered via a frozen <see cref="DrawingBrush"/> on the viewport
-	/// background — avoids allocating thousands of Ellipse UIElements on every pan/zoom frame.
+	/// Lightweight tiled dot grid reusing a cached frozen <see cref="DrawingGroup"/>; pure panning
+	/// only updates <see cref="DrawingBrush.Viewport"/> without reallocating geometries or brushes.
 	/// </summary>
-	private void RedrawGrid() {
+	private void RedrawGrid(bool forceRebuildBrush = false) {
 		if (Viewport == null || WorldScale == null || WorldTranslate == null) {
 			return;
 		}
@@ -298,27 +446,42 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 			spacing *= 2;
 		}
 
-		Brush dotBrush = TryBrush("BorderBrush", Brushes.Gray).Clone();
-		dotBrush.Opacity = 0.25;
-		if (dotBrush.CanFreeze) {
-			dotBrush.Freeze();
+		bool isDark = themeManager?.IsDarkTheme() ?? true;
+		bool needsRebuild = forceRebuildBrush
+			|| cachedGridGroup == null
+			|| cachedTileBrush == null
+			|| cachedIsDarkTheme != isDark
+			|| Math.Abs(spacing - cachedGridSpacing) > 0.05;
+
+		if (needsRebuild) {
+			Brush dotBrush = TryBrush("BorderBrush", Brushes.Gray).Clone();
+			dotBrush.Opacity = 0.25;
+			if (dotBrush.CanFreeze) {
+				dotBrush.Freeze();
+			}
+
+			DrawingGroup group = new();
+			group.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, spacing, spacing))));
+			group.Children.Add(new GeometryDrawing(dotBrush, null, new EllipseGeometry(new Point(GridDotRadius, GridDotRadius), GridDotRadius, GridDotRadius)));
+			group.Freeze();
+
+			cachedGridGroup = group;
+			cachedGridSpacing = spacing;
+			cachedIsDarkTheme = isDark;
+			cachedTileBrush = new DrawingBrush(group) {
+				TileMode = TileMode.Tile,
+				ViewportUnits = BrushMappingMode.Absolute,
+				ViewboxUnits = BrushMappingMode.Absolute,
+				Viewbox = new Rect(0, 0, spacing, spacing),
+				Viewport = new Rect(WorldTranslate.X - GridDotRadius, WorldTranslate.Y - GridDotRadius, spacing, spacing),
+			};
+			Viewport.Background = cachedTileBrush;
+		} else {
+			cachedTileBrush!.Viewport = new Rect(WorldTranslate.X - GridDotRadius, WorldTranslate.Y - GridDotRadius, spacing, spacing);
+			if (!ReferenceEquals(Viewport.Background, cachedTileBrush)) {
+				Viewport.Background = cachedTileBrush;
+			}
 		}
-
-		double radius = Math.Clamp(1.2, 0.8, 2.0);
-		DrawingGroup group = new();
-		group.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, spacing, spacing))));
-		group.Children.Add(new GeometryDrawing(dotBrush, null, new EllipseGeometry(new Point(radius, radius), radius, radius)));
-		group.Freeze();
-
-		DrawingBrush tileBrush = new(group) {
-			TileMode = TileMode.Tile,
-			ViewportUnits = BrushMappingMode.Absolute,
-			ViewboxUnits = BrushMappingMode.Absolute,
-			Viewbox = new Rect(0, 0, spacing, spacing),
-			Viewport = new Rect(WorldTranslate.X - radius, WorldTranslate.Y - radius, spacing, spacing),
-		};
-		tileBrush.Freeze();
-		Viewport.Background = tileBrush;
 	}
 
 	private static Brush TryBrush(string key, Brush fallback) {
@@ -332,398 +495,187 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 		return fallback;
 	}
 
+	private FrameworkElement? FindNodeElement(RelationGraphNodeViewModel node) {
+		if (NodesItemsControl.ItemContainerGenerator.ContainerFromItem(node) is ContentPresenter presenter) {
+			if (VisualTreeHelper.GetChildrenCount(presenter) > 0 && VisualTreeHelper.GetChild(presenter, 0) is FrameworkElement el) {
+				return el;
+			}
+			return presenter;
+		}
+		return null;
+	}
+
+	private void OpenNodeContextMenu(RelationGraphNodeViewModel node, FrameworkElement? anchor, bool fromKeyboard) {
+		viewModel.FocusedNode = node;
+
+		ContextMenu menu = new();
+		if (Application.Current?.TryFindResource("ContextMenu.Custom") is Style customStyle) {
+			menu.Style = customStyle;
+		}
+
+		MenuItem openItem = CreateMenuItem("Open", IconNameEnum.Open_Regular, ShortcutActions.NavConfirm);
+		openItem.Click += (_, _) => viewModel.OpenNode(node);
+		menu.Items.Add(openItem);
+
+		MenuItem openNewTab = CreateMenuItem("Open in New Tab", IconNameEnum.TabAdd_Regular);
+		openNewTab.IsEnabled = !node.Post.HasNoValidURLs();
+		openNewTab.Click += (_, _) => viewModel.OpenNodeInNewTab(node.Post, activate: true);
+		menu.Items.Add(openNewTab);
+
+		MenuItem openBgTab = CreateMenuItem("Open in Background Tab", IconNameEnum.TabAdd_Regular);
+		openBgTab.IsEnabled = !node.Post.HasNoValidURLs();
+		openBgTab.Click += (_, _) => viewModel.OpenNodeInNewTab(node.Post, activate: false);
+		menu.Items.Add(openBgTab);
+
+		MenuItem openBrowser = CreateMenuItem("Open in Browser", IconNameEnum.Globe_Regular, ShortcutActions.RelationsOpenInBrowser);
+		openBrowser.Click += (_, _) => viewModel.OpenPostInBrowser(node.Post);
+		menu.Items.Add(openBrowser);
+
+		menu.Items.Add(new Separator());
+
+		MenuItem addToCollection = CreateMenuItem("Add to Collection", IconNameEnum.Bookmark_Regular);
+		PopulateAddToCollectionSubmenu(addToCollection, node.Post);
+		menu.Items.Add(addToCollection);
+
+		menu.Items.Add(new Separator());
+
+		MenuItem downloadItem = CreateMenuItem("Quick Download", IconNameEnum.ArrowDownload_Regular, ShortcutActions.RelationsDownloadFocused);
+		downloadItem.IsEnabled = node.CanDownload;
+		downloadItem.Click += (_, _) => viewModel.DownloadPost(node.Post);
+		menu.Items.Add(downloadItem);
+
+		menu.Items.Add(new Separator());
+
+		MenuItem copyImage = CreateMenuItem("Copy Image", IconNameEnum.Image_Regular, ShortcutActions.RelationsCopyImage);
+		copyImage.IsEnabled = !node.Post.HasNoValidURLs();
+		copyImage.Click += async (_, _) => await viewModel.CopyPostImageAsync(node.Post);
+		menu.Items.Add(copyImage);
+
+		MenuItem copyId = CreateMenuItem("Copy Post ID", IconNameEnum.Copy_Regular);
+		copyId.Click += (_, _) => viewModel.CopyPostId(node.Post);
+		menu.Items.Add(copyId);
+
+		MenuItem copyLink = CreateMenuItem("Copy Post Link", IconNameEnum.Link_Regular, ShortcutActions.RelationsCopyLink);
+		copyLink.Click += (_, _) => viewModel.CopyPostLink(node.Post);
+		menu.Items.Add(copyLink);
+
+		if (TagListsService.Get(viewModel.ModuleType).Evaluate(node.Post).IsBlacklisted) {
+			menu.Items.Add(new Separator());
+			bool revealed = node.IsBlacklistedRevealed;
+			MenuItem toggleReveal = CreateMenuItem(
+				revealed ? "Hide Blacklisted Preview" : "Reveal Blacklisted Preview",
+				revealed ? IconNameEnum.Block : IconNameEnum.EyeOpen
+			);
+			toggleReveal.Click += (_, _) => node.IsBlacklistedRevealed = !node.IsBlacklistedRevealed;
+			menu.Items.Add(toggleReveal);
+		}
+
+		if (fromKeyboard && anchor != null) {
+			menu.PlacementTarget = anchor;
+			menu.Placement = PlacementMode.Bottom;
+		} else {
+			menu.Placement = PlacementMode.MousePoint;
+		}
+		menu.IsOpen = true;
+	}
+
+	private void PopulateAddToCollectionSubmenu(MenuItem addMenu, E621Post post) {
+		addMenu.Items.Clear();
+		LocalCollectionService service = LocalCollectionService.Get(viewModel.ModuleType);
+		IReadOnlyList<LocalCollection> collections = service.GetAll();
+
+		if (collections.Count == 0) {
+			addMenu.Items.Add(new MenuItem {
+				Header = "(No collections yet)",
+				IsEnabled = false,
+			});
+		} else {
+			foreach (LocalCollection col in collections) {
+				bool present = col.PostIds.Contains(post.ID);
+				MenuItem item = CreateMenuItem(
+					$"{col.Name} ({col.PostCount})",
+					present ? IconNameEnum.Checkmark_Regular : IconNameEnum.Bookmark_Regular
+				);
+				string colId = col.Id;
+				item.Click += (_, _) => viewModel.PostsHost?.AddPostsToCollection([post], colId);
+				addMenu.Items.Add(item);
+			}
+		}
+
+		addMenu.Items.Add(new Separator());
+		MenuItem createNew = CreateMenuItem("New Collection...", IconNameEnum.Add_Regular);
+		createNew.Click += (_, _) => {
+			string? name = LocalCollectionDialogs.PromptName(Window.GetWindow(this), "New Collection", string.Empty);
+			if (!string.IsNullOrWhiteSpace(name)) {
+				viewModel.PostsHost?.CreateCollectionWithPosts([post], name);
+			}
+		};
+		addMenu.Items.Add(createNew);
+	}
+
+	private static MenuItem CreateMenuItem(string header, IconNameEnum icon, string? actionId = null) {
+		MenuItem item = new() { Header = header };
+		IconExtension.SetIcon(item, icon);
+		if (!string.IsNullOrEmpty(actionId)) {
+			ShortcutUI.SetActionId(item, actionId);
+		}
+		return item;
+	}
+
+	internal void FocusCanvas() {
+		InputMethod.SetIsInputMethodEnabled(Viewport, false);
+		Viewport.Focusable = true;
+		Viewport.Focus();
+		Keyboard.Focus(Viewport);
+	}
+
+	internal bool MoveKeyboardCursor(NavDirection direction) {
+		if (viewModel.Nodes.Count == 0) {
+			return false;
+		}
+		viewModel.MoveFocus(direction);
+		if (viewModel.FocusedNode is { } focused) {
+			EnsureNodeInView(focused);
+		}
+		FocusCanvas();
+		return true;
+	}
+
+	internal bool OpenFocusedNode() {
+		if (viewModel.Nodes.Count == 0) {
+			return false;
+		}
+		viewModel.OpenFocusedNode();
+		return true;
+	}
+
+	internal bool OpenFocusedNodeContextMenu() {
+		if (viewModel.Nodes.Count == 0) {
+			return false;
+		}
+		if (viewModel.FocusedNode == null) {
+			viewModel.FocusedNode = viewModel.Nodes.FirstOrDefault(n => n.IsSeed) ?? viewModel.Nodes[0];
+		}
+		if (viewModel.FocusedNode is not { } node) {
+			return false;
+		}
+		EnsureNodeInView(node);
+		OpenNodeContextMenu(node, FindNodeElement(node), fromKeyboard: true);
+		return true;
+	}
+
+	internal void PanByKeyboard(double dx, double dy) {
+		SetTranslate(WorldTranslate.X + dx, WorldTranslate.Y + dy);
+		RedrawGrid();
+	}
+
+	internal void ZoomFromShortcut(int stepDelta) {
+		double factor = stepDelta > 0 ? ZoomStep : 1 / ZoomStep;
+		Point center = new(Viewport.ActualWidth / 2, Viewport.ActualHeight / 2);
+		ZoomAround(center, factor);
+	}
+
 	internal void FitToViewFromShortcut() => FitToView();
 
 	internal void ResetZoomFromShortcut() => ResetZoom_Click(this, new RoutedEventArgs());
-}
-
-internal class RelationsGraphViewModel : ViewModelBase, IDisposable {
-
-	public event Action? LayoutReady;
-
-	public RelationsGraphViewModel() {
-		// Visibility defaults to Visible (enum 0), which would let the detail overlay
-		// cover the graph before anything is loaded.
-		GraphVisibility = Visibility.Visible;
-		DetailVisibility = Visibility.Collapsed;
-		LoadingVisibility = Visibility.Collapsed;
-		EmptyVisibility = Visibility.Collapsed;
-	}
-
-	/// <summary>Set before the tree loads so the header/status can render immediately.</summary>
-	public string HeaderTitle {
-		get => GetProperty(() => HeaderTitle);
-		private set => SetProperty(() => HeaderTitle, value);
-	}
-
-	public string StatusText {
-		get => GetProperty(() => StatusText);
-		private set => SetProperty(() => StatusText, value);
-	}
-
-	public PostsViewModel? PostsHost {
-		get => GetProperty(() => PostsHost);
-		private set => SetProperty(() => PostsHost, value);
-	}
-
-	public PostTabItem TabItem {
-		get => GetProperty(() => TabItem);
-		private set => SetProperty(() => TabItem, value);
-	}
-
-	/// <summary>
-	/// Visibility is driven from the view model instead of nested bindings + converters:
-	/// a failed binding would leave both layers at their default Visible and the detail
-	/// overlay would cover the graph.
-	/// </summary>
-	public Visibility GraphVisibility {
-		get => GetProperty(() => GraphVisibility);
-		private set => SetProperty(() => GraphVisibility, value);
-	}
-
-	public Visibility DetailVisibility {
-		get => GetProperty(() => DetailVisibility);
-		private set => SetProperty(() => DetailVisibility, value);
-	}
-
-	public Visibility LoadingVisibility {
-		get => GetProperty(() => LoadingVisibility);
-		private set {
-			if (SetProperty(() => LoadingVisibility, value)) {
-				RaisePropertyChanged(nameof(IsLoading));
-			}
-		}
-	}
-
-	public bool IsLoading => LoadingVisibility == Visibility.Visible;
-
-	public Visibility EmptyVisibility {
-		get => GetProperty(() => EmptyVisibility);
-		private set => SetProperty(() => EmptyVisibility, value);
-	}
-
-	public ObservableCollection<RelationGraphNodeVm> Nodes { get; } = [];
-	public ObservableCollection<RelationGraphEdgeVm> Edges { get; } = [];
-
-	public double GraphWidth {
-		get => GetProperty(() => GraphWidth);
-		private set => SetProperty(() => GraphWidth, value);
-	}
-
-	public double GraphHeight {
-		get => GetProperty(() => GraphHeight);
-		private set => SetProperty(() => GraphHeight, value);
-	}
-
-	private CancellationTokenSource? loadCts;
-
-	public void Initialize(PostTabItem postTabItem) {
-		TabItem = postTabItem;
-		HeaderTitle = postTabItem.Title;
-
-		GraphVisibility = Visibility.Visible;
-		DetailVisibility = Visibility.Collapsed;
-		LoadingVisibility = Visibility.Collapsed;
-		EmptyVisibility = Visibility.Collapsed;
-
-		PostsHost = IoC.Resolve<PostsViewModel>()!;
-		PostsHost.Initialize(postTabItem, autoRefresh: false, headless: true);
-		PostsHost.CurrentPostChanged += OnCurrentPostChanged;
-
-		Refresh();
-	}
-
-	public void Dispose() {
-		if (loadCts is { } oldCts) {
-			loadCts = null;
-			oldCts.Cancel();
-			oldCts.Dispose();
-		}
-		ClearGraph();
-		if (PostsHost != null) {
-			PostsHost.CurrentPostChanged -= OnCurrentPostChanged;
-			PostsHost.Dispose();
-		}
-	}
-
-	private void OnCurrentPostChanged(PostsViewModel sender, E621Post? args) {
-		bool hasPost = args != null;
-		DetailVisibility = hasPost ? Visibility.Visible : Visibility.Collapsed;
-		GraphVisibility = hasPost ? Visibility.Collapsed : Visibility.Visible;
-	}
-
-	public void OpenNode(RelationGraphNodeVm node) => PostsHost?.CurrentPost = node.Post;
-
-	private DelegateCommand? refreshCommand;
-	public IDelegateCommand RefreshCommand => refreshCommand ??= new(Refresh);
-
-	private async void Refresh() {
-		if (TabItem?.RelationsRootPostId is not int seedId || seedId <= 0) {
-			StatusText = "Missing relations root post id.";
-			EmptyVisibility = Visibility.Visible;
-			return;
-		}
-
-		if (loadCts is { } oldCts) {
-			loadCts = null;
-			oldCts.Cancel();
-			oldCts.Dispose();
-		}
-		loadCts = new CancellationTokenSource();
-		CancellationToken token = loadCts.Token;
-
-		TabItem.LoadingStatus.Initialize();
-		LoadingVisibility = Visibility.Visible;
-		EmptyVisibility = Visibility.Collapsed;
-		StatusText = "Loading relationship tree...";
-
-		ClearGraph();
-		TabItem.Posts.Clear();
-		PostsHost?.CurrentPost = null;
-
-		try {
-			RelationTreeBuildResult result = await TabItem.Api.BuildRelationTreeAsync(seedId, token);
-			token.ThrowIfCancellationRequested();
-
-			foreach (E621Post post in result.AllPosts) {
-				TabItem.Posts.Add(post);
-			}
-			PostsHost?.SyncVisiblePostsForHeadless();
-
-			BuildLayout(result.Root, seedId);
-
-			if (Nodes.Count == 0) {
-				StatusText = "No related posts found.";
-				EmptyVisibility = Visibility.Visible;
-			} else {
-				StatusText = $"{Nodes.Count} related post(s)";
-				LayoutReady?.Invoke();
-			}
-
-			TabItem.LoadingStatus.Done();
-		} catch (OperationCanceledException) {
-			// A newer refresh owns the status from here on.
-		} catch (Exception ex) {
-			Debug.WriteLine(ex);
-			StatusText = ex.Message;
-			EmptyVisibility = Visibility.Visible;
-			TabItem.LoadingStatus.ErrorClose(ex);
-		} finally {
-			if (!token.IsCancellationRequested) {
-				LoadingVisibility = Visibility.Collapsed;
-			}
-		}
-	}
-
-	private const double NodeWidth = 132;
-	private const double NodeHeight = 156;
-	private const double HGap = 20;
-	private const double VGap = 44;
-	private const double Margin = 20;
-
-	private void ClearGraph() {
-		foreach (RelationGraphNodeVm node in Nodes) {
-			node.Dispose();
-		}
-
-		Nodes.Clear();
-		Edges.Clear();
-		GraphWidth = 0;
-		GraphHeight = 0;
-	}
-
-	private void BuildLayout(RelationTreeNode? root, int seedId) {
-		ClearGraph();
-		if (root == null) {
-			return;
-		}
-
-		Dictionary<RelationTreeNode, double> widths = [];
-
-		double Measure(RelationTreeNode node) {
-			if (node.Children.Count == 0) {
-				return widths[node] = NodeWidth;
-			}
-
-			double width = node.Children.Sum(Measure) + (HGap * (node.Children.Count - 1));
-			return widths[node] = Math.Max(width, NodeWidth);
-		}
-
-		Measure(root);
-
-		void Place(RelationTreeNode node, double left, double top) {
-			double x = left + ((widths[node] - NodeWidth) / 2);
-			Nodes.Add(new RelationGraphNodeVm(node, seedId, TabItem.ViewParameter.ModuleType) {
-				X = x,
-				Y = top,
-			});
-
-			double childLeft = left;
-			double childTop = top + NodeHeight + VGap;
-
-			foreach (RelationTreeNode child in node.Children) {
-				double childX = childLeft + ((widths[child] - NodeWidth) / 2);
-				Edges.Add(RelationGraphEdgeVm.Create(
-					new Point(x + (NodeWidth / 2), top + NodeHeight),
-					new Point(childX + (NodeWidth / 2), childTop)
-				));
-
-				Place(child, childLeft, childTop);
-				childLeft += widths[child] + HGap;
-			}
-		}
-
-		Place(root, Margin, Margin);
-
-		GraphWidth = Nodes.Max(n => n.X + NodeWidth) + Margin;
-		GraphHeight = Nodes.Max(n => n.Y + NodeHeight) + Margin;
-	}
-}
-
-internal sealed class RelationGraphNodeVm : INotifyPropertyChanged, IDisposable {
-	public event PropertyChangedEventHandler? PropertyChanged;
-	private BitmapCacheItem? previewItem;
-	private IDisposable? previewPin;
-	private bool disposed;
-
-	public RelationGraphNodeVm(RelationTreeNode node, int seedId, ModuleType moduleType) {
-		Post = node.Post;
-		Depth = node.Depth;
-		IsSeed = node.Post.ID == seedId;
-		HasParent = node.Depth > 0;
-		ModuleType = moduleType;
-		ApplyTagLists();
-		TagListsService.Get(ModuleType).Changed += OnTagListsChanged;
-		IoC.EventAggregator.GetEvent<AppSettingsChangedEvent>().Subscribe(OnAppSettingsChanged);
-		LoadPreview();
-	}
-
-	private void LoadPreview() {
-		string? url = Post.Preview?.URL;
-		if (url.IsBlank()) {
-			return;
-		}
-
-		previewItem = BitmapCacheService.Get(url, E621MediaCacheKeys.For(Post, E621MediaCacheKeys.Preview, url));
-		if (previewItem.IsNull) {
-			previewItem = null;
-			return;
-		}
-
-		previewItem.Updated += PreviewUpdated;
-		previewItem.Initialize(MediaDownloadPriority.Background);
-		if (previewItem.HasCompleted) {
-			ApplyPreview(previewItem);
-		}
-	}
-
-	private void PreviewUpdated(BitmapCacheItem sender, CacheLoadingModel args) {
-		if (!args.HasCompleted && !args.HasError) {
-			return;
-		}
-
-		sender.Updated -= PreviewUpdated;
-		if (!disposed && args.HasCompleted) {
-			ApplyPreview(sender);
-		}
-	}
-
-	private void ApplyPreview(BitmapCacheItem item) {
-		item.Updated -= PreviewUpdated;
-		BitmapImage? bitmap = item.Image ?? item.GifImage?.GetPreviewBitmap();
-		if (bitmap != null) {
-			previewPin?.Dispose();
-			previewPin = item.Pin();
-			PreviewImage = bitmap;
-		}
-	}
-
-	public E621Post Post { get; }
-	public ModuleType ModuleType { get; }
-	public int Depth { get; }
-	public bool IsSeed { get; }
-	public bool HasParent { get; }
-	public ObservableCollection<HighlightBadge> HighlightBadges { get; } = [];
-	public int ExtraHighlightCount { get; private set; }
-	public bool HasExtraHighlights => ExtraHighlightCount > 0;
-	public string ExtraHighlightToolTip { get; private set; } = string.Empty;
-
-	private void OnTagListsChanged(object? sender, EventArgs e) => ApplyTagLists();
-
-	private void OnAppSettingsChanged(AppSettingsChangedEventArgs args) => ApplyTagLists();
-
-	private void ApplyTagLists() {
-		PostTagAppearance appearance = TagListsService.Get(ModuleType).Evaluate(Post);
-		int take = Math.Min(4, appearance.Highlights.Count);
-		HighlightBadges.Clear();
-		for (int i = 0; i < take; i++) {
-			HighlightBadges.Add(appearance.Highlights[i]);
-		}
-
-		ExtraHighlightCount = Math.Max(0, appearance.Highlights.Count - take);
-		ExtraHighlightToolTip = ExtraHighlightCount > 0
-			? string.Join(", ", appearance.Highlights.Skip(take).Select(h => h.Name))
-			: string.Empty;
-		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExtraHighlightCount)));
-		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(HasExtraHighlights)));
-		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ExtraHighlightToolTip)));
-	}
-
-	public void Dispose() {
-		if (disposed) {
-			return;
-		}
-
-		disposed = true;
-		TagListsService.Get(ModuleType).Changed -= OnTagListsChanged;
-		IoC.EventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
-		previewItem?.Updated -= PreviewUpdated;
-		previewItem = null;
-		previewPin?.Dispose();
-		previewPin = null;
-	}
-
-	public double X { get; set; }
-	public double Y { get; set; }
-
-	public string Title => $"#{Post.ID}";
-	public string? PreviewUrl => Post.Preview?.URL;
-
-	public BitmapImage? PreviewImage {
-		get;
-		private set {
-			field = value;
-			PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(PreviewImage)));
-		}
-	}
-
-	public string Badge => IsSeed
-		? "current"
-		: HasParent ? $"child · d{Depth}" : "root";
-
-	public string ToolTipText => $"Post #{Post.ID} ({Post.Rating})";
-
-	public Thickness BorderThickness => new(IsSeed ? 2 : 1);
-}
-
-internal sealed class RelationGraphEdgeVm {
-	public required Geometry Data { get; init; }
-
-	public static RelationGraphEdgeVm Create(Point from, Point to) {
-		double midY = (from.Y + to.Y) / 2;
-
-		PathFigure figure = new() { StartPoint = from };
-		figure.Segments.Add(new BezierSegment(
-			new Point(from.X, midY),
-			new Point(to.X, midY),
-			to,
-			isStroked: true
-		));
-
-		PathGeometry geometry = new();
-		geometry.Figures.Add(figure);
-		geometry.Freeze();
-
-		return new RelationGraphEdgeVm { Data = geometry };
-	}
 }

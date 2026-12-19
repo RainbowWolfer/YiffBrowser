@@ -153,6 +153,8 @@ public class TabSessionState {
 	public int? PoolId { get; set; }
 	public int? SetId { get; set; }
 	public int? RelationsRootPostId { get; set; }
+	/// <summary>Optional layout orientation for Relations graph tabs: 0=TopDown, 1=LeftRight.</summary>
+	public int? RelationsLayout { get; set; }
 	public string? CollectionId { get; set; }
 	public string? CustomTitle { get; set; }
 	public int[]? PinnedPostIds { get; set; }

@@ -16,6 +16,7 @@ using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
+using YiffBrowser.E621.Views;
 using YiffBrowser.E621.Views.Subs;
 
 namespace YiffBrowser.E621.Tests;
@@ -413,6 +414,84 @@ public class RegressionFixesTests {
 			Assert.True(tabChangedIdx < switcherClosedIdx,
 				$"Expected TabSelectedIndex ({tabChangedIdx}) before IsTabSwitcherVisible ({switcherClosedIdx})");
 		});
+	}
+
+	[Fact]
+	public void E621CommentViewModel_FormatRelativeTime_CoversAllBuckets() {
+		DateTime nowUtc = new(2026, 12, 19, 15, 0, 0, DateTimeKind.Utc);
+
+		Assert.Equal("just now", E621CommentViewModel.FormatRelativeTime(nowUtc.AddSeconds(-25), nowUtc));
+		Assert.Equal("12m ago", E621CommentViewModel.FormatRelativeTime(nowUtc.AddMinutes(-12), nowUtc));
+		Assert.Equal("5h ago", E621CommentViewModel.FormatRelativeTime(nowUtc.AddHours(-5), nowUtc));
+		Assert.Equal("9d ago", E621CommentViewModel.FormatRelativeTime(nowUtc.AddDays(-9), nowUtc));
+
+		DateTime sameYear = new(2026, 2, 14, 12, 0, 0, DateTimeKind.Utc);
+		Assert.Equal("Feb 14", E621CommentViewModel.FormatRelativeTime(sameYear, nowUtc));
+
+		DateTime priorYear = new(2024, 2, 14, 12, 0, 0, DateTimeKind.Utc);
+		Assert.Equal("Feb 14, 2024", E621CommentViewModel.FormatRelativeTime(priorYear, nowUtc));
+	}
+
+	[Fact]
+	public void E621CommentViewModel_MetadataBadges_AndFormatDTextQuote() {
+		DateTime created = new(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc);
+		E621Comment comment = new() {
+			Id = 101,
+			CreatorId = 42,
+			CreatorName = "ArtistWolf",
+			Body = "  Hello world  ",
+			CreatedAt = created,
+			UpdatedAt = created.AddMinutes(5),
+			IsSticky = true,
+		};
+
+		E621CommentViewModel opVm = CreateTestCommentViewModel(comment, ModuleType.E926, postUploaderId: 42);
+		Assert.True(opVm.IsPostUploader);
+		Assert.True(opVm.IsEdited);
+		Assert.True(opVm.IsSticky);
+		Assert.Equal("ArtistWolf", opVm.CreatorDisplayName);
+		Assert.False(opVm.HasRoleBadge);
+		Assert.Null(opVm.RoleBadgeText);
+
+		opVm.User = new E621User { Name = "ArtistWolf", LevelString = "Member" };
+		Assert.False(opVm.HasRoleBadge);
+		Assert.Null(opVm.RoleBadgeText);
+
+		opVm.User = new E621User { Name = "ArtistWolf", LevelString = "Moderator" };
+		Assert.True(opVm.HasRoleBadge);
+		Assert.Equal("Moderator", opVm.RoleBadgeText);
+
+		opVm.User = new E621User { Name = "ArtistWolf", LevelString = "Admin", IsBanned = true };
+		Assert.True(opVm.HasRoleBadge);
+		Assert.Equal("Banned", opVm.RoleBadgeText);
+
+		E621CommentViewModel otherVm = CreateTestCommentViewModel(comment, ModuleType.E926, postUploaderId: 99);
+		Assert.False(otherVm.IsPostUploader);
+
+		E621CommentViewModel noUploaderVm = CreateTestCommentViewModel(comment, ModuleType.E926, postUploaderId: 0);
+		Assert.False(noUploaderVm.IsPostUploader);
+
+		string quote = E621CommentViewModel.FormatDTextQuote("Bad\"Name", 42, "  Quoted text  ");
+		Assert.Equal("[quote]\"Bad'Name\":/users/42 said:\nQuoted text\n[/quote]\n\n", quote);
+	}
+
+	private static E621CommentViewModel CreateTestCommentViewModel(E621Comment comment, ModuleType moduleType, int postUploaderId) {
+		E621CommentViewModel vm = (E621CommentViewModel)RuntimeHelpers.GetUninitializedObject(typeof(E621CommentViewModel));
+		typeof(E621CommentViewModel).GetField("<Comment>k__BackingField", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(vm, comment);
+		typeof(E621CommentViewModel).GetField("<ModuleType>k__BackingField", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(vm, moduleType);
+		typeof(E621CommentViewModel).GetField("postUploaderId", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(vm, postUploaderId);
+		return vm;
+	}
+
+	[Theory]
+	[InlineData(0, 1, 1)]
+	[InlineData(1, 1, 2)]
+	[InlineData(2, 1, 0)]
+	[InlineData(0, -1, 2)]
+	[InlineData(2, -1, 1)]
+	[InlineData(1, -1, 0)]
+	public void PostDetailDockView_WrapTabIndex_CyclesAcrossAllThreeTabs(int current, int delta, int expected) {
+		Assert.Equal(expected, PostDetailDockView.WrapTabIndex(current, delta));
 	}
 
 	private static void RunOnSta(Action action) {

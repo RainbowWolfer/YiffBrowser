@@ -14,6 +14,7 @@
 	xmlns:wpf="RW.Common.WPF"
 	d:DesignHeight="450"
 	d:DesignWidth="500"
+	FocusVisualStyle="{x:Null}"
 	mc:Ignorable="d">
 
 	<Control.Resources>
@@ -24,14 +25,19 @@
 
 	<Grid DataContext="{Binding RelativeSource={RelativeSource AncestorType=local:PostDetailDockView}}">
 		<TabControl
+			x:Name="DockTabControl"
 			Padding="0"
 			BorderThickness="0,1,0,0"
+			FocusVisualStyle="{x:Null}"
+			InputMethod.IsInputMethodEnabled="False"
 			SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
 			SelectionChanged="DockTabs_SelectionChanged">
 			<TabItem
 				x:Name="DescriptionTab"
 				bf:ShortcutUI.ToolTipActionId="Detail.RightTabDescription"
 				bf:ShortcutUI.ToolTipPrefix="Description"
+				FocusVisualStyle="{x:Null}"
+				InputMethod.IsInputMethodEnabled="False"
 				Header="Description">
 				<Grid>
 
@@ -193,6 +199,8 @@
 								MaxHeight="200"
 								Padding="0"
 								BorderThickness="0"
+								FocusVisualStyle="{x:Null}"
+								InputMethod.IsInputMethodEnabled="False"
 								ScrollViewer.HorizontalScrollBarVisibility="Disabled"
 								ItemsSource="{Binding SourceURLs}"
 								d:ItemsSource="{d:SampleData ItemCount=3}">
@@ -201,6 +209,7 @@
 										<Setter Property="Padding" Value="0"/>
 										<Setter Property="Background" Value="Transparent"/>
 										<Setter Property="BorderThickness" Value="0"/>
+										<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 										<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
 										<Setter Property="VerticalContentAlignment" Value="Center"/>
 									</Style>
@@ -233,11 +242,25 @@
 			<TabItem
 				x:Name="CommentsTab"
 				bf:ShortcutUI.ToolTipActionId="Detail.RightTabComments"
-				bf:ShortcutUI.ToolTipPrefix="Comments">
+				bf:ShortcutUI.ToolTipPrefix="Comments"
+				FocusVisualStyle="{x:Null}"
+				InputMethod.IsInputMethodEnabled="False">
 				<TabItem.Header>
-					<StackPanel Orientation="Horizontal">
-						<TextBlock Text="Comments"/>
-						<TextBlock Margin="4,0,0,0" Text="{Binding DisplayCommentCount}" Visibility="{Binding DisplayCommentCount, Converter={StaticResource IListToVisibilityConverter}}"/>
+					<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+						<TextBlock VerticalAlignment="Center" Text="Comments"/>
+						<Border
+							Margin="5,0,0,0"
+							Padding="5,1"
+							VerticalAlignment="Center"
+							Background="{DynamicResource SecondaryRegionBrush}"
+							CornerRadius="8"
+							Visibility="{Binding HasDisplayCommentCount, Converter={StaticResource Boolean2VisibilityConverter}}">
+							<TextBlock
+								FontSize="11"
+								FontWeight="SemiBold"
+								Foreground="{DynamicResource SecondaryTextBrush}"
+								Text="{Binding DisplayCommentCount}"/>
+						</Border>
 					</StackPanel>
 				</TabItem.Header>
 
@@ -249,22 +272,40 @@
 						</Grid.RowDefinitions>
 
 						<Grid>
-							<Border Visibility="{Binding IsCommentsEmpty, Converter={StaticResource Boolean2VisibilityConverter}}">
-								<TextBlock Margin="8,4" FontSize="18" Text="No Comments"/>
-							</Border>
+							<StackPanel
+								Margin="16"
+								HorizontalAlignment="Center"
+								VerticalAlignment="Center"
+								Visibility="{Binding IsCommentsEmpty, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<icons:IconView
+									Width="28"
+									Height="28"
+									HorizontalAlignment="Center"
+									Foreground="{DynamicResource SecondaryTextBrush}"
+									Icon="ChatEmpty_Regular"
+									Opacity="0.4"/>
+								<TextBlock
+									Margin="0,8,0,0"
+									HorizontalAlignment="Center"
+									FontSize="13.5"
+									Opacity="0.6"
+									Text="No comments yet"/>
+							</StackPanel>
 
 							<Border Margin="10" VerticalAlignment="Top" Visibility="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
-								<ProgressBar Height="8" IsIndeterminate="{Binding LoadingStatus.ShowLoading}"/>
+								<ProgressBar Height="6" IsIndeterminate="{Binding LoadingStatus.ShowLoading}"/>
 							</Border>
 
 							<Border Visibility="{Binding HasComments, Converter={StaticResource Boolean2VisibilityConverter}}">
 								<ListBox
 									x:Name="CommentsListBox"
-									Margin="4"
+									Margin="6,6,6,4"
 									Padding="0"
 									BorderThickness="0"
 									hc:ScrollViewerAttach.AutoHide="False"
 									Background="Transparent"
+									FocusVisualStyle="{x:Null}"
+									InputMethod.IsInputMethodEnabled="False"
 									ScrollViewer.CanContentScroll="True"
 									ScrollViewer.HorizontalScrollBarVisibility="Disabled"
 									VirtualizingPanel.IsVirtualizing="True"
@@ -275,28 +316,32 @@
 									<ListBox.ItemContainerStyle>
 										<Style TargetType="ListBoxItem" BasedOn="{StaticResource ListBoxItemBaseStyle.Small}">
 											<Setter Property="Padding" Value="0"/>
-											<Setter Property="Margin" Value="0,0,0,4"/>
+											<Setter Property="Margin" Value="0,0,0,6"/>
 											<Setter Property="Focusable" Value="False"/>
+											<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 											<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
 											<Setter Property="Background" Value="Transparent"/>
 											<Setter Property="BorderThickness" Value="0"/>
+											<EventSetter Event="PreviewMouseLeftButtonDown" Handler="CommentListBoxItem_PreviewMouseLeftButtonDown"/>
+											<EventSetter Event="MouseRightButtonUp" Handler="CommentListBoxItem_MouseRightButtonUp"/>
 										</Style>
 									</ListBox.ItemContainerStyle>
 									<ListBox.ItemTemplate>
 										<DataTemplate>
-											<Border BorderThickness="1.5" CornerRadius="6">
-												<Border.Style>
-													<Style TargetType="Border">
-														<Setter Property="BorderBrush" Value="Transparent"/>
+											<c:CommentControl Comment="{Binding}">
+												<c:CommentControl.Style>
+													<Style TargetType="c:CommentControl" BasedOn="{StaticResource CommentControl}">
+														<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+														<Setter Property="BorderThickness" Value="1"/>
 														<Style.Triggers>
 															<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
 																<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+																<Setter Property="BorderThickness" Value="1.5"/>
 															</DataTrigger>
 														</Style.Triggers>
 													</Style>
-												</Border.Style>
-												<c:CommentControl Comment="{Binding}"/>
-											</Border>
+												</c:CommentControl.Style>
+											</c:CommentControl>
 										</DataTemplate>
 									</ListBox.ItemTemplate>
 								</ListBox>
@@ -306,30 +351,29 @@
 								<StackPanel>
 									<bf:HorizontalIconText
 										Margin="4"
-										FontSize="24"
+										FontSize="20"
 										Foreground="{DynamicResource DangerBrush}"
 										IconForeground="{DynamicResource DangerBrush}"
 										IconName="Warning_Regular"
-										IconSize="28"
+										IconSize="22"
 										Text="Error Loading"/>
 									<TextBlock
 										Margin="4,0"
-										FontSize="14"
+										FontSize="13.5"
 										Text="{Binding LoadingStatus.ErrorMessage}"
 										TextWrapping="Wrap"/>
 								</StackPanel>
 							</Border>
 						</Grid>
 
-						<DockPanel Grid.Row="1" Margin="8,4" LastChildFill="True">
+						<StackPanel Grid.Row="1">
 							<Button
 								x:Name="LoadMoreCommentsButton"
-								Margin="0,0,0,6"
-								Padding="10,4"
-								HorizontalAlignment="Left"
+								Margin="8,2,8,6"
+								Padding="10,5"
+								HorizontalAlignment="Stretch"
 								Click="LoadMoreComments_Click"
-								Content="Load more"
-								DockPanel.Dock="Top"
+								Content="Load more comments"
 								Visibility="{Binding HasMoreComments, Converter={StaticResource Boolean2VisibilityConverter}}">
 								<Button.Style>
 									<Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
@@ -342,70 +386,99 @@
 									</Style>
 								</Button.Style>
 							</Button>
-							<TextBlock
-								Margin="0,0,0,6"
-								Opacity="0.7"
-								DockPanel.Dock="Top"
-								Text="Sign in to comment"
-								Visibility="{Binding IsLoggedIn, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
-							<TextBlock
-								Margin="0,0,0,4"
-								Foreground="{DynamicResource DangerBrush}"
-								Text="{Binding CommentPostError}"
-								TextWrapping="Wrap"
-								Visibility="{Binding CommentPostError, Converter={StaticResource String2VisibilityConverter}}"
-								DockPanel.Dock="Top"/>
-							<Button
-								x:Name="PostCommentButton"
-								MinWidth="72"
-								Margin="8,0,0,0"
-								Padding="12,6"
-								VerticalAlignment="Stretch"
-								Click="PostComment_Click"
-								Content="Post"
-								DockPanel.Dock="Right"
-								IsEnabled="{Binding CanPostComment}">
-								<Button.Style>
-									<Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
-										<Style.Triggers>
-											<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
-												<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-												<Setter Property="BorderThickness" Value="1.5"/>
-											</DataTrigger>
-										</Style.Triggers>
-									</Style>
-								</Button.Style>
-							</Button>
-							<TextBox
-								x:Name="DraftCommentTextBox"
-								MinHeight="48"
-								MaxHeight="96"
-								Padding="8,6"
-								VerticalContentAlignment="Top"
-								AcceptsReturn="True"
-								IsEnabled="{Binding IsLoggedIn}"
-								Text="{Binding DraftComment, UpdateSourceTrigger=PropertyChanged}"
-								TextWrapping="Wrap">
-								<TextBox.Style>
-									<Style TargetType="TextBox" BasedOn="{StaticResource TextBoxBaseStyle}">
-										<Style.Triggers>
-											<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
-												<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-												<Setter Property="BorderThickness" Value="1.5"/>
-											</DataTrigger>
-										</Style.Triggers>
-									</Style>
-								</TextBox.Style>
-							</TextBox>
-						</DockPanel>
+
+							<!-- Logged-out compact status bar -->
+							<Border
+								Padding="10,7"
+								Background="{DynamicResource RegionBrush}"
+								BorderBrush="{DynamicResource BorderBrush}"
+								BorderThickness="0,1,0,0"
+								Visibility="{Binding IsLoggedIn, Converter={StaticResource Boolean2VisibilityReConverter}}">
+								<bf:HorizontalIconText
+									FontSize="12"
+									Foreground="{DynamicResource SecondaryTextBrush}"
+									IconForeground="{DynamicResource SecondaryTextBrush}"
+									IconName="LockClosed_Regular"
+									IconSize="14"
+									Opacity="0.72"
+									Spacing="6"
+									Text="Sign in to post or vote on comments"/>
+							</Border>
+
+							<!-- Logged-in comment composer -->
+							<Border
+								Padding="8,8"
+								Background="{DynamicResource RegionBrush}"
+								BorderBrush="{DynamicResource BorderBrush}"
+								BorderThickness="0,1,0,0"
+								Visibility="{Binding IsLoggedIn, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<StackPanel>
+									<TextBlock
+										Margin="0,0,0,4"
+										Foreground="{DynamicResource DangerBrush}"
+										Text="{Binding CommentPostError}"
+										TextWrapping="Wrap"
+										Visibility="{Binding CommentPostError, Converter={StaticResource String2VisibilityConverter}}"/>
+									<DockPanel LastChildFill="True">
+										<Button
+											x:Name="PostCommentButton"
+											Height="32"
+											MinWidth="68"
+											Margin="6,0,0,0"
+											Padding="10,0"
+											VerticalAlignment="Bottom"
+											Click="PostComment_Click"
+											DockPanel.Dock="Right"
+											IsEnabled="{Binding CanPostComment}">
+											<Button.Style>
+												<Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+													<Style.Triggers>
+														<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
+															<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+															<Setter Property="BorderThickness" Value="1.5"/>
+														</DataTrigger>
+													</Style.Triggers>
+												</Style>
+											</Button.Style>
+											<bf:HorizontalIconText IconName="Send_Regular" IconSize="14" Spacing="5" Text="Post"/>
+										</Button>
+										<TextBox
+											x:Name="DraftCommentTextBox"
+											MinHeight="52"
+											MaxHeight="108"
+											Padding="8,6"
+											VerticalContentAlignment="Top"
+											hc:InfoElement.Placeholder="Write a comment... (Ctrl+Enter to post)"
+											AcceptsReturn="True"
+											PreviewKeyDown="DraftCommentTextBox_PreviewKeyDown"
+											Text="{Binding DraftComment, UpdateSourceTrigger=PropertyChanged}"
+											TextWrapping="Wrap">
+											<TextBox.Style>
+												<Style TargetType="TextBox" BasedOn="{StaticResource TextBoxExtend}">
+													<Style.Triggers>
+														<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
+															<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+															<Setter Property="BorderThickness" Value="1.5"/>
+														</DataTrigger>
+													</Style.Triggers>
+												</Style>
+											</TextBox.Style>
+										</TextBox>
+									</DockPanel>
+								</StackPanel>
+							</Border>
+						</StackPanel>
 					</Grid>
 				</Border>
 
 			</TabItem>
 
 			<TabItem
+				x:Name="RelationsTab"
 				bf:ShortcutUI.ToolTipActionId="Detail.RightTabRelations"
 				bf:ShortcutUI.ToolTipPrefix="Relations"
+				FocusVisualStyle="{x:Null}"
+				InputMethod.IsInputMethodEnabled="False"
 				Header="Relations">
 				<ScrollViewer x:Name="RelationsScrollViewer" Padding="8" VerticalScrollBarVisibility="Auto">
 					<StackPanel>

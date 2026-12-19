@@ -220,6 +220,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	public bool HasComments => Comments.Count > 0;
 	public bool IsCommentsEmpty => !LoadingStatus.ShowLoading && Comments.Count == 0 && string.IsNullOrEmpty(LoadingStatus.ErrorMessage);
 	public int DisplayCommentCount => Math.Max(Post?.CommentCount ?? 0, Comments.Count);
+	public bool HasDisplayCommentCount => DisplayCommentCount > 0;
 	public bool IsLoggedIn => ModuleType is ModuleType moduleType && E621UserService.GetUserService(moduleType).LoggedInUser != null;
 	public bool HasMoreComments { get; private set; }
 	public bool CanPostComment => IsLoggedIn && DraftComment.IsNotBlank() && !isPostingComment;
@@ -304,6 +305,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		if (isKeyboardModeActive) {
 			Dispatcher.BeginInvoke(() => {
 				if (isKeyboardModeActive) {
+					EnsureRegionKeyboardFocus();
 					EnsureCursorForActiveTab();
 				}
 			}, DispatcherPriority.Loaded);
@@ -336,6 +338,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		Raise(nameof(HasComments));
 		Raise(nameof(IsCommentsEmpty));
 		Raise(nameof(DisplayCommentCount));
+		Raise(nameof(HasDisplayCommentCount));
 		Raise(nameof(IsLoggedIn));
 		Raise(nameof(HasMoreComments));
 		Raise(nameof(CanPostComment));
@@ -400,7 +403,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			HashSet<int> known = [.. Comments.Select(c => c.Comment.Id)];
 			foreach (E621Comment item in comments) {
 				if (known.Add(item.Id)) {
-					Comments.Add(new E621CommentViewModel(item, moduleType));
+					Comments.Add(CreateCommentViewModel(item, moduleType, targetPost.UploaderId));
 				}
 			}
 
@@ -458,7 +461,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 			targetPost.CommentCount = Math.Max(targetPost.CommentCount + 1, ReferenceEquals(Post, targetPost) ? Comments.Count + 1 : targetPost.CommentCount + 1);
 			if (ReferenceEquals(Post, targetPost)) {
-				Comments.Insert(0, new E621CommentViewModel(created, moduleType));
+				Comments.Insert(0, CreateCommentViewModel(created, moduleType, targetPost.UploaderId));
 				DraftComment = string.Empty;
 				RaiseCommentUi();
 			}
@@ -687,6 +690,9 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	internal void FocusKeyboardCursor(FrameworkElement host) {
 		regionHostElement = host;
 		isKeyboardModeActive = true;
+		if (host is not TextBoxBase) {
+			InputMethod.SetIsInputMethodEnabled(host, false);
+		}
 		host.Focusable = true;
 		host.Focus();
 		Keyboard.Focus(host);
@@ -702,6 +708,9 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	internal void ReturnFromTextInput() {
 		FrameworkElement focusTarget = regionHostElement ?? this;
 		isKeyboardModeActive = true;
+		if (focusTarget is not TextBoxBase) {
+			InputMethod.SetIsInputMethodEnabled(focusTarget, false);
+		}
 		focusTarget.Focusable = true;
 		focusTarget.Focus();
 		Keyboard.Focus(focusTarget);
@@ -757,8 +766,177 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		}
 	}
 
+	private E621CommentViewModel CreateCommentViewModel(E621Comment comment, ModuleType moduleType, int postUploaderId) =>
+		new(
+			comment,
+			moduleType,
+			postUploaderId,
+			onToast: msg => GetMainViewModel()?.ShowToast(msg),
+			onQuoteReply: QuoteCommentIntoDraft);
+
+	private void QuoteCommentIntoDraft(E621CommentViewModel commentVm) {
+		if (!IsLoggedIn || DraftCommentTextBox == null) {
+			return;
+		}
+		string quote = E621CommentViewModel.FormatDTextQuote(
+			commentVm.CreatorDisplayName,
+			commentVm.Comment.CreatorId,
+			commentVm.Comment.Body);
+		DraftComment = string.IsNullOrEmpty(DraftComment)
+			? quote
+			: $"{DraftComment.TrimEnd()}\n\n{quote}";
+		DraftCommentTextBox.Focus();
+		Keyboard.Focus(DraftCommentTextBox);
+		DraftCommentTextBox.CaretIndex = DraftCommentTextBox.Text.Length;
+	}
+
+	private void DraftCommentTextBox_PreviewKeyDown(object sender, KeyEventArgs e) {
+		if (e.Key == Key.Return && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control) {
+			if (CanPostComment) {
+				PostComment_Click(PostCommentButton, new RoutedEventArgs());
+			}
+			e.Handled = true;
+		}
+	}
+
+	private void CommentListBoxItem_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
+		if (sender is ListBoxItem { DataContext: E621CommentViewModel commentVm } lbi) {
+			int idx = Comments.IndexOf(commentVm);
+			if (idx >= 0) {
+				focusedCommentIndex = idx;
+				if (isKeyboardModeActive) {
+					SetCursorTarget(lbi);
+				}
+			}
+		}
+	}
+
+	private void CommentListBoxItem_MouseRightButtonUp(object sender, MouseButtonEventArgs e) {
+		if (sender is ListBoxItem { DataContext: E621CommentViewModel commentVm } lbi) {
+			if (e.OriginalSource is DependencyObject src && IsInteractiveChildForClick(src, lbi)) {
+				return;
+			}
+			int idx = Comments.IndexOf(commentVm);
+			if (idx >= 0) {
+				focusedCommentIndex = idx;
+			}
+			OpenCommentContextMenu(commentVm, lbi);
+			e.Handled = true;
+		}
+	}
+
+	internal static int WrapTabIndex(int currentIndex, int delta, int tabCount = 3) =>
+		((currentIndex + delta) % tabCount + tabCount) % tabCount;
+
+	internal void CycleActiveTab(int delta) {
+		SelectedTabIndex = WrapTabIndex(SelectedTabIndex, delta);
+		EnsureRegionKeyboardFocus();
+	}
+
+	private void EnsureRegionKeyboardFocus() {
+		if (!isKeyboardModeActive) {
+			return;
+		}
+		DependencyObject? focused = Keyboard.FocusedElement as DependencyObject;
+		if (ShortcutInputGuard.IsTextInputElement(focused)) {
+			return;
+		}
+		FrameworkElement focusTarget = regionHostElement ?? this;
+		if (!IsDescendantOrSelfViaViewHelper(focused, focusTarget)) {
+			if (focusTarget is not TextBoxBase) {
+				InputMethod.SetIsInputMethodEnabled(focusTarget, false);
+			}
+			focusTarget.Focusable = true;
+			focusTarget.Focus();
+			Keyboard.Focus(focusTarget);
+		}
+	}
+
+	internal void ActivateFromMouseClick(FrameworkElement host, DependencyObject? clickedSource) {
+		regionHostElement = host;
+		isKeyboardModeActive = true;
+		if (clickedSource != null && ShouldKeepNativeClickFocus(clickedSource)) {
+			return;
+		}
+
+		if (host is not TextBoxBase) {
+			InputMethod.SetIsInputMethodEnabled(host, false);
+		}
+		host.Focusable = true;
+		host.Focus();
+		Keyboard.Focus(host);
+
+		if (clickedSource != null && FindAncestorViaViewHelper<ListBoxItem>(clickedSource) is { } clickedLbi
+			&& CommentsListBox != null && IsDescendantOrSelfViaViewHelper(clickedLbi, CommentsListBox)) {
+			if (clickedLbi.DataContext is E621CommentViewModel commentVm) {
+				int idx = Comments.IndexOf(commentVm);
+				if (idx >= 0) {
+					focusedCommentIndex = idx;
+				}
+			}
+			SetCursorTarget(clickedLbi);
+			return;
+		}
+
+		if (keyboardFocusedTarget == null) {
+			EnsureCursorForActiveTab();
+		}
+	}
+
+	private static bool ShouldKeepNativeClickFocus(DependencyObject source) {
+		DependencyObject? current = source;
+		while (current != null) {
+			if (current is TextBoxBase or ButtonBase or System.Windows.Documents.Hyperlink or ScrollBar or FlowDocumentScrollViewer) {
+				return true;
+			}
+			current = ViewHelper.GetParent(current);
+		}
+		return false;
+	}
+
+	private static bool IsInteractiveChildForClick(DependencyObject source, DependencyObject stopAt) {
+		DependencyObject? current = source;
+		while (current != null && !ReferenceEquals(current, stopAt)) {
+			if (current is TextBoxBase or ButtonBase or System.Windows.Documents.Hyperlink or ScrollBar) {
+				return true;
+			}
+			current = ViewHelper.GetParent(current);
+		}
+		return false;
+	}
+
+	private static T? FindAncestorViaViewHelper<T>(DependencyObject? source) where T : DependencyObject {
+		DependencyObject? current = source;
+		while (current != null) {
+			if (current is T match) {
+				return match;
+			}
+			current = ViewHelper.GetParent(current);
+		}
+		return null;
+	}
+
+	private static bool IsDescendantOrSelfViaViewHelper(DependencyObject? node, DependencyObject ancestor) {
+		DependencyObject? current = node;
+		while (current != null) {
+			if (ReferenceEquals(current, ancestor)) {
+				return true;
+			}
+			current = ViewHelper.GetParent(current);
+		}
+		return false;
+	}
+
 	internal bool HandleKeyboardNavigation(Func<string, bool> matchesAction) {
 		isKeyboardModeActive = true;
+		if (matchesAction(ShortcutActions.NavLeft)) {
+			CycleActiveTab(-1);
+			return true;
+		}
+		if (matchesAction(ShortcutActions.NavRight)) {
+			CycleActiveTab(+1);
+			return true;
+		}
 		return SelectedTabIndex switch {
 			0 => HandleDescriptionNavigation(matchesAction),
 			1 => HandleCommentsNavigation(matchesAction),
@@ -831,12 +1009,22 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			}
 		}
 
-		NavDirection? dir = ResolveNavDirection(matchesAction);
-		if (dir is NavDirection direction) {
-			int nextIdx = FindSpatialTargetIndex(targets, currentIdx, direction);
-			if (nextIdx >= 0 && nextIdx < targets.Count) {
-				SetCursorTarget(targets[nextIdx]);
-				ScrollSourceIfNeeded(targets[nextIdx]);
+		if (matchesAction(ShortcutActions.NavUp)) {
+			if (currentIdx > 0) {
+				FrameworkElement prev = targets[currentIdx - 1];
+				SetCursorTarget(prev);
+				ScrollSourceIfNeeded(prev);
+			} else {
+				LeftHandNavigationHelper.ScrollBy(DescriptionScrollViewer, 0, -LeftHandNavigationHelper.DirectionalScrollStep);
+			}
+			return true;
+		}
+
+		if (matchesAction(ShortcutActions.NavDown)) {
+			if (currentIdx < targets.Count - 1) {
+				FrameworkElement next = targets[currentIdx + 1];
+				SetCursorTarget(next);
+				ScrollSourceIfNeeded(next);
 			}
 			return true;
 		}
@@ -956,6 +1144,9 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 		if (matchesAction(ShortcutActions.NavUp)) {
 			if (onComment) {
+				if (TryScrollTallFocusedComment(down: false)) {
+					return true;
+				}
 				if (focusedCommentIndex > 0) {
 					FocusCommentAtIndex(focusedCommentIndex - 1);
 				} else if (CommentsListBox != null) {
@@ -977,6 +1168,9 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 		if (matchesAction(ShortcutActions.NavDown)) {
 			if (onComment) {
+				if (TryScrollTallFocusedComment(down: true)) {
+					return true;
+				}
 				if (focusedCommentIndex < totalComments - 1) {
 					FocusCommentAtIndex(focusedCommentIndex + 1);
 				} else if (footer.Count > 0) {
@@ -991,20 +1185,6 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			if (footerIdx >= 0 && footerIdx < footer.Count - 1) {
 				SetCursorTarget(footer[footerIdx + 1]);
 				return true;
-			}
-			return true;
-		}
-
-		if (matchesAction(ShortcutActions.NavLeft)) {
-			if (ReferenceEquals(keyboardFocusedTarget, PostCommentButton) && DraftCommentTextBox is { IsVisible: true, IsEnabled: true }) {
-				SetCursorTarget(DraftCommentTextBox);
-			}
-			return true;
-		}
-
-		if (matchesAction(ShortcutActions.NavRight)) {
-			if (ReferenceEquals(keyboardFocusedTarget, DraftCommentTextBox) && PostCommentButton is { IsVisible: true, IsEnabled: true }) {
-				SetCursorTarget(PostCommentButton);
 			}
 			return true;
 		}
@@ -1042,27 +1222,53 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		return false;
 	}
 
+	private bool TryScrollTallFocusedComment(bool down) {
+		if (CommentsListBox == null || keyboardFocusedTarget is not ListBoxItem container || !container.IsVisible) {
+			return false;
+		}
+		ScrollViewer? sv = LeftHandNavigationHelper.FindFirstVisibleDescendant<ScrollViewer>(CommentsListBox);
+		if (sv == null || sv.ScrollableHeight <= 0.5) {
+			return false;
+		}
+		try {
+			GeneralTransform transform = container.TransformToAncestor(sv);
+			Rect bounds = transform.TransformBounds(new Rect(0, 0, container.ActualWidth, container.ActualHeight));
+			if (down && bounds.Bottom > sv.ViewportHeight + 4.0 && sv.VerticalOffset < sv.ScrollableHeight - 1.0) {
+				LeftHandNavigationHelper.ScrollBy(sv, 0, LeftHandNavigationHelper.DirectionalScrollStep);
+				return true;
+			}
+			if (!down && bounds.Top < -4.0 && sv.VerticalOffset > 1.0) {
+				LeftHandNavigationHelper.ScrollBy(sv, 0, -LeftHandNavigationHelper.DirectionalScrollStep);
+				return true;
+			}
+		} catch (InvalidOperationException) {
+		}
+		return false;
+	}
+
 	private void OpenCommentContextMenu(E621CommentViewModel commentVm, FrameworkElement? anchor) {
 		ContextMenu menu = new();
 
-		MenuItem copyItem = new() { Header = "Copy Comment" };
-		IconExtension.SetIcon(copyItem, IconNameEnum.Copy_Regular);
-		copyItem.Click += (_, _) => {
-			string body = commentVm.Comment.Body ?? string.Empty;
-			if (body.IsNotBlank()) {
-				body.CopyToClipboard();
-				GetMainViewModel()?.ShowToast("Copied comment");
-			}
+		if (commentVm.QuoteReplyCommand.CanExecute(null)) {
+			MenuItem quoteItem = new() {
+				Header = "Quote in Reply",
+				Command = commentVm.QuoteReplyCommand,
+			};
+			IconExtension.SetIcon(quoteItem, IconNameEnum.ArrowReply_Regular);
+			menu.Items.Add(quoteItem);
+		}
+
+		MenuItem copyItem = new() {
+			Header = "Copy Comment",
+			Command = commentVm.CopyCommentCommand,
 		};
+		IconExtension.SetIcon(copyItem, IconNameEnum.Copy_Regular);
 		menu.Items.Add(copyItem);
 
-		DTextView? commentDText = anchor != null ? LeftHandNavigationHelper.FindFirstVisibleDescendant<DTextView>(anchor) : null;
-		if (commentDText != null) {
-			MenuItem toggleRawItem = new() { Header = commentDText.IsRawMode ? "Show Formatted" : "Show Raw Text" };
-			IconExtension.SetIcon(toggleRawItem, IconNameEnum.TextFont_Regular);
-			toggleRawItem.Click += (_, _) => commentDText.IsRawMode = !commentDText.IsRawMode;
-			menu.Items.Add(toggleRawItem);
-		}
+		MenuItem toggleRawItem = new() { Header = commentVm.IsRawMode ? "Show Formatted" : "Show Raw Text" };
+		IconExtension.SetIcon(toggleRawItem, IconNameEnum.TextFont_Regular);
+		toggleRawItem.Click += (_, _) => commentVm.IsRawMode = !commentVm.IsRawMode;
+		menu.Items.Add(toggleRawItem);
 
 		if (commentVm.VoteUpCommand.CanExecute(null) || commentVm.VoteDownCommand.CanExecute(null)) {
 			menu.Items.Add(new Separator());
@@ -1138,11 +1344,20 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			currentIdx = 0;
 		}
 
-		NavDirection? dir = ResolveNavDirection(matchesAction);
-		if (dir is NavDirection direction) {
-			int nextIdx = FindSpatialTargetIndex(targets, currentIdx, direction);
-			if (nextIdx >= 0 && nextIdx < targets.Count) {
-				SetCursorTarget(targets[nextIdx], RelationsScrollViewer);
+		if (matchesAction(ShortcutActions.NavUp)) {
+			if (currentIdx > 0) {
+				SetCursorTarget(targets[currentIdx - 1], RelationsScrollViewer);
+			} else {
+				LeftHandNavigationHelper.ScrollBy(RelationsScrollViewer, 0, -LeftHandNavigationHelper.DirectionalScrollStep);
+			}
+			return true;
+		}
+
+		if (matchesAction(ShortcutActions.NavDown)) {
+			if (currentIdx < targets.Count - 1) {
+				SetCursorTarget(targets[currentIdx + 1], RelationsScrollViewer);
+			} else {
+				LeftHandNavigationHelper.ScrollBy(RelationsScrollViewer, 0, LeftHandNavigationHelper.DirectionalScrollStep);
 			}
 			return true;
 		}
@@ -1167,30 +1382,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		return false;
 	}
 
-	// ---- Shared Spatial & Focus Helpers ----
-
-	private static NavDirection? ResolveNavDirection(Func<string, bool> matchesAction) {
-		if (matchesAction(ShortcutActions.NavUp)) return NavDirection.Up;
-		if (matchesAction(ShortcutActions.NavDown)) return NavDirection.Down;
-		if (matchesAction(ShortcutActions.NavLeft)) return NavDirection.Left;
-		if (matchesAction(ShortcutActions.NavRight)) return NavDirection.Right;
-		return null;
-	}
-
-	private int FindSpatialTargetIndex(List<FrameworkElement> targets, int currentIndex, NavDirection direction) {
-		Rect[] bounds = new Rect[targets.Count];
-		for (int i = 0; i < targets.Count; i++) {
-			FrameworkElement el = targets[i];
-			try {
-				GeneralTransform t = el.TransformToAncestor(this);
-				bounds[i] = t.TransformBounds(new Rect(0, 0, Math.Max(1, el.ActualWidth), Math.Max(1, el.ActualHeight)));
-			} catch (InvalidOperationException) {
-				bounds[i] = new Rect(0, i * 40, 100, 32);
-			}
-		}
-
-		return LeftHandNavigationHelper.FindSpatialNeighbor(bounds, currentIndex, direction);
-	}
+	// ---- Shared Focus Helpers ----
 
 	private void AttachRefocusOnMenuClosed(ContextMenu menu) {
 		RoutedEventHandler? handler = null;

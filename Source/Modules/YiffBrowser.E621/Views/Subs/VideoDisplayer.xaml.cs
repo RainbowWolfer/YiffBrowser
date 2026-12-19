@@ -500,10 +500,11 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				long clampedMs = Player.Duration > 0
 					? Math.Clamp(ms, 0, Math.Max(0, (Player.Duration / TimeSpan.TicksPerMillisecond) - 50))
 					: ms;
-				if (clampedMs > 0) {
-					Player.Seek((int)Math.Min(int.MaxValue, clampedMs), forward: false);
-					QuickProgressBar.Value = clampedMs * TimeSpan.TicksPerMillisecond;
-				}
+				Player.Seek((int)Math.Min(int.MaxValue, clampedMs), forward: false);
+				QuickProgressBar.Value = clampedMs * TimeSpan.TicksPerMillisecond;
+			} else {
+				Player.Seek(0, forward: false);
+				QuickProgressBar.Value = 0;
 			}
 			WindowsMediaSession.Update(this, claim: false);
 		}
@@ -1137,6 +1138,9 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			}
 			FlyleafHost.InvalidateMeasure();
 			FlyleafHost.InvalidateVisual();
+			if (Player != null && IsFileReady && !IsPlayerPlaying(Player)) {
+				Player.RequestRender();
+			}
 		} catch (Exception ex) {
 			Debug.WriteLine(ex.Message);
 		}
@@ -1418,10 +1422,11 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				long clampedMs = Player.Duration > 0
 					? Math.Clamp(ms, 0, Math.Max(0, (Player.Duration / TimeSpan.TicksPerMillisecond) - 50))
 					: ms;
-				if (clampedMs > 0) {
-					Player.Seek((int)Math.Min(int.MaxValue, clampedMs), forward: false);
-					QuickProgressBar.Value = clampedMs * TimeSpan.TicksPerMillisecond;
-				}
+				Player.Seek((int)Math.Min(int.MaxValue, clampedMs), forward: false);
+				QuickProgressBar.Value = clampedMs * TimeSpan.TicksPerMillisecond;
+			} else {
+				Player.Seek(0, forward: false);
+				QuickProgressBar.Value = 0;
 			}
 			WindowsMediaSession.Update(this, claim: false);
 			return;

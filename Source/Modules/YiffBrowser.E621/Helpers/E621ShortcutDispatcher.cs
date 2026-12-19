@@ -153,6 +153,33 @@ internal sealed class E621ShortcutDispatcher {
 			return;
 		}
 
+		if (e.ChangedButton == MouseButton.Left && e.OriginalSource is DependencyObject clicked) {
+			PostsView? activePostsView = GetActiveTabContent<PostsView>(vm);
+			PostDetailView? activeDetailView = activePostsView?.ViewModel.CurrentHasPost == true
+				? LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailView>(activePostsView)
+				: null;
+			if (activeDetailView != null) {
+				if (IsDescendantOrSelf(clicked, activeDetailView.RightRegionHost)) {
+					if (!ReferenceEquals(activeRegionHighlight, activeDetailView.RightRegionHost)) {
+						ApplyRegionHighlight(activeDetailView.RightRegionHost);
+					}
+					DependencyObject clickedTarget = clicked;
+					PostDetailView detail = activeDetailView;
+					_ = mainView.Dispatcher.BeginInvoke(() => {
+						if (LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailDockView>(detail.RightRegionHost) is { } dock) {
+							dock.ActivateFromMouseClick(detail.RightRegionHost, clickedTarget);
+						}
+					}, DispatcherPriority.Input);
+				} else if (IsDescendantOrSelf(clicked, activeDetailView.LeftRegionHost)) {
+					if (!ReferenceEquals(activeRegionHighlight, activeDetailView.LeftRegionHost)) {
+						ApplyRegionHighlight(activeDetailView.LeftRegionHost);
+					}
+				} else if (IsDescendantOrSelf(clicked, activeDetailView.CenterRegionHost) && activeRegionHighlight != null) {
+					ClearRegionHighlight();
+				}
+			}
+		}
+
 		if (ShortcutGesture.ToShortcutMouseButton(e.ChangedButton) == ShortcutMouseButton.None) {
 			return;
 		}
@@ -320,9 +347,7 @@ internal sealed class E621ShortcutDispatcher {
 		// 9. Resolve active tab / view context.
 		PostsView? activePostsView = GetActiveTabContent<PostsView>(vm);
 		RelationsGraphView? activeRelationsView = GetActiveTabContent<RelationsGraphView>(vm);
-		PostDetailView? activeDetailView = activePostsView?.ViewModel.CurrentHasPost == true
-			? LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailView>(activePostsView)
-			: null;
+		PostDetailView? activeDetailView = ResolveActiveDetailView(activePostsView, activeRelationsView);
 
 		// Allow panel toggle shortcuts from anywhere inside PostDetailView (or TabOverview bookmarks).
 		if (matchesAction(ShortcutActions.DetailToggleLeftPanel)) {
@@ -413,16 +438,96 @@ internal sealed class E621ShortcutDispatcher {
 		}
 
 		// 12. Relations Graph tab active.
-		if (activeRelationsView != null) {
+		if (activeRelationsView != null && activeDetailView == null) {
+			RelationsGraphViewModel graphVm = activeRelationsView.ViewModel;
 			foreach (ShortcutActionDefinition def in match(ShortcutScope.RelationsGraph)) {
-				if (def.Id == ShortcutActions.RelationsFitView) {
-					activeRelationsView.FitToViewFromShortcut();
-					return true;
+				switch (def.Id) {
+					case ShortcutActions.RelationsFitView:
+						activeRelationsView.FitToViewFromShortcut();
+						return true;
+					case ShortcutActions.RelationsResetZoom:
+						activeRelationsView.ResetZoomFromShortcut();
+						return true;
+					case ShortcutActions.RelationsToggleLayout:
+						if (graphVm.ToggleOrientationCommand.CanExecute(null)) {
+							graphVm.ToggleOrientationCommand.Execute(null);
+							return true;
+						}
+						break;
+					case ShortcutActions.RelationsDownloadFocused:
+						if (graphVm.FocusedNode is { CanDownload: true } dlNode) {
+							graphVm.DownloadPost(dlNode.Post);
+							return true;
+						}
+						break;
+					case ShortcutActions.RelationsCopyLink:
+						if (graphVm.FocusedNode is { } linkNode) {
+							graphVm.CopyPostLink(linkNode.Post);
+							return true;
+						}
+						break;
+					case ShortcutActions.RelationsCopyImage:
+						if (graphVm.FocusedNode is { } imgNode && !imgNode.Post.HasNoValidURLs()) {
+							_ = graphVm.CopyPostImageAsync(imgNode.Post);
+							return true;
+						}
+						break;
+					case ShortcutActions.RelationsOpenInBrowser:
+						if (graphVm.FocusedNode is { } browserNode) {
+							graphVm.OpenPostInBrowser(browserNode.Post);
+							return true;
+						}
+						break;
+					case ShortcutActions.RelationsRefresh:
+						if (graphVm.RefreshCommand.CanExecute(null)) {
+							graphVm.RefreshCommand.Execute(null);
+							return true;
+						}
+						break;
+					case ShortcutActions.RelationsZoomIn:
+						activeRelationsView.ZoomFromShortcut(+1);
+						return true;
+					case ShortcutActions.RelationsZoomOut:
+						activeRelationsView.ZoomFromShortcut(-1);
+						return true;
 				}
-				if (def.Id == ShortcutActions.RelationsResetZoom) {
-					activeRelationsView.ResetZoomFromShortcut();
-					return true;
-				}
+			}
+
+			// Left-hand node navigation & viewport panning in RelationsGraph.
+			const double GraphPanStep = 96;
+			if (matchesAction(ShortcutActions.NavUp)) {
+				return activeRelationsView.MoveKeyboardCursor(NavDirection.Up);
+			}
+			if (matchesAction(ShortcutActions.NavDown)) {
+				return activeRelationsView.MoveKeyboardCursor(NavDirection.Down);
+			}
+			if (matchesAction(ShortcutActions.NavLeft)) {
+				return activeRelationsView.MoveKeyboardCursor(NavDirection.Left);
+			}
+			if (matchesAction(ShortcutActions.NavRight)) {
+				return activeRelationsView.MoveKeyboardCursor(NavDirection.Right);
+			}
+			if (matchesAction(ShortcutActions.NavConfirm)) {
+				return activeRelationsView.OpenFocusedNode();
+			}
+			if (matchesAction(ShortcutActions.NavContextMenu)) {
+				return activeRelationsView.OpenFocusedNodeContextMenu();
+			}
+			if (matchesAction(ShortcutActions.NavScrollUp)) {
+				activeRelationsView.PanByKeyboard(0, GraphPanStep);
+				return true;
+			}
+			if (matchesAction(ShortcutActions.NavScrollDown)) {
+				activeRelationsView.PanByKeyboard(0, -GraphPanStep);
+				return true;
+			}
+			if (matchesAction(ShortcutActions.NavScrollLeft)) {
+				activeRelationsView.PanByKeyboard(GraphPanStep, 0);
+				return true;
+			}
+			if (matchesAction(ShortcutActions.NavScrollRight)) {
+				activeRelationsView.PanByKeyboard(-GraphPanStep, 0);
+				return true;
 			}
 		}
 
@@ -662,6 +767,7 @@ internal sealed class E621ShortcutDispatcher {
 
 		// Ensure the WPF window owns keyboard focus so PreviewKeyUp reliably sees Ctrl release
 		// even if a text box or Flyleaf native HWND previously had focus.
+		InputMethod.SetIsInputMethodEnabled(mainView, false);
 		mainView.Focusable = true;
 		mainView.Focus();
 		Keyboard.Focus(mainView);
@@ -1095,9 +1201,8 @@ internal sealed class E621ShortcutDispatcher {
 		List<(FrameworkElement Target, Border? Highlight)> list = [];
 
 		PostsView? activePostsView = GetActiveTabContent<PostsView>(vm);
-		PostDetailView? activeDetailView = activePostsView?.ViewModel.CurrentHasPost == true
-			? LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailView>(activePostsView)
-			: null;
+		RelationsGraphView? activeRelationsView = GetActiveTabContent<RelationsGraphView>(vm);
+		PostDetailView? activeDetailView = ResolveActiveDetailView(activePostsView, activeRelationsView);
 
 		if (activeDetailView != null) {
 			// Natural visual Left -> Center -> Right order so Tab always moves left-to-right!
@@ -1112,6 +1217,8 @@ internal sealed class E621ShortcutDispatcher {
 			} else {
 				list.Add((activeDetailView.CenterRegionHost, activeDetailView.CenterRegionHost));
 			}
+		} else if (activeRelationsView != null) {
+			list.Add((activeRelationsView.ViewportElement, null));
 		} else if (activePostsView != null) {
 			list.Add((activePostsView.ListBox, null));
 		} else if (vm.IsTabOverviewVisible) {
@@ -1159,6 +1266,9 @@ internal sealed class E621ShortcutDispatcher {
 			return;
 		}
 
+		if (target is not TextBoxBase) {
+			InputMethod.SetIsInputMethodEnabled(target, false);
+		}
 		target.Focusable = true;
 		target.Focus();
 		Keyboard.Focus(target);
@@ -1167,23 +1277,38 @@ internal sealed class E621ShortcutDispatcher {
 	private void FocusMainContent(E621MainViewModel vm) {
 		ClearRegionHighlight();
 		PostsView? activePostsView = GetActiveTabContent<PostsView>(vm);
+		RelationsGraphView? activeRelationsView = GetActiveTabContent<RelationsGraphView>(vm);
+		PostDetailView? activeDetailView = ResolveActiveDetailView(activePostsView, activeRelationsView);
+		if (activeDetailView != null) {
+			InputMethod.SetIsInputMethodEnabled(activeDetailView.CenterRegionHost, false);
+			activeDetailView.CenterRegionHost.Focusable = true;
+			activeDetailView.CenterRegionHost.Focus();
+			Keyboard.Focus(activeDetailView.CenterRegionHost);
+			return;
+		}
+		if (activeRelationsView != null) {
+			activeRelationsView.FocusCanvas();
+			return;
+		}
 		if (activePostsView != null) {
-			if (activePostsView.ViewModel.CurrentHasPost) {
-				if (LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailView>(activePostsView) is { } detailView) {
-					detailView.CenterRegionHost.Focusable = true;
-					detailView.CenterRegionHost.Focus();
-					Keyboard.Focus(detailView.CenterRegionHost);
-					return;
-				}
-			} else {
-				activePostsView.ListBox.EnsureKeyboardCursor(bringIntoView: false, focusContainer: true);
-				return;
-			}
+			activePostsView.ListBox.EnsureKeyboardCursor(bringIntoView: false, focusContainer: true);
+			return;
 		}
 
+		InputMethod.SetIsInputMethodEnabled(mainView, false);
 		mainView.Focusable = true;
 		mainView.Focus();
 		Keyboard.Focus(mainView);
+	}
+
+	private static PostDetailView? ResolveActiveDetailView(PostsView? activePostsView, RelationsGraphView? activeRelationsView) {
+		if (activePostsView?.ViewModel.CurrentHasPost == true) {
+			return LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailView>(activePostsView);
+		}
+		if (activeRelationsView?.ViewModel.HasOpenDetail == true) {
+			return LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailView>(activeRelationsView);
+		}
+		return null;
 	}
 
 	private void FocusDockPanelSoon() {
@@ -1223,22 +1348,31 @@ internal sealed class E621ShortcutDispatcher {
 	}
 
 	private FrameworkElement? FindFocusedSideOrDockPanel(DependencyObject? focused, PostDetailView? activeDetailView) {
-		if (focused == null) {
-			return null;
-		}
-		if (activeDetailView != null) {
-			if (IsDescendantOrSelf(focused, activeDetailView.LeftRegionHost)) {
-				return activeDetailView.LeftRegionHost;
+		if (focused != null) {
+			if (activeDetailView != null) {
+				if (IsDescendantOrSelf(focused, activeDetailView.LeftRegionHost)) {
+					return activeDetailView.LeftRegionHost;
+				}
+				if (IsDescendantOrSelf(focused, activeDetailView.RightRegionHost)) {
+					return activeDetailView.RightRegionHost;
+				}
 			}
-			if (IsDescendantOrSelf(focused, activeDetailView.RightRegionHost)) {
-				return activeDetailView.RightRegionHost;
+			if (LeftHandNavigationHelper.FindAncestor<MainDockView>(focused) is { } dockView) {
+				return dockView;
+			}
+			if (LeftHandNavigationHelper.FindAncestor<BookmarkPaneView>(focused) is { } bookmarkPane) {
+				return bookmarkPane;
 			}
 		}
-		if (LeftHandNavigationHelper.FindAncestor<MainDockView>(focused) is { } dockView) {
-			return dockView;
-		}
-		if (LeftHandNavigationHelper.FindAncestor<BookmarkPaneView>(focused) is { } bookmarkPane) {
-			return bookmarkPane;
+
+		// When the window re-activates (or a tab has no focusable inner controls), Keyboard.FocusedElement
+		// can fall back to the Window/MainView/null while a side panel's highlight border stays active.
+		if (activeDetailView != null && activeRegionHighlight is { IsVisible: true } highlight
+			&& (focused == null || ReferenceEquals(focused, hookedWindow) || ReferenceEquals(focused, mainView))) {
+			if (ReferenceEquals(highlight, activeDetailView.RightRegionHost)
+				|| ReferenceEquals(highlight, activeDetailView.LeftRegionHost)) {
+				return highlight;
+			}
 		}
 		return null;
 	}
@@ -1256,11 +1390,7 @@ internal sealed class E621ShortcutDispatcher {
 			if (ReferenceEquals(current, ancestor)) {
 				return true;
 			}
-			DependencyObject? parent = null;
-			if (current is Visual or System.Windows.Media.Media3D.Visual3D) {
-				parent = VisualTreeHelper.GetParent(current);
-			}
-			current = parent ?? LogicalTreeHelper.GetParent(current);
+			current = ViewHelper.GetParent(current);
 		}
 		return false;
 	}
