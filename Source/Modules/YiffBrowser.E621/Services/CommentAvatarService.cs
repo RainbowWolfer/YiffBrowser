@@ -15,8 +15,10 @@ namespace YiffBrowser.E621.Services;
 /// </summary>
 internal static class CommentAvatarService {
 	private static readonly ConcurrentDictionary<(ModuleType Module, int Id), E621User> users = [];
+	private static readonly ConcurrentDictionary<(ModuleType Module, int Id), byte> detailedUsers = [];
 	private static readonly ConcurrentDictionary<(ModuleType Module, int Id), E621Post> posts = [];
 	private static readonly ConcurrentDictionary<(ModuleType Module, int Id), Task> userLoads = [];
+	private static readonly ConcurrentDictionary<(ModuleType Module, int Id), Task<E621User?>> detailLoads = [];
 
 	private static readonly Lock queueLock = new();
 	private static readonly Dictionary<ModuleType, List<E621CommentViewModel>> pendingByModule = [];
@@ -89,12 +91,12 @@ internal static class CommentAvatarService {
 
 		if (avatarIds.Length > 0) {
 			try {
-				E621Post[] fetched = await api.GetPostsByIdsAsync(avatarIds).ConfigureAwait(false);
+				E621Post[] fetched = await api.GetPostsByIdsAsync(avatarIds, includeAnyStatus: true).ConfigureAwait(false);
 				foreach (E621Post post in fetched) {
 					posts[(moduleType, post.ID)] = post;
 				}
 			} catch (OperationCanceledException) {
-				return;
+				TryLog()?.Warn("Comment avatar post load canceled for {Module}", moduleType);
 			} catch (Exception ex) {
 				TryLog()?.Warn(ex, "Failed to load comment avatar posts for {Module}", moduleType);
 			}
@@ -159,5 +161,93 @@ internal static class CommentAvatarService {
 		}
 
 		await Task.WhenAll(waits).ConfigureAwait(false);
+	}
+
+	public static void EnsureUserDetail(E621CommentViewModel viewModel) =>
+		_ = EnsureUserDetailAsync(viewModel);
+
+	private static async Task EnsureUserDetailAsync(E621CommentViewModel viewModel) {
+		if (viewModel.IsDisposed || viewModel.Comment.CreatorId <= 0) {
+			return;
+		}
+
+		(ModuleType Module, int Id) key = (viewModel.ModuleType, viewModel.Comment.CreatorId);
+		if (detailedUsers.ContainsKey(key) && users.TryGetValue(key, out E621User? existing)) {
+			RunOnUi(() => {
+				if (!viewModel.IsDisposed) {
+					viewModel.ApplyUserDetail(existing, isDetailed: true);
+					if (viewModel.Avatar == null && existing.AvatarId is int avatarId and > 0 && posts.TryGetValue((key.Module, avatarId), out E621Post? avatarPost)) {
+						viewModel.ApplyAvatarData(existing, avatarPost);
+					}
+				}
+			});
+			return;
+		}
+
+		RunOnUi(() => {
+			if (!viewModel.IsDisposed) {
+				viewModel.SetUserDetailLoading(true);
+			}
+		});
+
+		E621User? detailed = null;
+		try {
+			Task<E621User?> loadTask = detailLoads.GetOrAdd(key, static k => FetchUserDetailCoreAsync(k.Module, k.Id));
+			detailed = await loadTask.ConfigureAwait(false);
+		} catch (Exception ex) {
+			TryLog()?.Warn(ex, "Failed to load user detail #{UserId} for {Module}", key.Id, key.Module);
+		}
+
+		RunOnUi(() => {
+			if (viewModel.IsDisposed) {
+				return;
+			}
+
+			viewModel.SetUserDetailLoading(false);
+			if (detailed != null) {
+				viewModel.ApplyUserDetail(detailed, isDetailed: true);
+				if (viewModel.Avatar == null && detailed.AvatarId is int avatarId and > 0 && posts.TryGetValue((key.Module, avatarId), out E621Post? avatarPost)) {
+					viewModel.ApplyAvatarData(detailed, avatarPost);
+				}
+			}
+		});
+	}
+
+	private static async Task<E621User?> FetchUserDetailCoreAsync(ModuleType moduleType, int userId) {
+		try {
+			E621API api = E621API.GetAPI(moduleType);
+			E621User? user = await api.GetUserDetailAsync(userId).ConfigureAwait(false);
+			if (user != null) {
+				users[(moduleType, user.Id)] = user;
+				detailedUsers[(moduleType, user.Id)] = 1;
+
+				if (user.AvatarId is int aid and > 0 && !posts.ContainsKey((moduleType, aid))) {
+					try {
+						E621Post[] fetched = await api.GetPostsByIdsAsync([aid], includeAnyStatus: true).ConfigureAwait(false);
+						foreach (E621Post post in fetched) {
+							posts[(moduleType, post.ID)] = post;
+						}
+					} catch (Exception ex) {
+						TryLog()?.Warn(ex, "Failed to load avatar post #{PostId} for user #{UserId}", aid, userId);
+					}
+				}
+			}
+
+			return user;
+		} catch (Exception ex) {
+			TryLog()?.Warn(ex, "Failed to fetch user detail #{UserId} for {Module}", userId, moduleType);
+			return null;
+		} finally {
+			detailLoads.TryRemove((moduleType, userId), out _);
+		}
+	}
+
+	private static void RunOnUi(Action action) {
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher != null && !dispatcher.CheckAccess()) {
+			_ = dispatcher.BeginInvoke(action, DispatcherPriority.Background);
+		} else {
+			action();
+		}
 	}
 }

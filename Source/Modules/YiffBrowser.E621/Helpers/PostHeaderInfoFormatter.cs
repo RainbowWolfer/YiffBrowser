@@ -125,16 +125,23 @@ public static class PostHeaderInfoFormatter {
 		return post.UploaderId > 0 ? $"#{post.UploaderId}" : string.Empty;
 	}
 
-	public static string? BuildUploaderSearchTag(E621Post? post) {
-		if (post == null) {
-			return null;
+	public static string? BuildUploaderSearchTag(E621Post? post) =>
+		post == null ? null : BuildUserSearchTag(post.UploaderName, post.UploaderId);
+
+	public static string? BuildUserSearchTag(string? username, int userId) {
+		if (username.IsNotBlank()) {
+			return $"user:{username!.Trim()}";
 		}
 
-		if (post.UploaderName.IsNotBlank()) {
-			return $"user:{post.UploaderName!.Trim()}";
+		return userId > 0 ? $"user:!{userId}" : null;
+	}
+
+	public static string? BuildUserFavoritesSearchTag(string? username, int userId) {
+		if (username.IsNotBlank()) {
+			return $"fav:{username!.Trim()}";
 		}
 
-		return post.UploaderId > 0 ? $"user:!{post.UploaderId}" : null;
+		return userId > 0 ? $"fav:!{userId}" : null;
 	}
 
 	public static string? BuildApproverSearchTag(string? approverId) {

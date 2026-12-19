@@ -772,7 +772,9 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			moduleType,
 			postUploaderId,
 			onToast: msg => GetMainViewModel()?.ShowToast(msg),
-			onQuoteReply: QuoteCommentIntoDraft);
+			onQuoteReply: QuoteCommentIntoDraft,
+			onSearchTags: tags => GetMainViewModel()?.OpenSearchTab(tags),
+			onOpenPostById: postId => GetMainViewModel()?.OpenPostByIdTab(postId));
 
 	private void QuoteCommentIntoDraft(E621CommentViewModel commentVm) {
 		if (!IsLoggedIn || DraftCommentTextBox == null) {
@@ -1269,6 +1271,63 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		IconExtension.SetIcon(toggleRawItem, IconNameEnum.TextFont_Regular);
 		toggleRawItem.Click += (_, _) => commentVm.IsRawMode = !commentVm.IsRawMode;
 		menu.Items.Add(toggleRawItem);
+
+		if (commentVm.HasValidCreatorId || commentVm.UserUploadsSearchTag != null) {
+			menu.Items.Add(new Separator());
+
+			MenuItem userMenu = new() { Header = $"User · {commentVm.CreatorDisplayName}" };
+			IconExtension.SetIcon(userMenu, IconNameEnum.Person_Regular);
+
+			MenuItem uploadsItem = new() {
+				Header = "Search Uploads",
+				Command = commentVm.SearchUserUploadsCommand,
+			};
+			IconExtension.SetIcon(uploadsItem, IconNameEnum.ArrowUpload_Regular);
+			userMenu.Items.Add(uploadsItem);
+
+			MenuItem favsItem = new() {
+				Header = "Search Favorites",
+				Command = commentVm.SearchUserFavoritesCommand,
+			};
+			IconExtension.SetIcon(favsItem, IconNameEnum.Heart_Regular);
+			userMenu.Items.Add(favsItem);
+
+			if (commentVm.HasAvatarPost) {
+				MenuItem avatarPostItem = new() {
+					Header = $"Open Avatar Post ({commentVm.AvatarPostIdLabel})",
+					Command = commentVm.OpenAvatarPostCommand,
+				};
+				IconExtension.SetIcon(avatarPostItem, IconNameEnum.Image_Regular);
+				userMenu.Items.Add(avatarPostItem);
+			}
+
+			userMenu.Items.Add(new Separator());
+
+			MenuItem copyNameItem = new() {
+				Header = "Copy Username",
+				Command = commentVm.CopyUsernameCommand,
+			};
+			IconExtension.SetIcon(copyNameItem, IconNameEnum.Copy_Regular);
+			userMenu.Items.Add(copyNameItem);
+
+			if (commentVm.HasValidCreatorId) {
+				MenuItem copyIdItem = new() {
+					Header = "Copy User ID",
+					Command = commentVm.CopyUserIdCommand,
+				};
+				IconExtension.SetIcon(copyIdItem, IconNameEnum.Copy_Regular);
+				userMenu.Items.Add(copyIdItem);
+
+				MenuItem openProfileItem = new() {
+					Header = "Open Profile in Browser",
+					Command = commentVm.OpenUserProfileInBrowserCommand,
+				};
+				IconExtension.SetIcon(openProfileItem, IconNameEnum.Globe_Regular);
+				userMenu.Items.Add(openProfileItem);
+			}
+
+			menu.Items.Add(userMenu);
+		}
 
 		if (commentVm.VoteUpCommand.CanExecute(null) || commentVm.VoteDownCommand.CanExecute(null)) {
 			menu.Items.Add(new Separator());

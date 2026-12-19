@@ -837,6 +837,162 @@ public class RegressionFixesTests {
 		});
 	}
 
+	[Fact]
+	public void CommentControl_AvatarClippingBorder_WrapsStretchedGrid_AndUsesCircleProgressBar() {
+		System.IO.DirectoryInfo? dir = new(AppContext.BaseDirectory);
+		while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "YiffBrowser.slnx"))) {
+			dir = dir.Parent;
+		}
+		Assert.NotNull(dir);
+		string themePath = System.IO.Path.Combine(
+			dir!.FullName,
+			"Source",
+			"Modules",
+			"YiffBrowser.E621",
+			"Resources",
+			"Theme.xaml"
+		);
+
+		System.Xml.Linq.XDocument doc = System.Xml.Linq.XDocument.Load(themePath);
+		System.Xml.Linq.XNamespace xNs = "http://schemas.microsoft.com/winfx/2006/xaml";
+		System.Xml.Linq.XElement commentStyle = Assert.Single(
+			doc.Descendants(),
+			e => e.Name.LocalName == "Style" && (string?)e.Attribute(xNs + "Key") == "CommentControl"
+		);
+
+		List<System.Xml.Linq.XElement> clippingBorders = commentStyle
+			.Descendants()
+			.Where(e => e.Name.LocalName == "ClippingBorder")
+			.ToList();
+		Assert.Equal(2, clippingBorders.Count);
+		foreach (System.Xml.Linq.XElement cb in clippingBorders) {
+			System.Xml.Linq.XElement child = Assert.Single(cb.Elements(), e => !e.Name.LocalName.Contains('.'));
+			Assert.Equal("Grid", child.Name.LocalName);
+			Assert.Null(child.Attribute("HorizontalAlignment"));
+			Assert.Null(child.Attribute("VerticalAlignment"));
+		}
+
+		List<System.Xml.Linq.XElement> circleSpinners = commentStyle
+			.Descendants()
+			.Where(e => e.Name.LocalName == "CircleProgressBar")
+			.ToList();
+		Assert.True(circleSpinners.Count >= 2);
+		foreach (System.Xml.Linq.XElement spinner in circleSpinners) {
+			string? isIndeterminate = (string?)spinner.Attribute("IsIndeterminate");
+			Assert.NotNull(isIndeterminate);
+			Assert.DoesNotContain("True", isIndeterminate);
+		}
+
+		Assert.DoesNotContain(commentStyle.Descendants(), e => e.Name.LocalName == "ProgressBar");
+
+		RunOnSta(() => {
+			Image avatarImage = new() { Visibility = Visibility.Collapsed };
+			Grid outerGrid = new();
+			outerGrid.Children.Add(avatarImage);
+
+			RW.Common.WPF.Controls.ClippingBorder border = new() {
+				Width = 32,
+				Height = 32,
+				BorderThickness = new Thickness(1),
+				CornerRadius = new CornerRadius(5),
+				Child = outerGrid,
+			};
+
+			border.Measure(new Size(32, 32));
+			border.Arrange(new Rect(0, 0, 32, 32));
+			border.UpdateLayout();
+
+			avatarImage.Visibility = Visibility.Visible;
+			border.UpdateLayout();
+
+			System.Windows.Media.RectangleGeometry clipRect = Assert.IsType<System.Windows.Media.RectangleGeometry>(border.Child.Clip);
+			Assert.Equal(30, clipRect.Rect.Width);
+			Assert.Equal(30, clipRect.Rect.Height);
+		});
+	}
+
+	[Fact]
+	public void E621CommentViewModel_UserCardProperties_AndCommands() {
+		DateTime nowUtc = new(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);
+		Assert.Equal(string.Empty, E621CommentViewModel.FormatJoinedSummary(null, nowUtc));
+		Assert.Contains("2y ago", E621CommentViewModel.FormatJoinedSummary(nowUtc.AddDays(-800), nowUtc));
+		Assert.Contains("today", E621CommentViewModel.FormatJoinedSummary(nowUtc.AddHours(-2), nowUtc));
+		Assert.Equal("user:ArtistWolf", PostHeaderInfoFormatter.BuildUserSearchTag("ArtistWolf", 42));
+		Assert.Equal("user:!42", PostHeaderInfoFormatter.BuildUserSearchTag("  ", 42));
+		Assert.Equal("fav:ArtistWolf", PostHeaderInfoFormatter.BuildUserFavoritesSearchTag("ArtistWolf", 42));
+		Assert.Equal("fav:!42", PostHeaderInfoFormatter.BuildUserFavoritesSearchTag(null, 42));
+		Assert.Null(PostHeaderInfoFormatter.BuildUserSearchTag(null, 0));
+
+		List<string[]> searches = [];
+		List<int> openedPosts = [];
+		List<string> toasts = [];
+		E621Comment comment = new() {
+			Id = 500,
+			CreatorId = 42,
+			CreatorName = "ArtistWolf",
+			Body = "Nice art",
+			CreatedAt = nowUtc.AddHours(-3),
+			UpdatedAt = nowUtc.AddHours(-3),
+		};
+
+		using E621CommentViewModel vm = new(
+			comment,
+			ModuleType.E926,
+			postUploaderId: 99,
+			onToast: toasts.Add,
+			onSearchTags: tags => searches.Add([.. tags]),
+			onOpenPostById: openedPosts.Add,
+			subscribeUserService: false
+		);
+
+		Assert.Equal("user:ArtistWolf", vm.UserUploadsSearchTag);
+		Assert.Equal("fav:ArtistWolf", vm.UserFavoritesSearchTag);
+		Assert.Equal("https://e926.net/users/42", vm.UserProfileUrl);
+		Assert.Equal("—", vm.UploadCountText);
+		Assert.Equal("—", vm.FavoriteCountText);
+		Assert.Equal("—", vm.CommentCountText);
+		Assert.False(vm.HasAvatarPost);
+		Assert.False(vm.OpenAvatarPostCommand.CanExecute(null));
+
+		vm.ApplyUserDetail(new E621User {
+			Id = 42,
+			Name = "ArtistWolf",
+			LevelString = "Contributor",
+			AvatarId = 777123,
+			CreatedAt = nowUtc.AddDays(-400),
+			PostUploadCount = 1234,
+			FavoriteCount = 567,
+			CommentCount = 89,
+			PostUpdateCount = 2450,
+			PositiveFeedbackCount = 3,
+			NeutralFeedbackCount = 1,
+		}, isDetailed: true);
+
+		Assert.True(vm.HasUserDetailLoaded);
+		Assert.True(vm.IsElevatedRole);
+		Assert.Equal("Contributor", vm.DisplayLevelText);
+		Assert.Equal("1,234", vm.UploadCountText);
+		Assert.Equal("567", vm.FavoriteCountText);
+		Assert.Equal("89", vm.CommentCountText);
+		Assert.Equal("2,450", vm.PostUpdateCountText);
+		Assert.True(vm.HasUserFeedback);
+		Assert.Equal("+3 / 1 / -0", vm.UserFeedbackText);
+		Assert.True(vm.HasAvatarPost);
+		Assert.Equal("#777123", vm.AvatarPostIdLabel);
+
+		Assert.True(vm.SearchUserUploadsCommand.CanExecute(null));
+		vm.SearchUserUploadsCommand.Execute(null);
+		Assert.True(vm.SearchUserFavoritesCommand.CanExecute(null));
+		vm.SearchUserFavoritesCommand.Execute(null);
+		Assert.True(vm.OpenAvatarPostCommand.CanExecute(null));
+		vm.OpenAvatarPostCommand.Execute(null);
+
+		Assert.Equal(2, searches.Count);
+		Assert.Equal(["user:ArtistWolf"], searches[0]);
+		Assert.Equal(["fav:ArtistWolf"], searches[1]);
+		Assert.Equal([777123], openedPosts);
+	}
+
 	private static void RunOnSta(Action action) {
 		Exception? failure = null;
 		Thread sta = new(() => {

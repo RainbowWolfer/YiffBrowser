@@ -441,10 +441,49 @@ public class E621API(ModuleType moduleType) {
 	}
 
 	public async ValueTask<E621User?> GetUserAsync(int id, CancellationToken? token = null) {
-		string url = $"https://{GetApiHost()}/users.json?search[id]={id}";
+		if (id <= 0) {
+			return null;
+		}
+
+		return await GetUserDetailAsync(id, token);
+	}
+
+	public async ValueTask<E621User?> GetUserDetailAsync(int id, CancellationToken? token = null) {
+		if (id <= 0) {
+			return null;
+		}
+
+		string url = $"https://{GetApiHost()}/users/{id}.json";
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
+		if (result.Result == HttpResultType.Canceled) {
+			throw new OperationCanceledException();
+		}
+
+		if (result.StatusCode == System.Net.HttpStatusCode.NotFound) {
+			return null;
+		}
+
 		result.EnsureSuccess();
-		return DeserializeArray<E621User>(result.Content, "users").FirstOrDefault();
+		if (string.IsNullOrWhiteSpace(result.Content)) {
+			return null;
+		}
+
+		try {
+			JToken tokenObj = JToken.Parse(result.Content);
+			if (tokenObj is not JObject obj) {
+				return null;
+			}
+
+			JObject target = obj["user"] as JObject ?? obj;
+			JsonSerializer serializer = JsonSerializer.Create(new JsonSerializerSettings {
+				NullValueHandling = NullValueHandling.Ignore,
+				Error = JsonDeserializeErrorHandler,
+			});
+			return target.ToObject<E621User>(serializer);
+		} catch (JsonException ex) {
+			Log.Warn(ex, "JSON parse error for user detail #{UserId}", id);
+			return null;
+		}
 	}
 
 	public async ValueTask<E621User[]> GetUsersAsync(IReadOnlyCollection<int> ids, CancellationToken? token = null) {

@@ -1927,6 +1927,42 @@
 		</Setter>
 	</Style>
 
+	<Style x:Key="CommentAuthorTriggerButtonStyle" TargetType="Button">
+		<Setter Property="Focusable" Value="False"/>
+		<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+		<Setter Property="Cursor" Value="Hand"/>
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="BorderBrush" Value="Transparent"/>
+		<Setter Property="BorderThickness" Value="1"/>
+		<Setter Property="Padding" Value="3,2,7,2"/>
+		<Setter Property="Margin" Value="-3,-2,0,-2"/>
+		<Setter Property="HorizontalContentAlignment" Value="Left"/>
+		<Setter Property="VerticalContentAlignment" Value="Center"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="Button">
+					<Border x:Name="AuthorBg"
+						Padding="{TemplateBinding Padding}"
+						Background="{TemplateBinding Background}"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="7">
+						<ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="AuthorBg" Property="Background" Value="{DynamicResource RegionBrush}"/>
+							<Setter TargetName="AuthorBg" Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+						</Trigger>
+						<Trigger Property="IsPressed" Value="True">
+							<Setter TargetName="AuthorBg" Property="Opacity" Value="0.8"/>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
 	<Style x:Key="CommentControl" TargetType="c:CommentControl">
 		<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
 		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
@@ -1950,126 +1986,538 @@
 								<RowDefinition Height="Auto"/>
 							</Grid.RowDefinitions>
 
-							<!-- Row 0: Avatar + Author + OP / Role / Pin Badges + Relative Timestamp -->
+							<!-- Row 0: Clickable Author (Avatar + Name + OP/Role Badges + Popup) + Pin / Relative Timestamp -->
 							<Grid Grid.Row="0">
 								<Grid.ColumnDefinitions>
-									<ColumnDefinition Width="Auto"/>
 									<ColumnDefinition Width="*"/>
 									<ColumnDefinition Width="Auto"/>
 								</Grid.ColumnDefinitions>
 
-								<Border
-									Grid.Column="0"
-									Width="32"
-									Height="32"
-									Margin="0,0,9,0"
-									Background="{DynamicResource RegionBrush}"
-									BorderBrush="{DynamicResource BorderBrush}"
-									BorderThickness="1"
-									CornerRadius="6"
-									SnapsToDevicePixels="True">
-									<Grid>
-										<icons:IconView
-											Width="16"
-											Height="16"
-											HorizontalAlignment="Center"
-											VerticalAlignment="Center"
-											Foreground="{DynamicResource SecondaryTextBrush}"
-											Icon="Person_Regular"
-											Opacity="0.75"/>
-										<wpf:ClippingBorder
-											CornerRadius="5"
-											Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-											<Image
-												RenderOptions.BitmapScalingMode="HighQuality"
-												Source="{Binding Comment.BitmapImage, Converter={StaticResource NullImageSourceConverter}}"
-												Stretch="UniformToFill"
-												Visibility="{Binding Comment.HasAvatarImage, Converter={StaticResource Boolean2VisibilityConverter}}"/>
-										</wpf:ClippingBorder>
-										<ProgressBar
-											Height="3"
-											Margin="2"
-											VerticalAlignment="Bottom"
-											IsIndeterminate="{Binding Comment.LoadingStatus.ShowLoading}"
-											Visibility="{Binding Comment.LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
-									</Grid>
-								</Border>
+								<Grid Grid.Column="0" HorizontalAlignment="Left">
+									<Button x:Name="CommentAuthorButton"
+										Style="{StaticResource CommentAuthorTriggerButtonStyle}"
+										HorizontalAlignment="Left"
+										Command="{Binding Comment.OpenAuthorPopupCommand}"
+										ToolTip="{Binding Comment.AuthorToolTip}">
+										<Grid>
+											<Grid.ColumnDefinitions>
+												<ColumnDefinition Width="Auto"/>
+												<ColumnDefinition Width="*"/>
+											</Grid.ColumnDefinitions>
 
-								<WrapPanel
+											<Border
+												Grid.Column="0"
+												Width="32"
+												Height="32"
+												Margin="0,0,8,0"
+												Background="{DynamicResource RegionBrush}"
+												BorderBrush="{DynamicResource BorderBrush}"
+												BorderThickness="1"
+												CornerRadius="6"
+												SnapsToDevicePixels="True">
+												<Grid>
+													<icons:IconView
+														Width="16"
+														Height="16"
+														HorizontalAlignment="Center"
+														VerticalAlignment="Center"
+														Icon="Person_Regular"
+														Opacity="0.75">
+														<icons:IconView.Style>
+															<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
+																<Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+																<Setter Property="Visibility" Value="Visible"/>
+																<Style.Triggers>
+																	<DataTrigger Binding="{Binding Comment.LoadingStatus.ShowLoading}" Value="True">
+																		<Setter Property="Visibility" Value="Collapsed"/>
+																	</DataTrigger>
+																	<DataTrigger Binding="{Binding Comment.HasVisibleAvatarImage}" Value="True">
+																		<Setter Property="Visibility" Value="Collapsed"/>
+																	</DataTrigger>
+																</Style.Triggers>
+															</Style>
+														</icons:IconView.Style>
+													</icons:IconView>
+													<wpf:ClippingBorder
+														CornerRadius="5"
+														Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
+														<Grid>
+															<Image
+																RenderOptions.BitmapScalingMode="HighQuality"
+																Source="{Binding Comment.BitmapImage, Converter={StaticResource NullImageSourceConverter}}"
+																Stretch="UniformToFill"
+																Visibility="{Binding Comment.HasAvatarImage, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+														</Grid>
+													</wpf:ClippingBorder>
+													<hc:CircleProgressBar
+														Width="16"
+														Height="16"
+														HorizontalAlignment="Center"
+														VerticalAlignment="Center"
+														ArcThickness="2"
+														IsIndeterminate="{Binding Comment.LoadingStatus.ShowLoading}"
+														Visibility="{Binding Comment.LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+												</Grid>
+											</Border>
+
+											<WrapPanel
+												Grid.Column="1"
+												VerticalAlignment="Center"
+												Orientation="Horizontal">
+												<TextBlock
+													MaxWidth="165"
+													VerticalAlignment="Center"
+													FontSize="13.5"
+													FontWeight="SemiBold"
+													Foreground="{DynamicResource PrimaryTextBrush}"
+													Text="{Binding Comment.CreatorDisplayName}"
+													TextTrimming="CharacterEllipsis"/>
+
+												<Border
+													Margin="5,0,0,0"
+													Padding="5,1"
+													VerticalAlignment="Center"
+													Background="{DynamicResource PrimaryBrush}"
+													CornerRadius="4"
+													ToolTip="Post Uploader"
+													Visibility="{Binding Comment.IsPostUploader, Converter={StaticResource Boolean2VisibilityConverter}}">
+													<TextBlock
+														FontSize="10"
+														FontWeight="Bold"
+														Foreground="White"
+														Text="OP"/>
+												</Border>
+
+												<Border
+													Margin="5,0,0,0"
+													Padding="5,1"
+													VerticalAlignment="Center"
+													BorderThickness="1"
+													CornerRadius="4"
+													Visibility="{Binding Comment.HasRoleBadge, Converter={StaticResource Boolean2VisibilityConverter}}">
+													<Border.Style>
+														<Style TargetType="Border">
+															<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
+															<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+															<Style.Triggers>
+																<DataTrigger Binding="{Binding Comment.IsUserBanned}" Value="True">
+																	<Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+																</DataTrigger>
+															</Style.Triggers>
+														</Style>
+													</Border.Style>
+													<TextBlock
+														FontSize="10"
+														FontWeight="SemiBold"
+														Text="{Binding Comment.RoleBadgeText}">
+														<TextBlock.Style>
+															<Style TargetType="TextBlock">
+																<Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+																<Style.Triggers>
+																	<DataTrigger Binding="{Binding Comment.IsUserBanned}" Value="True">
+																		<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+																	</DataTrigger>
+																</Style.Triggers>
+															</Style>
+														</TextBlock.Style>
+													</TextBlock>
+												</Border>
+
+												<icons:IconView
+													Margin="4,1,0,0"
+													VerticalAlignment="Center"
+													FontSize="9.5"
+													Foreground="{DynamicResource SecondaryTextBrush}"
+													Icon="ChevronDown_Regular"
+													Opacity="0.55"/>
+											</WrapPanel>
+										</Grid>
+									</Button>
+
+									<wpf:ButtonPopup Placement="Bottom" SourceButton="{Binding ElementName=CommentAuthorButton}" StaysOpen="False" VerticalOffset="4">
+										<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="296" MaxWidth="336">
+											<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+
+												<!-- Identity Header -->
+												<Grid>
+													<Grid.ColumnDefinitions>
+														<ColumnDefinition Width="Auto"/>
+														<ColumnDefinition Width="*"/>
+													</Grid.ColumnDefinitions>
+
+													<Button
+														Grid.Column="0"
+														Width="48"
+														Height="48"
+														Margin="0,0,10,0"
+														Padding="0"
+														bf:ButtonPopupExtension.CloseOnClick="True"
+														Command="{Binding Comment.OpenAvatarPostCommand}"
+														Focusable="False"
+														FocusVisualStyle="{x:Null}"
+														ToolTip="{Binding Comment.AvatarToolTip}">
+														<Button.Style>
+															<Style TargetType="Button">
+																<Setter Property="Cursor" Value="Arrow"/>
+																<Style.Triggers>
+																	<DataTrigger Binding="{Binding Comment.HasAvatarPost}" Value="True">
+																		<Setter Property="Cursor" Value="Hand"/>
+																	</DataTrigger>
+																</Style.Triggers>
+															</Style>
+														</Button.Style>
+														<Button.Template>
+															<ControlTemplate TargetType="Button">
+																<Border
+																	Width="48"
+																	Height="48"
+																	Background="{DynamicResource SecondaryRegionBrush}"
+																	BorderBrush="{DynamicResource BorderBrush}"
+																	BorderThickness="1"
+																	CornerRadius="8"
+																	SnapsToDevicePixels="True">
+																	<Grid>
+																		<icons:IconView
+																			Width="20"
+																			Height="20"
+																			HorizontalAlignment="Center"
+																			VerticalAlignment="Center"
+																			Icon="Person_Regular"
+																			Opacity="0.7">
+																			<icons:IconView.Style>
+																				<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
+																					<Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+																					<Setter Property="Visibility" Value="Visible"/>
+																					<Style.Triggers>
+																						<DataTrigger Binding="{Binding Comment.LoadingStatus.ShowLoading}" Value="True">
+																							<Setter Property="Visibility" Value="Collapsed"/>
+																						</DataTrigger>
+																						<DataTrigger Binding="{Binding Comment.HasVisibleAvatarImage}" Value="True">
+																							<Setter Property="Visibility" Value="Collapsed"/>
+																						</DataTrigger>
+																					</Style.Triggers>
+																				</Style>
+																			</icons:IconView.Style>
+																		</icons:IconView>
+																		<wpf:ClippingBorder
+																			CornerRadius="7"
+																			Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
+																			<Grid>
+																				<Image
+																					RenderOptions.BitmapScalingMode="HighQuality"
+																					Source="{Binding Comment.BitmapImage, Converter={StaticResource NullImageSourceConverter}}"
+																					Stretch="UniformToFill"
+																					Visibility="{Binding Comment.HasAvatarImage, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+																			</Grid>
+																		</wpf:ClippingBorder>
+																		<hc:CircleProgressBar
+																			Width="20"
+																			Height="20"
+																			HorizontalAlignment="Center"
+																			VerticalAlignment="Center"
+																			ArcThickness="2"
+																			IsIndeterminate="{Binding Comment.LoadingStatus.ShowLoading}"
+																			Visibility="{Binding Comment.LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+																		<Border x:Name="PopupAvatarOpenBadge"
+																			Margin="2"
+																			Padding="3"
+																			HorizontalAlignment="Right"
+																			VerticalAlignment="Bottom"
+																			CornerRadius="4"
+																			IsHitTestVisible="False"
+																			Opacity="0">
+																			<Border.Background>
+																				<SolidColorBrush Opacity="0.75" Color="Black"/>
+																			</Border.Background>
+																			<icons:IconView FontSize="11" Foreground="White" Icon="Open_Regular"/>
+																		</Border>
+																	</Grid>
+																</Border>
+																<ControlTemplate.Triggers>
+																	<MultiDataTrigger>
+																		<MultiDataTrigger.Conditions>
+																			<Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+																			<Condition Binding="{Binding Comment.HasAvatarPost}" Value="True"/>
+																		</MultiDataTrigger.Conditions>
+																		<Setter TargetName="PopupAvatarOpenBadge" Property="Opacity" Value="1"/>
+																	</MultiDataTrigger>
+																</ControlTemplate.Triggers>
+															</ControlTemplate>
+														</Button.Template>
+													</Button>
+
+													<StackPanel Grid.Column="1" VerticalAlignment="Center">
+														<DockPanel>
+															<Button
+																Style="{StaticResource DetailPopupIconButton}"
+																Margin="6,0,0,0"
+																bf:ButtonPopupExtension.CloseOnClick="True"
+																Command="{Binding Comment.CopyUsernameCommand}"
+																DockPanel.Dock="Right"
+																Focusable="False"
+																ToolTip="Copy username">
+																<icons:IconView FontSize="12" Icon="Copy_Regular"/>
+															</Button>
+															<TextBlock
+																VerticalAlignment="Center"
+																FontSize="14.5"
+																FontWeight="Bold"
+																Foreground="{DynamicResource PrimaryTextBrush}"
+																Text="{Binding Comment.CreatorDisplayName}"
+																TextTrimming="CharacterEllipsis"/>
+														</DockPanel>
+
+														<WrapPanel Margin="0,4,0,0" VerticalAlignment="Center" Orientation="Horizontal">
+															<Button
+																Style="{StaticResource DetailPopupPillButton}"
+																Padding="6,1"
+																bf:ButtonPopupExtension.CloseOnClick="True"
+																Command="{Binding Comment.CopyUserIdCommand}"
+																Content="{Binding Comment.CreatorIdLabel}"
+																Focusable="False"
+																FontFamily="Cascadia Mono, Consolas"
+																FontSize="11"
+																ToolTip="Click to copy User ID"/>
+
+															<Border
+																Margin="4,0,0,0"
+																Padding="6,1"
+																VerticalAlignment="Center"
+																BorderThickness="1"
+																CornerRadius="4">
+																<Border.Style>
+																	<Style TargetType="Border">
+																		<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+																		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+																		<Style.Triggers>
+																			<DataTrigger Binding="{Binding Comment.IsElevatedRole}" Value="True">
+																				<Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+																				<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+																			</DataTrigger>
+																			<DataTrigger Binding="{Binding Comment.IsUserBanned}" Value="True">
+																				<Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+																			</DataTrigger>
+																		</Style.Triggers>
+																	</Style>
+																</Border.Style>
+																<TextBlock
+																	FontSize="11"
+																	FontWeight="SemiBold"
+																	Text="{Binding Comment.DisplayLevelText}">
+																	<TextBlock.Style>
+																		<Style TargetType="TextBlock">
+																			<Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+																			<Style.Triggers>
+																				<DataTrigger Binding="{Binding Comment.IsElevatedRole}" Value="True">
+																					<Setter Property="Foreground" Value="White"/>
+																				</DataTrigger>
+																				<DataTrigger Binding="{Binding Comment.IsUserBanned}" Value="True">
+																					<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+																				</DataTrigger>
+																			</Style.Triggers>
+																		</Style>
+																	</TextBlock.Style>
+																</TextBlock>
+															</Border>
+
+															<Border
+																Margin="4,0,0,0"
+																Padding="5,1"
+																VerticalAlignment="Center"
+																Background="{DynamicResource PrimaryBrush}"
+																CornerRadius="4"
+																ToolTip="Post Uploader"
+																Visibility="{Binding Comment.IsPostUploader, Converter={StaticResource Boolean2VisibilityConverter}}">
+																<TextBlock
+																	FontSize="10"
+																	FontWeight="Bold"
+																	Foreground="White"
+																	Text="OP"/>
+															</Border>
+
+															<hc:CircleProgressBar
+																Width="12"
+																Height="12"
+																Margin="5,0,0,0"
+																VerticalAlignment="Center"
+																ArcThickness="1.6"
+																IsIndeterminate="{Binding Comment.IsUserDetailLoading}"
+																Visibility="{Binding Comment.IsUserDetailLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+														</WrapPanel>
+													</StackPanel>
+												</Grid>
+
+												<Border Height="1" Margin="0,2" Background="{DynamicResource BorderBrush}" Opacity="0.6"/>
+
+												<!-- Joined Date -->
+												<Border
+													Style="{StaticResource ScoreDetailRowBorder}"
+													ToolTip="{Binding Comment.JoinedToolTip}"
+													Visibility="{Binding Comment.HasJoinedDate, Converter={StaticResource Boolean2VisibilityConverter}}">
+													<Grid>
+														<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="CalendarLtr_Regular" Text="Joined"/>
+														<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.JoinedSummaryText}"/>
+													</Grid>
+												</Border>
+
+												<!-- 2x2 User Stats Grid -->
+												<Grid>
+													<Grid.RowDefinitions>
+														<RowDefinition Height="Auto"/>
+														<RowDefinition Height="Auto"/>
+													</Grid.RowDefinitions>
+													<Grid.ColumnDefinitions>
+														<ColumnDefinition Width="*"/>
+														<ColumnDefinition Width="*"/>
+													</Grid.ColumnDefinitions>
+
+													<Border Style="{StaticResource ScoreDetailRowBorder}" Grid.Row="0" Grid.Column="0" Margin="0,0,2,2">
+														<Grid>
+															<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="ArrowUpload_Regular" Text="Uploads"/>
+															<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.UploadCountText}"/>
+														</Grid>
+													</Border>
+
+													<Border Style="{StaticResource ScoreDetailRowBorder}" Grid.Row="0" Grid.Column="1" Margin="2,0,0,2">
+														<Grid>
+															<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Heart_Regular" Text="Favorites"/>
+															<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.FavoriteCountText}"/>
+														</Grid>
+													</Border>
+
+													<Border Style="{StaticResource ScoreDetailRowBorder}" Grid.Row="1" Grid.Column="0" Margin="0,2,2,0">
+														<Grid>
+															<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Comment_Regular" Text="Comments"/>
+															<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.CommentCountText}"/>
+														</Grid>
+													</Border>
+
+													<Border Style="{StaticResource ScoreDetailRowBorder}" Grid.Row="1" Grid.Column="1" Margin="2,2,0,0">
+														<Grid>
+															<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Edit_Regular" Text="Edits"/>
+															<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.PostUpdateCountText}"/>
+														</Grid>
+													</Border>
+												</Grid>
+
+												<!-- Avatar Post Row -->
+												<Border Style="{StaticResource ScoreDetailRowBorder}" Visibility="{Binding Comment.HasAvatarPost, Converter={StaticResource Boolean2VisibilityConverter}}">
+													<Grid>
+														<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Image_Regular" Text="Avatar"/>
+														<Button
+															Style="{StaticResource DetailPopupPillButton}"
+															HorizontalAlignment="Right"
+															bf:ButtonPopupExtension.CloseOnClick="True"
+															Command="{Binding Comment.OpenAvatarPostCommand}"
+															Focusable="False"
+															ToolTip="{Binding Comment.AvatarToolTip}">
+															<StackPanel Orientation="Horizontal">
+																<TextBlock VerticalAlignment="Center" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.AvatarPostIdLabel}"/>
+																<icons:IconView Margin="4,0,0,0" VerticalAlignment="Center" FontSize="11" Icon="Open_Regular" Opacity="0.8"/>
+															</StackPanel>
+														</Button>
+													</Grid>
+												</Border>
+
+												<!-- Feedback Row -->
+												<Border Style="{StaticResource ScoreDetailRowBorder}" Visibility="{Binding Comment.HasUserFeedback, Converter={StaticResource Boolean2VisibilityConverter}}">
+													<Grid>
+														<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Info_Regular" Text="Feedback"/>
+														<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.UserFeedbackText}"/>
+													</Grid>
+												</Border>
+
+												<!-- Quick Actions (2x2) -->
+												<Grid Margin="0,2,0,0">
+													<Grid.RowDefinitions>
+														<RowDefinition Height="Auto"/>
+														<RowDefinition Height="Auto"/>
+													</Grid.RowDefinitions>
+													<Grid.ColumnDefinitions>
+														<ColumnDefinition Width="*"/>
+														<ColumnDefinition Width="*"/>
+													</Grid.ColumnDefinitions>
+
+													<Button
+														Style="{StaticResource DetailPopupActionButton}"
+														Grid.Row="0"
+														Grid.Column="0"
+														Margin="0,0,2,2"
+														bf:ButtonPopupExtension.CloseOnClick="True"
+														Command="{Binding Comment.SearchUserUploadsCommand}"
+														ToolTip="{Binding Comment.SearchUploadsToolTip}">
+														<bf:HorizontalIconText FontSize="12" IconName="ArrowUpload_Regular" IconSize="14" Spacing="5" Text="Uploads"/>
+													</Button>
+
+													<Button
+														Style="{StaticResource DetailPopupActionButton}"
+														Grid.Row="0"
+														Grid.Column="1"
+														Margin="2,0,0,2"
+														bf:ButtonPopupExtension.CloseOnClick="True"
+														Command="{Binding Comment.SearchUserFavoritesCommand}"
+														ToolTip="{Binding Comment.SearchFavoritesToolTip}">
+														<bf:HorizontalIconText FontSize="12" IconName="Heart_Regular" IconSize="14" Spacing="5" Text="Favorites"/>
+													</Button>
+
+													<Button
+														Style="{StaticResource DetailPopupActionButton}"
+														Grid.Row="1"
+														Grid.Column="0"
+														Margin="0,2,2,0"
+														bf:ButtonPopupExtension.CloseOnClick="True"
+														Command="{Binding Comment.CopyUserProfileUrlCommand}"
+														ToolTip="Copy user profile web link">
+														<bf:HorizontalIconText FontSize="12" IconName="Link_Regular" IconSize="14" Spacing="5" Text="Copy Link"/>
+													</Button>
+
+													<Button
+														Style="{StaticResource DetailPopupActionButton}"
+														Grid.Row="1"
+														Grid.Column="1"
+														Margin="2,2,0,0"
+														bf:ButtonPopupExtension.CloseOnClick="True"
+														Command="{Binding Comment.OpenUserProfileInBrowserCommand}"
+														ToolTip="Open user profile in browser">
+														<bf:HorizontalIconText FontSize="12" IconName="Globe_Regular" IconSize="14" Spacing="5" Text="In Browser"/>
+													</Button>
+												</Grid>
+
+											</wpf:SpacingStackPanel>
+										</Border>
+									</wpf:ButtonPopup>
+								</Grid>
+
+								<StackPanel
 									Grid.Column="1"
+									Margin="6,0,0,0"
 									VerticalAlignment="Center"
 									Orientation="Horizontal">
-									<TextBlock
-										MaxWidth="175"
-										VerticalAlignment="Center"
-										FontSize="13.5"
-										FontWeight="SemiBold"
-										Foreground="{DynamicResource PrimaryTextBrush}"
-										Text="{Binding Comment.CreatorDisplayName}"
-										TextTrimming="CharacterEllipsis"
-										ToolTip="{Binding Comment.AuthorToolTip}"/>
-
-									<Border
-										Margin="5,0,0,0"
-										Padding="5,1"
-										VerticalAlignment="Center"
-										Background="{DynamicResource PrimaryBrush}"
-										CornerRadius="4"
-										ToolTip="Post Uploader"
-										Visibility="{Binding Comment.IsPostUploader, Converter={StaticResource Boolean2VisibilityConverter}}">
-										<TextBlock
-											FontSize="10"
-											FontWeight="Bold"
-											Foreground="White"
-											Text="OP"/>
-									</Border>
-
-									<Border
-										Margin="5,0,0,0"
-										Padding="5,1"
-										VerticalAlignment="Center"
-										Background="{DynamicResource RegionBrush}"
-										BorderBrush="{DynamicResource BorderBrush}"
-										BorderThickness="1"
-										CornerRadius="4"
-										Visibility="{Binding Comment.HasRoleBadge, Converter={StaticResource Boolean2VisibilityConverter}}">
-										<TextBlock
-											FontSize="10"
-											FontWeight="SemiBold"
-											Foreground="{DynamicResource SecondaryTextBrush}"
-											Text="{Binding Comment.RoleBadgeText}"/>
-									</Border>
-
 									<icons:IconView
 										Width="12"
 										Height="12"
-										Margin="5,0,0,0"
+										Margin="0,0,5,0"
 										VerticalAlignment="Center"
 										Foreground="{DynamicResource PrimaryBrush}"
 										Icon="Pin_Regular"
 										ToolTip="Pinned comment"
 										Visibility="{Binding Comment.IsSticky, Converter={StaticResource Boolean2VisibilityConverter}}"/>
-								</WrapPanel>
 
-								<StackPanel
-									Grid.Column="2"
-									Margin="6,0,0,0"
-									VerticalAlignment="Center"
-									Orientation="Horizontal"
-									ToolTip="{Binding Comment.FullTimestampToolTip}">
-									<TextBlock
-										FontSize="11.5"
-										Foreground="{DynamicResource SecondaryTextBrush}"
-										Opacity="0.82"
-										Text="{Binding Comment.RelativeTimeText}"/>
-									<TextBlock
-										Margin="3,0,0,0"
-										FontSize="11"
-										FontStyle="Italic"
-										Foreground="{DynamicResource SecondaryTextBrush}"
-										Opacity="0.65"
-										Text="(edited)"
-										Visibility="{Binding Comment.IsEdited, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+									<StackPanel Orientation="Horizontal" ToolTip="{Binding Comment.FullTimestampToolTip}">
+										<TextBlock
+											FontSize="11.5"
+											Foreground="{DynamicResource SecondaryTextBrush}"
+											Opacity="0.82"
+											Text="{Binding Comment.RelativeTimeText}"/>
+										<TextBlock
+											Margin="3,0,0,0"
+											FontSize="11"
+											FontStyle="Italic"
+											Foreground="{DynamicResource SecondaryTextBrush}"
+											Opacity="0.65"
+											Text="(edited)"
+											Visibility="{Binding Comment.IsEdited, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+									</StackPanel>
 								</StackPanel>
 							</Grid>
 
