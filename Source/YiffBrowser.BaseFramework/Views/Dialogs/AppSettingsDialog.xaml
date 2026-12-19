@@ -490,7 +490,7 @@
 				</TabItem>
 
 				<!-- ==================== VIDEO ==================== -->
-				<TabItem>
+				<TabItem AutomationProperties.AutomationId="VideoTab" AutomationProperties.Name="Video">
 					<TabItem.Header>
 						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Video_Regular" Text="Video"/>
 					</TabItem.Header>
@@ -523,7 +523,7 @@
 								</StackPanel>
 								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
 									<TextBlock Style="{StaticResource RowTitle}" Text="Volume"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="Global playback volume synced across videos."/>
+									<TextBlock Style="{StaticResource RowHint}" Text="Default playback volume for videos."/>
 								</StackPanel>
 							</DockPanel>
 
@@ -532,9 +532,20 @@
 								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Keep video audio muted by default."/>
 							</StackPanel>
 
-							<StackPanel>
+							<StackPanel Margin="0,0,0,10">
 								<CheckBox Content="Loop playback" IsChecked="{Binding VideoControls.LoopPlayback}"/>
 								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Automatically restart videos when reaching the end."/>
+							</StackPanel>
+
+							<StackPanel>
+								<CheckBox
+									AutomationProperties.AutomationId="AllowSimultaneousPlaybackCheckBox"
+									Content="Allow simultaneous video playback"
+									IsChecked="{Binding VideoControls.AllowSimultaneousPlayback}"/>
+								<TextBlock
+									Style="{StaticResource RowHint}"
+									Margin="22,2,0,0"
+									Text="Let multiple open windows play videos at the same time instead of pausing other windows. Hidden background tabs still pause automatically."/>
 							</StackPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>

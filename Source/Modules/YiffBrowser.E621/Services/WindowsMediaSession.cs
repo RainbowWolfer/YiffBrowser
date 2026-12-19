@@ -19,6 +19,8 @@ internal static class WindowsMediaSession {
 	private static VideoDisplayer? current;
 	private static int publishedPostId = -1;
 
+	public static bool IsCurrent(VideoDisplayer source) => ReferenceEquals(current, source);
+
 	public static void Update(VideoDisplayer source, bool claim) {
 		try {
 			if (source.IsBlockedByBlacklist || AppConfig.SafeMode) {
@@ -67,6 +69,10 @@ internal static class WindowsMediaSession {
 		} catch (Exception ex) {
 			Debug.WriteLine($"Windows media session: {ex.Message}");
 		}
+
+		if (VideoDisplayer.FindAnyOtherPlaying(source) is { } fallback) {
+			Update(fallback, claim: true);
+		}
 	}
 
 	private static SystemMediaTransportControls? EnsureControls(VideoDisplayer source) {
@@ -86,7 +92,13 @@ internal static class WindowsMediaSession {
 		if (controls != null) {
 			controls.ButtonPressed -= OnButtonPressed;
 			controls.PlaybackPositionChangeRequested -= OnPositionRequested;
-			controls.IsEnabled = false;
+			try {
+				controls.PlaybackStatus = MediaPlaybackStatus.Closed;
+				controls.DisplayUpdater.ClearAll();
+				controls.IsEnabled = false;
+			} catch (Exception ex) {
+				Debug.WriteLine($"Windows media session: {ex.Message}");
+			}
 		}
 
 		controls = SystemMediaTransportControlsInterop.GetForWindow(handle);

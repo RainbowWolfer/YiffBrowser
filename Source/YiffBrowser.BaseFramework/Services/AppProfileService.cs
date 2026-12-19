@@ -108,6 +108,7 @@ public class VideoControlsState {
 	public int Volume { get; set; } = 100;
 	public bool IsMuted { get; set; }
 	public bool LoopPlayback { get; set; } = true;
+	public bool AllowSimultaneousPlayback { get; set; }
 }
 
 [JsonObject]

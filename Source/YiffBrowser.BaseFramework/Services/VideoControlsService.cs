@@ -47,6 +47,7 @@ public class VideoControlsParameters : BindableBase {
 		Volume = Math.Clamp(state.Volume, 0, 100);
 		IsMuted = state.IsMuted;
 		LoopPlayback = state.LoopPlayback;
+		AllowSimultaneousPlayback = state.AllowSimultaneousPlayback;
 	}
 
 	public void WriteTo(VideoControlsState state) {
@@ -64,6 +65,7 @@ public class VideoControlsParameters : BindableBase {
 		state.Volume = Volume;
 		state.IsMuted = IsMuted;
 		state.LoopPlayback = LoopPlayback;
+		state.AllowSimultaneousPlayback = AllowSimultaneousPlayback;
 	}
 
 	public bool AlwaysShowControls {
@@ -141,6 +143,30 @@ public class VideoControlsParameters : BindableBase {
 	public bool LoopPlayback {
 		get => GetProperty(() => LoopPlayback);
 		set => SetProperty(() => LoopPlayback, value);
+	}
+
+	public bool AllowSimultaneousPlayback {
+		get => GetProperty(() => AllowSimultaneousPlayback);
+		set => SetProperty(() => AllowSimultaneousPlayback, value);
+	}
+
+	private int playerLocalUpdateDepth;
+
+	public bool IsUpdatingFromPlayerInstance => Volatile.Read(ref playerLocalUpdateDepth) > 0;
+
+	public IDisposable BeginPlayerInstanceUpdate() {
+		Interlocked.Increment(ref playerLocalUpdateDepth);
+		return new PlayerInstanceUpdateScope(this);
+	}
+
+	private sealed class PlayerInstanceUpdateScope(VideoControlsParameters owner) : IDisposable {
+		private VideoControlsParameters? target = owner;
+
+		public void Dispose() {
+			if (Interlocked.Exchange(ref target, null) is { } t) {
+				Interlocked.Decrement(ref t.playerLocalUpdateDepth);
+			}
+		}
 	}
 
 }

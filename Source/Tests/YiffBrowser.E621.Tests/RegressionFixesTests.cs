@@ -494,6 +494,74 @@ public class RegressionFixesTests {
 		Assert.Equal(expected, PostDetailDockView.WrapTabIndex(current, delta));
 	}
 
+	[Fact]
+	public void VideoControls_AllowSimultaneousPlayback_DefaultsFalseAndRoundTripsState() {
+		VideoControlsState defaults = new();
+		Assert.False(defaults.AllowSimultaneousPlayback);
+
+		VideoControlsParameters parameters = new();
+		Assert.False(parameters.AllowSimultaneousPlayback);
+
+		defaults.AllowSimultaneousPlayback = true;
+		parameters.Apply(defaults);
+		Assert.True(parameters.AllowSimultaneousPlayback);
+
+		VideoControlsState written = new();
+		parameters.WriteTo(written);
+		Assert.True(written.AllowSimultaneousPlayback);
+
+		string json = JsonConvert.SerializeObject(written);
+		VideoControlsState deserialized = JsonConvert.DeserializeObject<VideoControlsState>(json)!;
+		Assert.True(deserialized.AllowSimultaneousPlayback);
+
+		VideoControlsState legacy = JsonConvert.DeserializeObject<VideoControlsState>("""{"Volume":75,"IsMuted":true}""")!;
+		Assert.False(legacy.AllowSimultaneousPlayback);
+		Assert.Equal(75, legacy.Volume);
+		Assert.True(legacy.IsMuted);
+	}
+
+	[Fact]
+	public void VideoControls_PlayerInstanceUpdateScope_TracksNestedScopesAndStillRaisesPropertyChanged() {
+		VideoControlsParameters parameters = new();
+		List<string?> raised = [];
+		bool flagDuringVolumeEvent = false;
+		parameters.PropertyChanged += (_, e) => {
+			raised.Add(e.PropertyName);
+			if (e.PropertyName == nameof(VideoControlsParameters.Volume)) {
+				flagDuringVolumeEvent = parameters.IsUpdatingFromPlayerInstance;
+			}
+		};
+
+		Assert.False(parameters.IsUpdatingFromPlayerInstance);
+		using (IDisposable outer = parameters.BeginPlayerInstanceUpdate()) {
+			Assert.True(parameters.IsUpdatingFromPlayerInstance);
+			using (IDisposable inner = parameters.BeginPlayerInstanceUpdate()) {
+				Assert.True(parameters.IsUpdatingFromPlayerInstance);
+				parameters.Volume = 55;
+			}
+			Assert.True(parameters.IsUpdatingFromPlayerInstance);
+			// Calling Dispose twice on the same scope must be idempotent.
+			outer.Dispose();
+			Assert.False(parameters.IsUpdatingFromPlayerInstance);
+		}
+		Assert.False(parameters.IsUpdatingFromPlayerInstance);
+		Assert.True(flagDuringVolumeEvent);
+		Assert.Contains(nameof(VideoControlsParameters.Volume), raised);
+	}
+
+	[Theory]
+	[InlineData(false, false, true)]
+	[InlineData(false, true, true)]
+	[InlineData(true, false, false)]
+	[InlineData(true, true, true)]
+	public void VideoDisplayer_ShouldPauseOtherPlayer_RespectsSimultaneousPlaybackAndHostWindow(
+		bool allowSimultaneousPlayback,
+		bool isSameHostWindow,
+		bool expectedPause
+	) {
+		Assert.Equal(expectedPause, VideoDisplayer.ShouldPauseOtherPlayer(allowSimultaneousPlayback, isSameHostWindow));
+	}
+
 	private static void RunOnSta(Action action) {
 		Exception? failure = null;
 		Thread sta = new(() => {

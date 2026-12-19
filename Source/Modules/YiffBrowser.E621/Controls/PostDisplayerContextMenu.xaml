@@ -91,6 +91,12 @@
 	<Separator Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 	<MenuItem
+		Header="Allow Simultaneous Playback"
+		IsCheckable="True"
+		IsChecked="{Binding VideoControlsParameters.AllowSimultaneousPlayback, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+
+	<MenuItem
 		Header="Always Show Control"
 		IsCheckable="True"
 		IsChecked="{Binding VideoControlsParameters.AlwaysShowControls, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"

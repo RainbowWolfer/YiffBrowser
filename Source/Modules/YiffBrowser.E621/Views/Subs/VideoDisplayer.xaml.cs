@@ -209,6 +209,11 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	internal static bool ComputeOverlayOcclusion(bool hasWindowModalOverlay, DownloadMode downloadMode) =>
 		hasWindowModalOverlay || downloadMode != DownloadMode.None;
 
+	internal static bool ShouldPauseOtherPlayer(bool allowSimultaneousPlayback, bool isSameHostWindow) =>
+		!allowSimultaneousPlayback || isSameHostWindow;
+
+	private bool IsSimultaneousPlaybackAllowed => VideoControlsParameters?.AllowSimultaneousPlayback == true;
+
 	internal bool IsBlockedByBlacklist => isBlockedByBlacklist;
 
 	public bool IsVideoHostVisible => !AppConfig.SafeMode && !isBlockedByBlacklist && !isOccludedByOverlay;
@@ -446,12 +451,24 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	}
 
 	private void VideoControlsParameters_PropertyChanged(object? sender, PropertyChangedEventArgs e) {
-		if (syncingVideoDefaults || Player == null || VideoControlsParameters == null) {
+		if (VideoControlsParameters == null) {
+			return;
+		}
+		if (e.PropertyName == nameof(VideoControlsParameters.AllowSimultaneousPlayback)) {
+			if (!VideoControlsParameters.AllowSimultaneousPlayback) {
+				EnforceSingleActivePlayer();
+			}
+			return;
+		}
+		if (syncingVideoDefaults || Player == null) {
 			return;
 		}
 		if (e.PropertyName is nameof(VideoControlsParameters.Volume)
 			or nameof(VideoControlsParameters.IsMuted)
 			or nameof(VideoControlsParameters.LoopPlayback)) {
+			if (VideoControlsParameters.AllowSimultaneousPlayback && VideoControlsParameters.IsUpdatingFromPlayerInstance) {
+				return;
+			}
 			ApplyGlobalPlaybackDefaultsToPlayer();
 		}
 	}
@@ -762,6 +779,8 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	}
 
 	private void PauseOthers() {
+		bool allowSimultaneous = IsSimultaneousPlaybackAllowed;
+		Window? myWindow = Window.GetWindow(this);
 		for (int i = activePlayers.Count - 1; i >= 0; i--) {
 			if (!activePlayers[i].TryGetTarget(out VideoDisplayer? other)) {
 				activePlayers.RemoveAt(i);
@@ -770,9 +789,53 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			if (ReferenceEquals(other, this) || other.Player == null || !IsPlayerPlaying(other.Player)) {
 				continue;
 			}
+			bool sameWindow = myWindow != null && ReferenceEquals(myWindow, Window.GetWindow(other));
+			if (!ShouldPauseOtherPlayer(allowSimultaneous, sameWindow)) {
+				continue;
+			}
 			other.Player.Pause();
+			other.sawPlaying = false;
 			other.PublishPlaying(false);
 		}
+	}
+
+	private static void EnforceSingleActivePlayer() {
+		List<VideoDisplayer> playing = [];
+		for (int i = activePlayers.Count - 1; i >= 0; i--) {
+			if (!activePlayers[i].TryGetTarget(out VideoDisplayer? candidate)) {
+				activePlayers.RemoveAt(i);
+				continue;
+			}
+			if (candidate.Player != null && IsPlayerPlaying(candidate.Player)) {
+				playing.Add(candidate);
+			}
+		}
+
+		if (playing.Count <= 1) {
+			return;
+		}
+
+		VideoDisplayer keeper = playing.FirstOrDefault(p => WindowsMediaSession.IsCurrent(p) && Window.GetWindow(p)?.IsActive == true)
+			?? playing.FirstOrDefault(p => Window.GetWindow(p)?.IsActive == true)
+			?? playing[^1];
+		keeper.PauseOthers();
+		WindowsMediaSession.Update(keeper, claim: true);
+	}
+
+	internal static VideoDisplayer? FindAnyOtherPlaying(VideoDisplayer? except) {
+		for (int i = activePlayers.Count - 1; i >= 0; i--) {
+			if (!activePlayers[i].TryGetTarget(out VideoDisplayer? other)) {
+				activePlayers.RemoveAt(i);
+				continue;
+			}
+			if (ReferenceEquals(other, except)) {
+				continue;
+			}
+			if (other.IsLoaded && other.IsVisible && !other.isBlockedByBlacklist && other.IsMediaPlaying) {
+				return other;
+			}
+		}
+		return null;
 	}
 
 	private void RegisterPlayer() {
@@ -829,7 +892,9 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				if (!syncingVideoDefaults && VideoControlsParameters != null && VideoControlsParameters.LoopPlayback != player.LoopPlayback) {
 					syncingVideoDefaults = true;
 					try {
-						VideoControlsParameters.LoopPlayback = player.LoopPlayback;
+						using (VideoControlsParameters.BeginPlayerInstanceUpdate()) {
+							VideoControlsParameters.LoopPlayback = player.LoopPlayback;
+						}
 					} finally {
 						syncingVideoDefaults = false;
 					}
@@ -856,7 +921,9 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				if (VideoControlsParameters.Volume != vol) {
 					syncingVideoDefaults = true;
 					try {
-						VideoControlsParameters.Volume = vol;
+						using (VideoControlsParameters.BeginPlayerInstanceUpdate()) {
+							VideoControlsParameters.Volume = vol;
+						}
 					} finally {
 						syncingVideoDefaults = false;
 					}
@@ -865,7 +932,9 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				if (VideoControlsParameters.IsMuted != player.Audio.Mute) {
 					syncingVideoDefaults = true;
 					try {
-						VideoControlsParameters.IsMuted = player.Audio.Mute;
+						using (VideoControlsParameters.BeginPlayerInstanceUpdate()) {
+							VideoControlsParameters.IsMuted = player.Audio.Mute;
+						}
 					} finally {
 						syncingVideoDefaults = false;
 					}
@@ -1076,29 +1145,69 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	}
 
 	internal void AdjustVolume(int delta) {
-		if (VideoControlsParameters != null) {
+		if (Player != null) {
+			int targetVol = Math.Clamp(Player.Audio.Volume + delta, 0, 100);
+			bool unmute = delta > 0 && Player.Audio.Mute;
+			syncingVideoDefaults = true;
+			try {
+				Player.Audio.Volume = targetVol;
+				if (unmute) {
+					Player.Audio.Mute = false;
+				}
+				if (VideoControlsParameters != null) {
+					using (VideoControlsParameters.BeginPlayerInstanceUpdate()) {
+						VideoControlsParameters.Volume = targetVol;
+						if (unmute) {
+							VideoControlsParameters.IsMuted = false;
+						}
+					}
+				}
+			} finally {
+				syncingVideoDefaults = false;
+			}
+		} else if (VideoControlsParameters != null) {
 			VideoControlsParameters.Volume = Math.Clamp(VideoControlsParameters.Volume + delta, 0, 100);
 			if (delta > 0 && VideoControlsParameters.IsMuted) {
 				VideoControlsParameters.IsMuted = false;
 			}
-		} else if (Player != null) {
-			Player.Audio.Volume = Math.Clamp(Player.Audio.Volume + delta, 0, 100);
 		}
 	}
 
 	internal void ToggleMute() {
-		if (VideoControlsParameters != null) {
+		if (Player != null) {
+			bool targetMute = !Player.Audio.Mute;
+			syncingVideoDefaults = true;
+			try {
+				Player.Audio.Mute = targetMute;
+				if (VideoControlsParameters != null) {
+					using (VideoControlsParameters.BeginPlayerInstanceUpdate()) {
+						VideoControlsParameters.IsMuted = targetMute;
+					}
+				}
+			} finally {
+				syncingVideoDefaults = false;
+			}
+		} else if (VideoControlsParameters != null) {
 			VideoControlsParameters.IsMuted = !VideoControlsParameters.IsMuted;
-		} else if (Player != null) {
-			Player.Audio.Mute = !Player.Audio.Mute;
 		}
 	}
 
 	internal void ToggleLoop() {
-		if (VideoControlsParameters != null) {
+		if (Player != null) {
+			bool targetLoop = !Player.LoopPlayback;
+			syncingVideoDefaults = true;
+			try {
+				Player.LoopPlayback = targetLoop;
+				if (VideoControlsParameters != null) {
+					using (VideoControlsParameters.BeginPlayerInstanceUpdate()) {
+						VideoControlsParameters.LoopPlayback = targetLoop;
+					}
+				}
+			} finally {
+				syncingVideoDefaults = false;
+			}
+		} else if (VideoControlsParameters != null) {
 			VideoControlsParameters.LoopPlayback = !VideoControlsParameters.LoopPlayback;
-		} else if (Player != null) {
-			Player.LoopPlayback = !Player.LoopPlayback;
 		}
 	}
 
@@ -1191,6 +1300,9 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	private void Surface_MouseDown(object sender, MouseButtonEventArgs e) {
 		if (e.ChangedButton is MouseButton.Left) {
 			ShowControls = !ShowControls;
+			if (Player != null && !isBlockedByBlacklist) {
+				WindowsMediaSession.Update(this, claim: true);
+			}
 		}
 	}
 

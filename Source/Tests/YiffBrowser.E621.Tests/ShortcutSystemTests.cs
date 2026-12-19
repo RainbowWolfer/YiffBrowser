@@ -170,6 +170,7 @@ public class ShortcutSystemTests {
 		];
 		InMemoryVideoControlsService srcVideo = new();
 		srcVideo.Parameters.Volume = 42;
+		srcVideo.Parameters.AllowSimultaneousPlayback = true;
 		ShortcutService srcShortcuts = new(srcSettings);
 		srcShortcuts.ApplyOverrides(new ShortcutSettingsModel {
 			Bindings = { [ShortcutActions.GlobalBossKey] = new ShortcutBindingPair(ShortcutGesture.FromKey(Key.F10)) },
@@ -217,6 +218,7 @@ public class ShortcutSystemTests {
 		Assert.Equal("keep-my-password", dstSettings.Model.ProxyPassword);
 		Assert.True(dstShortcuts.MatchesKey(ShortcutActions.GlobalBossKey, Key.F10, ModifierKeys.None));
 		Assert.Equal(42, dstVideo.Parameters.Volume);
+		Assert.True(dstVideo.Parameters.AllowSimultaneousPlayback);
 
 		// Merged presets: Hot (deduped), Existing, Custom => 3 total
 		Assert.Equal(3, dstProfile.Model.QuickSearchPresets!.Count);
