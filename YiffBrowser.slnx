@@ -10,12 +10,14 @@
 		<File Path=".gitattributes" />
 		<File Path=".gitignore" />
 		<File Path="CHANGELOG.md" />
+		<File Path="CODE_OF_CONDUCT.md" />
 		<File Path="CONTRIBUTING.md" />
 		<File Path="Directory.Build.props" />
 		<File Path="nuget.config" />
 		<File Path="README.md" />
 		<File Path="README_zh.md" />
 		<File Path="ResXManager.config.xml" />
+		<File Path="SECURITY.md" />
 	</Folder>
 	<Folder Name="/Source/">
 		<File Path="Source/XAML_PRESETS.txt" />

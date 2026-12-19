@@ -35,8 +35,8 @@ if ($LASTEXITCODE -eq 0) {
 
 ## 3. 启动 Debug 实例并附加双 WPF MCP
 1. 调用 `wpfbuddy-mcp` 的 `wpf_launch_app`：
-   - `executablePath`: `c:\Users\RainbowWolfer\source\repos\YiffBrowser\Source\YiffBrowser\bin\Debug\net10.0-windows10.0.19041.0\YiffBrowser.exe`
-   - `workingDirectory`: `c:\Users\RainbowWolfer\source\repos\YiffBrowser\Source\YiffBrowser\bin\Debug\net10.0-windows10.0.19041.0`
+   - `executablePath`: `<repo-root>\Source\YiffBrowser\bin\Debug\net10.0-windows10.0.19041.0\YiffBrowser.exe`
+   - `workingDirectory`: `<repo-root>\Source\YiffBrowser\bin\Debug\net10.0-windows10.0.19041.0`
 2. 使用返回的 `processId` 调用 `wpf-visual-tree` 的 `wpf_attach`（Debug 构建已在 `App.Mcp.cs` 内预置探针，无需 `auto_inject`）。
 
 ## 4. 真机交互、零绑定错误与视觉自检

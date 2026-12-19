@@ -14,10 +14,11 @@ body:
       label: Category
       options:
         - UI / UX Improvement
-        - New Site Integration (e.g. E6AI, FurAffinity)
+        - New Site Integration (e.g. FurAffinity, Pixiv, etc.)
+        - Keyboard Shortcuts / Left-Hand Navigation
         - Media / Video Playback
         - Tagging / Search / Collections
-        - Performance
+        - Performance & Caching
         - Other
     validations:
       required: true
