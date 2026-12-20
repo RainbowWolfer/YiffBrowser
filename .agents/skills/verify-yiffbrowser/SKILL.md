@@ -69,6 +69,7 @@ if ($LASTEXITCODE -eq 0) {
    - 普通纯 WPF 局部控件：可用 `wpf_capture_screenshot`（`element_handle` + `mode: "render"`）。
    - **涉及 `FlyleafHost` 视频画面、已打开的 `ContextMenu` 或 `<Popup>` 弹窗**：必须先调用 `wpf_focus_window` 确保窗口处于前台焦点，再使用 `mode: "screen"` 捕获真实屏幕像素（否则 `wpf-visual-tree` 会报失去前台焦点中止）。
    - **涉及 `FlyleafHost` 全屏/显隐变更**：用 Win32 `EnumChildWindows` + `IsWindowVisible` 确认 `Surface` 与 `Overlay` 子窗口保持 `vis = True`（`WS_VISIBLE` 未丢失）且无多余泄漏的子 HWND（路径 A 下需在靶机桌面会话 `SessionId = 1` 检查）。
+   - **涉及触屏与手势改动**：使用 `surface-visual-tree`（或本机 `wpf-visual-tree`）的 `wpf_touch_gesture`（`tap`、`long_press`、`swipe`、`pinch`、`rotate`）实测触屏滚动（`PanningMode`）、拖拽防抖阈值与双指捏合缩放（`ImageViewer` / `RelationsGraphView`）。`MAX.MCP.WpfVisualTreeInspector 0.21.1+` 与 `wpf_focus_window` 已内置后台前台锁自置顶，若因靶机息屏/锁屏被拦截，须在报告中注明并结合 STA 单测锁定不变量。
    - **涉及剪贴板图像复制**：用 `powershell -STA -NoProfile` 调用 `[System.Windows.Clipboard]::ContainsImage()` 校验实际像素尺寸（路径 A 下须在靶机 `SessionId = 1` 执行，切勿误查主力机剪贴板）。
 
 ## 4. 清理测试痕迹并交还运行态

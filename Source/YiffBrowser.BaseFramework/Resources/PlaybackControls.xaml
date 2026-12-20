@@ -275,6 +275,7 @@
 													Width="200"
 													Margin="8,0"
 													VerticalAlignment="Center"
+													IsMoveToPointEnabled="True"
 													Minimum="0"
 													Maximum="100"
 													Value="{Binding Player.Audio.Volume}"/>

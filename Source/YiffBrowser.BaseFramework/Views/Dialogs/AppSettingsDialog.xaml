@@ -508,6 +508,7 @@
 									<Slider
 										Width="140"
 										VerticalAlignment="Center"
+										IsMoveToPointEnabled="True"
 										Minimum="0"
 										Maximum="100"
 										IsSnapToTickEnabled="True"

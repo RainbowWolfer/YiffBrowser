@@ -531,11 +531,21 @@
 
 					<local:BookmarkPaneView Grid.Column="1" Visibility="{Binding ShowBookmarksPanel, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 					<GridSplitter
-						Width="1"
+						Width="10"
+						Margin="0,0,-5,0"
 						HorizontalAlignment="Right"
 						VerticalAlignment="Stretch"
-						Background="{DynamicResource BorderBrush}"
-						Visibility="{Binding ShowBookmarksPanel, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+						Panel.ZIndex="2"
+						Background="Transparent"
+						Visibility="{Binding ShowBookmarksPanel, Converter={StaticResource Boolean2VisibilityConverter}}">
+						<GridSplitter.Template>
+							<ControlTemplate TargetType="GridSplitter">
+								<Border Background="{TemplateBinding Background}">
+									<Rectangle Width="1" HorizontalAlignment="Center" Fill="{DynamicResource BorderBrush}"/>
+								</Border>
+							</ControlTemplate>
+						</GridSplitter.Template>
+					</GridSplitter>
 
 					<!-- Inline Group Editor Popup for Overview Mode -->
 					<Popup

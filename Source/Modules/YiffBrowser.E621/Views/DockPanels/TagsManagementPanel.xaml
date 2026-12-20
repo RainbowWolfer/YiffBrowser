@@ -241,6 +241,8 @@
 						dd:DragDrop.DropHandler="{Binding BlockGroupsDropHandler}"
 						dd:DragDrop.IsDragSource="True"
 						dd:DragDrop.IsDropTarget="True"
+						dd:DragDrop.MinimumHorizontalDragDistance="10"
+						dd:DragDrop.MinimumVerticalDragDistance="10"
 						ScrollViewer.HorizontalScrollBarVisibility="Disabled"
 						SelectedItem="{Binding SelectedBlockGroup, Mode=TwoWay}"
 						ItemsSource="{Binding BlockGroups}">
@@ -719,6 +721,8 @@
 						dd:DragDrop.DropHandler="{Binding HighlightGroupsDropHandler}"
 						dd:DragDrop.IsDragSource="True"
 						dd:DragDrop.IsDropTarget="True"
+						dd:DragDrop.MinimumHorizontalDragDistance="10"
+						dd:DragDrop.MinimumVerticalDragDistance="10"
 						ScrollViewer.HorizontalScrollBarVisibility="Disabled"
 						SelectedItem="{Binding SelectedHighlightGroup, Mode=TwoWay}"
 						ItemsSource="{Binding HighlightGroups}">
@@ -936,6 +940,8 @@
 								dd:DragDrop.DropHandler="{Binding HighlightRulesDropHandler}"
 								dd:DragDrop.IsDragSource="True"
 								dd:DragDrop.IsDropTarget="True"
+								dd:DragDrop.MinimumHorizontalDragDistance="10"
+								dd:DragDrop.MinimumVerticalDragDistance="10"
 								ScrollViewer.HorizontalScrollBarVisibility="Disabled"
 								SelectedItem="{Binding SelectedHighlightRule, Mode=TwoWay}"
 								ItemsSource="{Binding SelectedHighlightGroup.Rules}">

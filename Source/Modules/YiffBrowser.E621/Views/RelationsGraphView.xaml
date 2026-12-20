@@ -127,7 +127,7 @@
 				Visibility="{Binding LoadingVisibility}"/>
 
 			<Grid>
-				<!-- Blender-like viewport: wheel zoom toward cursor, left/middle-drag pan, WASD node navigation. -->
+				<!-- Blender-like viewport: wheel/pinch zoom, left/middle/touch-drag pan, WASD node navigation. -->
 				<Border x:Name="Viewport"
 					Background="Transparent"
 					ClipToBounds="True"
@@ -135,11 +135,18 @@
 					FocusVisualStyle="{x:Null}"
 					Focusable="True"
 					InputMethod.IsInputMethodEnabled="False"
+					IsManipulationEnabled="True"
+					LostTouchCapture="Viewport_LostTouchCapture"
+					ManipulationCompleted="Viewport_ManipulationCompleted"
+					ManipulationDelta="Viewport_ManipulationDelta"
+					ManipulationStarting="Viewport_ManipulationStarting"
 					MouseLeave="Viewport_MouseLeave"
 					MouseWheel="Viewport_MouseWheel"
 					PreviewMouseDown="Viewport_PreviewMouseDown"
 					PreviewMouseMove="Viewport_PreviewMouseMove"
 					PreviewMouseUp="Viewport_PreviewMouseUp"
+					PreviewTouchDown="Viewport_PreviewTouchDown"
+					PreviewTouchUp="Viewport_PreviewTouchUp"
 					SizeChanged="Viewport_SizeChanged">
 
 					<!-- World space: graph shares one transform (WPF transforms are single-parent). -->

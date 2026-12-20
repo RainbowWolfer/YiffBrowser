@@ -26,6 +26,10 @@ public class ImageViewer : Control, IDisposable {
 	private const double ZoomPerNotch = 1.15;
 	private const double MaxScaleOfOriginal = 16;
 	private const double FitEpsilon = 0.02;
+	private const double DoubleTapMaxDelayMs = 350;
+	private const double DoubleTapMaxHoldMs = 250;
+	private const double DoubleTapMaxDistance = 28.0;
+	private const double TapMoveThreshold = 10.0;
 
 	#endregion Constants
 
@@ -48,6 +52,15 @@ public class ImageViewer : Control, IDisposable {
 	private ImageViewportState? _pendingRestoreViewport;
 	private MouseBinding? _mouseMoveBinding;
 
+	private readonly HashSet<int> _activeTouchIds = [];
+	private int? _tapTouchId;
+	private Point _tapDownPoint;
+	private long _tapDownTimestamp;
+	private bool _tapExceededMove;
+	private bool _touchHadMultiContact;
+	private long _lastTapUpTimestamp;
+	private Point _lastTapUpPoint;
+
 	private bool _isDisposed;
 
 	public static RoutedCommand MouseMoveCommand { get; } = new(nameof(MouseMove), typeof(ImageViewer));
@@ -55,6 +68,7 @@ public class ImageViewer : Control, IDisposable {
 	#endregion Data
 
 	public ImageViewer() {
+		IsManipulationEnabled = true;
 		CommandBindings.Add(new CommandBinding(MouseMoveCommand, ImageMain_OnMouseDown));
 		OnMoveGestureChanged(MoveGesture);
 
@@ -556,7 +570,7 @@ public class ImageViewer : Control, IDisposable {
 	}
 
 	private void ImageMain_OnMouseDown(object sender, ExecutedRoutedEventArgs e) {
-		if (_panelMain == null) {
+		if (_panelMain == null || _activeTouchIds.Count > 0 || Stylus.CurrentStylusDevice != null) {
 			return;
 		}
 
@@ -566,6 +580,104 @@ public class ImageViewer : Control, IDisposable {
 		_imgIsMouseDown = true;
 		CaptureMouse();
 		Cursor = Cursors.SizeAll;
+	}
+
+	protected override void OnManipulationStarting(ManipulationStartingEventArgs e) {
+		if (!HasImage) {
+			base.OnManipulationStarting(e);
+			return;
+		}
+
+		EndPan();
+		CancelViewAnimation();
+		e.ManipulationContainer = _panelMain ?? (IInputElement)this;
+		e.Mode = ManipulationModes.Scale | ManipulationModes.Translate;
+		e.Handled = true;
+		base.OnManipulationStarting(e);
+	}
+
+	protected override void OnManipulationDelta(ManipulationDeltaEventArgs e) {
+		if (!HasImage) {
+			base.OnManipulationDelta(e);
+			return;
+		}
+
+		ApplyManipulationDelta(e.ManipulationOrigin, e.DeltaManipulation.Scale, e.DeltaManipulation.Translation);
+		e.Handled = true;
+		base.OnManipulationDelta(e);
+	}
+
+	public void ApplyManipulationDelta(Point origin, Vector scale, Vector translation) {
+		if (!HasImage || ActualWidth < 1 || ActualHeight < 1) {
+			return;
+		}
+
+		double scaleFactor = (scale.X + scale.Y) / 2.0;
+		if (double.IsFinite(scaleFactor) && scaleFactor > 0.01 && Math.Abs(scaleFactor - 1.0) > 1e-4) {
+			ZoomAt(origin, scaleFactor);
+		}
+
+		if (Math.Abs(translation.X) > 0.01 || Math.Abs(translation.Y) > 0.01) {
+			PanBy(translation.X, translation.Y);
+		}
+	}
+
+	protected override void OnPreviewTouchDown(TouchEventArgs e) {
+		base.OnPreviewTouchDown(e);
+		_activeTouchIds.Add(e.TouchDevice.Id);
+		if (_activeTouchIds.Count == 1) {
+			_tapTouchId = e.TouchDevice.Id;
+			_tapDownPoint = e.GetTouchPoint(_panelMain ?? (IInputElement)this).Position;
+			_tapDownTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
+			_tapExceededMove = false;
+			_touchHadMultiContact = false;
+		} else {
+			_touchHadMultiContact = true;
+			_lastTapUpTimestamp = 0;
+		}
+	}
+
+	protected override void OnPreviewTouchMove(TouchEventArgs e) {
+		base.OnPreviewTouchMove(e);
+		if (_tapTouchId == e.TouchDevice.Id && !_tapExceededMove) {
+			Point current = e.GetTouchPoint(_panelMain ?? (IInputElement)this).Position;
+			if ((current - _tapDownPoint).Length > TapMoveThreshold) {
+				_tapExceededMove = true;
+			}
+		}
+	}
+
+	protected override void OnPreviewTouchUp(TouchEventArgs e) {
+		base.OnPreviewTouchUp(e);
+		bool isTrackedTap = _tapTouchId == e.TouchDevice.Id;
+		Point upPoint = e.GetTouchPoint(_panelMain ?? (IInputElement)this).Position;
+		double holdMs = System.Diagnostics.Stopwatch.GetElapsedTime(_tapDownTimestamp).TotalMilliseconds;
+		bool cleanTap = isTrackedTap && !_tapExceededMove && !_touchHadMultiContact && holdMs < DoubleTapMaxHoldMs;
+
+		_activeTouchIds.Remove(e.TouchDevice.Id);
+		if (_activeTouchIds.Count == 0) {
+			_tapTouchId = null;
+			_touchHadMultiContact = false;
+		}
+
+		if (!cleanTap || !HasImage) {
+			if (isTrackedTap && (_tapExceededMove || _touchHadMultiContact)) {
+				_lastTapUpTimestamp = 0;
+			}
+			return;
+		}
+
+		long now = System.Diagnostics.Stopwatch.GetTimestamp();
+		if (_lastTapUpTimestamp != 0
+			&& System.Diagnostics.Stopwatch.GetElapsedTime(_lastTapUpTimestamp, now).TotalMilliseconds <= DoubleTapMaxDelayMs
+			&& (upPoint - _lastTapUpPoint).Length <= DoubleTapMaxDistance) {
+			_lastTapUpTimestamp = 0;
+			ToggleFitOrActual();
+			e.Handled = true;
+		} else {
+			_lastTapUpTimestamp = now;
+			_lastTapUpPoint = upPoint;
+		}
 	}
 
 	protected override void OnPreviewMouseUp(MouseButtonEventArgs e) => EndPan();

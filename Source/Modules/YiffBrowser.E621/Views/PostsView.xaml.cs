@@ -112,12 +112,23 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		}
 	}
 
+	private void JumpPageButton_ContextMenuOpening(object sender, ContextMenuEventArgs e) {
+		e.Handled = true;
+		if (viewModel.CanJumpPage) {
+			OpenJumpPageContextMenu(sender as FrameworkElement, fromMousePoint: false);
+		}
+	}
+
 	private void JumpPageButton_PreviewMouseRightButtonUp(object sender, MouseButtonEventArgs e) {
 		if (!viewModel.CanJumpPage) {
 			return;
 		}
 
 		e.Handled = true;
+		OpenJumpPageContextMenu(sender as FrameworkElement, fromMousePoint: true);
+	}
+
+	private void OpenJumpPageContextMenu(FrameworkElement? target, bool fromMousePoint) {
 		int targetPage = Math.Max(1, viewModel.PaginationInputPage);
 		ContextMenu menu = new();
 		if (Application.Current?.TryFindResource("ContextMenu.Custom") is Style customStyle) {
@@ -134,7 +145,12 @@ internal partial class PostsView : UserControl, IPostTabContent {
 
 		menu.Items.Add(openForeground);
 		menu.Items.Add(openBackground);
-		menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+		if (fromMousePoint || target == null) {
+			menu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+		} else {
+			menu.PlacementTarget = target;
+			menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+		}
 		menu.IsOpen = true;
 	}
 

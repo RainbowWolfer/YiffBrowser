@@ -47,7 +47,10 @@
 2. **拒绝“AI 味”碎片化 UI，坚持样式收敛与交互闭环**：
    - 严禁在多个 XAML 里复制粘贴近似的圆角卡片/徽章模板——统一收敛到共享控件或 `Theme.xaml` / `FrameworkTheme.xaml` 样式，保证改一处全局生效。
    - 交互细节必须严丝合缝：自定义列表项/按钮必须有清晰的 `MouseOver` 与 `Pressed` 反馈；鼠标按下后移出元素再松开不得误判点击或导致外部 Popup 意外关闭；分页跳转后列表 `ScrollViewer` 必须回到顶部；网络异步操作（如云端黑名单 Push/Pull、异步复制大图）期间必须展示进度/Toast 并锁定并发编辑。
-3. **保护用户多窗口会话与隐私红线**：
+3. **Surface Pro 触屏与键鼠体验并重**：
+   - 图片查看器（`ImageViewer`）与关系画布（`RelationsGraphView`）等视口控件须支持触屏双指捏合缩放与平移；滚动容器须显式配置适配方向的 `ScrollViewer.PanningMode`（及 `Stylus.IsFlicksEnabled="False"`）。
+   - 分栏 `GridSplitter` 与页签关闭等高频小控件须保证充足透明触控热区（≥10~12 DIP 分割热区），核心操作不得仅依赖纯鼠标悬停或中键点击而无触屏可达路径。
+4. **保护用户多窗口会话与隐私红线**：
    - 用户日常同时开启多个站点窗口与大量标签页，状态保存在 `%LOCALAPPDATA%\RainbowWolfer\YiffBrowser\Data\AppProfile.json`。
    - 修改 `AppProfileModel` / `ModuleSessionState` 必须严格向后兼容，**绝不能导致用户已打开的标签页丢失**；新增延迟防抖落盘的服务必须接入 `E621SessionFlush.FlushAll()` 确保退出时不丢数据。
    - `SettingsPackageService` 导出设置包时，**严禁包含密码、API Key、代理密码、`SyncedUser` 等敏感隐私字段**。
@@ -78,6 +81,9 @@
    - Fluent 图标统一使用带后缀的枚举名（默认 `*_Regular`，实心 `*_Filled`，彩色 `*_Color`，极细 `*_Light`）；自有自定义图标（`Block`、`BlueLight`、`CaretSolidUp`、`DateTime`、`DeveloperTools`、`Empty`、`EyeOpen`、`FavoriteList`、`FlashOn`、`Manage`）保持无后缀原名。使用前须在 `RW.Icons` 枚举中核实名称存在，禁止凭猜测填写。
    - 持久化与导入兼容：`FluentGlyphMap.FromGlyph` 负责将旧版 Unicode 字形、v1 无后缀 Fluent 枚举名以及 `PersonFilled` / `HeartFilled` 兼容映射至 `2.0.0` 正式枚举，切勿移除。
    - 本机终端为 **Windows PowerShell 5.1**：禁止使用 `&&` / `||`、禁止假定 `grep / head / tail`、`Get-ChildItem` 递归限深用 `-Depth`（无 `-MaxDepth`）；在命令行校验 Windows 剪贴板图片时必须用 `powershell -STA`。
+9. **触屏拖拽防抖与 `TabControlEx` 唯一选中态规范**：
+   - 凡挂载 `dd:DragDrop.IsDragSource="True"` 的列表/树/页签，必须显式设置 `dd:DragDrop.MinimumHorizontalDragDistance` 与 `MinimumVerticalDragDistance`（≥10 DIP），并在需要激活落点项的 DropHandler 中显式对齐 `SelectedItem`。
+   - `TabControlEx` 必须维持 `SyncContainerSelectionStates()` 全容器唯一 `Selector.IsSelectedProperty` 同步，严禁回退依赖原生 `Selector` 在 `ObservableCollection.Move` + 触屏焦点下的隐式状态同步。
 
 ---
 
@@ -90,7 +96,7 @@
    - `dotnet build Source\YiffBrowser\YiffBrowser.csproj -c Debug --nologo`（**0 警告、0 错误**）
    - `dotnet test YiffBrowser.slnx -c Debug --nologo --verbosity minimal`（**100% 通过**）
 3. **双 WPF MCP 真机实测**：
-   - **首选路径（Surface 靶机在线）**：先停靶机旧 `YiffBrowser` 实例，用 `robocopy` 将 `bin\Debug\net10.0-windows10.0.19041.0` 增量同步至 `Z:\Apps\YiffBrowser`，通过 `surface-wpfbuddy` 启动并由 `surface-visual-tree` 附加进程完成交互、`0` 绑定错误校验与截图目视检查（`mode='screen'` 前先 `wpf_focus_window`），全程零抢占主力机键鼠焦点。
+   - **首选路径（Surface 靶机在线）**：先停靶机旧 `YiffBrowser` 实例，用 `robocopy` 将 `bin\Debug\net10.0-windows10.0.19041.0` 增量同步至 `Z:\Apps\YiffBrowser`，通过 `surface-wpfbuddy` 启动并由 `surface-visual-tree` 附加进程完成交互、触屏手势实测（`wpf_touch_gesture`）、`0` 绑定错误校验与截图目视检查（`mode='screen'` 前先 `wpf_focus_window`），全程零抢占主力机键鼠焦点。
    - **回退路径（Surface 靶机离线）**：先备份主力机 `AppProfile.json`，用本机 `wpfbuddy-mcp` 与 `wpf-visual-tree` 实测，验证完毕后清理脏数据/恢复会话并保持最新版运行交还用户。
 4. **本地自动提交（严禁自动 Push）**：
    - 每次独立功能或修复在完成 **0 警告构建、100% 单元测试与真机实测验收** 后，AI 应直接在本地执行 `git commit` 收口变更（提交前核对 `git status` 与 `git diff`，严禁混入临时文件或敏感信息；Commit Message 保持简洁地道的英文，首行祈使句概括核心变更，复杂改动可空一行补充简短英文说明）。

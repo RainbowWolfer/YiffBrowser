@@ -1248,6 +1248,8 @@
 											ClipToBounds="False"
 											HorizontalScrollBarVisibility="Auto"
 											IsInertiaEnabled="True"
+											PanningMode="HorizontalOnly"
+											Stylus.IsFlicksEnabled="False"
 											Template="{StaticResource ScrollViewer.TabControl}"
 											VerticalScrollBarVisibility="Auto">
 											<TabPanel Name="headerPanel"
@@ -1322,6 +1324,8 @@
 													BorderThickness="0"
 													dd:DragDrop.IsDragSource="True"
 													dd:DragDrop.IsDropTarget="True"
+													dd:DragDrop.MinimumHorizontalDragDistance="10"
+													dd:DragDrop.MinimumVerticalDragDistance="10"
 													dd:DragDrop.SelectDroppedItems="True"
 													hc:ScrollViewerAttach.AutoHide="False"
 													Background="Transparent"
@@ -1439,6 +1443,7 @@
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="TabControl.TabStripPlacement" Value="Top">
+							<Setter TargetName="tabHeaderScrollViewer" Property="PanningMode" Value="HorizontalOnly"/>
 							<Setter TargetName="tabHeaderScrollViewer" Property="wpf:ScrollViewerExtension.DefaultWheelScrollHorizontally" Value="True"/>
 							<Setter TargetName="tabHeaderScrollViewer" Property="Padding" Value="6,0,68,0"/>
 							<Setter TargetName="tabHeaderScrollViewer" Property="Margin" Value="0,0,0,0"/>
@@ -1465,6 +1470,7 @@
 							<Setter TargetName="contentPanel" Property="Grid.Column" Value="1"/>
 							<Setter TargetName="contentPanel" Property="Grid.Row" Value="0"/>
 
+							<Setter TargetName="tabHeaderScrollViewer" Property="PanningMode" Value="VerticalOnly"/>
 							<Setter TargetName="tabHeaderScrollViewer" Property="wpf:ScrollViewerExtension.DefaultWheelScrollHorizontally" Value="False"/>
 							<Setter TargetName="tabHeaderScrollViewer" Property="Padding" Value="8,4,0,4"/>
 							<Setter TargetName="tabHeaderScrollViewer" Property="Margin" Value="0,0,0,25"/>
@@ -1483,6 +1489,7 @@
 							<Setter TargetName="headerPanelBorder" Property="Grid.Row" Value="1"/>
 							<Setter TargetName="contentPanel" Property="Grid.Row" Value="0"/>
 
+							<Setter TargetName="tabHeaderScrollViewer" Property="PanningMode" Value="HorizontalOnly"/>
 							<Setter TargetName="tabHeaderScrollViewer" Property="wpf:ScrollViewerExtension.DefaultWheelScrollHorizontally" Value="True"/>
 							<Setter TargetName="tabHeaderScrollViewer" Property="Padding" Value="6,0,68,0"/>
 							<Setter TargetName="tabHeaderScrollViewer" Property="Margin" Value="0,0,0,0"/>
@@ -1510,6 +1517,7 @@
 							<Setter TargetName="contentPanel" Property="Grid.Row" Value="0"/>
 
 
+							<Setter TargetName="tabHeaderScrollViewer" Property="PanningMode" Value="VerticalOnly"/>
 							<Setter TargetName="tabHeaderScrollViewer" Property="wpf:ScrollViewerExtension.DefaultWheelScrollHorizontally" Value="False"/>
 							<Setter TargetName="tabHeaderScrollViewer" Property="Padding" Value="0,4,8,4"/>
 							<Setter TargetName="tabHeaderScrollViewer" Property="Margin" Value="0,0,0,25"/>

@@ -322,6 +322,7 @@
 
 									<ItemsControl.Style>
 										<Style TargetType="{x:Type bf:VariableSizedWrapGridView}">
+											<Setter Property="Stylus.IsFlicksEnabled" Value="False"/>
 											<Setter Property="Template">
 												<Setter.Value>
 													<ControlTemplate TargetType="{x:Type bf:VariableSizedWrapGridView}">
@@ -337,6 +338,8 @@
 																CanContentScroll="False"
 																HorizontalScrollBarVisibility="Disabled"
 																IsInertiaEnabled="True"
+																PanningMode="VerticalOnly"
+																Stylus.IsFlicksEnabled="False"
 																VerticalScrollBarVisibility="Auto">
 																<ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
 															</hc:ScrollViewer>
@@ -1423,9 +1426,14 @@
 						<Button x:Name="JumpPageButton"
 							Command="{Binding JumpCommand}"
 							Content="Jump"
+							ContextMenuOpening="JumpPageButton_ContextMenuOpening"
 							PreviewMouseDown="JumpPageButton_PreviewMouseDown"
 							PreviewMouseRightButtonUp="JumpPageButton_PreviewMouseRightButtonUp"
-							PreviewMouseUp="JumpPageButton_PreviewMouseUp"/>
+							PreviewMouseUp="JumpPageButton_PreviewMouseUp">
+							<Button.ContextMenu>
+								<ContextMenu Style="{DynamicResource ContextMenu.Custom}"/>
+							</Button.ContextMenu>
+						</Button>
 
 					</wpf:SpacingStackPanel>
 

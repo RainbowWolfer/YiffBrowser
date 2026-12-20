@@ -34,6 +34,8 @@
 			<TabControl
 				dd:DragDrop.IsDragSource="True"
 				dd:DragDrop.IsDropTarget="True"
+				dd:DragDrop.MinimumHorizontalDragDistance="10"
+				dd:DragDrop.MinimumVerticalDragDistance="10"
 				SelectedItem="{Binding SelectedDockPanelItem}"
 				TabStripPlacement="Bottom"
 				ItemsSource="{Binding DockPanelManager.DockPanels}"

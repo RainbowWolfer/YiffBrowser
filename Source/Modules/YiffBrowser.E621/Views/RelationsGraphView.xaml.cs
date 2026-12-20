@@ -31,6 +31,7 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	private const double GridSpacing = 48;
 	private const double GridDotRadius = 1.2;
 	private const double PanDragThreshold = 3;
+	private const double TouchTapDragThreshold = 10.0;
 
 	private bool isPanning;
 	private bool panMoved;
@@ -42,6 +43,12 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	private RelationGraphNodeViewModel? pressedNode;
 	private Point pressedNodeScreen;
 	private RelationGraphNodeViewModel? middlePressedNode;
+
+	private readonly HashSet<int> activeTouchIds = [];
+	private RelationGraphNodeViewModel? touchPressedNode;
+	private long touchDownTimestamp;
+	private bool touchExceededTap;
+	private bool touchHadMultiContact;
 
 	private double cachedGridSpacing = -1;
 	private bool? cachedIsDarkTheme;
@@ -155,7 +162,7 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	}
 
 	private void NodeCard_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
-		if (e.ChangedButton != MouseButton.Left) {
+		if (e.ChangedButton != MouseButton.Left || e.StylusDevice != null) {
 			return;
 		}
 		if (sender is FrameworkElement { DataContext: RelationGraphNodeViewModel node }) {
@@ -165,6 +172,9 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	}
 
 	private void NodeCard_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) {
+		if (e.StylusDevice != null) {
+			return;
+		}
 		RelationGraphNodeViewModel? node = pressedNode;
 		pressedNode = null;
 
@@ -240,7 +250,7 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 			return;
 		}
 
-		if (e.ChangedButton == MouseButton.Left && IsEmptyViewportHit(e.OriginalSource)) {
+		if (e.ChangedButton == MouseButton.Left && e.StylusDevice == null && IsEmptyViewportHit(e.OriginalSource)) {
 			middlePressedNode = null;
 			isPanning = true;
 			panMoved = false;
@@ -250,6 +260,73 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 			Viewport.CaptureMouse();
 			Viewport.Cursor = Cursors.SizeAll;
 			e.Handled = true;
+		}
+	}
+
+	private void Viewport_PreviewTouchDown(object sender, TouchEventArgs e) {
+		FocusCanvas();
+		activeTouchIds.Add(e.TouchDevice.Id);
+		if (activeTouchIds.Count == 1) {
+			touchPressedNode = FindHitNode(e.OriginalSource);
+			touchDownTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
+			touchExceededTap = false;
+			touchHadMultiContact = false;
+		} else {
+			touchHadMultiContact = true;
+		}
+	}
+
+	private void Viewport_PreviewTouchUp(object sender, TouchEventArgs e) => activeTouchIds.Remove(e.TouchDevice.Id);
+
+	private void Viewport_LostTouchCapture(object sender, TouchEventArgs e) => activeTouchIds.Remove(e.TouchDevice.Id);
+
+	private void Viewport_ManipulationStarting(object sender, ManipulationStartingEventArgs e) {
+		FocusCanvas();
+		e.ManipulationContainer = Viewport;
+		e.Mode = ManipulationModes.Scale | ManipulationModes.Translate;
+		e.Handled = true;
+	}
+
+	private void Viewport_ManipulationDelta(object sender, ManipulationDeltaEventArgs e) {
+		ApplyViewportManipulation(e.ManipulationOrigin, e.DeltaManipulation.Scale, e.DeltaManipulation.Translation);
+		if (e.CumulativeManipulation.Translation.Length > TouchTapDragThreshold
+			|| Math.Abs(e.CumulativeManipulation.Scale.X - 1.0) > 0.04
+			|| Math.Abs(e.CumulativeManipulation.Scale.Y - 1.0) > 0.04) {
+			touchExceededTap = true;
+		}
+		e.Handled = true;
+	}
+
+	private void Viewport_ManipulationCompleted(object sender, ManipulationCompletedEventArgs e) {
+		RelationGraphNodeViewModel? tappedNode = touchPressedNode;
+		bool canTap = tappedNode != null
+			&& !touchExceededTap
+			&& !touchHadMultiContact
+			&& System.Diagnostics.Stopwatch.GetElapsedTime(touchDownTimestamp).TotalMilliseconds < 500;
+
+		ResetTouchState();
+
+		if (canTap && tappedNode != null) {
+			viewModel.OpenNode(tappedNode);
+		}
+	}
+
+	private void ResetTouchState() {
+		activeTouchIds.Clear();
+		touchPressedNode = null;
+		touchExceededTap = false;
+		touchHadMultiContact = false;
+		touchDownTimestamp = 0;
+	}
+
+	internal void ApplyViewportManipulation(Point origin, Vector scale, Vector translation) {
+		double scaleFactor = (scale.X + scale.Y) / 2.0;
+		if (double.IsFinite(scaleFactor) && scaleFactor > 0.01 && Math.Abs(scaleFactor - 1.0) > 1e-4) {
+			ZoomAround(origin, scaleFactor);
+		}
+		if (translation.LengthSquared > 1e-4) {
+			SetTranslate(WorldTranslate.X + translation.X, WorldTranslate.Y + translation.Y);
+			RedrawGrid();
 		}
 	}
 

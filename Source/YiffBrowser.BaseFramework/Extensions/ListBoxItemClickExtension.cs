@@ -1,4 +1,5 @@
-﻿using System.Windows;
+using RW.Common.WPF.Helpers;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -8,7 +9,14 @@ namespace YiffBrowser.BaseFramework.Extensions;
 
 public static class ListBoxItemClickExtension {
 
+	public const double ClickDragThreshold = 12.0;
 
+	private static readonly DependencyProperty PressOriginProperty = DependencyProperty.RegisterAttached(
+		"PressOrigin",
+		typeof(Point?),
+		typeof(ListBoxItemClickExtension),
+		new PropertyMetadata(null)
+	);
 
 	public static bool GetAllowSelection(DependencyObject obj) => (bool)obj.GetValue(AllowSelectionProperty);
 
@@ -21,8 +29,6 @@ public static class ListBoxItemClickExtension {
 		new PropertyMetadata(false)
 	);
 
-
-
 	public static bool GetIsPressed(DependencyObject obj) => (bool)obj.GetValue(IsPressedProperty);
 
 	public static void SetIsPressed(DependencyObject obj, bool value) => obj.SetValue(IsPressedProperty, value);
@@ -34,9 +40,6 @@ public static class ListBoxItemClickExtension {
 		new PropertyMetadata(false)
 	);
 
-
-
-
 	public static object GetClickCommandParameter(DependencyObject obj) => obj.GetValue(ClickCommandParameterProperty);
 
 	public static void SetClickCommandParameter(DependencyObject obj, object value) => obj.SetValue(ClickCommandParameterProperty, value);
@@ -47,9 +50,6 @@ public static class ListBoxItemClickExtension {
 		typeof(ListBoxItemClickExtension),
 		new PropertyMetadata(null)
 	);
-
-
-
 
 	public static ICommand GetClickCommand(DependencyObject obj) => (ICommand)obj.GetValue(ClickCommandProperty);
 
@@ -68,17 +68,19 @@ public static class ListBoxItemClickExtension {
 			listBoxItem.PreviewMouseLeftButtonUp -= ListBoxItem_MouseLeftButtonUp;
 			listBoxItem.PreviewMouseMove -= ListBoxItem_MouseMove;
 			listBoxItem.LostMouseCapture -= ListBoxItem_LostMouseCapture;
+			listBoxItem.ContextMenuOpening -= ListBoxItem_ContextMenuOpening;
 			if (e.NewValue is ICommand) {
 				listBoxItem.PreviewMouseLeftButtonDown += ListBoxItem_MouseLeftButtonDown;
 				listBoxItem.PreviewMouseLeftButtonUp += ListBoxItem_MouseLeftButtonUp;
 				listBoxItem.PreviewMouseMove += ListBoxItem_MouseMove;
 				listBoxItem.LostMouseCapture += ListBoxItem_LostMouseCapture;
+				listBoxItem.ContextMenuOpening += ListBoxItem_ContextMenuOpening;
 			}
 		}
 	}
 
 	private static bool IsUnderInteractive(object? source) {
-		for (DependencyObject? current = source as DependencyObject; current != null; current = VisualTreeHelper.GetParent(current)) {
+		for (DependencyObject? current = source as DependencyObject; current != null; current = ViewHelper.GetParent(current)) {
 			if (current is ListBoxItem) {
 				return false;
 			}
@@ -89,6 +91,46 @@ public static class ListBoxItemClickExtension {
 		}
 
 		return false;
+	}
+
+	private static Point GetReferencePosition(ListBoxItem listBoxItem, MouseEventArgs e) {
+		IInputElement? reference = Window.GetWindow(listBoxItem) ?? PresentationSource.FromVisual(listBoxItem)?.RootVisual as IInputElement;
+		return reference != null ? e.GetPosition(reference) : e.GetPosition(listBoxItem);
+	}
+
+	private static void ExecuteClick(ListBoxItem listBoxItem) {
+		ICommand command = GetClickCommand(listBoxItem);
+		if (command != null) {
+			object parameter = GetClickCommandParameter(listBoxItem);
+			if (command.CanExecute(parameter)) {
+				command.Execute(parameter);
+			}
+		}
+
+		if (GetAllowSelection(listBoxItem)) {
+			listBoxItem.IsSelected = !listBoxItem.IsSelected;
+		}
+	}
+
+	private static bool HasExceededDragThreshold(ListBoxItem listBoxItem, Point currentPosition) {
+		if (listBoxItem.GetValue(PressOriginProperty) is Point origin) {
+			return (currentPosition - origin).Length > ClickDragThreshold;
+		}
+		return false;
+	}
+
+	private static void CancelPress(ListBoxItem listBoxItem) {
+		listBoxItem.ClearValue(PressOriginProperty);
+		SetIsPressed(listBoxItem, false);
+		if (listBoxItem.IsMouseCaptured) {
+			listBoxItem.ReleaseMouseCapture();
+		}
+	}
+
+	private static void ListBoxItem_ContextMenuOpening(object sender, ContextMenuEventArgs e) {
+		if (sender is ListBoxItem listBoxItem) {
+			CancelPress(listBoxItem);
+		}
 	}
 
 	private static void ListBoxItem_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
@@ -102,10 +144,16 @@ public static class ListBoxItemClickExtension {
 				listBoxItem.Focus();
 			}
 			if (e.ButtonState == MouseButtonState.Pressed) {
+				listBoxItem.SetValue(PressOriginProperty, GetReferencePosition(listBoxItem, e));
 				SetIsPressed(listBoxItem, true);
-				listBoxItem.CaptureMouse();
-				if (!listBoxItem.IsMouseCaptured) {
-					SetIsPressed(listBoxItem, false);
+
+				// Do NOT call CaptureMouse() for touch/stylus-promoted events so parent ScrollViewer can pan freely.
+				if (e.StylusDevice == null) {
+					listBoxItem.CaptureMouse();
+					if (!listBoxItem.IsMouseCaptured) {
+						listBoxItem.ClearValue(PressOriginProperty);
+						SetIsPressed(listBoxItem, false);
+					}
 				}
 			}
 		}
@@ -118,22 +166,11 @@ public static class ListBoxItemClickExtension {
 
 		if (sender is ListBoxItem listBoxItem) {
 			e.Handled = true;
-			bool num = GetIsPressed(listBoxItem);
-			if (listBoxItem.IsMouseCaptured) {
-				listBoxItem.ReleaseMouseCapture();
-			}
-			if (num) {
-				ICommand command = GetClickCommand(listBoxItem);
-				if (command != null) {
-					object parameter = GetClickCommandParameter(listBoxItem);
-					if (command.CanExecute(parameter)) {
-						command.Execute(parameter);
-					}
-				}
-
-				if (GetAllowSelection(listBoxItem)) {
-					listBoxItem.IsSelected = !listBoxItem.IsSelected;
-				}
+			bool exceeded = HasExceededDragThreshold(listBoxItem, GetReferencePosition(listBoxItem, e));
+			bool wasPressed = GetIsPressed(listBoxItem) && !exceeded;
+			CancelPress(listBoxItem);
+			if (wasPressed) {
+				ExecuteClick(listBoxItem);
 			}
 		}
 	}
@@ -144,6 +181,7 @@ public static class ListBoxItemClickExtension {
 				if (listBoxItem.IsKeyboardFocused && !IsInMainFocusScope(listBoxItem)) {
 					Keyboard.Focus(null);
 				}
+				listBoxItem.ClearValue(PressOriginProperty);
 				SetIsPressed(listBoxItem, false);
 			}
 		}
@@ -151,7 +189,7 @@ public static class ListBoxItemClickExtension {
 
 	private static bool IsInMainFocusScope(DependencyObject dependencyObject) {
 		if (FocusManager.GetFocusScope(dependencyObject) is Visual reference) {
-			return VisualTreeHelper.GetParent(reference) == null;
+			return ViewHelper.GetParent(reference) == null;
 		}
 		return true;
 	}
@@ -162,7 +200,19 @@ public static class ListBoxItemClickExtension {
 		}
 
 		if (sender is ListBoxItem listBoxItem) {
+			if (e.StylusDevice != null) {
+				if (GetIsPressed(listBoxItem) && HasExceededDragThreshold(listBoxItem, GetReferencePosition(listBoxItem, e))) {
+					CancelPress(listBoxItem);
+				}
+				return;
+			}
+
 			if (listBoxItem.IsMouseCaptured && Mouse.PrimaryDevice.LeftButton == MouseButtonState.Pressed) {
+				if (HasExceededDragThreshold(listBoxItem, GetReferencePosition(listBoxItem, e))) {
+					CancelPress(listBoxItem);
+					return;
+				}
+
 				Point position = Mouse.PrimaryDevice.GetPosition(listBoxItem);
 				bool isPressed = GetIsPressed(listBoxItem);
 				if (position.X >= 0.0 && position.X <= listBoxItem.ActualWidth && position.Y >= 0.0 && position.Y <= listBoxItem.ActualHeight) {
@@ -176,5 +226,7 @@ public static class ListBoxItemClickExtension {
 			}
 		}
 	}
+
+	internal static bool TestIsUnderInteractive(object? source) => IsUnderInteractive(source);
 
 }

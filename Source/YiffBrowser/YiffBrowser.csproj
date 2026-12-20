@@ -24,7 +24,7 @@
 
 	<ItemGroup Condition="'$(Configuration)' == 'Debug'">
 		<PackageReference Include="MAX.MCP.WpfProbe" Version="0.1.0" />
-		<PackageReference Include="MAX.MCP.WpfVisualTreeInspector" Version="0.21.0" />
+		<PackageReference Include="MAX.MCP.WpfVisualTreeInspector" Version="0.21.1" />
 	</ItemGroup>
 
 	<!--<ItemGroup>
