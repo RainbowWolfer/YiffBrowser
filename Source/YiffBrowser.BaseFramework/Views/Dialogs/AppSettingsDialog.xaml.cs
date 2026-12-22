@@ -1,4 +1,4 @@
-﻿using DevExpress.Mvvm;
+using DevExpress.Mvvm;
 using MapsterMapper;
 using RW.Base.WPF.Events;
 using RW.Base.WPF.Extensions;
@@ -73,6 +73,35 @@ public class AppSettingsDialogViewModel(
 	public AppManagerEx AppManager { get; } = appManager;
 	public AppFolderConfig AppFolderConfig { get; } = appFolderConfig;
 	public VideoControlsParameters VideoControls { get; } = new();
+
+	private Window? hostDialogWindow;
+
+	public override void OnWindowInitialized(Window window) {
+		base.OnWindowInitialized(window);
+		hostDialogWindow = window;
+	}
+
+	public string StorageModeTitle => AppFolderConfig.IsPortableMode
+		? "Data storage mode: Portable (UserData)"
+		: "Data storage mode: Standard (AppData\\Local)";
+
+	public string StorageModeDescription {
+		get {
+			if (!AppFolderConfig.CanSwitchStorageMode(out string unavailableReason)) {
+				return unavailableReason;
+			}
+
+			return AppFolderConfig.IsPortableMode
+				? "Settings, tabs, collections, and logs are stored in the UserData folder next to YiffBrowser.exe."
+				: "Settings, tabs, collections, and logs are stored in your Windows user profile (%LocalAppData%).";
+		}
+	}
+
+	public bool CanSwitchStorageMode => AppFolderConfig.CanSwitchStorageMode(out _);
+
+	public string SwitchStorageModeButtonText => AppFolderConfig.IsPortableMode
+		? "Switch to AppData..."
+		: "Switch to Portable...";
 
 	public ISaveFileDialogService SaveFileDialogService => GetService<ISaveFileDialogService>();
 	public IOpenFileDialogService OpenFileDialogService => GetService<IOpenFileDialogService>();
@@ -651,6 +680,56 @@ public class AppSettingsDialogViewModel(
 		if (error != null) {
 			System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
 		}
+	}
+
+	private DelegateCommand? switchStorageModeCommand;
+	public IDelegateCommand SwitchStorageModeCommand => switchStorageModeCommand ??= new(SwitchStorageMode, () => CanSwitchStorageMode);
+
+	private void SwitchStorageMode() {
+		if (!AppFolderConfig.CanSwitchStorageMode(out string unavailableReason)) {
+			MessageBoxService.Show(
+				unavailableReason,
+				"Data storage mode",
+				MessageButton.OK,
+				MessageIcon.Information,
+				MessageResult.OK);
+			return;
+		}
+
+		if (!Validate(out string validationError)) {
+			ShowErrorDialog(validationError);
+			return;
+		}
+
+		bool targetPortable = !AppFolderConfig.IsPortableMode;
+		string targetModeName = targetPortable ? "Portable (UserData)" : "Standard (AppData\\Local)";
+		string currentDataRoot = AppFolderConfig.TargetFolder;
+		string targetDataRoot = targetPortable ? AppFolderConfig.PortableTargetFolder : AppFolderConfig.StandardTargetFolder;
+
+		MessageResult choice = MessageBoxService.Show(
+			$"Switch data storage mode to {targetModeName}?\n\n" +
+			$"Current folder:\n{currentDataRoot}\n\n" +
+			$"Target folder:\n{targetDataRoot}\n\n" +
+			$"• Yes: Copy your current settings, open tabs, collections, and database to the target folder, then restart.\n" +
+			$"• No: Switch mode without copying current data, then restart.\n" +
+			$"• Cancel: Keep current mode.",
+			"Switch data storage mode",
+			MessageButton.YesNoCancel,
+			MessageIcon.Question,
+			MessageResult.Yes);
+
+		if (choice is not (MessageResult.Yes or MessageResult.No)) {
+			return;
+		}
+
+		if (!OnConfirmed()) {
+			return;
+		}
+
+		bool copyData = choice == MessageResult.Yes;
+		AppFolderConfig.ScheduleStorageModeSwitch(targetPortable, copyData, Environment.ProcessPath);
+		hostDialogWindow?.Close();
+		_ = application.Dispatcher.BeginInvoke(application.TotalShutdown);
 	}
 
 	private DelegateCommand? openMediaCacheFolderCommand;

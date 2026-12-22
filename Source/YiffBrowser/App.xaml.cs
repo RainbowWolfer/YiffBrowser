@@ -1,4 +1,4 @@
-﻿using Autofac;
+using Autofac;
 using RW.Base.WPF;
 using RW.Base.WPF.Configs;
 using RW.Base.WPF.Extensions;
@@ -151,6 +151,15 @@ public partial class App : ApplicationBase {
 		base.BeforeTotalShutdown();
 		SystemTrayIconService.Disable();
 		AppLog.Shutdown();
+
+		if (FolderConfig is AppFolderConfig appFolderConfig && appFolderConfig.HasPendingStorageModeSwitch) {
+			try {
+				appFolderConfig.ExecutePendingSwitchAfterShutdown();
+			} catch (Exception ex) {
+				Debug.WriteLine(ex);
+				MessageBox.Show($"Failed to switch data storage mode:\n{ex.Message}", AppConfig.DisplayAppName, MessageBoxButton.OK, MessageBoxImage.Error);
+			}
+		}
 	}
 
 	private void FlushSessionState() {

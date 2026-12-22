@@ -3,9 +3,9 @@ setlocal EnableExtensions
 for %%I in ("%~dp0..") do set "REPO_ROOT=%%~fI"
 cd /d "%REPO_ROOT%"
 
-rem Self-contained single-file publish for Windows (x64).
+rem Self-contained single-file publish for Windows (win-x64 / win-arm64).
 rem FFmpeg native DLLs stay in bin\Publish\<RID>\FFmpeg\ because Flyleaf loads them from disk.
-rem Note: Bundled FFmpeg DLLs in Source\YiffBrowser.Redist\FFmpeg are x64 (AMD64).
+rem Note: Bundled FFmpeg DLLs in Source\YiffBrowser.Redist\FFmpeg support win-x64 and win-arm64.
 rem
 rem Usage:
 rem   Scripts\Publish Single EXE.bat
@@ -34,8 +34,8 @@ shift
 goto :parse_args
 :after_args
 
-if /I not "%RID%"=="win-x64" (
-  echo [warn] Bundled FFmpeg native DLLs in YiffBrowser.Redist\FFmpeg are x64 only.
+if /I not "%RID%"=="win-x64" if /I not "%RID%"=="win-arm64" (
+  echo [warn] Bundled FFmpeg native DLLs in YiffBrowser.Redist\FFmpeg cover win-x64 and win-arm64 only.
   echo [warn] Video playback on %RID% requires matching native FFmpeg DLLs.
 )
 
@@ -63,7 +63,7 @@ echo.
 set "VERSION_ARG="
 if defined APP_VERSION set "VERSION_ARG=-p:Version=%APP_VERSION%"
 
-dotnet publish "%PROJ%" -c Release -r %RID% --self-contained true --output "%OUT%" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=embedded -p:IncludeSymbols=false %VERSION_ARG%
+dotnet publish "%PROJ%" -c Release -r %RID% -m:1 -t:Rebuild,Publish --disable-build-servers --self-contained true --output "%OUT%" -p:TargetFFmpegRid=%RID% -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=embedded -p:IncludeSymbols=false %VERSION_ARG%
 
 if errorlevel 1 (
   echo.

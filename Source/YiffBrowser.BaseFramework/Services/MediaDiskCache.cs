@@ -13,10 +13,28 @@ public static class MediaDiskCache {
 
 	public const long DefaultMaxBytes = 32L * 1024 * 1024 * 1024;
 
-	public static string DefaultRoot => Path.Combine(
-		Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-		AppConfig.AppName,
-		"MediaCache");
+	public static string DefaultRoot {
+		get {
+			AppFolderConfig? folderConfig = AppFolderConfig.Instance;
+			if (folderConfig is { IsPortableMode: true }) {
+				return Path.Combine(folderConfig.TargetFolder, "MediaCache");
+			}
+
+			string legacyRoot = Path.Combine(
+				Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+				AppConfig.AppName,
+				"MediaCache");
+			if (Directory.Exists(legacyRoot)) {
+				return legacyRoot;
+			}
+
+			if (folderConfig != null) {
+				return Path.Combine(folderConfig.TargetFolder, "MediaCache");
+			}
+
+			return legacyRoot;
+		}
+	}
 
 	public static bool IsEnabled => AppSettingsService.Instance.Model.EnableMediaCache;
 

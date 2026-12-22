@@ -1,39 +1,28 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-
+		<RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+		<_FFmpegRid Condition="'$(TargetFFmpegRid)' != ''">$(TargetFFmpegRid)</_FFmpegRid>
+		<_FFmpegRid Condition="'$(_FFmpegRid)' == '' and '$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</_FFmpegRid>
+		<_FFmpegRid Condition="'$(_FFmpegRid)' == '' and '$(NETCoreSdkRuntimeIdentifier)' != ''">$(NETCoreSdkRuntimeIdentifier)</_FFmpegRid>
+		<_FFmpegArchFolder>win-x64</_FFmpegArchFolder>
+		<_FFmpegArchFolder Condition="$(_FFmpegRid.EndsWith('arm64')) or '$(PlatformTarget)' == 'ARM64'">win-arm64</_FFmpegArchFolder>
 	</PropertyGroup>
 
+	<!-- Flyleaf loads native FFmpeg binaries from the FFmpeg sidecar folder next to the executable. -->
 	<ItemGroup>
-		<Content Include="FFmpeg\avcodec-63.dll">
-			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
-		</Content>
-		<Content Include="FFmpeg\avdevice-63.dll">
-			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
-		</Content>
-		<Content Include="FFmpeg\avfilter-12.dll">
-			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
-		</Content>
-		<Content Include="FFmpeg\avformat-63.dll">
-			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
-		</Content>
-		<Content Include="FFmpeg\avutil-61.dll">
-			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
-		</Content>
-		<Content Include="FFmpeg\swresample-7.dll">
-			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
-		</Content>
-		<Content Include="FFmpeg\swscale-10.dll">
-			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		<Content Include="FFmpeg\$(_FFmpegArchFolder)\*.dll">
+			<Link>FFmpeg\%(Filename)%(Extension)</Link>
+			<TargetPath>FFmpeg\%(Filename)%(Extension)</TargetPath>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+			<ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 		</Content>
 		<Content Include="FFmpeg\LICENSE.txt">
-			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
-		</Content>
-	</ItemGroup>
-
-	<!-- Flyleaf loads natives from the FFmpeg folder next to the exe. Keep them as sidecar files. -->
-	<ItemGroup>
-		<Content Update="FFmpeg\**">
+			<Link>FFmpeg\LICENSE.txt</Link>
+			<TargetPath>FFmpeg\LICENSE.txt</TargetPath>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
 			<ExcludeFromSingleFile>true</ExcludeFromSingleFile>
 		</Content>
 	</ItemGroup>

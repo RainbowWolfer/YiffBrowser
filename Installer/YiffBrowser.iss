@@ -57,12 +57,18 @@
 #endif
 
 ; ==================== Installer Output ====================
+#if SelfContained == "0"
+  #define ModeSuffix "_FxDep"
+#else
+  #define ModeSuffix ""
+#endif
+
 #ifndef SetupOutputDir
   #define SetupOutputDir ".\Output"
 #endif
 
 #ifndef SetupOutputBaseFilename
-  #define SetupOutputBaseFilename MyAppName + "_V" + MyAppVersion + "_" + ArchTag + "_Installer"
+  #define SetupOutputBaseFilename MyAppName + "_V" + MyAppVersion + "_" + ArchTag + ModeSuffix + "_Installer"
 #endif
 
 [Setup]
@@ -135,6 +141,7 @@ Type: files; Name: "{app}\*.dll"
 Type: files; Name: "{app}\*.pdb"
 Type: files; Name: "{app}\*.json"
 Type: files; Name: "{app}\createdump.exe"
+Type: files; Name: "{app}\.portable"
 Type: files; Name: "{app}\{#MyAppExeName}"
 ; Clean legacy root-level Start Menu shortcut from v0.0.1 when migrating to RainbowWolfer\Yiff Browser
 Type: files; Name: "{autoprograms}\{#MyAppDisplayName}.lnk"

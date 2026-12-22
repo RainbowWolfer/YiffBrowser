@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   release:
-    name: Build & Publish Release (Win64)
+    name: Build & Publish Release Matrix (Win64 & ARM64)
     runs-on: windows-latest
 
     steps:
@@ -40,11 +40,6 @@ jobs:
 
       - name: Run unit tests
         run: dotnet test Source/Tests/YiffBrowser.E621.Tests/YiffBrowser.E621.Tests.csproj -c Release
-
-      - name: Publish Win64 self-contained build
-        shell: cmd
-        run: |
-          call "Scripts\Publish Win64.bat" --no-pause --version "${{ steps.version.outputs.version }}"
 
       - name: Install Inno Setup 7
         shell: pwsh
@@ -82,39 +77,28 @@ jobs:
           $verOut = & $iscc7 --version
           Write-Host "Inno Setup 7 ready: $iscc7 (version $verOut)"
 
-      - name: Build Inno Setup Installer
-        shell: cmd
-        run: |
-          call "Installer\Build Installer.bat" --no-pause --version "${{ steps.version.outputs.version }}"
-
-      - name: Package release artifacts & checksums
+      - name: Build 8-package release matrix (Win64 & ARM64)
         shell: pwsh
         run: |
-          $outDir = "release-artifacts"
-          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          & "Scripts/Build Release Matrix.ps1" `
+            -Version "${{ steps.version.outputs.version }}" `
+            -OutputDir "release-artifacts" `
+            -NotesPath "bin/Publish/RELEASE_NOTES.md"
 
-          $ver = "${{ steps.version.outputs.version }}"
-          $zipPath = Join-Path $outDir "YiffBrowser_V${ver}_Win64_Portable.zip"
-          Compress-Archive -Path "bin\Publish\win-x64\*" -DestinationPath $zipPath -Force
-
-          $installerPath = "Installer\Output\YiffBrowser_V${ver}_Win64_Installer.exe"
-          if (-not (Test-Path $installerPath)) {
-            throw "Expected installer artifact not found: $installerPath"
-          }
-          Copy-Item $installerPath -Destination $outDir -Force
-
-          $checksumFile = Join-Path $outDir "SHA256SUMS.txt"
-          Get-ChildItem $outDir -File | Where-Object { $_.Name -ne "SHA256SUMS.txt" } | ForEach-Object {
-            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-            "$hash  $($_.Name)"
-          } | Set-Content -Path $checksumFile -Encoding UTF8
-
-          Get-ChildItem $outDir
+      - name: Upload workflow artifacts (manual run preview)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v6
+        with:
+          name: YiffBrowser-Release-Matrix-${{ steps.version.outputs.version }}
+          path: |
+            release-artifacts/*
+            bin/Publish/RELEASE_NOTES.md
 
       - name: Create GitHub Release
         if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v3
         with:
           files: release-artifacts/*
+          body_path: bin/Publish/RELEASE_NOTES.md
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}

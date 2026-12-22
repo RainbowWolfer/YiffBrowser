@@ -365,6 +365,7 @@ FodyWeavers.xsd
 .idea/
 
 !Nugets/*.nupkg
+!Source/YiffBrowser.Redist/FFmpeg/**
 
 Installer/Output/
 Installer/Prerequisites/*.exe

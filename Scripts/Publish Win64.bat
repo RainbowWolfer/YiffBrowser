@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-title Publish Win64 - YiffBrowser
+title Publish Windows - YiffBrowser
 
 :: Resolve repository root from script directory (avoids cmd.exe relative %~dp0 quirk)
 for %%I in ("%~dp0..") do set "REPO_ROOT=%%~fI"
@@ -11,6 +11,8 @@ if errorlevel 1 (
 )
 
 set "RID=win-x64"
+set "SELF_CONTAINED=true"
+set "CUSTOM_OUT_DIR="
 set "NO_PAUSE=0"
 set "APP_VERSION="
 
@@ -27,12 +29,34 @@ if /I "%~1"=="--version" (
     shift
     goto :ParseArgs
 )
+if /I "%~1"=="--rid" (
+    set "RID=%~2"
+    shift
+    shift
+    goto :ParseArgs
+)
+if /I "%~1"=="--self-contained" (
+    set "SELF_CONTAINED=%~2"
+    shift
+    shift
+    goto :ParseArgs
+)
+if /I "%~1"=="--output" (
+    set "CUSTOM_OUT_DIR=%~2"
+    shift
+    shift
+    goto :ParseArgs
+)
 shift
 goto :ParseArgs
 :AfterArgs
 
 set "PROJ=%REPO_ROOT%\Source\YiffBrowser\YiffBrowser.csproj"
-set "OUT_DIR=%REPO_ROOT%\bin\Publish\%RID%"
+if defined CUSTOM_OUT_DIR (
+    set "OUT_DIR=%CUSTOM_OUT_DIR%"
+) else (
+    set "OUT_DIR=%REPO_ROOT%\bin\Publish\%RID%"
+)
 
 where dotnet >nul 2>&1
 if errorlevel 1 (
@@ -44,7 +68,7 @@ call :CleanDir "%OUT_DIR%" "publish output"
 if errorlevel 1 goto :Fail
 
 echo.
-echo [INFO] Publishing YiffBrowser (%RID%, self-contained)...
+echo [INFO] Publishing YiffBrowser (RID=%RID%, SelfContained=%SELF_CONTAINED%)...
 echo [INFO] Project: %PROJ%
 echo [INFO] Output:  %OUT_DIR%
 if defined APP_VERSION echo [INFO] Version: %APP_VERSION%
@@ -56,8 +80,12 @@ if defined APP_VERSION set "VERSION_ARG=-p:Version=%APP_VERSION%"
 dotnet publish "%PROJ%" ^
     -c Release ^
     -r %RID% ^
-    --self-contained true ^
+    -m:1 ^
+    -t:Rebuild,Publish ^
+    --disable-build-servers ^
+    --self-contained %SELF_CONTAINED% ^
     --output "%OUT_DIR%" ^
+    -p:TargetFFmpegRid=%RID% ^
     -p:PublishSingleFile=false ^
     -p:DebugType=None ^
     -p:IncludeSymbols=false ^
