@@ -41,6 +41,7 @@ Use Tab indent (width 4), CRLF, `xmlns:bf="YiffBrowser.BaseFramework"`, and `xml
 - Any inline `<Style TargetType="icons:IconView">` **must** specify `BasedOn="{StaticResource IconViewBaseStyle}"` so it does not fall back to the library's `24px` default.
 - Fluent icons carry `*_Regular`, `*_Filled`, `*_Color`, or `*_Light` suffixes; custom icons (`Block`, `BlueLight`, `CaretSolidUp`, `DateTime`, `DeveloperTools`, `Empty`, `EyeOpen`, `FavoriteList`, `FlashOn`, `Manage`) stay suffixless.
 - For menu items, use `bf:IconExtension.Icon="..."`. Never reintroduce `IconText`.
+- All `FontSize` values on text controls and `<icons:IconView/>` must be **even integers** (`10 / 12 / 14 / 16 / 18 / 20 / 24...`), never odd or fractional values (`11`, `11.5`, `13`, `13.5`, etc.).
 
 ## Code-Behind & ViewModel
 Follow K&R braces (`{` on same line), Tab indent, file-scoped `namespace`, and explicit types (no `var`):

@@ -25,7 +25,7 @@ internal static class LocalCollectionDialogs {
 			Text = initialValue ?? string.Empty,
 			Margin = new Thickness(0, 6, 0, 14),
 			Padding = new Thickness(8, 6, 8, 6),
-			FontSize = 13,
+			FontSize = 14,
 		};
 		HandyControl.Controls.InfoElement.SetPlaceholder(nameBox, placeholder);
 

@@ -94,4 +94,4 @@ Inherit `c:WindowBase` (`YiffBrowser.BaseFramework.Controls.WindowBase`) to pres
 </c:WindowBase>
 ```
 
-Set `CaptionButtons = DialogCaptionButtons.HideMinimizeAndMaximize;` in code-behind when appropriate. Keep UI strings and comments in English, use Tab indent + K&R braces + explicit types (no `var`).
+Set `CaptionButtons = DialogCaptionButtons.HideMinimizeAndMaximize;` in code-behind when appropriate. Keep UI strings and comments in English, use Tab indent + K&R braces + explicit types (no `var`), and keep all `FontSize` values strictly on the even-integer scale (`10 / 12 / 14 / 16 / 18 / 20...`).

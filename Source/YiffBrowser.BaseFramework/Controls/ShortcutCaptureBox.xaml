@@ -64,7 +64,7 @@
 			Focusable="False"
 			ToolTip="Clear shortcut"
 			Click="ClearButton_Click">
-			<icons:IconView FontSize="11" Icon="Dismiss_Regular"/>
+			<icons:IconView FontSize="12" Icon="Dismiss_Regular"/>
 		</Button>
 	</Grid>
 </UserControl>

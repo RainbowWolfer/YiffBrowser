@@ -261,7 +261,7 @@
 													<TextBlock
 														HorizontalAlignment="Center"
 														DockPanel.Dock="Bottom"
-														FontSize="10.5"
+														FontSize="10"
 														Text="{Binding RoleBadgeText}"
 														TextTrimming="CharacterEllipsis">
 														<TextBlock.Style>
@@ -346,7 +346,7 @@
 																<TextBlock
 																	HorizontalAlignment="Center"
 																	VerticalAlignment="Center"
-																	FontSize="9.5"
+																	FontSize="10"
 																	FontWeight="Bold"
 																	Foreground="{Binding RatingBrush}"
 																	Text="{Binding RatingLetter}"/>
@@ -367,20 +367,20 @@
 																	<icons:IconView
 																		Margin="0,0,3,0"
 																		VerticalAlignment="Center"
-																		FontSize="8.5"
+																		FontSize="10"
 																		Foreground="White"
 																		Icon="Play_Regular"
 																		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 																	<TextBlock
 																		VerticalAlignment="Center"
-																		FontSize="9.5"
+																		FontSize="10"
 																		FontWeight="SemiBold"
 																		Foreground="White"
 																		Text="{Binding MediaBadgeText}"/>
 																	<icons:IconView
 																		Margin="3,0,0,0"
 																		VerticalAlignment="Center"
-																		FontSize="9.5"
+																		FontSize="10"
 																		Foreground="#FBBF24"
 																		Icon="Speaker2_Regular"
 																		Visibility="{Binding HasSound, Converter={StaticResource Boolean2VisibilityConverter}}"/>

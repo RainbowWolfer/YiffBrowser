@@ -28,8 +28,7 @@
 			<Setter Property="Template">
 				<Setter.Value>
 					<ControlTemplate TargetType="RadioButton">
-						<Border
-							x:Name="SegBorder"
+						<Border x:Name="SegBorder"
 							Padding="{TemplateBinding Padding}"
 							Background="Transparent"
 							CornerRadius="5">
@@ -50,7 +49,7 @@
 		</Style>
 
 		<Style x:Key="RangeSegmentButtonStyle" TargetType="RadioButton" BasedOn="{StaticResource StatsSegmentButtonStyle}">
-			<Setter Property="FontSize" Value="11.5"/>
+			<Setter Property="FontSize" Value="12"/>
 			<Setter Property="Padding" Value="10,4"/>
 		</Style>
 	</bf:WindowBase.Resources>
@@ -61,33 +60,31 @@
 
 				<!-- Unified Header -->
 				<DockPanel Margin="0,0,0,12" DockPanel.Dock="Top">
-					<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+					<StackPanel VerticalAlignment="Center" DockPanel.Dock="Right" Orientation="Horizontal">
 						<!-- Top-level Tab Switcher: Session | Traffic -->
 						<Border
 							Margin="0,0,8,0"
 							Padding="2"
-							Background="{DynamicResource SecondaryRegionBrush}"
-							BorderBrush="{DynamicResource BorderBrush}"
 							BorderThickness="1"
+							BorderBrush="{DynamicResource BorderBrush}"
+							Background="{DynamicResource SecondaryRegionBrush}"
 							CornerRadius="7">
 							<StackPanel Orientation="Horizontal">
-								<RadioButton
-									x:Name="SessionTabRadio"
+								<RadioButton x:Name="SessionTabRadio"
 									Style="{StaticResource StatsSegmentButtonStyle}"
+									Checked="MainTabRadio_Checked"
 									GroupName="StatsMainTab"
-									IsChecked="True"
-									Checked="MainTabRadio_Checked">
-									<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+									IsChecked="True">
+									<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 										<icons:IconView Margin="0,0,5,0" FontSize="12" Icon="DataBarVertical_Regular"/>
 										<TextBlock Text="Session"/>
 									</StackPanel>
 								</RadioButton>
-								<RadioButton
-									x:Name="TrafficTabRadio"
+								<RadioButton x:Name="TrafficTabRadio"
 									Style="{StaticResource StatsSegmentButtonStyle}"
-									GroupName="StatsMainTab"
-									Checked="MainTabRadio_Checked">
-									<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+									Checked="MainTabRadio_Checked"
+									GroupName="StatsMainTab">
+									<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 										<icons:IconView Margin="0,0,5,0" FontSize="12" Icon="Globe_Regular"/>
 										<TextBlock Text="Traffic"/>
 									</StackPanel>
@@ -96,8 +93,7 @@
 						</Border>
 
 						<!-- Session Reset Button -->
-						<Button
-							x:Name="ResetSessionButton"
+						<Button x:Name="ResetSessionButton"
 							Height="28"
 							Padding="10,0"
 							Click="ResetSessionButton_Click"
@@ -106,52 +102,42 @@
 						</Button>
 
 						<!-- Traffic Reset Dropdown Button -->
-						<Button
-							x:Name="ResetTrafficButton"
+						<Button x:Name="ResetTrafficButton"
 							Height="28"
 							Padding="10,0"
 							Click="ResetTrafficButton_Click"
 							ToolTip="Reset traffic counters"
 							Visibility="Collapsed">
-							<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+							<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 								<icons:IconView Margin="0,0,5,0" Icon="ArrowClockwise_Regular"/>
 								<TextBlock VerticalAlignment="Center" Text="Reset"/>
 								<icons:IconView Margin="4,0,0,0" FontSize="10" Icon="ChevronDown_Regular"/>
 							</StackPanel>
 							<Button.ContextMenu>
 								<ContextMenu>
-									<MenuItem
-										bf:IconExtension.Icon="ArrowClockwise_Regular"
-										Click="ResetTrafficSession_Click"
-										Header="Reset Session Traffic"/>
+									<MenuItem bf:IconExtension.Icon="ArrowClockwise_Regular" Click="ResetTrafficSession_Click" Header="Reset Session Traffic"/>
 									<Separator/>
-									<MenuItem
-										bf:IconExtension.Icon="Delete_Regular"
-										Click="ClearTrafficHistory_Click"
-										Header="Clear Saved History (Today / 7d / All-Time)"/>
+									<MenuItem bf:IconExtension.Icon="Delete_Regular" Click="ClearTrafficHistory_Click" Header="Clear Saved History (Today / 7d / All-Time)"/>
 								</ContextMenu>
 							</Button.ContextMenu>
 						</Button>
 					</StackPanel>
 
 					<StackPanel VerticalAlignment="Center">
-						<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-							<icons:IconView
-								x:Name="HeaderIcon"
+						<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+							<icons:IconView x:Name="HeaderIcon"
 								Margin="0,0,8,0"
 								VerticalAlignment="Center"
 								FontSize="20"
 								Foreground="{DynamicResource PrimaryBrush}"
 								Icon="DataBarVertical_Regular"/>
-							<TextBlock
-								x:Name="HeaderTitleText"
+							<TextBlock x:Name="HeaderTitleText"
 								VerticalAlignment="Center"
 								FontSize="18"
 								FontWeight="Bold"
 								Text="Session Statistics"/>
 						</StackPanel>
-						<TextBlock
-							x:Name="DurationText"
+						<TextBlock x:Name="DurationText"
 							Margin="0,3,0,0"
 							FontSize="12"
 							Opacity="0.68"
@@ -170,33 +156,44 @@
 								<Border
 									Margin="0,0,6,0"
 									Padding="12,10"
-									Background="{DynamicResource SecondaryRegionBrush}"
-									BorderBrush="{DynamicResource BorderBrush}"
 									BorderThickness="1"
+									BorderBrush="{DynamicResource BorderBrush}"
+									Background="{DynamicResource SecondaryRegionBrush}"
 									CornerRadius="8">
 									<StackPanel>
-										<StackPanel Orientation="Horizontal" Opacity="0.72">
+										<StackPanel Opacity="0.72" Orientation="Horizontal">
 											<icons:IconView Margin="0,0,5,0" Foreground="{DynamicResource PrimaryBrush}" Icon="EyeOpen"/>
 											<TextBlock FontSize="12" Text="Viewed"/>
 										</StackPanel>
-										<TextBlock x:Name="ViewedCountText" Margin="0,6,0,2" FontSize="22" FontWeight="Bold" Text="0"/>
-										<TextBlock x:Name="TotalViewsSubText" FontSize="10" Opacity="0.6" Text="0 total opens"/>
+										<TextBlock x:Name="ViewedCountText"
+											Margin="0,6,0,2"
+											FontSize="22"
+											FontWeight="Bold"
+											Text="0"/>
+										<TextBlock x:Name="TotalViewsSubText"
+											FontSize="10"
+											Opacity="0.6"
+											Text="0 total opens"/>
 									</StackPanel>
 								</Border>
 
 								<Border
 									Margin="3,0"
 									Padding="12,10"
-									Background="{DynamicResource SecondaryRegionBrush}"
-									BorderBrush="{DynamicResource BorderBrush}"
 									BorderThickness="1"
+									BorderBrush="{DynamicResource BorderBrush}"
+									Background="{DynamicResource SecondaryRegionBrush}"
 									CornerRadius="8">
 									<StackPanel>
-										<StackPanel Orientation="Horizontal" Opacity="0.72">
+										<StackPanel Opacity="0.72" Orientation="Horizontal">
 											<icons:IconView Margin="0,0,5,0" Foreground="{DynamicResource DangerBrush}" Icon="Heart_Filled"/>
 											<TextBlock FontSize="12" Text="Favorites"/>
 										</StackPanel>
-										<TextBlock x:Name="FavoritesCountText" Margin="0,6,0,2" FontSize="22" FontWeight="Bold" Text="0"/>
+										<TextBlock x:Name="FavoritesCountText"
+											Margin="0,6,0,2"
+											FontSize="22"
+											FontWeight="Bold"
+											Text="0"/>
 										<TextBlock FontSize="10" Opacity="0.6" Text="added this session"/>
 									</StackPanel>
 								</Border>
@@ -204,34 +201,48 @@
 								<Border
 									Margin="3,0"
 									Padding="12,10"
-									Background="{DynamicResource SecondaryRegionBrush}"
-									BorderBrush="{DynamicResource BorderBrush}"
 									BorderThickness="1"
+									BorderBrush="{DynamicResource BorderBrush}"
+									Background="{DynamicResource SecondaryRegionBrush}"
 									CornerRadius="8">
 									<StackPanel>
-										<StackPanel Orientation="Horizontal" Opacity="0.72">
+										<StackPanel Opacity="0.72" Orientation="Horizontal">
 											<icons:IconView Margin="0,0,5,0" Foreground="{DynamicResource SuccessBrush}" Icon="ArrowUp_Regular"/>
 											<TextBlock FontSize="12" Text="Votes"/>
 										</StackPanel>
-										<TextBlock x:Name="VotesCountText" Margin="0,6,0,2" FontSize="22" FontWeight="Bold" Text="0"/>
-										<TextBlock x:Name="VotesSplitSubText" FontSize="10" Opacity="0.6" Text="↑0 / ↓0"/>
+										<TextBlock x:Name="VotesCountText"
+											Margin="0,6,0,2"
+											FontSize="22"
+											FontWeight="Bold"
+											Text="0"/>
+										<TextBlock x:Name="VotesSplitSubText"
+											FontSize="10"
+											Opacity="0.6"
+											Text="↑0 / ↓0"/>
 									</StackPanel>
 								</Border>
 
 								<Border
 									Margin="6,0,0,0"
 									Padding="12,10"
-									Background="{DynamicResource SecondaryRegionBrush}"
-									BorderBrush="{DynamicResource BorderBrush}"
 									BorderThickness="1"
+									BorderBrush="{DynamicResource BorderBrush}"
+									Background="{DynamicResource SecondaryRegionBrush}"
 									CornerRadius="8">
 									<StackPanel>
-										<StackPanel Orientation="Horizontal" Opacity="0.72">
+										<StackPanel Opacity="0.72" Orientation="Horizontal">
 											<icons:IconView Margin="0,0,5,0" Foreground="{DynamicResource WarningBrush}" Icon="ArrowDownload_Regular"/>
 											<TextBlock FontSize="12" Text="Downloads"/>
 										</StackPanel>
-										<TextBlock x:Name="DownloadsCountText" Margin="0,6,0,2" FontSize="22" FontWeight="Bold" Text="0"/>
-										<TextBlock x:Name="SearchesSubText" FontSize="10" Opacity="0.6" Text="0 searches"/>
+										<TextBlock x:Name="DownloadsCountText"
+											Margin="0,6,0,2"
+											FontSize="22"
+											FontWeight="Bold"
+											Text="0"/>
+										<TextBlock x:Name="SearchesSubText"
+											FontSize="10"
+											Opacity="0.6"
+											Text="0 searches"/>
 									</StackPanel>
 								</Border>
 							</UniformGrid>
@@ -240,13 +251,17 @@
 							<Border
 								Margin="0,0,0,12"
 								Padding="12,10"
-								Background="{DynamicResource SecondaryRegionBrush}"
-								BorderBrush="{DynamicResource BorderBrush}"
 								BorderThickness="1"
+								BorderBrush="{DynamicResource BorderBrush}"
+								Background="{DynamicResource SecondaryRegionBrush}"
 								CornerRadius="8">
 								<StackPanel>
 									<DockPanel Margin="0,0,0,8">
-										<TextBlock x:Name="RatingSummaryText" DockPanel.Dock="Right" FontSize="12" Opacity="0.7" Text="No posts viewed yet"/>
+										<TextBlock x:Name="RatingSummaryText"
+											DockPanel.Dock="Right"
+											FontSize="12"
+											Opacity="0.7"
+											Text="No posts viewed yet"/>
 										<TextBlock FontSize="12" FontWeight="SemiBold" Text="Rating Breakdown"/>
 									</DockPanel>
 
@@ -257,24 +272,54 @@
 												<ColumnDefinition x:Name="QuestionableCol" Width="0*"/>
 												<ColumnDefinition x:Name="ExplicitCol" Width="0*"/>
 											</Grid.ColumnDefinitions>
-											<Border x:Name="SafeBar" Grid.Column="0" Background="#22C55E" Visibility="Collapsed"/>
-											<Border x:Name="QuestionableBar" Grid.Column="1" Background="#FACC15" Visibility="Collapsed"/>
-											<Border x:Name="ExplicitBar" Grid.Column="2" Background="#EF4444" Visibility="Collapsed"/>
+											<Border x:Name="SafeBar"
+												Grid.Column="0"
+												Background="#22C55E"
+												Visibility="Collapsed"/>
+											<Border x:Name="QuestionableBar"
+												Grid.Column="1"
+												Background="#FACC15"
+												Visibility="Collapsed"/>
+											<Border x:Name="ExplicitBar"
+												Grid.Column="2"
+												Background="#EF4444"
+												Visibility="Collapsed"/>
 										</Grid>
 									</wpf:ClippingBorder>
 
 									<UniformGrid Margin="0,8,0,0" Columns="3">
 										<StackPanel Orientation="Horizontal">
-											<Ellipse Width="8" Height="8" Margin="0,0,5,0" Fill="#22C55E"/>
-											<TextBlock x:Name="SafeLegendText" FontSize="12" Opacity="0.82" Text="Safe: 0"/>
+											<Ellipse
+												Width="8"
+												Height="8"
+												Margin="0,0,5,0"
+												Fill="#22C55E"/>
+											<TextBlock x:Name="SafeLegendText"
+												FontSize="12"
+												Opacity="0.82"
+												Text="Safe: 0"/>
 										</StackPanel>
 										<StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
-											<Ellipse Width="8" Height="8" Margin="0,0,5,0" Fill="#FACC15"/>
-											<TextBlock x:Name="QuestionableLegendText" FontSize="12" Opacity="0.82" Text="Questionable: 0"/>
+											<Ellipse
+												Width="8"
+												Height="8"
+												Margin="0,0,5,0"
+												Fill="#FACC15"/>
+											<TextBlock x:Name="QuestionableLegendText"
+												FontSize="12"
+												Opacity="0.82"
+												Text="Questionable: 0"/>
 										</StackPanel>
 										<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-											<Ellipse Width="8" Height="8" Margin="0,0,5,0" Fill="#EF4444"/>
-											<TextBlock x:Name="ExplicitLegendText" FontSize="12" Opacity="0.82" Text="Explicit: 0"/>
+											<Ellipse
+												Width="8"
+												Height="8"
+												Margin="0,0,5,0"
+												Fill="#EF4444"/>
+											<TextBlock x:Name="ExplicitLegendText"
+												FontSize="12"
+												Opacity="0.82"
+												Text="Explicit: 0"/>
 										</StackPanel>
 									</UniformGrid>
 								</StackPanel>
@@ -284,14 +329,17 @@
 							<Border
 								Margin="0,0,0,12"
 								Padding="12,10"
-								Background="{DynamicResource SecondaryRegionBrush}"
-								BorderBrush="{DynamicResource BorderBrush}"
 								BorderThickness="1"
+								BorderBrush="{DynamicResource BorderBrush}"
+								Background="{DynamicResource SecondaryRegionBrush}"
 								CornerRadius="8">
 								<StackPanel>
-									<TextBlock Margin="0,0,0,8" FontSize="12" FontWeight="SemiBold" Text="Sites Browsed"/>
 									<TextBlock
-										x:Name="SitesEmptyText"
+										Margin="0,0,0,8"
+										FontSize="12"
+										FontWeight="SemiBold"
+										Text="Sites Browsed"/>
+									<TextBlock x:Name="SitesEmptyText"
 										FontSize="12"
 										Opacity="0.6"
 										Text="Open any post to start tracking site activity."/>
@@ -306,14 +354,22 @@
 												<Border
 													Margin="0,0,8,6"
 													Padding="9,4"
-													Background="{DynamicResource RegionBrush}"
-													BorderBrush="{DynamicResource BorderBrush}"
 													BorderThickness="1"
+													BorderBrush="{DynamicResource BorderBrush}"
+													Background="{DynamicResource RegionBrush}"
 													CornerRadius="12">
-													<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-														<Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{Binding AccentBrush}"/>
+													<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+														<Ellipse
+															Width="8"
+															Height="8"
+															Margin="0,0,6,0"
+															Fill="{Binding AccentBrush}"/>
 														<TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding Name}"/>
-														<TextBlock Margin="6,0,0,0" FontSize="12" Opacity="0.7" Text="{Binding Count}"/>
+														<TextBlock
+															Margin="6,0,0,0"
+															FontSize="12"
+															Opacity="0.7"
+															Text="{Binding Count}"/>
 													</StackPanel>
 												</Border>
 											</DataTemplate>
@@ -334,16 +390,23 @@
 								<Border
 									Grid.Column="0"
 									Padding="12,10"
-									Background="{DynamicResource SecondaryRegionBrush}"
-									BorderBrush="{DynamicResource BorderBrush}"
 									BorderThickness="1"
+									BorderBrush="{DynamicResource BorderBrush}"
+									Background="{DynamicResource SecondaryRegionBrush}"
 									CornerRadius="8">
 									<StackPanel>
 										<DockPanel Margin="0,0,0,8">
-											<TextBlock DockPanel.Dock="Right" FontSize="10" Opacity="0.55" Text="click to search"/>
+											<TextBlock
+												DockPanel.Dock="Right"
+												FontSize="10"
+												Opacity="0.55"
+												Text="click to search"/>
 											<TextBlock FontSize="12" FontWeight="SemiBold" Text="Top Artists"/>
 										</DockPanel>
-										<TextBlock x:Name="ArtistsEmptyText" FontSize="12" Opacity="0.6" Text="No artists recorded yet."/>
+										<TextBlock x:Name="ArtistsEmptyText"
+											FontSize="12"
+											Opacity="0.6"
+											Text="No artists recorded yet."/>
 										<ItemsControl x:Name="TopArtistsList">
 											<ItemsControl.ItemTemplate>
 												<DataTemplate>
@@ -352,14 +415,17 @@
 														Margin="0,0,0,4"
 														Padding="6,4"
 														HorizontalAlignment="Stretch"
-														Background="Transparent"
 														BorderThickness="0"
+														Background="Transparent"
 														Click="TagRow_Click"
 														Cursor="Hand"
 														ToolTip="Search this artist in a new tab">
 														<Button.Template>
 															<ControlTemplate TargetType="Button">
-																<Border x:Name="RowBd" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" CornerRadius="4">
+																<Border x:Name="RowBd"
+																	Padding="{TemplateBinding Padding}"
+																	Background="{TemplateBinding Background}"
+																	CornerRadius="4">
 																	<ContentPresenter/>
 																</Border>
 																<ControlTemplate.Triggers>
@@ -395,16 +461,23 @@
 								<Border
 									Grid.Column="2"
 									Padding="12,10"
-									Background="{DynamicResource SecondaryRegionBrush}"
-									BorderBrush="{DynamicResource BorderBrush}"
 									BorderThickness="1"
+									BorderBrush="{DynamicResource BorderBrush}"
+									Background="{DynamicResource SecondaryRegionBrush}"
 									CornerRadius="8">
 									<StackPanel>
 										<DockPanel Margin="0,0,0,8">
-											<TextBlock DockPanel.Dock="Right" FontSize="10" Opacity="0.55" Text="click to search"/>
+											<TextBlock
+												DockPanel.Dock="Right"
+												FontSize="10"
+												Opacity="0.55"
+												Text="click to search"/>
 											<TextBlock FontSize="12" FontWeight="SemiBold" Text="Top Tags"/>
 										</DockPanel>
-										<TextBlock x:Name="TagsEmptyText" FontSize="12" Opacity="0.6" Text="No tags recorded yet."/>
+										<TextBlock x:Name="TagsEmptyText"
+											FontSize="12"
+											Opacity="0.6"
+											Text="No tags recorded yet."/>
 										<ItemsControl x:Name="TopTagsList">
 											<ItemsControl.ItemTemplate>
 												<DataTemplate>
@@ -413,14 +486,17 @@
 														Margin="0,0,0,4"
 														Padding="6,4"
 														HorizontalAlignment="Stretch"
-														Background="Transparent"
 														BorderThickness="0"
+														Background="Transparent"
 														Click="TagRow_Click"
 														Cursor="Hand"
 														ToolTip="Search this tag in a new tab">
 														<Button.Template>
 															<ControlTemplate TargetType="Button">
-																<Border x:Name="RowBd" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" CornerRadius="4">
+																<Border x:Name="RowBd"
+																	Padding="{TemplateBinding Padding}"
+																	Background="{TemplateBinding Background}"
+																	CornerRadius="4">
 																	<ContentPresenter/>
 																</Border>
 																<ControlTemplate.Triggers>
@@ -462,51 +538,54 @@
 							<DockPanel Margin="0,0,0,10" LastChildFill="False">
 								<Border
 									Padding="2"
-									Background="{DynamicResource SecondaryRegionBrush}"
-									BorderBrush="{DynamicResource BorderBrush}"
 									BorderThickness="1"
+									BorderBrush="{DynamicResource BorderBrush}"
+									Background="{DynamicResource SecondaryRegionBrush}"
 									CornerRadius="7"
 									DockPanel.Dock="Left">
 									<StackPanel Orientation="Horizontal">
-										<RadioButton
-											x:Name="RangeSessionRadio"
+										<RadioButton x:Name="RangeSessionRadio"
 											Style="{StaticResource RangeSegmentButtonStyle}"
+											Checked="TrafficRangeRadio_Checked"
 											Content="Session"
 											GroupName="TrafficTimeRange"
-											IsChecked="True"
-											Checked="TrafficRangeRadio_Checked"/>
-										<RadioButton
-											x:Name="RangeTodayRadio"
+											IsChecked="True"/>
+										<RadioButton x:Name="RangeTodayRadio"
 											Style="{StaticResource RangeSegmentButtonStyle}"
+											Checked="TrafficRangeRadio_Checked"
 											Content="Today"
-											GroupName="TrafficTimeRange"
-											Checked="TrafficRangeRadio_Checked"/>
-										<RadioButton
-											x:Name="Range7DaysRadio"
+											GroupName="TrafficTimeRange"/>
+										<RadioButton x:Name="Range7DaysRadio"
 											Style="{StaticResource RangeSegmentButtonStyle}"
+											Checked="TrafficRangeRadio_Checked"
 											Content="Last 7 Days"
-											GroupName="TrafficTimeRange"
-											Checked="TrafficRangeRadio_Checked"/>
-										<RadioButton
-											x:Name="RangeAllTimeRadio"
+											GroupName="TrafficTimeRange"/>
+										<RadioButton x:Name="RangeAllTimeRadio"
 											Style="{StaticResource RangeSegmentButtonStyle}"
+											Checked="TrafficRangeRadio_Checked"
 											Content="All-Time"
-											GroupName="TrafficTimeRange"
-											Checked="TrafficRangeRadio_Checked"/>
+											GroupName="TrafficTimeRange"/>
 									</StackPanel>
 								</Border>
 
 								<Border
 									Padding="9,4"
 									VerticalAlignment="Center"
-									Background="{DynamicResource SecondaryRegionBrush}"
-									BorderBrush="{DynamicResource BorderBrush}"
 									BorderThickness="1"
+									BorderBrush="{DynamicResource BorderBrush}"
+									Background="{DynamicResource SecondaryRegionBrush}"
 									CornerRadius="12"
 									DockPanel.Dock="Right">
-									<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-										<Ellipse x:Name="TransferStatusDot" Width="8" Height="8" Margin="0,0,6,0" Fill="#64748B"/>
-										<TextBlock x:Name="TransferStatusText" FontSize="11.5" Opacity="0.82" Text="Idle"/>
+									<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+										<Ellipse x:Name="TransferStatusDot"
+											Width="8"
+											Height="8"
+											Margin="0,0,6,0"
+											Fill="#64748B"/>
+										<TextBlock x:Name="TransferStatusText"
+											FontSize="12"
+											Opacity="0.82"
+											Text="Idle"/>
 									</StackPanel>
 								</Border>
 							</DockPanel>
@@ -516,68 +595,100 @@
 								<Border
 									Margin="0,0,6,0"
 									Padding="12,10"
-									Background="{DynamicResource SecondaryRegionBrush}"
-									BorderBrush="{DynamicResource BorderBrush}"
 									BorderThickness="1"
+									BorderBrush="{DynamicResource BorderBrush}"
+									Background="{DynamicResource SecondaryRegionBrush}"
 									CornerRadius="8">
 									<StackPanel>
-										<StackPanel Orientation="Horizontal" Opacity="0.72">
+										<StackPanel Opacity="0.72" Orientation="Horizontal">
 											<icons:IconView Margin="0,0,5,0" Foreground="#38BDF8" Icon="ArrowDown_Regular"/>
 											<TextBlock FontSize="12" Text="Live Speed"/>
 										</StackPanel>
-										<TextBlock x:Name="TrafficSpeedText" Margin="0,6,0,2" FontSize="19" FontWeight="Bold" Text="0 B/s"/>
-										<TextBlock x:Name="TrafficPeakSubText" FontSize="10" Opacity="0.6" Text="Peak 0 B/s" TextTrimming="CharacterEllipsis"/>
+										<TextBlock x:Name="TrafficSpeedText"
+											Margin="0,6,0,2"
+											FontSize="20"
+											FontWeight="Bold"
+											Text="0 B/s"/>
+										<TextBlock x:Name="TrafficPeakSubText"
+											FontSize="10"
+											Opacity="0.6"
+											Text="Peak 0 B/s"
+											TextTrimming="CharacterEllipsis"/>
 									</StackPanel>
 								</Border>
 
 								<Border
 									Margin="3,0"
 									Padding="12,10"
-									Background="{DynamicResource SecondaryRegionBrush}"
-									BorderBrush="{DynamicResource BorderBrush}"
 									BorderThickness="1"
+									BorderBrush="{DynamicResource BorderBrush}"
+									Background="{DynamicResource SecondaryRegionBrush}"
 									CornerRadius="8">
 									<StackPanel>
-										<StackPanel Orientation="Horizontal" Opacity="0.72">
+										<StackPanel Opacity="0.72" Orientation="Horizontal">
 											<icons:IconView Margin="0,0,5,0" Foreground="{DynamicResource PrimaryBrush}" Icon="ArrowDownload_Regular"/>
 											<TextBlock FontSize="12" Text="Downloaded"/>
 										</StackPanel>
-										<TextBlock x:Name="TrafficDownloadedText" Margin="0,6,0,2" FontSize="19" FontWeight="Bold" Text="0 B"/>
-										<TextBlock x:Name="TrafficUploadedSubText" FontSize="10" Opacity="0.6" Text="↑ 0 B uploaded" TextTrimming="CharacterEllipsis"/>
+										<TextBlock x:Name="TrafficDownloadedText"
+											Margin="0,6,0,2"
+											FontSize="20"
+											FontWeight="Bold"
+											Text="0 B"/>
+										<TextBlock x:Name="TrafficUploadedSubText"
+											FontSize="10"
+											Opacity="0.6"
+											Text="↑ 0 B uploaded"
+											TextTrimming="CharacterEllipsis"/>
 									</StackPanel>
 								</Border>
 
 								<Border
 									Margin="3,0"
 									Padding="12,10"
-									Background="{DynamicResource SecondaryRegionBrush}"
-									BorderBrush="{DynamicResource BorderBrush}"
 									BorderThickness="1"
+									BorderBrush="{DynamicResource BorderBrush}"
+									Background="{DynamicResource SecondaryRegionBrush}"
 									CornerRadius="8">
 									<StackPanel>
-										<StackPanel Orientation="Horizontal" Opacity="0.72">
+										<StackPanel Opacity="0.72" Orientation="Horizontal">
 											<icons:IconView Margin="0,0,5,0" Foreground="#10B981" Icon="Globe_Regular"/>
 											<TextBlock FontSize="12" Text="Requests"/>
 										</StackPanel>
-										<TextBlock x:Name="TrafficRequestsText" Margin="0,6,0,2" FontSize="19" FontWeight="Bold" Text="0"/>
-										<TextBlock x:Name="TrafficAvgSpeedSubText" FontSize="10" Opacity="0.6" Text="Avg 0 B/s" TextTrimming="CharacterEllipsis"/>
+										<TextBlock x:Name="TrafficRequestsText"
+											Margin="0,6,0,2"
+											FontSize="20"
+											FontWeight="Bold"
+											Text="0"/>
+										<TextBlock x:Name="TrafficAvgSpeedSubText"
+											FontSize="10"
+											Opacity="0.6"
+											Text="Avg 0 B/s"
+											TextTrimming="CharacterEllipsis"/>
 									</StackPanel>
 								</Border>
 
 								<Border
 									Margin="6,0,0,0"
 									Padding="12,10"
-									Background="{DynamicResource SecondaryRegionBrush}"
-									BorderBrush="{DynamicResource BorderBrush}"
 									BorderThickness="1"
+									BorderBrush="{DynamicResource BorderBrush}"
+									Background="{DynamicResource SecondaryRegionBrush}"
 									CornerRadius="8">
 									<StackPanel>
-										<StackPanel Orientation="Horizontal" Opacity="0.72">
+										<StackPanel Opacity="0.72" Orientation="Horizontal">
 											<icons:IconView Margin="0,0,5,0" Foreground="#F59E0B" Icon="Cloud_Regular"/>
 											<TextBlock FontSize="12" Text="Cache Saved"/>
 										</StackPanel>
-										<TextBlock x:Name="TrafficCacheSavedText" Margin="0,6,0,2" FontSize="19" FontWeight="Bold" Text="0 B"/>
-										<TextBlock x:Name="TrafficCacheHitsSubText" FontSize="10" Opacity="0.6" Text="0 disk hits" TextTrimming="CharacterEllipsis"/>
+										<TextBlock x:Name="TrafficCacheSavedText"
+											Margin="0,6,0,2"
+											FontSize="20"
+											FontWeight="Bold"
+											Text="0 B"/>
+										<TextBlock x:Name="TrafficCacheHitsSubText"
+											FontSize="10"
+											Opacity="0.6"
+											Text="0 disk hits"
+											TextTrimming="CharacterEllipsis"/>
 									</StackPanel>
 								</Border>
 							</UniformGrid>
@@ -586,16 +697,15 @@
 							<Border
 								Margin="0,0,0,10"
 								Padding="12,10"
-								Background="{DynamicResource SecondaryRegionBrush}"
-								BorderBrush="{DynamicResource BorderBrush}"
 								BorderThickness="1"
+								BorderBrush="{DynamicResource BorderBrush}"
+								Background="{DynamicResource SecondaryRegionBrush}"
 								CornerRadius="8">
 								<StackPanel>
 									<DockPanel Margin="0,0,0,8">
-										<TextBlock
-											x:Name="SpeedChartScaleText"
+										<TextBlock x:Name="SpeedChartScaleText"
 											DockPanel.Dock="Right"
-											FontSize="11"
+											FontSize="12"
 											Opacity="0.68"
 											Text="Scale: 64 KB/s"/>
 										<TextBlock FontSize="12" FontWeight="SemiBold" Text="Live Download Speed (Last 60s)"/>
@@ -604,17 +714,26 @@
 									<Border
 										Height="104"
 										Padding="0"
-										Background="{DynamicResource RegionBrush}"
-										BorderBrush="{DynamicResource BorderBrush}"
 										BorderThickness="1"
+										BorderBrush="{DynamicResource BorderBrush}"
+										Background="{DynamicResource RegionBrush}"
 										CornerRadius="6">
-										<Canvas
-											x:Name="SpeedChartCanvas"
-											ClipToBounds="True"
-											SizeChanged="SpeedChartCanvas_SizeChanged">
-											<Line x:Name="GridLine25" Stroke="{DynamicResource BorderBrush}" StrokeDashArray="3,3" StrokeThickness="1" Opacity="0.45"/>
-											<Line x:Name="GridLine50" Stroke="{DynamicResource BorderBrush}" StrokeDashArray="3,3" StrokeThickness="1" Opacity="0.45"/>
-											<Line x:Name="GridLine75" Stroke="{DynamicResource BorderBrush}" StrokeDashArray="3,3" StrokeThickness="1" Opacity="0.45"/>
+										<Canvas x:Name="SpeedChartCanvas" ClipToBounds="True" SizeChanged="SpeedChartCanvas_SizeChanged">
+											<Line x:Name="GridLine25"
+												Opacity="0.45"
+												Stroke="{DynamicResource BorderBrush}"
+												StrokeDashArray="3,3"
+												StrokeThickness="1"/>
+											<Line x:Name="GridLine50"
+												Opacity="0.45"
+												Stroke="{DynamicResource BorderBrush}"
+												StrokeDashArray="3,3"
+												StrokeThickness="1"/>
+											<Line x:Name="GridLine75"
+												Opacity="0.45"
+												Stroke="{DynamicResource BorderBrush}"
+												StrokeDashArray="3,3"
+												StrokeThickness="1"/>
 											<Polygon x:Name="SpeedAreaPolygon">
 												<Polygon.Fill>
 													<LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
@@ -623,13 +742,11 @@
 													</LinearGradientBrush>
 												</Polygon.Fill>
 											</Polygon>
-											<Polyline
-												x:Name="SpeedLinePolyline"
+											<Polyline x:Name="SpeedLinePolyline"
 												Stroke="#38BDF8"
 												StrokeLineJoin="Round"
 												StrokeThickness="2"/>
-											<Ellipse
-												x:Name="SpeedLiveDot"
+											<Ellipse x:Name="SpeedLiveDot"
 												Width="7"
 												Height="7"
 												Fill="#38BDF8"
@@ -645,9 +762,24 @@
 											<ColumnDefinition Width="*"/>
 											<ColumnDefinition Width="*"/>
 										</Grid.ColumnDefinitions>
-										<TextBlock Grid.Column="0" HorizontalAlignment="Left" FontSize="10.5" Opacity="0.55" Text="60s ago"/>
-										<TextBlock Grid.Column="1" HorizontalAlignment="Center" FontSize="10.5" Opacity="0.55" Text="30s ago"/>
-										<TextBlock Grid.Column="2" HorizontalAlignment="Right" FontSize="10.5" Opacity="0.55" Text="Now"/>
+										<TextBlock
+											Grid.Column="0"
+											HorizontalAlignment="Left"
+											FontSize="10"
+											Opacity="0.55"
+											Text="60s ago"/>
+										<TextBlock
+											Grid.Column="1"
+											HorizontalAlignment="Center"
+											FontSize="10"
+											Opacity="0.55"
+											Text="30s ago"/>
+										<TextBlock
+											Grid.Column="2"
+											HorizontalAlignment="Right"
+											FontSize="10"
+											Opacity="0.55"
+											Text="Now"/>
 									</Grid>
 								</StackPanel>
 							</Border>
@@ -656,17 +788,25 @@
 							<Border
 								Margin="0,0,0,10"
 								Padding="12,10"
-								Background="{DynamicResource SecondaryRegionBrush}"
-								BorderBrush="{DynamicResource BorderBrush}"
 								BorderThickness="1"
+								BorderBrush="{DynamicResource BorderBrush}"
+								Background="{DynamicResource SecondaryRegionBrush}"
 								CornerRadius="8">
 								<StackPanel>
 									<DockPanel Margin="0,0,0,8">
-										<TextBlock x:Name="CategorySummaryText" DockPanel.Dock="Right" FontSize="12" Opacity="0.7" Text="0 B total"/>
+										<TextBlock x:Name="CategorySummaryText"
+											DockPanel.Dock="Right"
+											FontSize="12"
+											Opacity="0.7"
+											Text="0 B total"/>
 										<TextBlock FontSize="12" FontWeight="SemiBold" Text="Traffic by Category"/>
 									</DockPanel>
 
-									<wpf:ClippingBorder Height="10" Margin="0,0,0,10" Background="{DynamicResource RegionBrush}" CornerRadius="5">
+									<wpf:ClippingBorder
+										Height="10"
+										Margin="0,0,0,10"
+										Background="{DynamicResource RegionBrush}"
+										CornerRadius="5">
 										<Grid>
 											<Grid.ColumnDefinitions>
 												<ColumnDefinition x:Name="CatPreviewsCol" Width="1*"/>
@@ -675,11 +815,26 @@
 												<ColumnDefinition x:Name="CatDownloadsCol" Width="0*"/>
 												<ColumnDefinition x:Name="CatApiCol" Width="0*"/>
 											</Grid.ColumnDefinitions>
-											<Border x:Name="CatPreviewsBar" Grid.Column="0" Background="#38BDF8" Visibility="Collapsed"/>
-											<Border x:Name="CatImagesBar" Grid.Column="1" Background="#8B5CF6" Visibility="Collapsed"/>
-											<Border x:Name="CatVideosBar" Grid.Column="2" Background="#F43F5E" Visibility="Collapsed"/>
-											<Border x:Name="CatDownloadsBar" Grid.Column="3" Background="#F59E0B" Visibility="Collapsed"/>
-											<Border x:Name="CatApiBar" Grid.Column="4" Background="#10B981" Visibility="Collapsed"/>
+											<Border x:Name="CatPreviewsBar"
+												Grid.Column="0"
+												Background="#38BDF8"
+												Visibility="Collapsed"/>
+											<Border x:Name="CatImagesBar"
+												Grid.Column="1"
+												Background="#8B5CF6"
+												Visibility="Collapsed"/>
+											<Border x:Name="CatVideosBar"
+												Grid.Column="2"
+												Background="#F43F5E"
+												Visibility="Collapsed"/>
+											<Border x:Name="CatDownloadsBar"
+												Grid.Column="3"
+												Background="#F59E0B"
+												Visibility="Collapsed"/>
+											<Border x:Name="CatApiBar"
+												Grid.Column="4"
+												Background="#10B981"
+												Visibility="Collapsed"/>
 										</Grid>
 									</wpf:ClippingBorder>
 
@@ -694,8 +849,12 @@
 														<ColumnDefinition Width="74"/>
 													</Grid.ColumnDefinitions>
 
-													<StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-														<Ellipse Width="8" Height="8" Margin="0,0,7,0" Fill="{Binding AccentBrush}"/>
+													<StackPanel Grid.Column="0" VerticalAlignment="Center" Orientation="Horizontal">
+														<Ellipse
+															Width="8"
+															Height="8"
+															Margin="0,0,7,0"
+															Fill="{Binding AccentBrush}"/>
 														<TextBlock FontSize="12" Text="{Binding Name}"/>
 													</StackPanel>
 
@@ -719,7 +878,7 @@
 														Grid.Column="2"
 														HorizontalAlignment="Right"
 														VerticalAlignment="Center"
-														FontSize="11.5"
+														FontSize="12"
 														Opacity="0.65"
 														Text="{Binding PercentText}"/>
 
@@ -728,7 +887,7 @@
 														HorizontalAlignment="Right"
 														VerticalAlignment="Center"
 														FontFamily="Cascadia Mono, Consolas"
-														FontSize="11.5"
+														FontSize="12"
 														FontWeight="SemiBold"
 														Text="{Binding SizeText}"/>
 												</Grid>
@@ -741,14 +900,17 @@
 							<!-- Traffic by Site -->
 							<Border
 								Padding="12,10"
-								Background="{DynamicResource SecondaryRegionBrush}"
-								BorderBrush="{DynamicResource BorderBrush}"
 								BorderThickness="1"
+								BorderBrush="{DynamicResource BorderBrush}"
+								Background="{DynamicResource SecondaryRegionBrush}"
 								CornerRadius="8">
 								<StackPanel>
-									<TextBlock Margin="0,0,0,8" FontSize="12" FontWeight="SemiBold" Text="Traffic by Site"/>
 									<TextBlock
-										x:Name="TrafficSitesEmptyText"
+										Margin="0,0,0,8"
+										FontSize="12"
+										FontWeight="SemiBold"
+										Text="Traffic by Site"/>
+									<TextBlock x:Name="TrafficSitesEmptyText"
 										FontSize="12"
 										Opacity="0.6"
 										Text="No network traffic recorded in this range yet."/>
@@ -763,20 +925,30 @@
 												<Border
 													Margin="0,0,8,6"
 													Padding="10,5"
-													Background="{DynamicResource RegionBrush}"
-													BorderBrush="{DynamicResource BorderBrush}"
 													BorderThickness="1"
+													BorderBrush="{DynamicResource BorderBrush}"
+													Background="{DynamicResource RegionBrush}"
 													CornerRadius="12">
-													<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-														<Ellipse Width="8" Height="8" Margin="0,0,6,0" Fill="{Binding AccentBrush}"/>
+													<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+														<Ellipse
+															Width="8"
+															Height="8"
+															Margin="0,0,6,0"
+															Fill="{Binding AccentBrush}"/>
 														<TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding Name}"/>
 														<TextBlock
 															Margin="7,0,0,0"
+															VerticalAlignment="Center"
 															FontFamily="Cascadia Mono, Consolas"
-															FontSize="11.5"
+															FontSize="12"
 															Opacity="0.82"
 															Text="{Binding SizeText}"/>
-														<TextBlock Margin="5,0,0,0" FontSize="11" Opacity="0.58" Text="{Binding PercentText}"/>
+														<TextBlock
+															Margin="5,0,0,0"
+															VerticalAlignment="Center"
+															FontSize="12"
+															Opacity="0.58"
+															Text="{Binding PercentText}"/>
 													</StackPanel>
 												</Border>
 											</DataTemplate>

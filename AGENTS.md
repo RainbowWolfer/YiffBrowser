@@ -44,8 +44,9 @@
    - 核心交互围绕左手单手设计：`WASD` 上下左右（方向键为副键位）、`E` 确认/展开、`Q` 返回、`F` 打开右键菜单、`C` 下载、`V` 选中。
    - 详情页 `Tab` 键焦点按**视觉左 → 中 → 右**循环（`Shift+Tab` 为右 → 中 → 左）；左侧标签列表到顶再按 `W` 进入搜索框，按 `Esc` 退回列表；右侧 `Description / Comments / Relations` 支持 `4 / 5 / 6` 或 `Shift+Q / Shift+E` 切页，进入焦点后内部支持 `WASD / E / F` 翻阅评论与点击关系卡片。
    - **任何新增快捷键**必须注册到 `ShortcutActions.cs`，通过 `ShortcutUI` 接入动态提示，并确保 `ShortcutSystemTests` 零键位冲突测试通过。
-2. **拒绝“AI 味”碎片化 UI，坚持样式收敛与交互闭环**：
+2. **拒绝“AI 味”碎片化 UI，坚持样式收敛、偶数字号阶梯与交互闭环**：
    - 严禁在多个 XAML 里复制粘贴近似的圆角卡片/徽章模板——统一收敛到共享控件或 `Theme.xaml` / `FrameworkTheme.xaml` 样式，保证改一处全局生效。
+   - **偶数字号阶梯铁律**：所有 XAML（特性、`<Setter Property="FontSize">`、资源）与 C#（含 `DTextView` 动态缩放）中的 `FontSize`（及 `<icons:IconView FontSize="..."/>`）**必须为正偶整数**（标准阶梯：`10 / 12 / 14 / 16 / 18 / 20 / 24 / 28`），**严禁**使用 `10.5 / 11.5 / 13.5` 等小数字号或 `11 / 13 / 15 / 17 / 19` 等奇数字号（由 `TypographyRuleTests` 单测强制门禁校验）。
    - 交互细节必须严丝合缝：自定义列表项/按钮必须有清晰的 `MouseOver` 与 `Pressed` 反馈；鼠标按下后移出元素再松开不得误判点击或导致外部 Popup 意外关闭；分页跳转后列表 `ScrollViewer` 必须回到顶部；网络异步操作（如云端黑名单 Push/Pull、异步复制大图）期间必须展示进度/Toast 并锁定并发编辑。
 3. **Surface Pro 触屏与键鼠体验并重**：
    - 图片查看器（`ImageViewer`）与关系画布（`RelationsGraphView`）等视口控件须支持触屏双指捏合缩放与平移；滚动容器须显式配置适配方向的 `ScrollViewer.PanningMode`（及 `Stylus.IsFlicksEnabled="False"`）。

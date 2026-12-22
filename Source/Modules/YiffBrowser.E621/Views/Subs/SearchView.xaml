@@ -1,4 +1,4 @@
-﻿<UserControl
+<UserControl
 	x:Class="YiffBrowser.E621.Views.Subs.SearchView"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -97,7 +97,7 @@
 					Command="{Binding CancelEditTabCommand}"
 					DockPanel.Dock="Right"
 					ToolTip="Cancel (Esc)">
-					<icons:IconView FontSize="11" Icon="Dismiss_Regular"/>
+					<icons:IconView FontSize="12" Icon="Dismiss_Regular"/>
 				</Button>
 				<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 					<icons:IconView
@@ -115,7 +115,7 @@
 						MaxWidth="210"
 						Margin="6,0,0,0"
 						VerticalAlignment="Center"
-						FontSize="11"
+						FontSize="12"
 						Opacity="0.6"
 						Text="{Binding EditingTabTitle}"
 						TextTrimming="CharacterEllipsis"/>

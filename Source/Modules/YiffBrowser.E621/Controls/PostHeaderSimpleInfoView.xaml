@@ -1,4 +1,4 @@
-﻿<UserControl
+<UserControl
 	x:Class="YiffBrowser.E621.Controls.PostHeaderSimpleInfoView"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -23,7 +23,7 @@
 				<TextBlock x:Name="PostIDText"
 					VerticalAlignment="Center"
 					FontFamily="Cascadia Mono, Consolas"
-					FontSize="13"
+					FontSize="14"
 					FontWeight="SemiBold"
 					Foreground="{DynamicResource PrimaryTextBrush}"
 					Text="#123456"/>
@@ -39,7 +39,7 @@
 						<TextBlock x:Name="ToolbarRatingText"
 							Margin="3,0,0,0"
 							VerticalAlignment="Center"
-							FontSize="11"
+							FontSize="12"
 							FontWeight="Bold"
 							Text="S"/>
 					</StackPanel>
@@ -53,12 +53,12 @@
 					Background="{DynamicResource BorderBrush}"
 					Opacity="0.75"/>
 
-				<icons:IconView x:Name="TypeIcon" VerticalAlignment="Center" FontSize="15" Icon="Image_Regular"/>
+				<icons:IconView x:Name="TypeIcon" VerticalAlignment="Center" FontSize="16" Icon="Image_Regular"/>
 
 				<TextBlock x:Name="ExtBadgeText"
 					Margin="4,0,0,0"
 					VerticalAlignment="Center"
-					FontSize="11"
+					FontSize="12"
 					FontWeight="SemiBold"
 					Foreground="{DynamicResource SecondaryTextBrush}"
 					Text="PNG"/>
@@ -107,8 +107,8 @@
 								CornerRadius="4"
 								Visibility="Collapsed">
 								<StackPanel Orientation="Horizontal">
-									<icons:IconView VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource DangerBrush}" Icon="Delete_Regular"/>
-									<TextBlock Margin="3,0,0,0" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}" Text="Deleted"/>
+									<icons:IconView VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource DangerBrush}" Icon="Delete_Regular"/>
+									<TextBlock Margin="3,0,0,0" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}" Text="Deleted"/>
 								</StackPanel>
 							</Border>
 
@@ -120,8 +120,8 @@
 								CornerRadius="4"
 								Visibility="Collapsed">
 								<StackPanel Orientation="Horizontal">
-									<icons:IconView VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource DangerBrush}" Icon="Flag_Regular"/>
-									<TextBlock Margin="3,0,0,0" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}" Text="Flagged"/>
+									<icons:IconView VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource DangerBrush}" Icon="Flag_Regular"/>
+									<TextBlock Margin="3,0,0,0" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}" Text="Flagged"/>
 								</StackPanel>
 							</Border>
 
@@ -133,8 +133,8 @@
 								CornerRadius="4"
 								Visibility="Collapsed">
 								<StackPanel Orientation="Horizontal">
-									<icons:IconView VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource WarningBrush}" Icon="Clock_Regular"/>
-									<TextBlock Margin="3,0,0,0" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}" Text="Pending"/>
+									<icons:IconView VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource WarningBrush}" Icon="Clock_Regular"/>
+									<TextBlock Margin="3,0,0,0" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}" Text="Pending"/>
 								</StackPanel>
 							</Border>
 
@@ -147,7 +147,7 @@
 								CornerRadius="4">
 								<TextBlock x:Name="PopupExtText"
 									VerticalAlignment="Center"
-									FontSize="11"
+									FontSize="12"
 									FontWeight="SemiBold"
 									Foreground="{DynamicResource SecondaryTextBrush}"
 									Text="PNG"/>
@@ -164,7 +164,7 @@
 									<TextBlock x:Name="PopupRatingText"
 										Margin="3,0,0,0"
 										VerticalAlignment="Center"
-										FontSize="11"
+										FontSize="12"
 										FontWeight="Bold"
 										Text="Safe"/>
 								</StackPanel>
@@ -225,7 +225,7 @@
 								MouseRightButtonUp="UploaderSearchButton_MouseRightButtonUp">
 								<StackPanel Orientation="Horizontal">
 									<TextBlock x:Name="UploaderText" MaxWidth="170" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-									<icons:IconView Margin="5,0,0,0" VerticalAlignment="Center" FontSize="11" Icon="Search_Regular" Opacity="0.75"/>
+									<icons:IconView Margin="5,0,0,0" VerticalAlignment="Center" FontSize="12" Icon="Search_Regular" Opacity="0.75"/>
 								</StackPanel>
 							</Button>
 						</Grid>
@@ -242,7 +242,7 @@
 								MouseRightButtonUp="ApproverSearchButton_MouseRightButtonUp">
 								<StackPanel Orientation="Horizontal">
 									<TextBlock x:Name="ApproverIdText" VerticalAlignment="Center"/>
-									<icons:IconView Margin="5,0,0,0" VerticalAlignment="Center" FontSize="11" Icon="Search_Regular" Opacity="0.75"/>
+									<icons:IconView Margin="5,0,0,0" VerticalAlignment="Center" FontSize="12" Icon="Search_Regular" Opacity="0.75"/>
 								</StackPanel>
 							</Button>
 						</Grid>
@@ -255,7 +255,7 @@
 								<TextBlock x:Name="Md5Text"
 									VerticalAlignment="Center"
 									FontFamily="Cascadia Mono, Consolas"
-									FontSize="11.5"
+									FontSize="12"
 									Foreground="{DynamicResource SecondaryTextBrush}"/>
 								<Button x:Name="CopyMd5Button"
 									Style="{StaticResource DetailPopupIconButton}"

@@ -26,7 +26,7 @@
 
 		<!-- Header -->
 		<StackPanel Grid.Row="0" Margin="0,0,0,12">
-			<TextBlock x:Name="HeaderTitle" FontSize="17" FontWeight="SemiBold"/>
+			<TextBlock x:Name="HeaderTitle" FontSize="18" FontWeight="SemiBold"/>
 			<TextBlock
 				x:Name="HeaderSubtitle"
 				Margin="0,4,0,0"
@@ -53,22 +53,22 @@
 			<StackPanel>
 				<CheckBox x:Name="CbGeneral" Margin="0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
 					<StackPanel>
-						<TextBlock FontSize="13" FontWeight="Medium" Text="General Settings"/>
-						<TextBlock FontSize="11" Opacity="0.62" Text="Appearance, browsing, download folder &amp; naming, cache, proxy host (passwords excluded)" TextWrapping="Wrap"/>
+						<TextBlock FontSize="14" FontWeight="Medium" Text="General Settings"/>
+						<TextBlock FontSize="12" Opacity="0.62" Text="Appearance, browsing, download folder &amp; naming, cache, proxy host (passwords excluded)" TextWrapping="Wrap"/>
 					</StackPanel>
 				</CheckBox>
 
 				<CheckBox x:Name="CbShortcuts" Margin="0,8,0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
 					<StackPanel>
-						<TextBlock FontSize="13" FontWeight="Medium" Text="Keyboard &amp; Mouse Shortcuts"/>
-						<TextBlock FontSize="11" Opacity="0.62" Text="All primary &amp; secondary bindings (new actions keep defaults on import)" TextWrapping="Wrap"/>
+						<TextBlock FontSize="14" FontWeight="Medium" Text="Keyboard &amp; Mouse Shortcuts"/>
+						<TextBlock FontSize="12" Opacity="0.62" Text="All primary &amp; secondary bindings (new actions keep defaults on import)" TextWrapping="Wrap"/>
 					</StackPanel>
 				</CheckBox>
 
 				<CheckBox x:Name="CbVideo" Margin="0,8,0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
 					<StackPanel>
-						<TextBlock FontSize="13" FontWeight="Medium" Text="Video Preferences"/>
-						<TextBlock FontSize="11" Opacity="0.62" Text="Volume, mute, loop, control bar, scrubber bar, and time format" TextWrapping="Wrap"/>
+						<TextBlock FontSize="14" FontWeight="Medium" Text="Video Preferences"/>
+						<TextBlock FontSize="12" Opacity="0.62" Text="Volume, mute, loop, control bar, scrubber bar, and time format" TextWrapping="Wrap"/>
 					</StackPanel>
 				</CheckBox>
 
@@ -76,22 +76,22 @@
 
 				<CheckBox x:Name="CbBookmarks" Margin="0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
 					<StackPanel>
-						<TextBlock FontSize="13" FontWeight="Medium" Text="Tab Bookmarks"/>
-						<TextBlock FontSize="11" Opacity="0.62" Text="Saved bookmark folders and tagged pages across sites" TextWrapping="Wrap"/>
+						<TextBlock FontSize="14" FontWeight="Medium" Text="Tab Bookmarks"/>
+						<TextBlock FontSize="12" Opacity="0.62" Text="Saved bookmark folders and tagged pages across sites" TextWrapping="Wrap"/>
 					</StackPanel>
 				</CheckBox>
 
 				<CheckBox x:Name="CbTagLists" Margin="0,8,0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
 					<StackPanel>
-						<TextBlock FontSize="13" FontWeight="Medium" Text="Tag Rules (Blacklist, Highlights &amp; Tag Bookmarks)"/>
-						<TextBlock FontSize="11" Opacity="0.62" Text="Local block groups, highlight rules, and saved tag trees" TextWrapping="Wrap"/>
+						<TextBlock FontSize="14" FontWeight="Medium" Text="Tag Rules (Blacklist, Highlights &amp; Tag Bookmarks)"/>
+						<TextBlock FontSize="12" Opacity="0.62" Text="Local block groups, highlight rules, and saved tag trees" TextWrapping="Wrap"/>
 					</StackPanel>
 				</CheckBox>
 
 				<CheckBox x:Name="CbQuickPresets" Margin="0,8,0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
 					<StackPanel>
-						<TextBlock FontSize="13" FontWeight="Medium" Text="Quick Search Presets"/>
-						<TextBlock FontSize="11" Opacity="0.62" Text="Custom quick-search chips in the search popup" TextWrapping="Wrap"/>
+						<TextBlock FontSize="14" FontWeight="Medium" Text="Quick Search Presets"/>
+						<TextBlock FontSize="12" Opacity="0.62" Text="Custom quick-search chips in the search popup" TextWrapping="Wrap"/>
 					</StackPanel>
 				</CheckBox>
 			</StackPanel>
@@ -120,7 +120,7 @@
 			<TextBlock
 				VerticalAlignment="Center"
 				DockPanel.Dock="Left"
-				FontSize="11"
+				FontSize="12"
 				Opacity="0.58"
 				Text="Site login credentials are always excluded."/>
 			<StackPanel DockPanel.Dock="Right" Orientation="Horizontal">

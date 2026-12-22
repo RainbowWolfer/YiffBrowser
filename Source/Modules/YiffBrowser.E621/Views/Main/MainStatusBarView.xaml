@@ -125,7 +125,7 @@
 							<TextBlock
 								d:Text="Maintenance"
 								VerticalAlignment="Center"
-								FontSize="11.5"
+								FontSize="12"
 								FontWeight="SemiBold"
 								Foreground="#F59E0B"
 								Text="{Binding SiteStatusPillLabel}"/>

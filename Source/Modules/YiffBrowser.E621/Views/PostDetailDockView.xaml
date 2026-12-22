@@ -1,4 +1,4 @@
-﻿<UserControl
+<UserControl
 	x:Class="YiffBrowser.E621.Views.PostDetailDockView"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -57,7 +57,7 @@
 								Padding="4,0"
 								DText="{Binding RawDescription, Mode=OneWay}"
 								EmptyPlaceholder="No Description"
-								FontSize="15"
+								FontSize="14"
 								IsRawMode="{Binding IsDescriptionRawMode, Mode=TwoWay}"
 								ModuleType="{Binding EffectiveModuleType}"/>
 						</Border>
@@ -245,7 +245,7 @@
 							CornerRadius="8"
 							Visibility="{Binding HasDisplayCommentCount, Converter={StaticResource Boolean2VisibilityConverter}}">
 							<TextBlock
-								FontSize="11"
+								FontSize="12"
 								FontWeight="SemiBold"
 								Foreground="{DynamicResource SecondaryTextBrush}"
 								Text="{Binding DisplayCommentCount}"/>
@@ -276,7 +276,7 @@
 								<TextBlock
 									Margin="0,8,0,0"
 									HorizontalAlignment="Center"
-									FontSize="13.5"
+									FontSize="14"
 									Opacity="0.6"
 									Text="No comments yet"/>
 							</StackPanel>
@@ -381,7 +381,7 @@
 										Text="Error Loading"/>
 									<TextBlock
 										Margin="4,0"
-										FontSize="13.5"
+										FontSize="14"
 										Text="{Binding LoadingStatus.ErrorMessage}"
 										TextWrapping="Wrap"/>
 								</StackPanel>

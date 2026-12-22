@@ -114,7 +114,7 @@
 																BorderThickness="1"
 																CornerRadius="4"
 																Visibility="{Binding HasPrimary, Converter={StaticResource Boolean2VisibilityConverter}}">
-																<TextBlock FontFamily="Cascadia Mono, Consolas" FontSize="11" FontWeight="SemiBold" Text="{Binding PrimaryText}"/>
+																<TextBlock FontFamily="Cascadia Mono, Consolas" FontSize="12" FontWeight="SemiBold" Text="{Binding PrimaryText}"/>
 															</Border>
 															<Border
 																Margin="4,0,0,0"
@@ -125,10 +125,10 @@
 																CornerRadius="4"
 																Opacity="0.72"
 																Visibility="{Binding HasSecondary, Converter={StaticResource Boolean2VisibilityConverter}}">
-																<TextBlock FontFamily="Cascadia Mono, Consolas" FontSize="11" Text="{Binding SecondaryText}"/>
+																<TextBlock FontFamily="Cascadia Mono, Consolas" FontSize="12" Text="{Binding SecondaryText}"/>
 															</Border>
 															<TextBlock
-																FontSize="11"
+																FontSize="12"
 																FontStyle="Italic"
 																Opacity="0.45"
 																Text="Unbound"

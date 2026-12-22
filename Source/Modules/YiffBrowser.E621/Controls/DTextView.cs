@@ -290,7 +290,7 @@ public class DTextView : Control {
 		FlowDocument doc = new() {
 			PagePadding = new Thickness(0),
 			FontFamily = FontFamily,
-			FontSize = FontSize,
+			FontSize = SnapToEvenFontSize(FontSize, 10.0),
 			FontWeight = FontWeight,
 			TextAlignment = TextAlignment.Left,
 		};
@@ -330,17 +330,23 @@ public class DTextView : Control {
 		return p;
 	}
 
+	public static double SnapToEvenFontSize(double size, double minEven = 10.0) {
+		double snapped = Math.Round(size / 2.0, MidpointRounding.AwayFromZero) * 2.0;
+		double minSnapped = Math.Ceiling(minEven / 2.0) * 2.0;
+		return Math.Max(minSnapped, snapped);
+	}
+
 	private Paragraph BuildHeader(DTextHeaderBlock header, bool isFirst) {
-		double scale = header.Level switch {
-			1 => 1.45,
-			2 => 1.30,
-			3 => 1.18,
-			4 => 1.08,
-			5 => 1.00,
-			_ => 0.94,
+		double targetSize = header.Level switch {
+			1 => FontSize + 6.0,
+			2 => FontSize + 4.0,
+			3 => FontSize + 2.0,
+			4 => FontSize,
+			5 => FontSize,
+			_ => FontSize - 2.0,
 		};
 		Paragraph p = new() {
-			FontSize = Math.Max(11, FontSize * scale),
+			FontSize = SnapToEvenFontSize(targetSize, 12.0),
 			FontWeight = header.Level <= 3 ? FontWeights.Bold : FontWeights.SemiBold,
 			Margin = new Thickness(0, isFirst ? 0 : 8, 0, header.Level <= 2 ? 4 : 2),
 		};
@@ -365,7 +371,7 @@ public class DTextView : Control {
 		if (!string.IsNullOrWhiteSpace(quote.Author)) {
 			Paragraph authorPara = new() {
 				Margin = new Thickness(0, 0, 0, 3),
-				FontSize = Math.Max(11, FontSize * 0.9),
+				FontSize = SnapToEvenFontSize(FontSize * 0.88, 12.0),
 				FontWeight = FontWeights.SemiBold,
 			};
 			Run authorRun = new($"{quote.Author} wrote:");
@@ -510,7 +516,7 @@ public class DTextView : Control {
 		Paragraph p = new(new Run(codeBlock.Code)) {
 			Margin = new Thickness(0),
 			FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New"),
-			FontSize = Math.Max(11, FontSize * 0.88),
+			FontSize = SnapToEvenFontSize(FontSize * 0.88, 12.0),
 		};
 		section.Blocks.Add(p);
 		return section;
@@ -528,7 +534,7 @@ public class DTextView : Control {
 				case DTextCodeInline code: {
 					Span codeSpan = new(new Run($" {code.Code} ")) {
 						FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New"),
-						FontSize = Math.Max(11, FontSize * 0.88),
+						FontSize = SnapToEvenFontSize(FontSize * 0.88, 12.0),
 					};
 					codeSpan.SetResourceReference(TextElement.BackgroundProperty, "SecondaryRegionBrush");
 					target.Add(codeSpan);
@@ -551,15 +557,15 @@ public class DTextView : Control {
 							break;
 						case DTextStyleKind.Superscript:
 							span.BaselineAlignment = BaselineAlignment.Superscript;
-							span.FontSize = Math.Max(9, FontSize * 0.78);
+							span.FontSize = SnapToEvenFontSize(FontSize * 0.75, 10.0);
 							break;
 						case DTextStyleKind.Subscript:
 							span.BaselineAlignment = BaselineAlignment.Subscript;
-							span.FontSize = Math.Max(9, FontSize * 0.78);
+							span.FontSize = SnapToEvenFontSize(FontSize * 0.75, 10.0);
 							break;
 						case DTextStyleKind.TranslationNote:
 							span.FontStyle = FontStyles.Italic;
-							span.FontSize = Math.Max(10, FontSize * 0.86);
+							span.FontSize = SnapToEvenFontSize(FontSize * 0.86, 12.0);
 							span.SetResourceReference(TextElement.ForegroundProperty, "SecondaryTextBrush");
 							break;
 					}
@@ -740,7 +746,7 @@ public class DTextView : Control {
 			Background = Brushes.Transparent,
 			Padding = new Thickness(0, 0, 28, 0),
 			FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New"),
-			FontSize = Math.Max(11, FontSize * 0.88),
+			FontSize = SnapToEvenFontSize(FontSize * 0.88, 12.0),
 			VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
 			HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
 		};

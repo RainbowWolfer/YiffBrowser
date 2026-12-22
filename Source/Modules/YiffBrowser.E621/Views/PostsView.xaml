@@ -1,4 +1,4 @@
-﻿<UserControl
+<UserControl
 	x:Class="YiffBrowser.E621.Views.PostsView"
 	x:ClassModifier="internal"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -106,7 +106,7 @@
 											Visibility="{Binding HasDTextCollectionDescription, Converter={StaticResource Boolean2VisibilityConverter}}">
 											<c1:DTextView
 												DText="{Binding CollectionDescription}"
-												FontSize="13"
+												FontSize="14"
 												ModuleType="{Binding ModuleType}"
 												Opacity="0.92"/>
 										</ScrollViewer>
@@ -650,7 +650,7 @@
 													Margin="0,1,10,0"
 													VerticalAlignment="Top"
 													DockPanel.Dock="Left"
-													FontSize="15"
+													FontSize="16"
 													Foreground="#22C55E"
 													Icon="CheckmarkCircle_Regular"/>
 												<TextBlock
@@ -753,7 +753,7 @@
 												Text="This collection is empty"/>
 											<TextBlock
 												HorizontalAlignment="Center"
-												FontSize="12.5"
+												FontSize="12"
 												Opacity="0.72"
 												Text="Right-click any post card and choose Add to Collection to add posts here."
 												TextAlignment="Center"

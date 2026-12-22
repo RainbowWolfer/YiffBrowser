@@ -387,7 +387,7 @@
 											x:Name="SelectionCheck"
 											HorizontalAlignment="Center"
 											VerticalAlignment="Center"
-											FontSize="11"
+											FontSize="12"
 											Foreground="{Binding ForegroundBrush}"
 											Icon="Checkmark_Regular"
 											Visibility="Collapsed"/>
@@ -408,7 +408,7 @@
 						Click="GroupEditorNewTab_Click"
 						Cursor="Hand">
 						<StackPanel Orientation="Horizontal">
-							<icons:IconView Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13" Icon="TabAdd_Regular"/>
+							<icons:IconView Margin="0,0,8,0" VerticalAlignment="Center" FontSize="14" Icon="TabAdd_Regular"/>
 							<TextBlock VerticalAlignment="Center" Text="New Tab in Group"/>
 						</StackPanel>
 					</Button>
@@ -423,7 +423,7 @@
 						Click="GroupEditorToggleCollapse_Click"
 						Cursor="Hand">
 						<StackPanel Orientation="Horizontal">
-							<icons:IconView x:Name="GroupEditorCollapseIcon" Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13" Icon="ChevronUp_Regular"/>
+							<icons:IconView x:Name="GroupEditorCollapseIcon" Margin="0,0,8,0" VerticalAlignment="Center" FontSize="14" Icon="ChevronUp_Regular"/>
 							<TextBlock x:Name="GroupEditorCollapseText" VerticalAlignment="Center" Text="Collapse Group"/>
 						</StackPanel>
 					</Button>
@@ -437,7 +437,7 @@
 						Click="GroupEditorUngroup_Click"
 						Cursor="Hand">
 						<StackPanel Orientation="Horizontal">
-							<icons:IconView Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13" Icon="SubtractCircle_Regular"/>
+							<icons:IconView Margin="0,0,8,0" VerticalAlignment="Center" FontSize="14" Icon="SubtractCircle_Regular"/>
 							<TextBlock VerticalAlignment="Center" Text="Ungroup"/>
 						</StackPanel>
 					</Button>
@@ -452,7 +452,7 @@
 						Click="GroupEditorCloseGroup_Click"
 						Cursor="Hand">
 						<StackPanel Orientation="Horizontal">
-							<icons:IconView Margin="0,0,8,0" VerticalAlignment="Center" FontSize="13" Icon="Delete_Regular"/>
+							<icons:IconView Margin="0,0,8,0" VerticalAlignment="Center" FontSize="14" Icon="Delete_Regular"/>
 							<TextBlock VerticalAlignment="Center" Text="Close Group"/>
 						</StackPanel>
 					</Button>
@@ -490,7 +490,7 @@
 								x:Name="GroupHoverCountText"
 								DockPanel.Dock="Right"
 								VerticalAlignment="Center"
-								FontSize="11"
+								FontSize="12"
 								Opacity="0.88"/>
 							<TextBlock
 								x:Name="GroupHoverTitleText"
