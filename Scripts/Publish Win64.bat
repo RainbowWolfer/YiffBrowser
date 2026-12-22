@@ -11,7 +11,7 @@ if errorlevel 1 (
 )
 
 set "RID=win-x64"
-set "SELF_CONTAINED=true"
+set "SELF_CONTAINED=false"
 set "CUSTOM_OUT_DIR="
 set "NO_PAUSE=0"
 set "APP_VERSION="

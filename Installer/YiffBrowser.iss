@@ -19,10 +19,6 @@
   #define TargetArch "x64"
 #endif
 
-#ifndef SelfContained
-  #define SelfContained "1"
-#endif
-
 #if TargetArch == "arm64"
   #define TargetRid "win-arm64"
   #define ArchTag "ARM64"
@@ -46,6 +42,21 @@
   #define BuildOutputDir "..\bin\Publish\" + TargetRid
 #endif
 
+#ifndef SelfContained
+  #if FileExists(BuildOutputDir + "\hostfxr.dll")
+    #define SelfContained "1"
+  #else
+    #define SelfContained "0"
+  #endif
+#endif
+
+#if (SelfContained == "0") && FileExists(BuildOutputDir + "\hostfxr.dll")
+  #error SelfContained=0 was specified, but hostfxr.dll exists in BuildOutputDir (publish output is self-contained).
+#endif
+#if (SelfContained == "1") && !FileExists(BuildOutputDir + "\hostfxr.dll")
+  #error SelfContained=1 was specified, but hostfxr.dll is missing in BuildOutputDir (publish output is framework-dependent).
+#endif
+
 #define MainExePath BuildOutputDir + "\" + MyAppExeName
 #define ExeFileVersion GetVersionNumbersString(MainExePath)
 #ifndef MyAppVersion
@@ -57,8 +68,9 @@
 #endif
 
 ; ==================== Installer Output ====================
-#if SelfContained == "0"
-  #define ModeSuffix "_FxDep"
+; Framework-dependent is the default primary edition (no suffix); self-contained adds _SelfContained
+#if SelfContained == "1"
+  #define ModeSuffix "_SelfContained"
 #else
   #define ModeSuffix ""
 #endif
@@ -98,6 +110,7 @@ ArchitecturesInstallIn64BitMode={#ArchInstall64}
 DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE
 PrivilegesRequired=admin
+PrivilegesRequiredOverridesAllowed=dialog
 CloseApplications=yes
 RestartApplications=no
 ShowLanguageDialog=auto

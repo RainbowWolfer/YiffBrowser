@@ -1,5 +1,7 @@
 param(
 	[string]$Version = "",
+	[string]$Tag = "",
+	[string]$Repository = "",
 	[string]$OutputDir = "release-artifacts",
 	[string]$NotesPath = "bin\Publish\RELEASE_NOTES.md"
 )
@@ -40,6 +42,123 @@ function Assert-NativeArchitecture([string]$PublishDir, [string]$ExpectedMachine
 	}
 }
 
+function Resolve-RepositorySlug([string]$ExplicitRepo) {
+	if (-not [string]::IsNullOrWhiteSpace($ExplicitRepo)) {
+		return $ExplicitRepo.Trim().Trim('/')
+	}
+	if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_REPOSITORY)) {
+		return $env:GITHUB_REPOSITORY.Trim().Trim('/')
+	}
+	try {
+		$remoteUrl = (& git remote get-url origin 2>$null)
+		if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($remoteUrl)) {
+			if ($remoteUrl.Trim() -match 'github\.com[:/]([^/]+/[^/.]+?)(\.git)?$') {
+				return $Matches[1]
+			}
+		}
+	} catch {
+	}
+	return "RainbowWolfer/YiffBrowser"
+}
+
+function Extract-ChangelogSection([string]$ChangelogFile, [string]$TargetVersion) {
+	if (-not (Test-Path $ChangelogFile)) {
+		return ""
+	}
+
+	$lines = Get-Content -Path $ChangelogFile -Encoding UTF8
+	foreach ($sectionHeader in @($TargetVersion, "Unreleased")) {
+		$escaped = [regex]::Escape($sectionHeader)
+		$headerPattern = "^\s*##\s+\[$escaped\]"
+		$capturing = $false
+		$captured = New-Object System.Collections.Generic.List[string]
+
+		foreach ($line in $lines) {
+			if (-not $capturing) {
+				if ($line -match $headerPattern) {
+					$capturing = $true
+				}
+				continue
+			}
+
+			if ($line -match '^\s*##\s+\[') {
+				break
+			}
+			$captured.Add($line)
+		}
+
+		if ($capturing) {
+			$body = ($captured -join "`r`n").Trim()
+			if (-not [string]::IsNullOrWhiteSpace($body)) {
+				return $body
+			}
+		}
+	}
+
+	return ""
+}
+
+function Get-GitChangesSection([string]$CurrentTag, [string]$RepoSlug) {
+	$previousTag = ""
+	try {
+		$mergedTags = @(& git tag --merged HEAD --sort=-v:refname 2>$null)
+		if ($LASTEXITCODE -eq 0 -and $mergedTags.Count -gt 0) {
+			foreach ($candidate in $mergedTags) {
+				$clean = "$candidate".Trim()
+				if ([string]::IsNullOrWhiteSpace($clean)) {
+					continue
+				}
+				if ($clean -ieq $CurrentTag) {
+					continue
+				}
+				if ($clean -match '^v\d+') {
+					$previousTag = $clean
+					break
+				}
+			}
+		}
+	} catch {
+	}
+
+	$rangeSpec = if (-not [string]::IsNullOrWhiteSpace($previousTag)) {
+		"$previousTag..HEAD"
+	} else {
+		"HEAD"
+	}
+
+	$commitLines = New-Object System.Collections.Generic.List[string]
+	try {
+		$logArgs = @("log", $rangeSpec, "--no-merges", "--pretty=format:%H|%h|%s")
+		if ([string]::IsNullOrWhiteSpace($previousTag)) {
+			$logArgs = @("log", "-n", "30", "--no-merges", "--pretty=format:%H|%h|%s")
+		}
+		$rawCommits = @(& git @logArgs 2>$null)
+		if ($LASTEXITCODE -eq 0) {
+			foreach ($entry in $rawCommits) {
+				$text = "$entry".Trim()
+				if ([string]::IsNullOrWhiteSpace($text)) {
+					continue
+				}
+				$parts = $text -split '\|', 3
+				if ($parts.Count -lt 3) {
+					continue
+				}
+				$fullSha = $parts[0].Trim()
+				$shortSha = $parts[1].Trim()
+				$subject = $parts[2].Trim()
+				$commitUrl = "https://github.com/$RepoSlug/commit/$fullSha"
+				$commitLines.Add("- $subject ( [``$shortSha``]($commitUrl) )")
+			}
+		}
+	} catch {
+	}
+
+	return [PSCustomObject]@{
+		PreviousTag = $previousTag
+		CommitLines = $commitLines
+	}
+}
+
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 Set-Location $repoRoot
 
@@ -51,6 +170,17 @@ $Version = $Version.TrimStart('v', 'V')
 if ([string]::IsNullOrWhiteSpace($Version)) {
 	throw "Could not resolve application version."
 }
+
+if ([string]::IsNullOrWhiteSpace($Tag)) {
+	if ($env:GITHUB_REF_TYPE -eq 'tag' -and -not [string]::IsNullOrWhiteSpace($env:GITHUB_REF_NAME)) {
+		$Tag = $env:GITHUB_REF_NAME.Trim()
+	} else {
+		$Tag = "v$Version"
+	}
+}
+
+$repoSlug = Resolve-RepositorySlug -ExplicitRepo $Repository
+$downloadBaseUrl = "https://github.com/$repoSlug/releases/download/$Tag"
 
 $resolvedOutDir = if ([System.IO.Path]::IsPathRooted($OutputDir)) { $OutputDir } else { Join-Path $repoRoot $OutputDir }
 $resolvedNotesPath = if ([System.IO.Path]::IsPathRooted($NotesPath)) { $NotesPath } else { Join-Path $repoRoot $NotesPath }
@@ -72,30 +202,34 @@ $matrixRoot = Join-Path $repoRoot "bin\Publish\matrix"
 $portableMarkerText = "Yiff Browser portable mode marker. Delete this file to store data in Windows LocalAppData.`r`n"
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 
+# Order: Framework-dependent FIRST (default, no suffix), Self-contained SECOND (_SelfContained)
 $targets = @(
 	@{
 		Arch = "x64"
 		Rid = "win-x64"
 		ArchTag = "Win64"
-		SelfContainedBool = "true"
-		SelfContainedFlag = "1"
+		SelfContainedBool = "false"
+		SelfContainedFlag = "0"
 		ModeSuffix = ""
-		EditionLabel = "Full"
-		RuntimeLabel = "Self-Contained (.NET 10 included)"
-		InstallerDesc = "Recommended for most PCs; works offline with zero dependencies"
-		PortableDesc = "Unzip and run anywhere (USB / portable folder, zero dependencies)"
+		RuntimeKey = "FxDep"
 	},
 	@{
 		Arch = "x64"
 		Rid = "win-x64"
 		ArchTag = "Win64"
+		SelfContainedBool = "true"
+		SelfContainedFlag = "1"
+		ModeSuffix = "_SelfContained"
+		RuntimeKey = "SelfContained"
+	},
+	@{
+		Arch = "arm64"
+		Rid = "win-arm64"
+		ArchTag = "ARM64"
 		SelfContainedBool = "false"
 		SelfContainedFlag = "0"
-		ModeSuffix = "_FxDep"
-		EditionLabel = "FxDep"
-		RuntimeLabel = "Framework-Dependent (.NET 10)"
-		InstallerDesc = "Smaller download; automatically downloads .NET 10 Desktop Runtime if missing"
-		PortableDesc = "Lightweight portable zip for PCs with .NET 10 Desktop Runtime installed"
+		ModeSuffix = ""
+		RuntimeKey = "FxDep"
 	},
 	@{
 		Arch = "arm64"
@@ -103,23 +237,8 @@ $targets = @(
 		ArchTag = "ARM64"
 		SelfContainedBool = "true"
 		SelfContainedFlag = "1"
-		ModeSuffix = ""
-		EditionLabel = "Full"
-		RuntimeLabel = "Self-Contained (.NET 10 included)"
-		InstallerDesc = "Native ARM64 installer with bundled runtime; works offline"
-		PortableDesc = "Native ARM64 portable zip with bundled runtime"
-	},
-	@{
-		Arch = "arm64"
-		Rid = "win-arm64"
-		ArchTag = "ARM64"
-		SelfContainedBool = "false"
-		SelfContainedFlag = "0"
-		ModeSuffix = "_FxDep"
-		EditionLabel = "FxDep"
-		RuntimeLabel = "Framework-Dependent (.NET 10)"
-		InstallerDesc = "Lightweight ARM64 installer; auto-downloads .NET 10 Desktop Runtime if missing"
-		PortableDesc = "Lightweight ARM64 portable zip (requires .NET 10 Desktop Runtime)"
+		ModeSuffix = "_SelfContained"
+		RuntimeKey = "SelfContained"
 	}
 )
 
@@ -174,8 +293,8 @@ foreach ($t in $targets) {
 	[System.IO.Compression.ZipFile]::CreateFromDirectory($pubDir, $finalPortable, [System.IO.Compression.CompressionLevel]::Optimal, $false)
 
 	foreach ($pkg in @(
-		@{ Name = $installerName; Path = $finalInstaller; Format = "Installer (.exe)"; Desc = $t.InstallerDesc },
-		@{ Name = $portableName; Path = $finalPortable; Format = "Portable (.zip)"; Desc = $t.PortableDesc }
+		@{ Name = $installerName; Path = $finalInstaller; FormatKey = "Installer" },
+		@{ Name = $portableName; Path = $finalPortable; FormatKey = "Portable" }
 	)) {
 		$item = Get-Item $pkg.Path
 		if ($item.Length -le 0) {
@@ -185,13 +304,12 @@ foreach ($t in $targets) {
 		$sizeMb = ("{0:N1} MB" -f ($item.Length / 1MB))
 		$builtRecords.Add([PSCustomObject]@{
 			ArchTag = $t.ArchTag
-			Format = $pkg.Format
-			Edition = $t.EditionLabel
-			Runtime = $t.RuntimeLabel
+			FormatKey = $pkg.FormatKey
+			RuntimeKey = $t.RuntimeKey
 			FileName = $pkg.Name
+			DownloadUrl = "$downloadBaseUrl/$($pkg.Name)"
 			Size = $sizeMb
 			Sha256 = $hash
-			Description = $pkg.Desc
 		})
 	}
 }
@@ -205,39 +323,77 @@ $checksumLines = $builtRecords | ForEach-Object { "$($_.Sha256)  $($_.FileName)"
 $checksumPath = Join-Path $resolvedOutDir "SHA256SUMS.txt"
 [System.IO.File]::WriteAllLines($checksumPath, $checksumLines, $utf8NoBom)
 
-# Generate structured Release Notes Markdown tables
+function Get-MatrixCellLink([string]$ArchTag, [string]$FormatKey, [string]$RuntimeKey) {
+	$rec = $builtRecords | Where-Object {
+		$_.ArchTag -eq $ArchTag -and $_.FormatKey -eq $FormatKey -and $_.RuntimeKey -eq $RuntimeKey
+	} | Select-Object -First 1
+	if ($null -eq $rec) {
+		throw "Missing matrix record for $ArchTag / $FormatKey / $RuntimeKey"
+	}
+	return "[Download ($($rec.Size))]($($rec.DownloadUrl))"
+}
+
+# Generate 4-section Release Notes: Download -> Overview -> Changes -> SHA256
 $sb = New-Object System.Text.StringBuilder
-[void]$sb.AppendLine('## Download Guide')
+
+# 1. Download
+[void]$sb.AppendLine('## Download')
 [void]$sb.AppendLine('')
-[void]$sb.AppendLine('- **Installer (`.exe`)**: Installs to `Program Files`, creates a Start Menu shortcut, and stores user data in `%LocalAppData%\RainbowWolfer\YiffBrowser`.')
-[void]$sb.AppendLine('- **Portable (`.zip`)**: No installation required. Ships with `.portable` enabled so settings, tabs, collections, and default cache stay self-contained inside `UserData\` next to `YiffBrowser.exe` (can also be toggled in **Settings -> Storage**).')
-[void]$sb.AppendLine('- **Full vs `FxDep`**: **Full** bundles the .NET 10 runtime for offline use; **`FxDep`** (Framework-Dependent) is a much smaller download that uses your system''s .NET 10 Desktop Runtime (the `FxDep` Installer downloads and installs .NET 10 automatically if needed).')
+[void]$sb.AppendLine('> Framework-dependent builds require the **.NET 10 Desktop Runtime** for the matching architecture (the **Full (Installer)** downloads and installs it automatically if missing); self-contained builds include the runtime.')
+[void]$sb.AppendLine('> Portable builds store settings, tabs, collections, and default cache inside a local `UserData` folder next to `YiffBrowser.exe` (configurable in **Settings -> Storage**).')
 [void]$sb.AppendLine('')
 
 foreach ($group in @(
-	@{ Tag = "Win64"; Heading = "### Windows x64 (64-bit Intel / AMD — Standard PCs)" },
-	@{ Tag = "ARM64"; Heading = "### Windows ARM64 (Qualcomm Snapdragon / Windows on ARM)" }
+	@{ Tag = "Win64"; Heading = "### 64-bit Windows (x64)" },
+	@{ Tag = "ARM64"; Heading = "### ARM64 Windows" }
 )) {
+	$fxInst = Get-MatrixCellLink -ArchTag $group.Tag -FormatKey "Installer" -RuntimeKey "FxDep"
+	$scInst = Get-MatrixCellLink -ArchTag $group.Tag -FormatKey "Installer" -RuntimeKey "SelfContained"
+	$fxPort = Get-MatrixCellLink -ArchTag $group.Tag -FormatKey "Portable" -RuntimeKey "FxDep"
+	$scPort = Get-MatrixCellLink -ArchTag $group.Tag -FormatKey "Portable" -RuntimeKey "SelfContained"
+
 	[void]$sb.AppendLine($group.Heading)
-	[void]$sb.AppendLine("")
-	[void]$sb.AppendLine("| Package | Type | Runtime | Size | Notes |")
-	[void]$sb.AppendLine("| :--- | :--- | :--- | ---: | :--- |")
-	foreach ($row in ($builtRecords | Where-Object { $_.ArchTag -eq $group.Tag })) {
-		[void]$sb.AppendLine("| ``$($row.FileName)`` | **$($row.Format)** | $($row.Runtime) | $($row.Size) | $($row.Description) |")
-	}
-	[void]$sb.AppendLine("")
+	[void]$sb.AppendLine('')
+	[void]$sb.AppendLine('| Edition | Framework-dependent | Self-contained |')
+	[void]$sb.AppendLine('| :--- | :--- | :--- |')
+	[void]$sb.AppendLine("| **Full (Installer)** | $fxInst | $scInst |")
+	[void]$sb.AppendLine("| **Portable** | $fxPort | $scPort |")
+	[void]$sb.AppendLine('')
 }
 
-[void]$sb.AppendLine("<details>")
-[void]$sb.AppendLine("<summary><strong>SHA-256 Checksums</strong> (also available in <code>SHA256SUMS.txt</code>)</summary>")
-[void]$sb.AppendLine("")
-[void]$sb.AppendLine('```text')
-foreach ($line in $checksumLines) {
-	[void]$sb.AppendLine($line)
+# 2. Overview (from CHANGELOG.md [Version] or [Unreleased])
+$overviewBody = Extract-ChangelogSection -ChangelogFile (Join-Path $repoRoot "CHANGELOG.md") -TargetVersion $Version
+if (-not [string]::IsNullOrWhiteSpace($overviewBody)) {
+	[void]$sb.AppendLine('## Overview')
+	[void]$sb.AppendLine('')
+	[void]$sb.AppendLine($overviewBody)
+	[void]$sb.AppendLine('')
 }
-[void]$sb.AppendLine('```')
-[void]$sb.AppendLine("</details>")
-[void]$sb.AppendLine("")
+
+# 3. Changes (from Git history since previous tag)
+$changesInfo = Get-GitChangesSection -CurrentTag $Tag -RepoSlug $repoSlug
+if ($changesInfo.CommitLines.Count -gt 0 -or -not [string]::IsNullOrWhiteSpace($changesInfo.PreviousTag)) {
+	[void]$sb.AppendLine('## Changes')
+	[void]$sb.AppendLine('')
+	if (-not [string]::IsNullOrWhiteSpace($changesInfo.PreviousTag)) {
+		[void]$sb.AppendLine("Previous tag: ``$($changesInfo.PreviousTag)``")
+		[void]$sb.AppendLine('')
+	}
+	foreach ($commitLine in $changesInfo.CommitLines) {
+		[void]$sb.AppendLine($commitLine)
+	}
+	[void]$sb.AppendLine('')
+}
+
+# 4. SHA256 Table
+[void]$sb.AppendLine('## SHA256')
+[void]$sb.AppendLine('')
+[void]$sb.AppendLine('| File | SHA256 |')
+[void]$sb.AppendLine('| :--- | :--- |')
+foreach ($rec in $builtRecords) {
+	[void]$sb.AppendLine("| ``$($rec.FileName)`` | ``$($rec.Sha256)`` |")
+}
+[void]$sb.AppendLine('')
 
 [System.IO.File]::WriteAllText($resolvedNotesPath, $sb.ToString(), $utf8NoBom)
 
