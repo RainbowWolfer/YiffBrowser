@@ -1,4 +1,4 @@
-﻿using System.Collections.Specialized;
+using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -35,9 +35,12 @@ public class PostCardListBox : VariableSizedWrapGridView {
 	public PostCardListBox() {
 		SizeChanged += (_, _) => ScheduleRefreshDownloadVisibility();
 		Loaded += (_, _) => ScheduleRefreshDownloadVisibility();
+		Unloaded += (_, _) => LeftHandNavigationHelper.CancelSmoothVerticalScroll(scrollViewer);
 		IsVisibleChanged += (_, e) => {
 			if (e.NewValue is true) {
 				ScheduleRefreshDownloadVisibility();
+			} else {
+				LeftHandNavigationHelper.CancelSmoothVerticalScroll(scrollViewer);
 			}
 		};
 		ItemContainerGenerator.StatusChanged += (_, _) => {
@@ -47,9 +50,14 @@ public class PostCardListBox : VariableSizedWrapGridView {
 		};
 	}
 
+	internal bool ShouldSuppressItemBringIntoView() => true;
+
 	public override void OnApplyTemplate() {
 		base.OnApplyTemplate();
-		scrollViewer?.ScrollChanged -= ScrollViewer_ScrollChanged;
+		if (scrollViewer != null) {
+			LeftHandNavigationHelper.CancelSmoothVerticalScroll(scrollViewer);
+			scrollViewer.ScrollChanged -= ScrollViewer_ScrollChanged;
+		}
 
 		scrollViewer = GetTemplateChild("PART_ScrollViewer") as ScrollViewer;
 		scrollViewer?.ScrollChanged += ScrollViewer_ScrollChanged;
@@ -87,19 +95,19 @@ public class PostCardListBox : VariableSizedWrapGridView {
 		keyboardCursorIndex = -1;
 	}
 
-	public bool EnsureKeyboardCursor(bool bringIntoView = true, bool focusContainer = true) {
+	public bool EnsureKeyboardCursor(bool bringIntoView = true, bool focusContainer = true, bool smoothScroll = true) {
 		if (Items.Count == 0) {
 			ClearKeyboardCursor();
 			return false;
 		}
 
 		if (keyboardCursorIndex >= 0 && keyboardCursorIndex < Items.Count) {
-			SetKeyboardCursorIndex(keyboardCursorIndex, bringIntoView, focusContainer);
+			SetKeyboardCursorIndex(keyboardCursorIndex, bringIntoView, focusContainer, smoothScroll);
 			return true;
 		}
 
 		int firstVisible = FindFirstVisibleItemIndex();
-		SetKeyboardCursorIndex(firstVisible >= 0 ? firstVisible : 0, bringIntoView, focusContainer);
+		SetKeyboardCursorIndex(firstVisible >= 0 ? firstVisible : 0, bringIntoView, focusContainer, smoothScroll);
 		return true;
 	}
 
@@ -156,17 +164,17 @@ public class PostCardListBox : VariableSizedWrapGridView {
 		return true;
 	}
 
-	public void SetKeyboardCursorToItem(object? item, bool bringIntoView = true, bool focusContainer = true) {
+	public void SetKeyboardCursorToItem(object? item, bool bringIntoView = true, bool focusContainer = true, bool smoothScroll = true) {
 		if (item == null) {
 			return;
 		}
 		int idx = Items.IndexOf(item);
 		if (idx >= 0) {
-			SetKeyboardCursorIndex(idx, bringIntoView, focusContainer);
+			SetKeyboardCursorIndex(idx, bringIntoView, focusContainer, smoothScroll);
 		}
 	}
 
-	public void SetKeyboardCursorIndex(int index, bool bringIntoView = true, bool focusContainer = true) {
+	public void SetKeyboardCursorIndex(int index, bool bringIntoView = true, bool focusContainer = true, bool smoothScroll = true) {
 		if (index < 0 || index >= Items.Count) {
 			ClearKeyboardCursor();
 			return;
@@ -182,7 +190,7 @@ public class PostCardListBox : VariableSizedWrapGridView {
 			container.IsKeyboardCursor = true;
 			activeCursorContainer = container;
 			if (bringIntoView) {
-				LeftHandNavigationHelper.BringElementIntoView(container, scrollViewer, padding: 48.0);
+				LeftHandNavigationHelper.BringElementIntoView(container, scrollViewer, padding: 48.0, smooth: smoothScroll);
 			}
 			if (focusContainer) {
 				container.Focus();
@@ -316,9 +324,18 @@ public class PostCardListBoxItem : ListBoxItemEx {
 		set => SetValue(IsKeyboardCursorProperty, value);
 	}
 
-	public PostCardListBoxItem(PostCardListBox parentListBox) => ParentListBox = parentListBox;
+	public PostCardListBoxItem(PostCardListBox parentListBox) {
+		ParentListBox = parentListBox;
+		RequestBringIntoView += OnPostCardItemRequestBringIntoView;
+	}
 
 	public PostCardListBox ParentListBox { get; }
+
+	private void OnPostCardItemRequestBringIntoView(object sender, RequestBringIntoViewEventArgs e) {
+		if (ParentListBox.ShouldSuppressItemBringIntoView()) {
+			e.Handled = true;
+		}
+	}
 
 	protected override void OnSelected(RoutedEventArgs e) => base.OnSelected(e);
 
