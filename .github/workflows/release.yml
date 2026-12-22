@@ -46,21 +46,41 @@ jobs:
         run: |
           call "Scripts\Publish Win64.bat" --no-pause --version "${{ steps.version.outputs.version }}"
 
-      - name: Ensure Inno Setup is installed
+      - name: Install Inno Setup 7
         shell: pwsh
         run: |
-          if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) {
-            $candidates = @(
-              "$env:ProgramFiles\Inno Setup 7\ISCC.exe",
-              "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe",
-              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
-              "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
-            )
-            $found = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
-            if (-not $found) {
-              choco install innosetup -y --no-progress
+          $iscc7 = "$env:ProgramFiles\Inno Setup 7\ISCC.exe"
+          if (-not (Test-Path $iscc7)) {
+            $version = "7.1.1"
+            $tag = "is-7_1_1"
+            $expectedHash = "8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0"
+            $url = "https://github.com/jrsoftware/issrc/releases/download/$tag/innosetup-$version-x64.exe"
+            $installer = Join-Path $env:RUNNER_TEMP "innosetup-$version-x64.exe"
+
+            Write-Host "Downloading Inno Setup $version from $url..."
+            curl.exe -fL --retry 3 --retry-delay 2 -o $installer $url
+            if ($LASTEXITCODE -ne 0) {
+              throw "Failed to download Inno Setup $version (exit code $LASTEXITCODE)."
+            }
+
+            $actualHash = (Get-FileHash -Path $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($actualHash -ne $expectedHash) {
+              Remove-Item $installer -Force -ErrorAction SilentlyContinue
+              throw "Inno Setup SHA-256 mismatch! Expected: $expectedHash, Actual: $actualHash"
+            }
+
+            Write-Host "Installing Inno Setup $version silently..."
+            $proc = Start-Process -FilePath $installer -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/ALLUSERS" -Wait -PassThru
+            if ($proc.ExitCode -ne 0) {
+              throw "Inno Setup installation failed with exit code $($proc.ExitCode)."
             }
           }
+
+          if (-not (Test-Path $iscc7)) {
+            throw "ISCC.exe not found at expected path: $iscc7"
+          }
+          $verOut = & $iscc7 --version
+          Write-Host "Inno Setup 7 ready: $iscc7 (version $verOut)"
 
       - name: Build Inno Setup Installer
         shell: cmd
