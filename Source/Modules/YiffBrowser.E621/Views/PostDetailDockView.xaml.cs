@@ -1,4 +1,4 @@
-﻿using RW.Base.WPF.Extensions;
+using RW.Base.WPF.Extensions;
 using RW.Common.Helpers;
 using RW.Common.WPF.Helpers;
 using RW.Icons;
@@ -1052,7 +1052,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			if (matchesAction(ShortcutActions.NavDown)) {
 				if (DescriptionScrollViewer != null
 					&& DescriptionScrollViewer.ScrollableHeight > 0.5
-					&& DescriptionScrollViewer.VerticalOffset < DescriptionScrollViewer.ScrollableHeight - 2.0) {
+					&& LeftHandNavigationHelper.GetEffectiveVerticalOffset(DescriptionScrollViewer) < DescriptionScrollViewer.ScrollableHeight - 2.0) {
 					LeftHandNavigationHelper.ScrollBy(DescriptionScrollViewer, 0, LeftHandNavigationHelper.DirectionalScrollStep);
 					return true;
 				}
@@ -1343,11 +1343,13 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		try {
 			GeneralTransform transform = container.TransformToAncestor(sv);
 			Rect bounds = transform.TransformBounds(new Rect(0, 0, container.ActualWidth, container.ActualHeight));
-			if (down && bounds.Bottom > sv.ViewportHeight + 4.0 && sv.VerticalOffset < sv.ScrollableHeight - 1.0) {
+			double effectiveOffset = LeftHandNavigationHelper.GetEffectiveVerticalOffset(sv);
+			double pendingDelta = effectiveOffset - sv.VerticalOffset;
+			if (down && (bounds.Bottom - pendingDelta) > sv.ViewportHeight + 4.0 && effectiveOffset < sv.ScrollableHeight - 1.0) {
 				LeftHandNavigationHelper.ScrollBy(sv, 0, LeftHandNavigationHelper.DirectionalScrollStep);
 				return true;
 			}
-			if (!down && bounds.Top < -4.0 && sv.VerticalOffset > 1.0) {
+			if (!down && (bounds.Top - pendingDelta) < -4.0 && effectiveOffset > 1.0) {
 				LeftHandNavigationHelper.ScrollBy(sv, 0, -LeftHandNavigationHelper.DirectionalScrollStep);
 				return true;
 			}

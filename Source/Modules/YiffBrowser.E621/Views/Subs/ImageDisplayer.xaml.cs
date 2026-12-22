@@ -1,4 +1,4 @@
-﻿using DevExpress.Mvvm;
+using DevExpress.Mvvm;
 using RW.Common.Helpers;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -227,6 +227,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 	internal void ZoomIn() => ImageViewer.ZoomIn();
 	internal void ZoomOut() => ImageViewer.ZoomOut();
 	internal void PanBy(double deltaX, double deltaY) => ImageViewer.PanBy(deltaX, deltaY);
+	internal void PanBySmooth(double deltaX, double deltaY) => ImageViewer.PanBySmooth(deltaX, deltaY);
 	internal void ToggleFitOrActual() => ImageViewer.ToggleFitOrActual();
 	internal void FitToWindow() => ImageViewer.Initialize();
 	internal void ActualSize() => ImageViewer.Actual();

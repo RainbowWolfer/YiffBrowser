@@ -16,7 +16,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Improved
 - Upgraded installer and uninstaller to **Inno Setup 7** with per-user / all-users install mode selection, automatic `.NET 10 Desktop Runtime` provisioning, high-DPI dark/light theme support, and 5-language localization.
 - Comprehensive touchscreen interaction improvements for Windows tablets (2-finger pinch-to-zoom and pan in `ImageViewer` and `RelationsGraphView`, directional `PanningMode`, wider splitter/tab touch targets, and anti-jitter drag thresholds).
-- Redesigned post detail header capsule, metadata flyout, comment list pagination placement, smooth `WASD` viewport scrolling in the posts grid, and block tag editor ergonomics.
+- Redesigned post detail header capsule, metadata flyout, comment list pagination placement, smooth `WASD` and `Shift+WASD` viewport scrolling and panning, and block tag editor ergonomics.
 - Optimized indeterminate `ProgressBar` templates using pure `TranslateTransform` animations and visibility-gated storyboards to eliminate idle UI/render thread overhead.
 
 ### Fixed

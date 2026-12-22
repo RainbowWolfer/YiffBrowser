@@ -32,6 +32,8 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	private const double GridDotRadius = 1.2;
 	private const double PanDragThreshold = 3;
 	private const double TouchTapDragThreshold = 10.0;
+	private const double SmoothPanDecayRate = 20.0;
+	private const double SmoothPanSnapEpsilon = 0.5;
 
 	private bool isPanning;
 	private bool panMoved;
@@ -39,6 +41,11 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	private double panStartTranslateX;
 	private double panStartTranslateY;
 	private bool pendingFit;
+
+	private bool smoothPanActive;
+	private double smoothTargetX;
+	private double smoothTargetY;
+	private long smoothLastTimestamp;
 
 	private RelationGraphNodeViewModel? pressedNode;
 	private Point pressedNodeScreen;
@@ -78,6 +85,12 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 				FitToView();
 			}
 		};
+		Unloaded += (_, _) => CancelSmoothPan();
+		IsVisibleChanged += (_, e) => {
+			if (e.NewValue is false) {
+				CancelSmoothPan();
+			}
+		};
 	}
 
 	public int CurrentPage => 1;
@@ -109,6 +122,7 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	}
 
 	public void Dispose() {
+		CancelSmoothPan();
 		if (themeManager != null) {
 			themeManager.ThemeChanged -= OnThemeChanged;
 		}
@@ -207,6 +221,7 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	private void FitView_Click(object sender, RoutedEventArgs e) => FitToView();
 
 	private void ResetZoom_Click(object sender, RoutedEventArgs e) {
+		CancelSmoothPan();
 		double oldScale = WorldScale.ScaleX;
 		if (oldScale <= 0) {
 			oldScale = 1;
@@ -239,6 +254,7 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 		FocusCanvas();
 
 		if (e.ChangedButton == MouseButton.Middle) {
+			CancelSmoothPan();
 			middlePressedNode = FindHitNode(e.OriginalSource);
 			isPanning = true;
 			panMoved = false;
@@ -251,6 +267,7 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 		}
 
 		if (e.ChangedButton == MouseButton.Left && e.StylusDevice == null && IsEmptyViewportHit(e.OriginalSource)) {
+			CancelSmoothPan();
 			middlePressedNode = null;
 			isPanning = true;
 			panMoved = false;
@@ -281,6 +298,7 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	private void Viewport_LostTouchCapture(object sender, TouchEventArgs e) => activeTouchIds.Remove(e.TouchDevice.Id);
 
 	private void Viewport_ManipulationStarting(object sender, ManipulationStartingEventArgs e) {
+		CancelSmoothPan();
 		FocusCanvas();
 		e.ManipulationContainer = Viewport;
 		e.Mode = ManipulationModes.Scale | ManipulationModes.Translate;
@@ -417,6 +435,7 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	}
 
 	private void ZoomAround(Point viewportAnchor, double factor) {
+		CancelSmoothPan();
 		double oldScale = WorldScale.ScaleX;
 		if (oldScale <= 0) {
 			oldScale = 1;
@@ -433,6 +452,7 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	}
 
 	private void FitToView() {
+		CancelSmoothPan();
 		double graphW = viewModel.GraphWidth;
 		double graphH = viewModel.GraphHeight;
 		double viewW = Viewport.ActualWidth;
@@ -462,10 +482,12 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 		}
 
 		const double edgeMargin = 32;
-		double left = (node.X * scale) + WorldTranslate.X;
-		double top = (node.Y * scale) + WorldTranslate.Y;
-		double right = ((node.X + RelationGraphLayoutEngine.NodeWidth) * scale) + WorldTranslate.X;
-		double bottom = ((node.Y + RelationGraphLayoutEngine.NodeHeight) * scale) + WorldTranslate.Y;
+		double baseTx = smoothPanActive ? smoothTargetX : WorldTranslate.X;
+		double baseTy = smoothPanActive ? smoothTargetY : WorldTranslate.Y;
+		double left = (node.X * scale) + baseTx;
+		double top = (node.Y * scale) + baseTy;
+		double right = ((node.X + RelationGraphLayoutEngine.NodeWidth) * scale) + baseTx;
+		double bottom = ((node.Y + RelationGraphLayoutEngine.NodeHeight) * scale) + baseTy;
 
 		double dx = 0;
 		double dy = 0;
@@ -487,8 +509,7 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 		}
 
 		if (Math.Abs(dx) > 0.5 || Math.Abs(dy) > 0.5) {
-			SetTranslate(WorldTranslate.X + dx, WorldTranslate.Y + dy);
-			RedrawGrid();
+			SmoothTranslateTo(baseTx + dx, baseTy + dy);
 		}
 	}
 
@@ -742,8 +763,72 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	}
 
 	internal void PanByKeyboard(double dx, double dy) {
-		SetTranslate(WorldTranslate.X + dx, WorldTranslate.Y + dy);
-		RedrawGrid();
+		double baseX = smoothPanActive ? smoothTargetX : WorldTranslate.X;
+		double baseY = smoothPanActive ? smoothTargetY : WorldTranslate.Y;
+		SmoothTranslateTo(baseX + dx, baseY + dy);
+	}
+
+	private void SmoothTranslateTo(double targetX, double targetY) {
+		if (!LeftHandNavigationHelper.CanAnimateElement(this)
+			|| (Math.Abs(targetX - WorldTranslate.X) <= SmoothPanSnapEpsilon
+				&& Math.Abs(targetY - WorldTranslate.Y) <= SmoothPanSnapEpsilon)) {
+			CancelSmoothPan();
+			SetTranslate(targetX, targetY);
+			RedrawGrid();
+			return;
+		}
+
+		smoothTargetX = targetX;
+		smoothTargetY = targetY;
+		if (!smoothPanActive) {
+			smoothPanActive = true;
+			smoothLastTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
+			CompositionTarget.Rendering += OnSmoothPanRendering;
+		}
+	}
+
+	private void OnSmoothPanRendering(object? sender, EventArgs e) {
+		if (!smoothPanActive) {
+			return;
+		}
+
+		if (!LeftHandNavigationHelper.CanAnimateElement(this)) {
+			CancelSmoothPan();
+			return;
+		}
+
+		long now = System.Diagnostics.Stopwatch.GetTimestamp();
+		double dt = Math.Clamp((now - smoothLastTimestamp) / (double)System.Diagnostics.Stopwatch.Frequency, 0.001, 0.05);
+		smoothLastTimestamp = now;
+
+		double remX = smoothTargetX - WorldTranslate.X;
+		double remY = smoothTargetY - WorldTranslate.Y;
+		if (Math.Abs(remX) <= SmoothPanSnapEpsilon && Math.Abs(remY) <= SmoothPanSnapEpsilon) {
+			SetTranslate(smoothTargetX, smoothTargetY);
+			RedrawGrid();
+			CancelSmoothPan();
+			return;
+		}
+
+		double factor = 1.0 - Math.Exp(-SmoothPanDecayRate * dt);
+		double nextX = WorldTranslate.X + (remX * factor);
+		double nextY = WorldTranslate.Y + (remY * factor);
+		if (Math.Abs(smoothTargetX - nextX) <= SmoothPanSnapEpsilon
+			&& Math.Abs(smoothTargetY - nextY) <= SmoothPanSnapEpsilon) {
+			SetTranslate(smoothTargetX, smoothTargetY);
+			RedrawGrid();
+			CancelSmoothPan();
+		} else {
+			SetTranslate(nextX, nextY);
+			RedrawGrid();
+		}
+	}
+
+	private void CancelSmoothPan() {
+		if (smoothPanActive) {
+			smoothPanActive = false;
+			CompositionTarget.Rendering -= OnSmoothPanRendering;
+		}
 	}
 
 	internal void ZoomFromShortcut(int stepDelta) {

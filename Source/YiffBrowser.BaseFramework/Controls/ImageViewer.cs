@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -30,6 +30,8 @@ public class ImageViewer : Control, IDisposable {
 	private const double DoubleTapMaxHoldMs = 250;
 	private const double DoubleTapMaxDistance = 28.0;
 	private const double TapMoveThreshold = 10.0;
+	private const double SmoothPanDecayRate = 20.0;
+	private const double SmoothPanSnapEpsilon = 0.5;
 
 	#endregion Constants
 
@@ -61,6 +63,10 @@ public class ImageViewer : Control, IDisposable {
 	private long _lastTapUpTimestamp;
 	private Point _lastTapUpPoint;
 
+	private bool _smoothPanActive;
+	private Thickness _smoothPanTarget;
+	private long _smoothPanLastTimestamp;
+
 	private bool _isDisposed;
 
 	public static RoutedCommand MouseMoveCommand { get; } = new(nameof(MouseMove), typeof(ImageViewer));
@@ -86,6 +92,8 @@ public class ImageViewer : Control, IDisposable {
 		IsVisibleChanged += (_, e) => {
 			if (e.NewValue is true) {
 				TryLayoutAfterSize();
+			} else {
+				StopSmoothPan();
 			}
 		};
 	}
@@ -802,6 +810,100 @@ public class ImageViewer : Control, IDisposable {
 		SyncActualFromCurrent();
 	}
 
+	public void PanBySmooth(double deltaX, double deltaY) {
+		if (!HasImage || ActualWidth < 1 || ActualHeight < 1) {
+			return;
+		}
+
+		if (!Shortcuts.LeftHandNavigationHelper.CanAnimateElement(this)) {
+			PanBy(deltaX, deltaY);
+			return;
+		}
+
+		Thickness baseMargin = _smoothPanActive ? _smoothPanTarget : ImageMargin;
+		if (!_smoothPanActive) {
+			CancelViewAnimation();
+		}
+
+		Thickness target = ClampMargin(new Thickness(
+			baseMargin.Left + deltaX,
+			baseMargin.Top + deltaY,
+			0, 0));
+
+		if (Math.Abs(target.Left - ImageMargin.Left) <= SmoothPanSnapEpsilon
+			&& Math.Abs(target.Top - ImageMargin.Top) <= SmoothPanSnapEpsilon) {
+			StopSmoothPan();
+			ImageMargin = target;
+			SyncActualFromCurrent();
+			return;
+		}
+
+		_smoothPanTarget = target;
+		if (!_smoothPanActive) {
+			_smoothPanActive = true;
+			_smoothPanLastTimestamp = System.Diagnostics.Stopwatch.GetTimestamp();
+			CompositionTarget.Rendering += OnSmoothPanRendering;
+		}
+	}
+
+	internal bool IsSmoothPanning => _smoothPanActive;
+
+	internal Thickness SmoothPanTarget => _smoothPanTarget;
+
+	internal void StepSmoothPanForTesting(double dtSeconds) => AdvanceSmoothPan(dtSeconds, useFixedDt: true);
+
+	private void OnSmoothPanRendering(object? sender, EventArgs e) => AdvanceSmoothPan(0.0, useFixedDt: false);
+
+	private void AdvanceSmoothPan(double dtOverrideSeconds, bool useFixedDt) {
+		if (!_smoothPanActive) {
+			return;
+		}
+
+		if (!Shortcuts.LeftHandNavigationHelper.CanAnimateElement(this) || !HasImage || ActualWidth < 1 || ActualHeight < 1) {
+			StopSmoothPan();
+			return;
+		}
+
+		long now = System.Diagnostics.Stopwatch.GetTimestamp();
+		double dt = useFixedDt
+			? Math.Clamp(dtOverrideSeconds, 0.001, 0.05)
+			: Math.Clamp((now - _smoothPanLastTimestamp) / (double)System.Diagnostics.Stopwatch.Frequency, 0.001, 0.05);
+		_smoothPanLastTimestamp = now;
+
+		Thickness clampedTarget = ClampMargin(_smoothPanTarget);
+		_smoothPanTarget = clampedTarget;
+		Thickness current = ImageMargin;
+		double remX = clampedTarget.Left - current.Left;
+		double remY = clampedTarget.Top - current.Top;
+
+		if (Math.Abs(remX) <= SmoothPanSnapEpsilon && Math.Abs(remY) <= SmoothPanSnapEpsilon) {
+			ImageMargin = clampedTarget;
+			SyncActualFromCurrent();
+			StopSmoothPan();
+			return;
+		}
+
+		double factor = 1.0 - Math.Exp(-SmoothPanDecayRate * dt);
+		double nextX = current.Left + (remX * factor);
+		double nextY = current.Top + (remY * factor);
+		if (Math.Abs(clampedTarget.Left - nextX) <= SmoothPanSnapEpsilon
+			&& Math.Abs(clampedTarget.Top - nextY) <= SmoothPanSnapEpsilon) {
+			ImageMargin = clampedTarget;
+			SyncActualFromCurrent();
+			StopSmoothPan();
+		} else {
+			ImageMargin = new Thickness(nextX, nextY, 0, 0);
+			SyncActualFromCurrent();
+		}
+	}
+
+	private void StopSmoothPan() {
+		if (_smoothPanActive) {
+			_smoothPanActive = false;
+			CompositionTarget.Rendering -= OnSmoothPanRendering;
+		}
+	}
+
 	private bool IsApproximatelyFitted() {
 		double fit = GetFitScale();
 		return fit > 0 && Math.Abs(ImageScale - fit) <= Math.Max(fit * FitEpsilon, 0.001);
@@ -844,6 +946,7 @@ public class ImageViewer : Control, IDisposable {
 	}
 
 	private void CancelViewAnimation() {
+		StopSmoothPan();
 		double scale = ImageScale;
 		Thickness margin = ImageMargin;
 		BeginAnimation(ImageScaleProperty, null);

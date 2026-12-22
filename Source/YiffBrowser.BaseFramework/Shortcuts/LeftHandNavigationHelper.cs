@@ -29,21 +29,30 @@ public static class LeftHandNavigationHelper {
 	private static readonly FieldInfo? HcCurrentVerticalOffsetDpField = HcScrollViewerType.GetField(
 		"CurrentVerticalOffsetProperty",
 		BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.FlattenHierarchy);
+	private static readonly FieldInfo? HcCurrentHorizontalOffsetDpField = HcScrollViewerType.GetField(
+		"CurrentHorizontalOffsetProperty",
+		BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.FlattenHierarchy);
 	private static readonly FieldInfo? HcTotalVerticalOffsetField = HcScrollViewerType.GetField(
 		"_totalVerticalOffset",
+		BindingFlags.Instance | BindingFlags.NonPublic);
+	private static readonly FieldInfo? HcTotalHorizontalOffsetField = HcScrollViewerType.GetField(
+		"_totalHorizontalOffset",
 		BindingFlags.Instance | BindingFlags.NonPublic);
 	private static readonly FieldInfo? HcIsRunningField = HcScrollViewerType.GetField(
 		"_isRunning",
 		BindingFlags.Instance | BindingFlags.NonPublic);
 
-	private static readonly Dictionary<ScrollViewer, SmoothVerticalScrollSession> ActiveSmoothSessions = [];
+	private static readonly Dictionary<ScrollViewer, SmoothScrollSession> ActiveSmoothSessions = [];
 	private static bool renderingHookAttached;
 
-	private sealed class SmoothVerticalScrollSession(ScrollViewer scrollViewer, double initialOffset, double targetOffset) {
+	private sealed class SmoothScrollSession(ScrollViewer scrollViewer) {
 		public ScrollViewer ScrollViewer { get; } = scrollViewer;
-		public double TargetOffset { get; set; } = targetOffset;
-		public double PreviousOffset { get; set; } = initialOffset;
-		public double LastAppliedOffset { get; set; } = initialOffset;
+		public double? TargetVertical { get; set; }
+		public double PreviousVertical { get; set; }
+		public double LastAppliedVertical { get; set; }
+		public double? TargetHorizontal { get; set; }
+		public double PreviousHorizontal { get; set; }
+		public double LastAppliedHorizontal { get; set; }
 		public long LastTimestamp { get; set; } = Stopwatch.GetTimestamp();
 		public bool IsApplying { get; set; }
 	}
@@ -439,41 +448,64 @@ public static class LeftHandNavigationHelper {
 		return null;
 	}
 
-	public static bool ScrollBy(ScrollViewer? sv, double deltaX, double deltaY) {
+	public static bool ScrollBy(ScrollViewer? sv, double deltaX, double deltaY, bool smooth = true) {
 		if (sv == null) {
 			return false;
 		}
 
 		bool moved = false;
 		if (Math.Abs(deltaY) > 0.1 && sv.ScrollableHeight > 0.5) {
-			double target = Math.Clamp(sv.VerticalOffset + deltaY, 0, sv.ScrollableHeight);
-			SetVerticalOffset(sv, target);
+			double baseY = smooth ? GetEffectiveVerticalOffset(sv) : sv.VerticalOffset;
+			double target = Math.Clamp(baseY + deltaY, 0.0, sv.ScrollableHeight);
+			if (smooth) {
+				SmoothScrollToVerticalOffset(sv, target);
+			} else {
+				SetVerticalOffset(sv, target);
+			}
 			moved = true;
 		}
 		if (Math.Abs(deltaX) > 0.1 && sv.ScrollableWidth > 0.5) {
-			double target = Math.Clamp(sv.HorizontalOffset + deltaX, 0, sv.ScrollableWidth);
-			SetHorizontalOffset(sv, target);
+			double baseX = smooth ? GetEffectiveHorizontalOffset(sv) : sv.HorizontalOffset;
+			double target = Math.Clamp(baseX + deltaX, 0.0, sv.ScrollableWidth);
+			if (smooth) {
+				SmoothScrollToHorizontalOffset(sv, target);
+			} else {
+				SetHorizontalOffset(sv, target);
+			}
 			moved = true;
 		}
 		return moved;
 	}
 
-	public static bool ScrollToTop(ScrollViewer? sv) {
+	public static bool ScrollToTop(ScrollViewer? sv, bool smooth = false) {
 		if (sv == null) {
 			return false;
 		}
-		bool hadOffset = sv.VerticalOffset > 0.1 || sv.HorizontalOffset > 0.1;
+		bool hadOffset = GetEffectiveVerticalOffset(sv) > 0.1 || GetEffectiveHorizontalOffset(sv) > 0.1;
+		if (smooth && CanAnimateScrollViewer(sv)) {
+			if (sv.ScrollableHeight > 0.5) {
+				SmoothScrollToVerticalOffset(sv, 0.0);
+			}
+			if (sv.ScrollableWidth > 0.5) {
+				SmoothScrollToHorizontalOffset(sv, 0.0);
+			}
+			return hadOffset || sv.ScrollableHeight > 0.5;
+		}
 		SetVerticalOffset(sv, 0);
 		SetHorizontalOffset(sv, 0);
 		sv.ScrollToHome();
 		return hadOffset || sv.ScrollableHeight > 0.5;
 	}
 
-	public static bool ScrollToBottom(ScrollViewer? sv) {
+	public static bool ScrollToBottom(ScrollViewer? sv, bool smooth = false) {
 		if (sv == null || sv.ScrollableHeight <= 0.5) {
 			return false;
 		}
-		SetVerticalOffset(sv, sv.ScrollableHeight);
+		if (smooth && CanAnimateScrollViewer(sv)) {
+			SmoothScrollToVerticalOffset(sv, sv.ScrollableHeight);
+		} else {
+			SetVerticalOffset(sv, sv.ScrollableHeight);
+		}
 		return true;
 	}
 
@@ -486,12 +518,16 @@ public static class LeftHandNavigationHelper {
 
 	public static void SetHorizontalOffset(ScrollViewer sv, double offset) {
 		double clamped = Math.Max(0, offset);
-		if (sv is HandyControl.Controls.ScrollViewer hcSv) {
-			hcSv.ScrollToHorizontalOffsetWithAnimation(clamped, 1);
-		}
-		sv.ScrollToVerticalOffset(sv.VerticalOffset);
+		CancelSmoothHorizontalScroll(sv);
+		StopHandyControlHorizontalAnimation(sv, clamped);
 		sv.ScrollToHorizontalOffset(clamped);
 	}
+
+	public static double GetEffectiveVerticalOffset(ScrollViewer sv) =>
+		TryGetSmoothVerticalTarget(sv, out double target) ? target : sv.VerticalOffset;
+
+	public static double GetEffectiveHorizontalOffset(ScrollViewer sv) =>
+		TryGetSmoothHorizontalTarget(sv, out double target) ? target : sv.HorizontalOffset;
 
 	public static void SmoothScrollToVerticalOffset(ScrollViewer sv, double offset) {
 		double clamped = Math.Clamp(offset, 0.0, sv.ScrollableHeight);
@@ -504,18 +540,50 @@ public static class LeftHandNavigationHelper {
 			return;
 		}
 
-		if (ActiveSmoothSessions.TryGetValue(sv, out SmoothVerticalScrollSession? existing)) {
-			existing.TargetOffset = clamped;
-			return;
+		if (!ActiveSmoothSessions.TryGetValue(sv, out SmoothScrollSession? session)) {
+			session = new SmoothScrollSession(sv);
+			ActiveSmoothSessions[sv] = session;
+			AttachSmoothScrollGuards(sv);
 		}
-
-		SmoothVerticalScrollSession session = new(sv, sv.VerticalOffset, clamped);
-		ActiveSmoothSessions[sv] = session;
-		AttachSmoothScrollGuards(sv);
+		if (session.TargetVertical == null) {
+			session.PreviousVertical = sv.VerticalOffset;
+			session.LastAppliedVertical = sv.VerticalOffset;
+			if (session.TargetHorizontal == null) {
+				session.LastTimestamp = Stopwatch.GetTimestamp();
+			}
+		}
+		session.TargetVertical = clamped;
 		EnsureRenderingSubscription();
 	}
 
-	public static void CancelSmoothVerticalScroll(ScrollViewer? sv) {
+	public static void SmoothScrollToHorizontalOffset(ScrollViewer sv, double offset) {
+		double clamped = Math.Clamp(offset, 0.0, sv.ScrollableWidth);
+		StopHandyControlHorizontalAnimation(sv, sv.HorizontalOffset);
+
+		if (!CanAnimateScrollViewer(sv) || Math.Abs(clamped - sv.HorizontalOffset) <= SmoothScrollSnapEpsilon) {
+			CancelSmoothHorizontalScroll(sv);
+			StopHandyControlHorizontalAnimation(sv, clamped);
+			sv.ScrollToHorizontalOffset(clamped);
+			return;
+		}
+
+		if (!ActiveSmoothSessions.TryGetValue(sv, out SmoothScrollSession? session)) {
+			session = new SmoothScrollSession(sv);
+			ActiveSmoothSessions[sv] = session;
+			AttachSmoothScrollGuards(sv);
+		}
+		if (session.TargetHorizontal == null) {
+			session.PreviousHorizontal = sv.HorizontalOffset;
+			session.LastAppliedHorizontal = sv.HorizontalOffset;
+			if (session.TargetVertical == null) {
+				session.LastTimestamp = Stopwatch.GetTimestamp();
+			}
+		}
+		session.TargetHorizontal = clamped;
+		EnsureRenderingSubscription();
+	}
+
+	public static void CancelSmoothScroll(ScrollViewer? sv) {
 		if (sv == null) {
 			return;
 		}
@@ -525,9 +593,38 @@ public static class LeftHandNavigationHelper {
 		}
 	}
 
+	public static void CancelSmoothVerticalScroll(ScrollViewer? sv) {
+		if (sv == null || !ActiveSmoothSessions.TryGetValue(sv, out SmoothScrollSession? session)) {
+			return;
+		}
+		session.TargetVertical = null;
+		if (session.TargetHorizontal == null) {
+			CancelSmoothScroll(sv);
+		}
+	}
+
+	public static void CancelSmoothHorizontalScroll(ScrollViewer? sv) {
+		if (sv == null || !ActiveSmoothSessions.TryGetValue(sv, out SmoothScrollSession? session)) {
+			return;
+		}
+		session.TargetHorizontal = null;
+		if (session.TargetVertical == null) {
+			CancelSmoothScroll(sv);
+		}
+	}
+
 	public static bool TryGetSmoothVerticalTarget(ScrollViewer? sv, out double targetOffset) {
-		if (sv != null && ActiveSmoothSessions.TryGetValue(sv, out SmoothVerticalScrollSession? session)) {
-			targetOffset = session.TargetOffset;
+		if (sv != null && ActiveSmoothSessions.TryGetValue(sv, out SmoothScrollSession? session) && session.TargetVertical is double v) {
+			targetOffset = v;
+			return true;
+		}
+		targetOffset = 0.0;
+		return false;
+	}
+
+	public static bool TryGetSmoothHorizontalTarget(ScrollViewer? sv, out double targetOffset) {
+		if (sv != null && ActiveSmoothSessions.TryGetValue(sv, out SmoothScrollSession? session) && session.TargetHorizontal is double h) {
+			targetOffset = h;
 			return true;
 		}
 		targetOffset = 0.0;
@@ -538,10 +635,12 @@ public static class LeftHandNavigationHelper {
 
 	internal static bool AllowHeadlessSmoothScrollForTesting { get; set; }
 
+	public static bool CanAnimateElement(UIElement element) =>
+		element.IsVisible || (AllowHeadlessSmoothScrollForTesting && element.Visibility == Visibility.Visible);
+
 	internal static void StepSmoothScrollForTesting(double dtSeconds) => AdvanceAllSmoothSessions(dtSeconds, useFixedDt: true);
 
-	private static bool CanAnimateScrollViewer(ScrollViewer sv) =>
-		sv.IsVisible || (AllowHeadlessSmoothScrollForTesting && sv.Visibility == Visibility.Visible);
+	private static bool CanAnimateScrollViewer(ScrollViewer sv) => CanAnimateElement(sv);
 
 	private static void StopHandyControlVerticalAnimation(ScrollViewer sv, double syncOffset) {
 		if (sv is not HandyControl.Controls.ScrollViewer hcSv) {
@@ -552,6 +651,18 @@ public static class LeftHandNavigationHelper {
 			hcSv.SetCurrentValue(vDp, syncOffset);
 		}
 		HcTotalVerticalOffsetField?.SetValue(hcSv, syncOffset);
+		HcIsRunningField?.SetValue(hcSv, false);
+	}
+
+	private static void StopHandyControlHorizontalAnimation(ScrollViewer sv, double syncOffset) {
+		if (sv is not HandyControl.Controls.ScrollViewer hcSv) {
+			return;
+		}
+		if (HcCurrentHorizontalOffsetDpField?.GetValue(null) is DependencyProperty hDp) {
+			hcSv.BeginAnimation(hDp, null);
+			hcSv.SetCurrentValue(hDp, syncOffset);
+		}
+		HcTotalHorizontalOffsetField?.SetValue(hcSv, syncOffset);
 		HcIsRunningField?.SetValue(hcSv, false);
 	}
 
@@ -578,13 +689,14 @@ public static class LeftHandNavigationHelper {
 	private static void CancelOnUserInput(ScrollViewer? sv) {
 		if (sv != null) {
 			StopHandyControlVerticalAnimation(sv, sv.VerticalOffset);
-			CancelSmoothVerticalScroll(sv);
+			StopHandyControlHorizontalAnimation(sv, sv.HorizontalOffset);
+			CancelSmoothScroll(sv);
 		}
 	}
 
 	private static void OnSmoothScrollViewerUnloaded(object sender, RoutedEventArgs e) {
 		if (sender is ScrollViewer sv) {
-			CancelSmoothVerticalScroll(sv);
+			CancelSmoothScroll(sv);
 		}
 	}
 
@@ -614,46 +726,82 @@ public static class LeftHandNavigationHelper {
 		long now = Stopwatch.GetTimestamp();
 		List<ScrollViewer> completedOrCanceled = [];
 
-		foreach ((ScrollViewer sv, SmoothVerticalScrollSession session) in ActiveSmoothSessions) {
+		foreach ((ScrollViewer sv, SmoothScrollSession session) in ActiveSmoothSessions) {
 			if (!CanAnimateScrollViewer(sv)) {
 				completedOrCanceled.Add(sv);
 				continue;
 			}
 
-			double layoutOffset = sv.VerticalOffset;
-			bool matchesExpected = Math.Abs(layoutOffset - session.LastAppliedOffset) <= ExternalScrollCancelThreshold
-				|| Math.Abs(layoutOffset - session.PreviousOffset) <= ExternalScrollCancelThreshold;
-			if (!session.IsApplying && !matchesExpected) {
-				completedOrCanceled.Add(sv);
-				continue;
-			}
-
-			double current = Math.Abs(layoutOffset - session.LastAppliedOffset) <= ExternalScrollCancelThreshold
-				? layoutOffset
-				: session.LastAppliedOffset;
-
 			double dt = useFixedDt
 				? Math.Clamp(dtOverrideSeconds, 0.001, 0.05)
 				: Math.Clamp((now - session.LastTimestamp) / (double)Stopwatch.Frequency, 0.001, 0.05);
 			session.LastTimestamp = now;
+			double factor = 1.0 - Math.Exp(-SmoothScrollDecayRate * dt);
 
-			double clampedTarget = Math.Clamp(session.TargetOffset, 0.0, sv.ScrollableHeight);
-			session.TargetOffset = clampedTarget;
-			double remaining = clampedTarget - current;
+			if (session.TargetVertical is double rawTargetV) {
+				double layoutV = sv.VerticalOffset;
+				bool matchesV = Math.Abs(layoutV - session.LastAppliedVertical) <= ExternalScrollCancelThreshold
+					|| Math.Abs(layoutV - session.PreviousVertical) <= ExternalScrollCancelThreshold;
+				if (!session.IsApplying && !matchesV) {
+					session.TargetVertical = null;
+				} else {
+					double currentV = Math.Abs(layoutV - session.LastAppliedVertical) <= ExternalScrollCancelThreshold
+						? layoutV
+						: session.LastAppliedVertical;
+					double clampedV = Math.Clamp(rawTargetV, 0.0, sv.ScrollableHeight);
+					session.TargetVertical = clampedV;
+					double remainingV = clampedV - currentV;
 
-			if (Math.Abs(remaining) <= SmoothScrollSnapEpsilon) {
-				ApplySmoothOffset(session, current, clampedTarget, syncHandyControl: true, flushLayout: useFixedDt);
-				completedOrCanceled.Add(sv);
-				continue;
+					if (Math.Abs(remainingV) <= SmoothScrollSnapEpsilon) {
+						ApplySmoothVertical(session, currentV, clampedV, syncHandyControl: true);
+						session.TargetVertical = null;
+					} else {
+						double nextV = currentV + (remainingV * factor);
+						if (Math.Abs(clampedV - nextV) <= SmoothScrollSnapEpsilon) {
+							ApplySmoothVertical(session, currentV, clampedV, syncHandyControl: true);
+							session.TargetVertical = null;
+						} else {
+							ApplySmoothVertical(session, currentV, nextV, syncHandyControl: false);
+						}
+					}
+				}
 			}
 
-			double factor = 1.0 - Math.Exp(-SmoothScrollDecayRate * dt);
-			double next = current + (remaining * factor);
-			if (Math.Abs(clampedTarget - next) <= SmoothScrollSnapEpsilon) {
-				ApplySmoothOffset(session, current, clampedTarget, syncHandyControl: true, flushLayout: useFixedDt);
+			if (session.TargetHorizontal is double rawTargetH) {
+				double layoutH = sv.HorizontalOffset;
+				bool matchesH = Math.Abs(layoutH - session.LastAppliedHorizontal) <= ExternalScrollCancelThreshold
+					|| Math.Abs(layoutH - session.PreviousHorizontal) <= ExternalScrollCancelThreshold;
+				if (!session.IsApplying && !matchesH) {
+					session.TargetHorizontal = null;
+				} else {
+					double currentH = Math.Abs(layoutH - session.LastAppliedHorizontal) <= ExternalScrollCancelThreshold
+						? layoutH
+						: session.LastAppliedHorizontal;
+					double clampedH = Math.Clamp(rawTargetH, 0.0, sv.ScrollableWidth);
+					session.TargetHorizontal = clampedH;
+					double remainingH = clampedH - currentH;
+
+					if (Math.Abs(remainingH) <= SmoothScrollSnapEpsilon) {
+						ApplySmoothHorizontal(session, currentH, clampedH, syncHandyControl: true);
+						session.TargetHorizontal = null;
+					} else {
+						double nextH = currentH + (remainingH * factor);
+						if (Math.Abs(clampedH - nextH) <= SmoothScrollSnapEpsilon) {
+							ApplySmoothHorizontal(session, currentH, clampedH, syncHandyControl: true);
+							session.TargetHorizontal = null;
+						} else {
+							ApplySmoothHorizontal(session, currentH, nextH, syncHandyControl: false);
+						}
+					}
+				}
+			}
+
+			if (useFixedDt) {
+				sv.UpdateLayout();
+			}
+
+			if (session.TargetVertical == null && session.TargetHorizontal == null) {
 				completedOrCanceled.Add(sv);
-			} else {
-				ApplySmoothOffset(session, current, next, syncHandyControl: false, flushLayout: useFixedDt);
 			}
 		}
 
@@ -666,19 +814,31 @@ public static class LeftHandNavigationHelper {
 		UpdateRenderingSubscription();
 	}
 
-	private static void ApplySmoothOffset(SmoothVerticalScrollSession session, double previousOffset, double targetOffset, bool syncHandyControl, bool flushLayout) {
+	private static void ApplySmoothVertical(SmoothScrollSession session, double previousOffset, double targetOffset, bool syncHandyControl) {
 		session.IsApplying = true;
 		try {
 			double clamped = Math.Clamp(targetOffset, 0.0, session.ScrollViewer.ScrollableHeight);
 			if (syncHandyControl) {
 				StopHandyControlVerticalAnimation(session.ScrollViewer, clamped);
 			}
-			session.PreviousOffset = previousOffset;
-			session.LastAppliedOffset = clamped;
+			session.PreviousVertical = previousOffset;
+			session.LastAppliedVertical = clamped;
 			session.ScrollViewer.ScrollToVerticalOffset(clamped);
-			if (flushLayout) {
-				session.ScrollViewer.UpdateLayout();
+		} finally {
+			session.IsApplying = false;
+		}
+	}
+
+	private static void ApplySmoothHorizontal(SmoothScrollSession session, double previousOffset, double targetOffset, bool syncHandyControl) {
+		session.IsApplying = true;
+		try {
+			double clamped = Math.Clamp(targetOffset, 0.0, session.ScrollViewer.ScrollableWidth);
+			if (syncHandyControl) {
+				StopHandyControlHorizontalAnimation(session.ScrollViewer, clamped);
 			}
+			session.PreviousHorizontal = previousOffset;
+			session.LastAppliedHorizontal = clamped;
+			session.ScrollViewer.ScrollToHorizontalOffset(clamped);
 		} finally {
 			session.IsApplying = false;
 		}

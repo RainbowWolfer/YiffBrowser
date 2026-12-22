@@ -951,16 +951,16 @@ internal sealed class E621ShortcutDispatcher {
 				displayer.ZoomOut();
 				return true;
 			case ShortcutActions.ImagePanUp:
-				displayer.PanBy(0, ImagePanStep);
+				displayer.PanBySmooth(0, ImagePanStep);
 				return true;
 			case ShortcutActions.ImagePanDown:
-				displayer.PanBy(0, -ImagePanStep);
+				displayer.PanBySmooth(0, -ImagePanStep);
 				return true;
 			case ShortcutActions.ImagePanLeft:
-				displayer.PanBy(ImagePanStep, 0);
+				displayer.PanBySmooth(ImagePanStep, 0);
 				return true;
 			case ShortcutActions.ImagePanRight:
-				displayer.PanBy(-ImagePanStep, 0);
+				displayer.PanBySmooth(-ImagePanStep, 0);
 				return true;
 			case ShortcutActions.ImageToggleFitActual:
 				displayer.ToggleFitOrActual();
@@ -1119,10 +1119,10 @@ internal sealed class E621ShortcutDispatcher {
 			return LeftHandNavigationHelper.ScrollBy(sv, LeftHandNavigationHelper.StandaloneScrollStep, 0);
 		}
 		if (matchesAction(ShortcutActions.NavScrollTop)) {
-			return LeftHandNavigationHelper.ScrollToTop(sv);
+			return LeftHandNavigationHelper.ScrollToTop(sv, smooth: true);
 		}
 		if (matchesAction(ShortcutActions.NavScrollBottom)) {
-			return LeftHandNavigationHelper.ScrollToBottom(sv);
+			return LeftHandNavigationHelper.ScrollToBottom(sv, smooth: true);
 		}
 		return false;
 	}

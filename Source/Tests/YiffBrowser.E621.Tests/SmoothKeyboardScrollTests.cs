@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -122,9 +123,130 @@ public class SmoothKeyboardScrollTests {
 				Assert.False(LeftHandNavigationHelper.IsSmoothRenderingHookAttached);
 			} finally {
 				if (hwndSource?.RootVisual is PostCardListBox lb && lb.ScrollViewer != null) {
-					LeftHandNavigationHelper.CancelSmoothVerticalScroll(lb.ScrollViewer);
+					LeftHandNavigationHelper.CancelSmoothScroll(lb.ScrollViewer);
 				}
 				hwndSource?.Dispose();
+				LeftHandNavigationHelper.AllowHeadlessSmoothScrollForTesting = false;
+			}
+		});
+	}
+
+	[Fact]
+	public void ScrollBy_ShiftWasd2D_GlidesVerticalAndHorizontalSmoothly_AndAccumulatesRepeats() {
+		WpfTestApplicationHost.Run(() => {
+			LeftHandNavigationHelper.AllowHeadlessSmoothScrollForTesting = true;
+			HwndSource? hwndSource = null;
+			try {
+				HandyControl.Controls.ScrollViewer sv = new() {
+					Width = 300,
+					Height = 300,
+					CanContentScroll = false,
+					HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+					VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+					Content = new Border { Width = 1200, Height = 1200 },
+				};
+				hwndSource = CreateHiddenHwndHost(sv, width: 300, height: 300);
+				sv.Measure(new Size(300, 300));
+				sv.Arrange(new Rect(0, 0, 300, 300));
+				sv.UpdateLayout();
+
+				Assert.True(sv.ScrollableWidth > 800);
+				Assert.True(sv.ScrollableHeight > 800);
+
+				// Shift+S (down 240) + Shift+D (right 240)
+				Assert.True(LeftHandNavigationHelper.ScrollBy(sv, LeftHandNavigationHelper.StandaloneScrollStep, LeftHandNavigationHelper.StandaloneScrollStep));
+				Assert.Equal(0.0, sv.VerticalOffset, precision: 2);
+				Assert.Equal(0.0, sv.HorizontalOffset, precision: 2);
+
+				LeftHandNavigationHelper.StepSmoothScrollForTesting(0.016);
+				double v1 = sv.VerticalOffset;
+				double h1 = sv.HorizontalOffset;
+				Assert.True(v1 > 10.0 && v1 < 230.0);
+				Assert.True(h1 > 10.0 && h1 < 230.0);
+
+				// Repeat Shift+S (+240 -> 480) and Shift+W (-120 -> 360) mid-flight
+				Assert.True(LeftHandNavigationHelper.ScrollBy(sv, 0, LeftHandNavigationHelper.StandaloneScrollStep));
+				Assert.True(LeftHandNavigationHelper.TryGetSmoothVerticalTarget(sv, out double targetV));
+				Assert.Equal(480.0, targetV, precision: 2);
+
+				Assert.True(LeftHandNavigationHelper.ScrollBy(sv, 0, -120.0));
+				Assert.True(LeftHandNavigationHelper.TryGetSmoothVerticalTarget(sv, out double adjustedV));
+				Assert.Equal(360.0, adjustedV, precision: 2);
+
+				for (int i = 0; i < 35; i++) {
+					LeftHandNavigationHelper.StepSmoothScrollForTesting(0.016);
+				}
+
+				Assert.Equal(360.0, sv.VerticalOffset, precision: 1);
+				Assert.Equal(240.0, sv.HorizontalOffset, precision: 1);
+				Assert.False(LeftHandNavigationHelper.IsSmoothRenderingHookAttached);
+
+				// Smooth ScrollToTop (Alt+W / Home) glides back to (0, 0)
+				Assert.True(LeftHandNavigationHelper.ScrollToTop(sv, smooth: true));
+				LeftHandNavigationHelper.StepSmoothScrollForTesting(0.016);
+				Assert.True(sv.VerticalOffset > 10.0 && sv.VerticalOffset < 350.0);
+				for (int i = 0; i < 35; i++) {
+					LeftHandNavigationHelper.StepSmoothScrollForTesting(0.016);
+				}
+				Assert.Equal(0.0, sv.VerticalOffset, precision: 1);
+				Assert.Equal(0.0, sv.HorizontalOffset, precision: 1);
+				Assert.False(LeftHandNavigationHelper.IsSmoothRenderingHookAttached);
+			} finally {
+				if (hwndSource?.RootVisual is ScrollViewer rootSv) {
+					LeftHandNavigationHelper.CancelSmoothScroll(rootSv);
+				}
+				hwndSource?.Dispose();
+				LeftHandNavigationHelper.AllowHeadlessSmoothScrollForTesting = false;
+			}
+		});
+	}
+
+	[Fact]
+	public void ImageViewer_PanBySmooth_ShiftWasdGlidesAndCancelsOnDirectInteraction() {
+		WpfTestApplicationHost.Run(() => {
+			LeftHandNavigationHelper.AllowHeadlessSmoothScrollForTesting = true;
+			ImageViewer viewer = new();
+			try {
+				PropertyInfo origW = typeof(ImageViewer).GetProperty("ImageOriginalWidth", BindingFlags.Instance | BindingFlags.NonPublic)!;
+				PropertyInfo origH = typeof(ImageViewer).GetProperty("ImageOriginalHeight", BindingFlags.Instance | BindingFlags.NonPublic)!;
+				FieldInfo isLoadedField = typeof(ImageViewer).GetField("_isLoaded", BindingFlags.Instance | BindingFlags.NonPublic)!;
+				origW.SetValue(viewer, 1000d);
+				origH.SetValue(viewer, 1000d);
+				isLoadedField.SetValue(viewer, true);
+
+				viewer.Measure(new Size(500, 500));
+				viewer.Arrange(new Rect(0, 0, 500, 500));
+				viewer.Initialize();
+
+				// Zoom in 2x -> 1000x1000 displayed in 500x500 viewport, centered at (-250, -250)
+				viewer.ApplyManipulationDelta(new Point(250, 250), new Vector(2.0, 2.0), new Vector(0, 0));
+				Assert.Equal(-250.0, viewer.ImageMargin.Left, precision: 2);
+				Assert.Equal(-250.0, viewer.ImageMargin.Top, precision: 2);
+
+				// Shift+D (-120 X) + Shift+W (+120 Y)
+				viewer.PanBySmooth(-120.0, 120.0);
+				Assert.True(viewer.IsSmoothPanning);
+				Assert.Equal(-250.0, viewer.ImageMargin.Left, precision: 2);
+				Assert.Equal(-250.0, viewer.ImageMargin.Top, precision: 2);
+
+				viewer.StepSmoothPanForTesting(0.016);
+				Assert.True(viewer.ImageMargin.Left < -255.0 && viewer.ImageMargin.Left > -365.0);
+				Assert.True(viewer.ImageMargin.Top > -245.0 && viewer.ImageMargin.Top < -135.0);
+
+				for (int i = 0; i < 35; i++) {
+					viewer.StepSmoothPanForTesting(0.016);
+				}
+				Assert.Equal(-370.0, viewer.ImageMargin.Left, precision: 1);
+				Assert.Equal(-130.0, viewer.ImageMargin.Top, precision: 1);
+				Assert.False(viewer.IsSmoothPanning);
+
+				// Direct touch PanBy immediately cancels active smooth pan
+				viewer.PanBySmooth(100.0, -100.0);
+				Assert.True(viewer.IsSmoothPanning);
+				viewer.PanBy(10.0, 0.0);
+				Assert.False(viewer.IsSmoothPanning);
+			} finally {
+				viewer.Dispose();
 				LeftHandNavigationHelper.AllowHeadlessSmoothScrollForTesting = false;
 			}
 		});
