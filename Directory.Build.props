@@ -16,7 +16,7 @@
 		<Company>RainbowWolfer</Company>
 		<Copyright>RainbowWolfer</Copyright>
 
-		<Version>0.0.2</Version>
+		<Version>0.0.3</Version>
 		<BuildTime>$([System.DateTime]::Now.ToString('yyyyMMdd.HHmm'))</BuildTime>
 		<InformationalVersion>$(Version)-build.$(BuildTime)-$(Configuration)</InformationalVersion>
 
