@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Optimized indeterminate `ProgressBar` templates using pure `TranslateTransform` animations and visibility-gated storyboards to eliminate idle UI/render thread overhead.
 
 ### Fixed
+- Fixed video timeline scrubber ghost-drag seek loop causing frame jitter around a timestamp when scrubbing or switching across multiple playing windows.
 - Fixed multi-selected tab highlight state corruption when switching or reordering tabs via touchscreen input.
 - Fixed video player HWND overlay obscuring the `Ctrl+Tab` MRU tab switcher and dynamic button `ClippingBorder` truncating loading indicators.
 - Preserved borderless fullscreen state and restored window bounds accurately across multi-window session restarts.

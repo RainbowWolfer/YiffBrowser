@@ -1,4 +1,4 @@
-﻿using DevExpress.Mvvm;
+using DevExpress.Mvvm;
 using FlyleafLib;
 using FlyleafLib.MediaPlayer;
 using RW.Common.Helpers;
@@ -1118,6 +1118,12 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		}
 		pendingLoopPlay = false;
 		Player.TogglePlayPauseEx();
+		if (IsPlayerPlaying(Player)) {
+			PauseOthers();
+			resumeWhenVisible = true;
+		} else {
+			resumeWhenVisible = false;
+		}
 		WindowsMediaSession.Update(this, claim: true);
 	}
 
@@ -1272,6 +1278,12 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	private void PlaybackControl_PlaybackToggled(object? sender, EventArgs e) {
 		pendingLoopPlay = false;
 		if (Player != null && !isBlockedByBlacklist) {
+			if (IsPlayerPlaying(Player)) {
+				PauseOthers();
+				resumeWhenVisible = true;
+			} else {
+				resumeWhenVisible = false;
+			}
 			WindowsMediaSession.Update(this, claim: true);
 		}
 	}
@@ -1283,6 +1295,12 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 
 		pendingLoopPlay = false;
 		Player.TogglePlayPauseEx();
+		if (IsPlayerPlaying(Player)) {
+			PauseOthers();
+			resumeWhenVisible = true;
+		} else {
+			resumeWhenVisible = false;
+		}
 		WindowsMediaSession.Update(this, claim: true);
 
 		Dispatcher.BeginInvoke(() => {

@@ -1,5 +1,6 @@
-﻿using FlyleafLib.MediaPlayer;
+using FlyleafLib.MediaPlayer;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -12,6 +13,8 @@ using YiffBrowser.BaseFramework.Services;
 namespace YiffBrowser.BaseFramework.Controls;
 
 public class PlaybackControl : ContentControl, INotifyPropertyChanged {
+	private const long PreviewSeekMinIntervalMs = 40;
+
 	public event PropertyChangedEventHandler? PropertyChanged;
 	private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
@@ -24,9 +27,18 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 		nameof(Player),
 		typeof(Player),
 		typeof(PlaybackControl),
-		new PropertyMetadata(null)
+		new PropertyMetadata(null, OnPlayerChanged)
 	);
 
+	private static void OnPlayerChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is PlaybackControl control) {
+			control.positionSlider?.CancelScrub();
+			control.isScrubbing = false;
+			control.wasPlayingBeforeDrag = false;
+			control.lastPreviewSeekMs = -1;
+			control.NotifyCurTimeFromPlayer();
+		}
+	}
 
 	public VideoControlsParameters VideoControlsParameters {
 		get => (VideoControlsParameters)GetValue(VideoControlsParametersProperty);
@@ -40,12 +52,22 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 		new PropertyMetadata(null)
 	);
 
-
 	public bool IsPlaying => Player != null && Player.IsPlaying;
 
 	public long CurTime {
-		get => Player?.CurTime ?? 0;
-		set => Player?.CurTime = value;
+		get => isScrubbing ? pendingScrubTicks : (Player?.CurTime ?? 0);
+		set {
+			// Guard against TwoWay Slider coercion / rounding writing back during timer refreshes
+			// or outside an active user scrub gesture.
+			if (syncingCurTimeFromPlayer || !isScrubbing || Player == null) {
+				return;
+			}
+
+			long clampedTicks = ClampTicksToDuration(value);
+			pendingScrubTicks = clampedTicks;
+			UpdatePlayTimeText();
+			TryPreviewSeekDuringScrub(clampedTicks);
+		}
 	}
 
 	public event EventHandler? PlaybackToggled;
@@ -53,11 +75,16 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 	private SliderEx? positionSlider;
 	private Border? playTimeBorder;
 	private ButtonBase? playButton;
-	private bool wasPlayingBeforeDrag = false;
-	private bool isScrubbing = false;
+	private TextBlock? playTimeText;
+
+	private bool wasPlayingBeforeDrag;
+	private bool isScrubbing;
+	private bool syncingCurTimeFromPlayer;
+	private long pendingScrubTicks;
+	private int lastPreviewSeekMs = -1;
+	private long lastPreviewSeekTimestamp;
 	private bool? publishedPlaying;
 
-	private TextBlock? playTimeText;
 	private readonly DispatcherTimer dispatcherTimer;
 
 	public PlaybackControl() {
@@ -65,8 +92,16 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 			IsEnabled = false,
 		};
 		Loaded += (_, _) => dispatcherTimer.IsEnabled = IsVisible;
-		Unloaded += (_, _) => dispatcherTimer.Stop();
-		IsVisibleChanged += (_, _) => dispatcherTimer.IsEnabled = IsVisible;
+		Unloaded += (_, _) => {
+			positionSlider?.CancelScrub();
+			dispatcherTimer.Stop();
+		};
+		IsVisibleChanged += (_, _) => {
+			if (!IsVisible) {
+				positionSlider?.CancelScrub();
+			}
+			dispatcherTimer.IsEnabled = IsVisible;
+		};
 	}
 
 	private void Tick(object? sender, EventArgs e) {
@@ -80,17 +115,26 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 			Raise(nameof(IsPlaying));
 		}
 		if (!isScrubbing) {
-			Raise(nameof(CurTime));
-			Raise("Player.CurTime");
+			NotifyCurTimeFromPlayer();
 		}
 		UpdatePlayTimeText();
 	}
 
+	private void NotifyCurTimeFromPlayer() {
+		syncingCurTimeFromPlayer = true;
+		try {
+			Raise(nameof(CurTime));
+			Raise("Player.CurTime");
+		} finally {
+			syncingCurTimeFromPlayer = false;
+		}
+	}
+
 	public override void OnApplyTemplate() {
 		if (positionSlider != null) {
-			positionSlider.PreviewMouseLeftButtonDown2 -= Slider_DragStarted;
-			positionSlider.PreviewMouseLeftButtonUp -= Slider_DragCompleted;
-			positionSlider.LostMouseCapture -= Slider_LostMouseCapture;
+			positionSlider.ScrubStarted -= Slider_ScrubStarted;
+			positionSlider.ScrubProgressed -= Slider_ScrubProgressed;
+			positionSlider.ScrubCompleted -= Slider_ScrubCompleted;
 		}
 		if (playTimeBorder != null) {
 			playTimeBorder.PreviewMouseDown -= PlayTimeBorder_PreviewMouseDown;
@@ -103,9 +147,9 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 
 		positionSlider = GetTemplateChild("PositionSlider") as SliderEx;
 		if (positionSlider != null) {
-			positionSlider.PreviewMouseLeftButtonDown2 += Slider_DragStarted;
-			positionSlider.PreviewMouseLeftButtonUp += Slider_DragCompleted;
-			positionSlider.LostMouseCapture += Slider_LostMouseCapture;
+			positionSlider.ScrubStarted += Slider_ScrubStarted;
+			positionSlider.ScrubProgressed += Slider_ScrubProgressed;
+			positionSlider.ScrubCompleted += Slider_ScrubCompleted;
 		}
 
 		playTimeBorder = GetTemplateChild("PlayTimeBorder") as Border;
@@ -145,7 +189,7 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 			return;
 		}
 
-		long cur = Player?.CurTime ?? 0;
+		long cur = isScrubbing ? pendingScrubTicks : (Player?.CurTime ?? 0);
 		long duration = Player?.Duration ?? 0;
 		TimeProgressFormat format = VideoControlsParameters?.TimeProgressFormat ?? TimeProgressFormat.Time_Total;
 
@@ -171,34 +215,89 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 		return $"{(int)Math.Round(seconds * 30)}";
 	}
 
-	private void Slider_DragStarted(object sender, MouseButtonEventArgs e) {
+	private void Slider_ScrubStarted(object? sender, EventArgs e) {
 		if (Player is null || isScrubbing) {
 			return;
 		}
+
 		isScrubbing = true;
+		pendingScrubTicks = ClampTicksToDuration(Player.CurTime);
+		lastPreviewSeekMs = -1;
+		lastPreviewSeekTimestamp = 0;
 		wasPlayingBeforeDrag = Player.IsPlaying;
 		if (wasPlayingBeforeDrag) {
 			Player.Pause();
 		}
 	}
 
-	private void Slider_DragCompleted(object sender, MouseButtonEventArgs e) => FinishScrub();
-
-	private void Slider_LostMouseCapture(object sender, MouseEventArgs e) => FinishScrub();
-
-	private void FinishScrub() {
+	private void Slider_ScrubProgressed(object? sender, double targetValue) {
 		if (!isScrubbing || Player is null) {
 			return;
 		}
-		isScrubbing = false;
-		if (Player.Duration > 0) {
-			int milliseconds = (int)Math.Min(int.MaxValue, Math.Max(0, Player.CurTime / TimeSpan.TicksPerMillisecond));
-			Player.SeekAccurate(milliseconds);
-		}
-		if (wasPlayingBeforeDrag) {
-			Player.Play();
-			PlaybackToggled?.Invoke(this, EventArgs.Empty);
-		}
+
+		long clampedTicks = ClampTicksToDuration((long)Math.Round(targetValue));
+		pendingScrubTicks = clampedTicks;
+		UpdatePlayTimeText();
+		TryPreviewSeekDuringScrub(clampedTicks);
 	}
 
+	private void Slider_ScrubCompleted(object? sender, double finalValue) {
+		if (!isScrubbing) {
+			return;
+		}
+
+		bool shouldResume = wasPlayingBeforeDrag;
+		wasPlayingBeforeDrag = false;
+		long finalTicks = ClampTicksToDuration((long)Math.Round(finalValue));
+		pendingScrubTicks = finalTicks;
+		isScrubbing = false;
+
+		if (Player is null) {
+			return;
+		}
+
+		if (Player.Duration > 0) {
+			int milliseconds = TicksToSeekMilliseconds(finalTicks);
+			Player.SeekAccurate(milliseconds);
+		}
+
+		NotifyCurTimeFromPlayer();
+		UpdatePlayTimeText();
+
+		if (shouldResume) {
+			Player.Play();
+		}
+		PlaybackToggled?.Invoke(this, EventArgs.Empty);
+	}
+
+	private void TryPreviewSeekDuringScrub(long targetTicks) {
+		if (Player is null || Player.Duration <= 0) {
+			return;
+		}
+
+		int targetMs = TicksToSeekMilliseconds(targetTicks);
+		if (targetMs == lastPreviewSeekMs) {
+			return;
+		}
+
+		long now = Stopwatch.GetTimestamp();
+		long elapsedMs = lastPreviewSeekTimestamp == 0
+			? PreviewSeekMinIntervalMs
+			: (now - lastPreviewSeekTimestamp) * 1000 / Stopwatch.Frequency;
+		if (elapsedMs < PreviewSeekMinIntervalMs) {
+			return;
+		}
+
+		lastPreviewSeekMs = targetMs;
+		lastPreviewSeekTimestamp = now;
+		Player.CurTime = targetTicks;
+	}
+
+	private long ClampTicksToDuration(long ticks) {
+		long duration = Math.Max(0, Player?.Duration ?? 0);
+		return duration > 0 ? Math.Clamp(ticks, 0, duration) : Math.Max(0, ticks);
+	}
+
+	private static int TicksToSeekMilliseconds(long ticks) =>
+		(int)Math.Min(int.MaxValue, Math.Max(0, ticks / TimeSpan.TicksPerMillisecond));
 }
