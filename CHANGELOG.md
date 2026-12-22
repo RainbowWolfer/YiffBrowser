@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 - Native **Win64 (x64)** and **ARM64** 8-package release matrix covering **Framework-dependent** and **Self-contained** builds across both **Full (Installer)** and **Portable** editions, complete with bundled multi-architecture FFmpeg 9.1 libraries.
 - Portable `UserData` storage mode (`.portable` marker) with one-click migration and mode switching in **Settings -> Storage**.
-- Rich DText formatting engine for post descriptions and comments, interactive comment author detail flyout, and simultaneous multi-window video playback setting.
+- Rich DText formatting engine for post descriptions and comments, interactive comment author detail flyout, configurable **Posts per page** (`1–320`, default `75`), and simultaneous multi-window video playback setting.
 - Bilingual README showcase with SFW UI screenshots, full 5-site documentation (**E621**, **E926**, **E6AI**, **Floofgens**, **Blep.art**), shortcut quick reference, and Windows SmartScreen verification notice.
 - Added `SECURITY.md` and `CODE_OF_CONDUCT.md`, and expanded `CONTRIBUTING.md` with C# / XAML code style and zero-warning quality gates.
 

@@ -13,7 +13,7 @@ using YiffBrowser.E621.Services;
 namespace YiffBrowser.E621.Views;
 
 internal abstract class DownloadConfigViewModel : BindableBase, IDisposable {
-	private readonly IE621ProfileService profileService = IoC.GetService<IE621ProfileService>();
+	private readonly IE621ProfileService profileService;
 
 	public required PostsViewModel ParentViewModel { get; init; }
 
@@ -55,9 +55,10 @@ internal abstract class DownloadConfigViewModel : BindableBase, IDisposable {
 
 	public void RaiseDestinationFolder() => RaisePropertyChanged(() => DestinationFolder);
 
-	public DownloadConfigViewModel() {
+	public DownloadConfigViewModel(IE621ProfileService? profileService = null) {
+		this.profileService = profileService ?? IoC.GetService<IE621ProfileService>();
 		UseCustomPath = false;
-		CustomPath = profileService.Model.LastCustomDownloadPath.SafeString();
+		CustomPath = this.profileService.Model.LastCustomDownloadPath.SafeString();
 	}
 
 	private AsyncCommand? confirmCommand;
@@ -129,7 +130,7 @@ internal class DownloadCurrentPageViewModel : DownloadConfigViewModel {
 	protected override bool CanConfirm() => base.CanConfirm() && Posts.IsNotEmpty();
 }
 
-internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadConfigViewModel {
+internal class CustomDownloadViewModel(E621API api, int pageLimit, IE621ProfileService? profileService = null) : DownloadConfigViewModel(profileService) {
 	public required int CurrentPage { get; init; }
 
 	public int? PoolId { get; init; }
@@ -187,7 +188,7 @@ internal class CustomDownloadViewModel(E621API api, int pageLimit) : DownloadCon
 		}
 	}
 
-	private bool UsesOrderedIds => PoolId is > 0 || SetId is > 0;
+	private bool UsesOrderedIds => PoolId is > 0 || SetId is > 0 || OrderedPostIds is { Length: > 0 };
 
 	public IDelegateCommand RefreshMaxPageCommand => refreshMaxPageCommand ??= new(RefreshMaxPage);
 	private async Task RefreshMaxPage() {

@@ -1,4 +1,4 @@
-﻿using DevExpress.Mvvm;
+using DevExpress.Mvvm;
 using DevExpress.Mvvm.Native;
 using HandyControl.Data;
 using RW.Base.WPF.Events;
@@ -1706,8 +1706,11 @@ internal class PostsViewModel(
 	private DelegateCommand? refreshCommand;
 	public ICommand RefreshCommand => refreshCommand ??= new DelegateCommand(() => Refresh(reloadPageCount: true, resetScroll: true));
 
-	/// <summary>Tags the current <see cref="MaxPage"/> was fetched for; null when not attempted.</summary>
+	/// <summary>Tags and page limit the current <see cref="MaxPage"/> was fetched for; null when not attempted.</summary>
 	private string? pageCountTagsKey;
+	private int loadedPageLimit = AppSettingsModel.DefaultPostsPerPage;
+
+	private int ResolvePostsPerPage() => AppSettingsModel.NormalizePostsPerPage(appSettingsService.Model.PostsPerPage);
 
 	private CancellationTokenSource? pageCountCts;
 
@@ -1772,7 +1775,8 @@ internal class PostsViewModel(
 			TabItem.Posts.Clear();
 			VisiblePosts.Clear();
 
-			int pageLimit = 75;
+			int pageLimit = ResolvePostsPerPage();
+			loadedPageLimit = pageLimit;
 			E621Post[] posts;
 
 			if (TabItem.Kind == PostTabKind.Pool && TabItem.PoolId is int poolId) {
@@ -1791,8 +1795,8 @@ internal class PostsViewModel(
 				RaisePropertyChanged(() => PaginationMaxPage);
 
 				// Page count is a separate /posts/count.json call that rarely changes between
-				// pages, so it runs once per search after the posts.
-				string tagsKey = string.Join(" ", TabItem.Tags);
+				// pages, so it runs once per search + pageLimit pair after the posts.
+				string tagsKey = $"{pageLimit}|{string.Join(" ", TabItem.Tags)}";
 				if (reloadPageCount || pageCountTagsKey != tagsKey) {
 					pageCountTagsKey = tagsKey;
 					_ = LoadPageCountAsync(pageLimit);
@@ -2299,14 +2303,16 @@ internal class PostsViewModel(
 	public IDelegateCommand CustomDownloadCommand => customDownloadCommand ??= new(CustomDownload, CanCustomDownload);
 	private void CustomDownload() {
 		if (CanCustomDownload()) {
+			int pageLimit = ResolvePostsPerPage();
+			bool limitMatchesLoadedTab = loadedPageLimit == pageLimit;
 			DownloadMode = DownloadMode.CustomDownload;
-			DownloadConfig = new CustomDownloadViewModel(TabItem.Api, pageLimit: 75) {
+			DownloadConfig = new CustomDownloadViewModel(TabItem.Api, pageLimit: pageLimit) {
 				ParentViewModel = this,
 				Tags = TabItem.Tags,
 				AppSettingsDownloadFolder = appSettingsService.Model.DownloadFolderPath,
 				CurrentPage = CurrentPage,
-				MaxPage = MaxPage,
-				IsMaxPageKnown = IsMaxPageKnown,
+				MaxPage = limitMatchesLoadedTab ? MaxPage : 0,
+				IsMaxPageKnown = limitMatchesLoadedTab && IsMaxPageKnown,
 				PoolId = TabItem.PoolId,
 				SetId = TabItem.SetId,
 				OrderedPostIds = TabItem.Pool?.PostIDs?.ToArray()

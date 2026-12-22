@@ -338,6 +338,7 @@ public sealed class SettingsPackageService(
 	private static void CopyGeneralSettings(AppSettingsModel src, AppSettingsModel dst) {
 		dst.EnableTrayIcon = src.EnableTrayIcon;
 		dst.ThemeMode = src.ThemeMode;
+		dst.PostsPerPage = AppSettingsModel.NormalizePostsPerPage(src.PostsPerPage);
 		dst.PostItemWidth = src.PostItemWidth;
 		dst.ShowImageNotes = src.ShowImageNotes;
 		dst.DownloadFolderPath = src.DownloadFolderPath ?? string.Empty;

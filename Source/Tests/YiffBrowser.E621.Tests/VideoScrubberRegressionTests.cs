@@ -124,20 +124,7 @@ public class VideoScrubberRegressionTests {
 
 	[Fact]
 	public void PlaybackControlsXaml_RealTemplate_AppliesCleanlyWithZeroBindingErrorsAndThumbTrigger() {
-		RunOnSta(() => {
-			Application app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-			if (app.Resources.MergedDictionaries.Count == 0) {
-				app.Resources.MergedDictionaries.Add(new ResourceDictionary {
-					Source = new Uri("pack://application:,,,/HandyControl;component/Themes/Theme.xaml", UriKind.Absolute),
-				});
-				app.Resources.MergedDictionaries.Add(new ResourceDictionary {
-					Source = new Uri("pack://application:,,,/HandyControl;component/Themes/Basic/Colors/Dark.xaml", UriKind.Absolute),
-				});
-				app.Resources.MergedDictionaries.Add(new ResourceDictionary {
-					Source = new Uri("pack://application:,,,/YiffBrowser.BaseFramework;component/Resources/FrameworkTheme.xaml", UriKind.Absolute),
-				});
-			}
-
+		WpfTestApplicationHost.Run(() => {
 			ResourceDictionary playbackDict = new() {
 				Source = new Uri("pack://application:,,,/YiffBrowser.BaseFramework;component/Resources/PlaybackControls.xaml", UriKind.Absolute),
 			};

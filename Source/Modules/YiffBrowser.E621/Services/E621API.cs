@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Newtonsoft.Json.Serialization;
 using RW.Base.WPF.Extensions;
@@ -13,7 +13,9 @@ namespace YiffBrowser.E621.Services;
 
 public class E621API(ModuleType moduleType) {
 
-	public static int DefaultPageLimit { get; } = 75;
+	public static int DefaultPageLimit { get; } = AppSettingsModel.DefaultPostsPerPage;
+
+	public const int MaxPageLimit = AppSettingsModel.MaxPostsPerPage;
 
 	/// <summary>e621 numbered pagination only goes this far.</summary>
 	public const int MaxNumberedPages = 750;
@@ -86,7 +88,7 @@ public class E621API(ModuleType moduleType) {
 	#region Posts
 	public async ValueTask<E621Post[]> GetPostsByTagsAsync(E621PostParameters parameters, CancellationToken? token = null) {
 		int page = parameters.Page <= 0 ? 1 : parameters.Page;
-		int limit = Math.Clamp(parameters.PageLimit <= 0 ? DefaultPageLimit : parameters.PageLimit, 1, 320);
+		int limit = Math.Clamp(parameters.PageLimit <= 0 ? DefaultPageLimit : parameters.PageLimit, AppSettingsModel.MinPostsPerPage, MaxPageLimit);
 		string url = $"https://{GetApiHost()}/posts.json?page={page}&limit={limit}&mode=extended";
 
 		string tags = BuildSearchTags(ModuleType, parameters.Tags);

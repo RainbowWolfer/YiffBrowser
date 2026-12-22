@@ -1,4 +1,4 @@
-﻿using Newtonsoft.Json;
+using Newtonsoft.Json;
 using RW.Base.WPF.DependencyInjections;
 using RW.Base.WPF.Services;
 using YiffBrowser.BaseFramework.Enums;
@@ -30,9 +30,20 @@ public class AppSettingsService : JsonSettingsServiceBase<AppSettingsModel>, INo
 /// <summary> map to self </summary>
 [JsonObject]
 public class AppSettingsModel {
+	public const int DefaultPostsPerPage = 75;
+	public const int MinPostsPerPage = 1;
+	public const int MaxPostsPerPage = 320;
+	public static double MinPostsPerPageDouble => MinPostsPerPage;
+	public static double MaxPostsPerPageDouble => MaxPostsPerPage;
+
+	public static int NormalizePostsPerPage(int value) =>
+		value <= 0 ? DefaultPostsPerPage : Math.Clamp(value, MinPostsPerPage, MaxPostsPerPage);
+
 	public bool EnableTrayIcon { get; set; } = true;
 
 	public AppThemeMode ThemeMode { get; set; } = AppThemeMode.FollowSystem;
+
+	public int PostsPerPage { get; set; } = DefaultPostsPerPage;
 
 	public double PostItemWidth { get; set; } = 396;
 

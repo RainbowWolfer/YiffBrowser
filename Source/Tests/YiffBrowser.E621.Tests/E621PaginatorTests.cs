@@ -1,5 +1,32 @@
+using DevExpress.Mvvm;
+using HandyControl.Controls;
+using Mapster;
+using MapsterMapper;
+using Newtonsoft.Json;
+using RW.Base.WPF.Events;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.ExceptionServices;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Xunit;
+using YiffBrowser.BaseFramework;
+using YiffBrowser.BaseFramework.Interfaces;
+using YiffBrowser.BaseFramework.Models;
+using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.BaseFramework.Shortcuts;
+using YiffBrowser.BaseFramework.ViewModels;
+using YiffBrowser.BaseFramework.Views.Dialogs;
+using YiffBrowser.E621.Enums;
+using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Services;
+using YiffBrowser.E621.Views;
 
 namespace YiffBrowser.E621.Tests;
 
@@ -10,10 +37,317 @@ public class E621PaginatorTests {
 	[InlineData(1, 75, 1)]
 	[InlineData(75, 75, 1)]
 	[InlineData(76, 75, 2)]
+	[InlineData(75, 25, 3)]
+	[InlineData(76, 25, 4)]
+	[InlineData(300, 150, 2)]
+	[InlineData(301, 150, 3)]
+	[InlineData(320, 320, 1)]
+	[InlineData(240000, 320, E621API.MaxNumberedPages)]
+	[InlineData(240001, 320, E621API.MaxNumberedPages)]
 	[InlineData(240001, 75, E621API.MaxNumberedPages)]
 	[InlineData(100, 0, 0)]
 	[InlineData(-1, 75, 0)]
 	public void ToMaxPage_caps_numbered_pagination(int count, int pageLimit, int expected) {
 		Assert.Equal(expected, E621API.ToMaxPage(count, pageLimit));
+	}
+
+	[Theory]
+	[InlineData(0, 75)]
+	[InlineData(-10, 75)]
+	[InlineData(1, 1)]
+	[InlineData(25, 25)]
+	[InlineData(75, 75)]
+	[InlineData(150, 150)]
+	[InlineData(320, 320)]
+	[InlineData(321, 320)]
+	[InlineData(1000, 320)]
+	public void NormalizePostsPerPage_DefaultsZeroAndClampsApiRange(int input, int expected) {
+		Assert.Equal(expected, AppSettingsModel.NormalizePostsPerPage(input));
+	}
+
+	[Fact]
+	public void AppSettingsModel_LegacyJsonWithoutPostsPerPage_DefaultsTo75() {
+		AppSettingsModel legacy = JsonConvert.DeserializeObject<AppSettingsModel>("{}")!;
+		Assert.Equal(AppSettingsModel.DefaultPostsPerPage, legacy.PostsPerPage);
+
+		AppSettingsModel explicitZero = JsonConvert.DeserializeObject<AppSettingsModel>("{\"PostsPerPage\":0}")!;
+		Assert.Equal(AppSettingsModel.DefaultPostsPerPage, AppSettingsModel.NormalizePostsPerPage(explicitZero.PostsPerPage));
+	}
+
+	[Fact]
+	public void SettingsPackageService_RoundTripsAndClampsPostsPerPage() {
+		InMemorySettingsService srcSettings = new();
+		srcSettings.Model.PostsPerPage = 150;
+		InMemoryProfileService srcProfile = new();
+		InMemoryVideoControlsService srcVideo = new();
+		ShortcutService srcShortcuts = new(srcSettings);
+
+		SettingsPackageService exporter = new(srcSettings, srcProfile, srcVideo, srcShortcuts);
+		SettingsPackageModel package = exporter.CreatePackage(SettingsPackageSections.GeneralSettings);
+		string json = exporter.SerializePackage(package);
+
+		InMemorySettingsService dstSettings = new();
+		InMemoryProfileService dstProfile = new();
+		InMemoryVideoControlsService dstVideo = new();
+		ShortcutService dstShortcuts = new(dstSettings);
+
+		SettingsPackageService importer = new(dstSettings, dstProfile, dstVideo, dstShortcuts);
+		SettingsPackageModel parsed = importer.DeserializePackage(json);
+		importer.ImportPackage(parsed, SettingsPackageSections.GeneralSettings, ListImportMode.MergeDeduplicate);
+
+		Assert.Equal(150, dstSettings.Model.PostsPerPage);
+
+		parsed.GeneralSettings!.PostsPerPage = 999;
+		importer.ImportPackage(parsed, SettingsPackageSections.GeneralSettings, ListImportMode.MergeDeduplicate);
+		Assert.Equal(AppSettingsModel.MaxPostsPerPage, dstSettings.Model.PostsPerPage);
+
+		parsed.GeneralSettings.PostsPerPage = 0;
+		importer.ImportPackage(parsed, SettingsPackageSections.GeneralSettings, ListImportMode.MergeDeduplicate);
+		Assert.Equal(AppSettingsModel.DefaultPostsPerPage, dstSettings.Model.PostsPerPage);
+	}
+
+	[Fact]
+	public void CustomDownloadViewModel_OrderedPostIds_ComputesMaxPageFromConfiguredPageLimit() {
+		InMemoryE621ProfileService e621Profile = new();
+		CustomDownloadViewModel vm = new(api: null!, pageLimit: 2, profileService: e621Profile) {
+			ParentViewModel = null!,
+			Tags = [],
+			AppSettingsDownloadFolder = "C:\\Downloads",
+			CurrentPage = 1,
+			OrderedPostIds = [101, 102, 103, 104, 105],
+		};
+
+		vm.Initialize();
+		Assert.True(vm.IsMaxPageKnown);
+		Assert.Equal(3, vm.MaxPage);
+	}
+
+	[Fact]
+	public void AppSettingsDialog_BrowsingTab_PostsPerPageControlAndPresets_BindWithZeroErrors() {
+		WpfTestApplicationHost.Run(() => {
+			string tempRoot = Path.Combine(Path.GetTempPath(), $"YiffBrowser_PostsPerPageUiTest_{Guid.NewGuid():N}");
+			Directory.CreateDirectory(tempRoot);
+			try {
+				AppFolderConfig folderConfig = new(new AppManagerEx(), Path.Combine(tempRoot, "App"), Path.Combine(tempRoot, "Local"), setGlobalInstance: false);
+				folderConfig.Initialize();
+
+				InMemorySettingsService settingsService = new();
+				settingsService.Model.PostsPerPage = 75;
+				InMemoryProfileService profileService = new();
+				InMemoryVideoControlsService videoService = new();
+				ShortcutService shortcutService = new(settingsService);
+				EventAggregator eventAggregator = new();
+				SettingsPackageService packageService = new(settingsService, profileService, videoService, shortcutService, eventAggregator);
+				TypeAdapterConfig mapsterConfig = new();
+				Mapper mapper = new(mapsterConfig);
+
+				AppSettingsDialogViewModel vm = new(
+					eventAggregator,
+					null!,
+					settingsService,
+					videoService,
+					new NoOpDownloadService(),
+					shortcutService,
+					packageService,
+					mapper,
+					new AppManagerEx(),
+					folderConfig);
+
+				((ISupportParameter)vm).Parameter = new object();
+				((ISupportParentViewModel)vm).ParentViewModel = new object();
+				vm.SelectedTabIndex = 2;
+
+				Assert.Equal(75, vm.PostsPerPage);
+				Assert.Contains(vm.AvailablePostsPerPagePresets, p => p.Value == 75);
+				Assert.Contains(vm.AvailablePostsPerPagePresets, p => p.Value == 320);
+
+				List<string> bindingErrors = [];
+				BindingErrorTraceListener listener = new(bindingErrors);
+				SourceLevels previousLevel = PresentationTraceSources.DataBindingSource.Switch.Level;
+				PresentationTraceSources.DataBindingSource.Switch.Level = SourceLevels.Warning | SourceLevels.Error;
+				PresentationTraceSources.DataBindingSource.Listeners.Add(listener);
+
+				try {
+					UserControl dialogControl = LoadAppSettingsDialogFromSourceXaml();
+					dialogControl.DataContext = vm;
+
+					Border host = new() {
+						Width = 960,
+						Height = 640,
+						Background = (Brush)Application.Current!.FindResource("RegionBrush"),
+						Child = dialogControl,
+					};
+
+					host.Measure(new Size(960, 640));
+					host.Arrange(new Rect(0, 0, 960, 640));
+					host.UpdateLayout();
+
+					NumericUpDown? upDown = FindByAutomationId<NumericUpDown>(host, "PostsPerPageUpDown");
+					Assert.NotNull(upDown);
+					Assert.Equal(1d, upDown.Minimum);
+					Assert.Equal(320d, upDown.Maximum);
+					Assert.Equal(75d, upDown.Value);
+
+					FrameworkElement? presetButton = FindByAutomationId<FrameworkElement>(host, "PostsPerPagePresetsButton");
+					Assert.NotNull(presetButton);
+
+					PostsPerPagePreset preset150 = vm.AvailablePostsPerPagePresets.Single(p => p.Value == 150);
+					vm.ApplyPostsPerPagePresetCommand.Execute(preset150);
+					host.UpdateLayout();
+
+					Assert.Equal(150, vm.PostsPerPage);
+					Assert.Equal(150, vm.Model.PostsPerPage);
+					Assert.Equal(150d, upDown.Value);
+
+					upDown.Value = 200;
+					host.UpdateLayout();
+					Assert.Equal(200, vm.PostsPerPage);
+					Assert.Equal(200, vm.Model.PostsPerPage);
+
+					string? previewPath = Environment.GetEnvironmentVariable("YIFFBROWSER_RENDER_BROWSING_PREVIEW");
+					if (!string.IsNullOrWhiteSpace(previewPath)) {
+						string? dir = Path.GetDirectoryName(previewPath);
+						if (!string.IsNullOrEmpty(dir)) {
+							Directory.CreateDirectory(dir);
+						}
+						RenderTargetBitmap rtb = new(960, 640, 96, 96, PixelFormats.Pbgra32);
+						rtb.Render(host);
+						PngBitmapEncoder encoder = new();
+						encoder.Frames.Add(BitmapFrame.Create(rtb));
+						using FileStream fs = File.Create(previewPath);
+						encoder.Save(fs);
+					}
+
+					PresentationTraceSources.DataBindingSource.Flush();
+					Assert.Empty(bindingErrors);
+				} finally {
+					PresentationTraceSources.DataBindingSource.Listeners.Remove(listener);
+					PresentationTraceSources.DataBindingSource.Switch.Level = previousLevel;
+				}
+			} finally {
+				try {
+					if (Directory.Exists(tempRoot)) {
+						Directory.Delete(tempRoot, recursive: true);
+					}
+				} catch (IOException) {
+				}
+			}
+		});
+	}
+
+	private static UserControl LoadAppSettingsDialogFromSourceXaml() {
+		string repoRoot = FindRepoRoot();
+		string xamlPath = Path.Combine(repoRoot, "Source", "YiffBrowser.BaseFramework", "Views", "Dialogs", "AppSettingsDialog.xaml");
+		string raw = File.ReadAllText(xamlPath);
+
+		// Strip code-behind class, IoC DISource DataContext, and code-behind Click handler so XamlReader parses the full real XAML.
+		string sanitized = Regex.Replace(raw, @"\bx:Class=""[^""]+""", "");
+		sanitized = Regex.Replace(sanitized, @"DataContext=""\{base:DISource[^""]+\}""", "");
+		sanitized = Regex.Replace(sanitized, @"\bClick=""InsertFileNameMacro_Click""", "");
+		sanitized = Regex.Replace(sanitized, @"xmlns:c=""clr-namespace:YiffBrowser\.BaseFramework\.Controls""", @"xmlns:c=""clr-namespace:YiffBrowser.BaseFramework.Controls;assembly=YiffBrowser.BaseFramework""");
+		sanitized = Regex.Replace(sanitized, @"xmlns:bf=""clr-namespace:YiffBrowser\.BaseFramework""", @"xmlns:bf=""clr-namespace:YiffBrowser.BaseFramework;assembly=YiffBrowser.BaseFramework""");
+		sanitized = Regex.Replace(sanitized, @"xmlns:enums=""clr-namespace:YiffBrowser\.BaseFramework\.Enums""", @"xmlns:enums=""clr-namespace:YiffBrowser.BaseFramework.Enums;assembly=YiffBrowser.BaseFramework""");
+		sanitized = Regex.Replace(sanitized, @"xmlns:ex=""clr-namespace:YiffBrowser\.BaseFramework\.Extensions""", @"xmlns:ex=""clr-namespace:YiffBrowser.BaseFramework.Extensions;assembly=YiffBrowser.BaseFramework""");
+		sanitized = Regex.Replace(sanitized, @"xmlns:local=""clr-namespace:YiffBrowser\.BaseFramework\.Views\.Dialogs""", @"xmlns:local=""clr-namespace:YiffBrowser.BaseFramework.Views.Dialogs;assembly=YiffBrowser.BaseFramework""");
+		sanitized = Regex.Replace(sanitized, @"xmlns:models=""clr-namespace:YiffBrowser\.BaseFramework\.Models""", @"xmlns:models=""clr-namespace:YiffBrowser.BaseFramework.Models;assembly=YiffBrowser.BaseFramework""");
+		sanitized = Regex.Replace(sanitized, @"xmlns:services=""clr-namespace:YiffBrowser\.BaseFramework\.Services""", @"xmlns:services=""clr-namespace:YiffBrowser.BaseFramework.Services;assembly=YiffBrowser.BaseFramework""");
+
+		return (UserControl)XamlReader.Parse(sanitized);
+	}
+
+	private static string FindRepoRoot() {
+		DirectoryInfo? dir = new(AppContext.BaseDirectory);
+		while (dir != null && !File.Exists(Path.Combine(dir.FullName, "YiffBrowser.slnx"))) {
+			dir = dir.Parent;
+		}
+		return dir?.FullName ?? throw new DirectoryNotFoundException("Could not locate YiffBrowser.slnx from test base directory.");
+	}
+
+	private static T? FindByAutomationId<T>(DependencyObject root, string automationId) where T : DependencyObject {
+		if (root is T match && string.Equals(AutomationProperties.GetAutomationId(root), automationId, StringComparison.Ordinal)) {
+			return match;
+		}
+		int children = VisualTreeHelper.GetChildrenCount(root);
+		for (int i = 0; i < children; i++) {
+			if (FindByAutomationId<T>(VisualTreeHelper.GetChild(root, i), automationId) is { } found) {
+				return found;
+			}
+		}
+		return null;
+	}
+
+	private sealed class BindingErrorTraceListener(List<string> sink) : TraceListener {
+		public override void Write(string? message) {
+			if (!string.IsNullOrEmpty(message)) {
+				sink.Add(message);
+			}
+		}
+
+		public override void WriteLine(string? message) {
+			if (!string.IsNullOrEmpty(message)) {
+				sink.Add(message);
+			}
+		}
+	}
+
+	private sealed class NoOpDownloadService : IDownloadService {
+		public ObservableCollection<DownloadItem> DownloadItems { get; } = [];
+		public LoadingStatus OverallStatus { get; } = new();
+		public event EventHandler<int>? DownloadsQueued { add { } remove { } }
+		public void StartDownloads(IEnumerable<IDownloadable> items, string destinationFolder) { }
+		public void ClearCompleted() { }
+		public void ClearFailed() { }
+		public void RemoveItem(DownloadItem item) { }
+		public void CancelActive() { }
+		public void PauseActive() { }
+		public void ResumePaused() { }
+		public void RetryFailed() { }
+		public void RecreateHttpClient() { }
+		public void ApplyConcurrencyLimit() { }
+		public void FlushPersistence() { }
+	}
+
+	private sealed class InMemorySettingsService : IAppSettingsService {
+		public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged { add { } remove { } }
+		public string FilePath => string.Empty;
+		public AppSettingsModel Model { get; set; } = new();
+		public AppSettingsModel GetDefaultModel() => new();
+		public void LoadSettings() { }
+		public Task LoadSettingsAsync() => Task.CompletedTask;
+		public void SaveSettings() { }
+		public Task SaveSettingsAsync() => Task.CompletedTask;
+		public void ResetSettings() => Model = new();
+	}
+
+	private sealed class InMemoryProfileService : IAppProfileService {
+		public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged { add { } remove { } }
+		public string FilePath => string.Empty;
+		public AppProfileModel Model { get; set; } = new();
+		public AppProfileModel GetDefaultModel() => new();
+		public void LoadSettings() { }
+		public Task LoadSettingsAsync() => Task.CompletedTask;
+		public void SaveSettings() { }
+		public Task SaveSettingsAsync() => Task.CompletedTask;
+		public void ResetSettings() => Model = new();
+		public void ScheduleSave() { }
+		public void FlushSave() { }
+	}
+
+	private sealed class InMemoryVideoControlsService : IVideoControlsService {
+		public VideoControlsParameters Parameters { get; } = new();
+	}
+
+	private sealed class InMemoryE621ProfileService : IE621ProfileService {
+		public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged { add { } remove { } }
+		public string FilePath => string.Empty;
+		public E621ProfileModel Model { get; set; } = new();
+		public E621ProfileModel GetDefaultModel() => new();
+		public void LoadSettings() { }
+		public Task LoadSettingsAsync() => Task.CompletedTask;
+		public void SaveSettings() { }
+		public Task SaveSettingsAsync() => Task.CompletedTask;
+		public void ResetSettings() => Model = new();
+		public (string? username, string? apiKey) GetUser(ModuleType moduleType) => (null, null);
+		public void SetUser(ModuleType moduleType, string? username, string? apiKey) { }
 	}
 }

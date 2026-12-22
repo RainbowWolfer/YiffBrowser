@@ -107,6 +107,7 @@ public class HiddenPostsAndCopyTests {
 		Assert.Equal(1, reloaded.Count);
 		Assert.Equal(1, reloaded.ClearAll());
 		Assert.Equal(0, reloaded.Count);
+		System.Windows.Application.Current?.Dispatcher.Invoke(static () => { }, System.Windows.Threading.DispatcherPriority.Background);
 		Assert.True(changeEvents >= 3);
 	}
 

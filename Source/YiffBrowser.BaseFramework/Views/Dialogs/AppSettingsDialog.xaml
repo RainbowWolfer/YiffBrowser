@@ -431,14 +431,60 @@
 				</TabItem>
 
 				<!-- ==================== BROWSING ==================== -->
-				<TabItem>
+				<TabItem AutomationProperties.AutomationId="BrowsingTab" AutomationProperties.Name="Browsing">
 					<TabItem.Header>
 						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="EyeOpen" Text="Browsing"/>
 					</TabItem.Header>
 
 					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
-							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Image_Regular" Text="MEDIA DISPLAY"/>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Search_Regular" Text="PAGINATION"/>
+
+							<DockPanel LastChildFill="True">
+								<StackPanel
+									Width="180"
+									VerticalAlignment="Center"
+									DockPanel.Dock="Right"
+									Orientation="Horizontal">
+									<hc:NumericUpDown
+										AutomationProperties.AutomationId="PostsPerPageUpDown"
+										Width="144"
+										VerticalAlignment="Center"
+										Minimum="{x:Static services:AppSettingsModel.MinPostsPerPageDouble}"
+										Maximum="{x:Static services:AppSettingsModel.MaxPostsPerPageDouble}"
+										Increment="25"
+										Value="{Binding PostsPerPage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+									<wpf:MenuButton
+										AutomationProperties.AutomationId="PostsPerPagePresetsButton"
+										Style="{StaticResource Button.Custom.Icon}"
+										Width="30"
+										Margin="6,0,0,0"
+										Padding="0"
+										VerticalAlignment="Center"
+										Focusable="False"
+										ToolTip="Common presets">
+										<icons:IconView Icon="ChevronDown_Regular"/>
+										<wpf:MenuButton.ContextMenu>
+											<ContextMenu Style="{DynamicResource ContextMenu.Custom}" DataContext="{Binding Source={StaticResource ViewModel}, Path=Data}" ItemsSource="{Binding AvailablePostsPerPagePresets}">
+												<ContextMenu.ItemContainerStyle>
+													<Style TargetType="MenuItem" BasedOn="{StaticResource MenuItem.Custom}">
+														<Setter Property="Header" Value="{Binding Label}"/>
+														<Setter Property="Command" Value="{Binding Source={StaticResource ViewModel}, Path=Data.ApplyPostsPerPagePresetCommand}"/>
+														<Setter Property="CommandParameter" Value="{Binding}"/>
+													</Style>
+												</ContextMenu.ItemContainerStyle>
+											</ContextMenu>
+										</wpf:MenuButton.ContextMenu>
+									</wpf:MenuButton>
+								</StackPanel>
+								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+									<TextBlock Style="{StaticResource RowTitle}" Text="Posts per page"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="Posts fetched per page (1–320, default 75). Applies on next load or refresh."/>
+								</StackPanel>
+							</DockPanel>
+
+							<Border Style="{StaticResource RowDivider}"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Image_Regular" Text="MEDIA DISPLAY"/>
 
 							<DockPanel LastChildFill="True">
 								<hc:ComboBox

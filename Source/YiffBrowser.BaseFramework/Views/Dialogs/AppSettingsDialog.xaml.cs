@@ -237,6 +237,34 @@ public class AppSettingsDialogViewModel(
 
 	public IReadOnlyList<string> AvailableFileNamePresets => NameTemplateHandler.AvailablePresets;
 
+	public IReadOnlyList<PostsPerPagePreset> AvailablePostsPerPagePresets { get; } = [
+		new(25, "25"),
+		new(50, "50"),
+		new(AppSettingsModel.DefaultPostsPerPage, "75 (Default)"),
+		new(100, "100"),
+		new(150, "150"),
+		new(200, "200"),
+		new(AppSettingsModel.MaxPostsPerPage, "320 (API max)"),
+	];
+
+	public int PostsPerPage {
+		get => GetProperty(() => PostsPerPage);
+		set {
+			int clamped = Math.Clamp(value, AppSettingsModel.MinPostsPerPage, AppSettingsModel.MaxPostsPerPage);
+			if (SetProperty(() => PostsPerPage, clamped) && Model is not null) {
+				Model.PostsPerPage = clamped;
+			}
+		}
+	}
+
+	private DelegateCommand<PostsPerPagePreset>? applyPostsPerPagePresetCommand;
+	public IDelegateCommand ApplyPostsPerPagePresetCommand => applyPostsPerPagePresetCommand ??= new(ApplyPostsPerPagePreset);
+	private void ApplyPostsPerPagePreset(PostsPerPagePreset? preset) {
+		if (preset != null) {
+			PostsPerPage = preset.Value;
+		}
+	}
+
 	public AppSettingsModel Model {
 		get => GetProperty(() => Model);
 		set => SetProperty(() => Model, value);
@@ -332,6 +360,8 @@ public class AppSettingsDialogViewModel(
 
 	private void ReloadDraftFromServices() {
 		Model = mapper.Map<AppSettingsModel>(appSettingsService.Model);
+		PostsPerPage = AppSettingsModel.NormalizePostsPerPage(Model.PostsPerPage);
+		Model.PostsPerPage = PostsPerPage;
 		ProxyMode = Model.ProxyMode;
 		FileNameTemplate = Model.FileNameTemplate.IsBlank() ? "<id>" : Model.FileNameTemplate;
 		EnableMediaCache = Model.EnableMediaCache;
@@ -591,6 +621,7 @@ public class AppSettingsDialogViewModel(
 
 	protected override bool OnConfirmed() {
 		try {
+			Model.PostsPerPage = AppSettingsModel.NormalizePostsPerPage(PostsPerPage);
 			Model.ProxyMode = ProxyMode;
 			Model.FileNameTemplate = FileNameTemplate;
 			Model.EnableMediaCache = EnableMediaCache;
@@ -844,3 +875,5 @@ public class AppSettingsDialogViewModel(
 	}
 	private bool CanGenerateDiagnosticsFile() => !IsGeneratingDiagnosticsFile;
 }
+
+public sealed record PostsPerPagePreset(int Value, string Label);
