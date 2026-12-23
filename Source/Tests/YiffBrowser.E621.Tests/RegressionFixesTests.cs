@@ -1195,6 +1195,97 @@ public class RegressionFixesTests {
 		Assert.Equal("10", (string?)mainTabControl.Attribute(ddNs + "DragDrop.MinimumVerticalDragDistance"));
 	}
 
+	[Fact]
+	public void ProgressBar_IndeterminateSlider_PreservesNonZeroWidthUnderWindowBaseLayoutRounding() {
+		System.IO.DirectoryInfo? dir = new(AppContext.BaseDirectory);
+		while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "YiffBrowser.slnx"))) {
+			dir = dir.Parent;
+		}
+		Assert.NotNull(dir);
+
+		System.Xml.Linq.XNamespace xNs = "http://schemas.microsoft.com/winfx/2006/xaml";
+		string[] xamlFiles = [
+			System.IO.Path.Combine(dir!.FullName, "Source", "YiffBrowser.BaseFramework", "Resources", "FrameworkTheme.xaml"),
+			System.IO.Path.Combine(dir!.FullName, "Source", "YiffBrowser.BaseFramework", "Resources", "NativeControls.xaml"),
+		];
+
+		int checkedTemplates = 0;
+		foreach (string xamlFile in xamlFiles) {
+			System.Xml.Linq.XDocument doc = System.Xml.Linq.XDocument.Load(xamlFile);
+			foreach (System.Xml.Linq.XElement template in doc.Descendants().Where(e => e.Name.LocalName == "ControlTemplate")) {
+				string? targetType = (string?)template.Attribute("TargetType");
+				if (targetType == null || !targetType.Contains("ProgressBar", StringComparison.Ordinal)) {
+					continue;
+				}
+
+				List<System.Xml.Linq.XElement> viewboxes = template
+					.Descendants()
+					.Where(e => e.Name.LocalName == "Viewbox" && (string?)e.Attribute(xNs + "Name") == "Animation")
+					.ToList();
+				foreach (System.Xml.Linq.XElement viewbox in viewboxes) {
+					checkedTemplates++;
+					Assert.Equal("False", (string?)viewbox.Attribute("UseLayoutRounding"));
+
+					System.Xml.Linq.XElement slider = Assert.Single(
+						viewbox.Descendants(),
+						e => e.Name.LocalName == "Rectangle" && (string?)e.Attribute(xNs + "Name") == "AnimationSlider"
+					);
+					double sliderWidth = double.Parse((string)slider.Attribute("Width")!, System.Globalization.CultureInfo.InvariantCulture);
+					Assert.True(sliderWidth >= 10.0, $"AnimationSlider Width in {System.IO.Path.GetFileName(xamlFile)} must be >= 10, got {sliderWidth}");
+				}
+			}
+		}
+
+		Assert.Equal(3, checkedTemplates);
+
+		WpfTestApplicationHost.Run(() => {
+			Style? flatStyle = Application.Current?.TryFindResource("ProgressBarFlat") as Style;
+			Assert.NotNull(flatStyle);
+
+			ProgressBar baseBar = new() {
+				Height = 6,
+				IsIndeterminate = true,
+			};
+			ProgressBar flatBar = new() {
+				Height = 10,
+				Style = flatStyle,
+				IsIndeterminate = true,
+			};
+
+			StackPanel panel = new() { Width = 300 };
+			panel.Children.Add(baseBar);
+			panel.Children.Add(flatBar);
+
+			WindowBase window = new() {
+				Width = 400,
+				Height = 160,
+				UseLayoutRounding = true,
+				SnapsToDevicePixels = true,
+				ShowActivated = false,
+				ShowInTaskbar = false,
+				Opacity = 0.01,
+				Content = panel,
+			};
+
+			try {
+				window.Show();
+				window.UpdateLayout();
+
+				foreach (ProgressBar bar in new[] { baseBar, flatBar }) {
+					Viewbox animation = Assert.IsType<Viewbox>(bar.Template.FindName("Animation", bar));
+					Assert.False(animation.UseLayoutRounding);
+					Assert.Equal(Visibility.Visible, animation.Visibility);
+
+					System.Windows.Shapes.Rectangle slider = Assert.IsType<System.Windows.Shapes.Rectangle>(bar.Template.FindName("AnimationSlider", bar));
+					Assert.Equal(25.0, slider.ActualWidth);
+					Assert.Equal(10.0, slider.ActualHeight);
+				}
+			} finally {
+				window.Close();
+			}
+		});
+	}
+
 	private static void RunOnSta(Action action) {
 		Exception? failure = null;
 		Thread sta = new(() => {

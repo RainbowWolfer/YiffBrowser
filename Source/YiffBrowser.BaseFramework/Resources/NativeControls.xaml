@@ -983,9 +983,9 @@
 					<ControlTemplate.Resources>
 						<Storyboard x:Key="IsIndeterminate" RepeatBehavior="Forever">
 							<DoubleAnimationUsingKeyFrames Storyboard.TargetName="AnimationSlider" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)">
-								<EasingDoubleKeyFrame KeyTime="0" Value="-0.375"/>
-								<EasingDoubleKeyFrame KeyTime="0:0:1" Value="0.375"/>
-								<EasingDoubleKeyFrame KeyTime="0:0:2" Value="1.125"/>
+								<EasingDoubleKeyFrame KeyTime="0" Value="-37.5"/>
+								<EasingDoubleKeyFrame KeyTime="0:0:1" Value="37.5"/>
+								<EasingDoubleKeyFrame KeyTime="0:0:2" Value="112.5"/>
 							</DoubleAnimationUsingKeyFrames>
 						</Storyboard>
 					</ControlTemplate.Resources>
@@ -1002,15 +1002,16 @@
 									<Viewbox x:Name="Animation"
 										Stretch="Fill"
 										IsHitTestVisible="False"
+										UseLayoutRounding="False"
 										Visibility="Collapsed">
-										<Grid Width="1" Height="1" ClipToBounds="True">
+										<Grid Width="100" Height="10" ClipToBounds="True">
 											<Rectangle x:Name="AnimationSlider"
-												Width="0.25"
-												Height="1"
+												Width="25"
+												Height="10"
 												HorizontalAlignment="Left"
 												Fill="{TemplateBinding Foreground}">
 												<Rectangle.RenderTransform>
-													<TranslateTransform X="-0.375"/>
+													<TranslateTransform X="-37.5"/>
 												</Rectangle.RenderTransform>
 											</Rectangle>
 										</Grid>
