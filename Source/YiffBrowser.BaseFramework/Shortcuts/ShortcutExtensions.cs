@@ -158,7 +158,44 @@ public static class ShortcutInputGuard {
 	public static bool GetIsShortcutCaptureActive(DependencyObject obj) => (bool)obj.GetValue(IsShortcutCaptureActiveProperty);
 	public static void SetIsShortcutCaptureActive(DependencyObject obj, bool value) => obj.SetValue(IsShortcutCaptureActiveProperty, value);
 
+	public static bool IsLiveInputElement(DependencyObject? focused) {
+		if (focused == null) {
+			return false;
+		}
+		if (focused is UIElement rootUi && (!rootUi.IsVisible || !rootUi.IsEnabled)) {
+			return false;
+		}
+		if (focused is ContentElement { IsEnabled: false }) {
+			return false;
+		}
+
+		UIElement? deepestUi = focused as UIElement;
+		for (DependencyObject? current = focused; current != null; current = ViewHelper.GetParent(current)) {
+			if (current is UIElement currentUi) {
+				deepestUi ??= currentUi;
+				if (currentUi.Visibility != Visibility.Visible || !currentUi.IsEnabled) {
+					return false;
+				}
+				if (currentUi is FrameworkElement { IsLoaded: true } fe && (fe.ActualWidth <= 0.5 || fe.ActualHeight <= 0.5)) {
+					return false;
+				}
+			} else if (current is ContentElement { IsEnabled: false }) {
+				return false;
+			}
+
+			if (current is Popup { IsOpen: false }
+				|| current is FrameworkElement { Parent: Popup { IsOpen: false } }) {
+				return false;
+			}
+		}
+
+		return deepestUi != null && PresentationSource.FromVisual(deepestUi) is { IsDisposed: false };
+	}
+
 	public static bool IsCapturingShortcut(DependencyObject? focused) {
+		if (!IsLiveInputElement(focused)) {
+			return false;
+		}
 		for (DependencyObject? current = focused; current != null; current = ViewHelper.GetParent(current)) {
 			if (GetIsShortcutCaptureActive(current)) {
 				return true;
@@ -168,7 +205,7 @@ public static class ShortcutInputGuard {
 	}
 
 	public static bool IsTextInputElement(DependencyObject? focused) {
-		if (focused == null) {
+		if (!IsLiveInputElement(focused)) {
 			return false;
 		}
 		for (DependencyObject? current = focused; current != null; current = ViewHelper.GetParent(current)) {
@@ -186,6 +223,9 @@ public static class ShortcutInputGuard {
 	}
 
 	public static bool IsSelectableReadOnlyDocumentFocused(DependencyObject? focused) {
+		if (!IsLiveInputElement(focused)) {
+			return false;
+		}
 		for (DependencyObject? current = focused; current != null; current = ViewHelper.GetParent(current)) {
 			if (current is TextBoxBase { IsReadOnly: true } or FlowDocumentScrollViewer { IsSelectionEnabled: true }) {
 				return true;

@@ -320,6 +320,15 @@ public class WindowBase : Window {
 	private const uint SwpFrameChanged = 0x0020;
 	private const uint SwpNoOwnerZOrder = 0x0200;
 
+	private const int WmKeyDown = 0x0100;
+	private const int WmSysKeyDown = 0x0104;
+	private const int WmLButtonDown = 0x0201;
+	private const int WmRButtonDown = 0x0204;
+	private const int WmMButtonDown = 0x0207;
+	private const int WmXButtonDown = 0x020B;
+	private const int WmParentNotify = 0x0210;
+	private const int WmDestroy = 0x0002;
+
 	[StructLayout(LayoutKind.Sequential)]
 	private struct NativePoint {
 		public int X;
@@ -385,6 +394,110 @@ public class WindowBase : Window {
 	[DllImport("user32.dll", EntryPoint = "SetWindowLongPtr", SetLastError = true)]
 	private static extern nint SetWindowLongPtr64(nint hWnd, int nIndex, nint dwNewLong);
 
+	[DllImport("user32.dll")]
+	private static extern nint GetFocus();
+
+	[DllImport("user32.dll")]
+	private static extern nint SetFocus(nint hWnd);
+
+	[DllImport("user32.dll")]
+	private static extern nint GetActiveWindow();
+
+	[DllImport("user32.dll")]
+	private static extern nint GetForegroundWindow();
+
+	[DllImport("user32.dll")]
+	private static extern bool IsChild(nint hWndParent, nint hWnd);
+
+	[DllImport("user32.dll")]
+	private static extern bool IsWindowVisible(nint hWnd);
+
+	public static void RestoreWindowKeyboardFocus(Window? window) {
+		if (window is WindowBase windowBase) {
+			windowBase.EnsureValidKeyboardFocus();
+		} else if (window is { IsVisible: true }) {
+			window.Focus();
+		}
+	}
+
+	public void EnsureValidKeyboardFocus() {
+		if (!IsVisible || PresentationSource.FromVisual(this) is not HwndSource { IsDisposed: false } source) {
+			return;
+		}
+		nint hwnd = source.Handle;
+		if (hwnd == 0) {
+			return;
+		}
+
+		nint win32Focus = GetFocus();
+		bool hasStrandedChildFocus = win32Focus != 0 && win32Focus != hwnd && IsChild(hwnd, win32Focus) && !IsWindowVisible(win32Focus);
+		bool windowIsActiveOnThread = IsActive || GetActiveWindow() == hwnd || GetForegroundWindow() == hwnd;
+
+		if (hasStrandedChildFocus || (win32Focus == 0 && windowIsActiveOnThread)) {
+			SetFocus(hwnd);
+			win32Focus = GetFocus();
+		}
+
+		DependencyObject? currentFocused = Keyboard.FocusedElement as DependencyObject;
+		if (ShortcutInputGuard.IsLiveInputElement(currentFocused) && !hasStrandedChildFocus) {
+			return;
+		}
+
+		if (windowIsActiveOnThread || win32Focus == hwnd) {
+			DependencyObject? logical = FocusManager.GetFocusedElement(this) as DependencyObject;
+			if (logical is IInputElement logicalInput
+				&& !ReferenceEquals(logical, this)
+				&& ShortcutInputGuard.IsLiveInputElement(logical)
+				&& !ShortcutInputGuard.IsTextInputElement(logical)) {
+				logicalInput.Focus();
+				Keyboard.Focus(logicalInput);
+			}
+			if (!ShortcutInputGuard.IsLiveInputElement(Keyboard.FocusedElement as DependencyObject)) {
+				if (Content is FrameworkElement { Focusable: true } contentElement && ShortcutInputGuard.IsLiveInputElement(contentElement)) {
+					contentElement.Focus();
+					Keyboard.Focus(contentElement);
+				}
+				if (!ShortcutInputGuard.IsLiveInputElement(Keyboard.FocusedElement as DependencyObject)) {
+					Focus();
+					Keyboard.Focus(this);
+				}
+			}
+		}
+	}
+
+	private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled) {
+		switch (msg) {
+			case WmKeyDown:
+			case WmSysKeyDown:
+				if (!ShortcutInputGuard.IsLiveInputElement(Keyboard.FocusedElement as DependencyObject)) {
+					EnsureValidKeyboardFocus();
+				}
+				break;
+			case WmLButtonDown:
+			case WmRButtonDown:
+			case WmMButtonDown:
+			case WmXButtonDown:
+				RestoreIfWin32FocusStranded();
+				break;
+			case WmParentNotify:
+				if (((int)wParam & 0xFFFF) == WmDestroy) {
+					RestoreIfWin32FocusStranded();
+				}
+				break;
+		}
+		return 0;
+	}
+
+	private void RestoreIfWin32FocusStranded() {
+		if (WindowHandle == 0) {
+			return;
+		}
+		nint win32Focus = GetFocus();
+		if (win32Focus == 0 || (win32Focus != WindowHandle && IsChild(WindowHandle, win32Focus) && !IsWindowVisible(win32Focus))) {
+			EnsureValidKeyboardFocus();
+		}
+	}
+
 	public Window? CenterToOwner {
 		get => (Window?)GetValue(CenterToOwnerProperty);
 		set => SetValue(CenterToOwnerProperty, value);
@@ -422,6 +535,11 @@ public class WindowBase : Window {
 
 		if (Content is FrameworkElement frameworkElement) {
 			frameworkElement.Focus();
+		}
+
+		if (!ShortcutInputGuard.IsLiveInputElement(Keyboard.FocusedElement as DependencyObject)
+			|| (WindowHandle != 0 && GetFocus() is nint f && (f == 0 || (f != WindowHandle && IsChild(WindowHandle, f) && !IsWindowVisible(f))))) {
+			EnsureValidKeyboardFocus();
 		}
 	}
 
@@ -476,6 +594,7 @@ public class WindowBase : Window {
 		base.OnSourceInitialized(e);
 
 		HwndSource = PresentationSource.FromVisual(this) as HwndSource;
+		HwndSource?.AddHook(WndProc);
 		WindowHandle = HwndSource?.Handle ?? new WindowInteropHelper(this).EnsureHandle();
 		WindowFrameTheme.Apply(WindowHandle, WindowFrameTheme.IsDark());
 
@@ -502,6 +621,11 @@ public class WindowBase : Window {
 				this.HideMinimizeAndMaximizeButtons();
 				break;
 		}
+	}
+
+	protected override void OnClosed(EventArgs e) {
+		HwndSource?.RemoveHook(WndProc);
+		base.OnClosed(e);
 	}
 
 }

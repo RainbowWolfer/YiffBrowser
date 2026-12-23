@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using YiffBrowser.BaseFramework.Attributes;
+using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Controls;
 using YiffBrowser.E621.Interfaces;
@@ -357,10 +358,12 @@ public partial class TagsManagementPanel : UserControl {
 		if (e.Key == Key.Enter) {
 			item.CommitNote();
 			Keyboard.ClearFocus();
+			WindowBase.RestoreWindowKeyboardFocus(Window.GetWindow(box));
 			e.Handled = true;
 		} else if (e.Key == Key.Escape) {
 			item.RevertNote();
 			Keyboard.ClearFocus();
+			WindowBase.RestoreWindowKeyboardFocus(Window.GetWindow(box));
 			e.Handled = true;
 		}
 	}
@@ -385,7 +388,7 @@ public partial class TagsManagementPanel : UserControl {
 	}
 
 	private static bool IsInsideInteractiveInput(DependencyObject? source) {
-		for (DependencyObject? current = source; current != null; current = System.Windows.Media.VisualTreeHelper.GetParent(current)) {
+		for (DependencyObject? current = source; current != null; current = ViewHelper.GetParent(current)) {
 			if (current is System.Windows.Controls.Primitives.ButtonBase
 				or System.Windows.Controls.Primitives.TextBoxBase) {
 				return true;

@@ -2,6 +2,7 @@
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using YiffBrowser.BaseFramework.Controls;
 
 namespace YiffBrowser.BaseFramework.Extensions;
 
@@ -86,10 +87,12 @@ public static class TextBoxExtension {
 
 	private static void EscapeToClearFocus_KeyDown(object sender, KeyEventArgs e) {
 		if (e.Key is Key.Escape) {
+			DependencyObject source = (DependencyObject)sender;
+			UIElement? target = GetFocusUponClearFocus(source);
 			Keyboard.ClearFocus();
 
-			if (GetFocusUponClearFocus((DependencyObject)sender) is UIElement target) {
-				target.Focus();
+			if (target == null || !target.Focus()) {
+				WindowBase.RestoreWindowKeyboardFocus(Window.GetWindow(source));
 			}
 
 			e.Handled = true;

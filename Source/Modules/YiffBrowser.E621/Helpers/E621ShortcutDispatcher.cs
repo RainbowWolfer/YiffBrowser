@@ -353,15 +353,31 @@ internal sealed class E621ShortcutDispatcher {
 		if (matchesAction(ShortcutActions.DetailToggleLeftPanel)) {
 			if (vm.IsTabOverviewVisible) {
 				vm.ShowBookmarksPanel = !vm.ShowBookmarksPanel;
+				if (!vm.ShowBookmarksPanel && LeftHandNavigationHelper.FindAncestor<BookmarkPaneView>(focused) != null) {
+					ClearRegionHighlight();
+					FocusMainContent(vm);
+				}
 				return true;
 			}
 			if (activeDetailView?.DataContext is PostDetailViewModel detailVm) {
 				detailVm.ToggleLeftPanelCommand.Execute(null);
+				if (!detailVm.LeftSideGrid.IsExpanded
+					&& (IsDescendantOrSelf(focused, activeDetailView.LeftRegionHost)
+						|| ReferenceEquals(activeRegionHighlight, activeDetailView.LeftRegionHost))) {
+					ClearRegionHighlight();
+					FocusMainContent(vm);
+				}
 				return true;
 			}
 		}
 		if (matchesAction(ShortcutActions.DetailToggleRightPanel) && activeDetailView?.DataContext is PostDetailViewModel rightDetailVm) {
 			rightDetailVm.ToggleRightPanelCommand.Execute(null);
+			if (!rightDetailVm.RightSideGrid.IsExpanded
+				&& (IsDescendantOrSelf(focused, activeDetailView.RightRegionHost)
+					|| ReferenceEquals(activeRegionHighlight, activeDetailView.RightRegionHost))) {
+				ClearRegionHighlight();
+				FocusMainContent(vm);
+			}
 			return true;
 		}
 		if (activeDetailView?.DataContext is PostDetailViewModel rightTabDetailVm
@@ -751,6 +767,14 @@ internal sealed class E621ShortcutDispatcher {
 				return true;
 			case ShortcutActions.GlobalToggleDockCollapse:
 				vm.ToggleDockCollapse();
+				if (vm.IsDockPanelCollapsed) {
+					DependencyObject? currentFocused = Keyboard.FocusedElement as DependencyObject;
+					if (LeftHandNavigationHelper.FindAncestor<MainDockView>(currentFocused) != null
+						|| (activeRegionHighlight != null && LeftHandNavigationHelper.FindAncestor<MainDockView>(activeRegionHighlight) != null)) {
+						ClearRegionHighlight();
+						FocusMainContent(vm);
+					}
+				}
 				return true;
 			default:
 				return false;
@@ -1348,19 +1372,36 @@ internal sealed class E621ShortcutDispatcher {
 	}
 
 	private FrameworkElement? FindFocusedSideOrDockPanel(DependencyObject? focused, PostDetailView? activeDetailView) {
+		bool isLeftExpanded = activeDetailView != null
+			&& activeDetailView.DataContext is PostDetailViewModel { LeftSideGrid.IsExpanded: true }
+			&& activeDetailView.LeftRegionHost.ActualWidth > 10;
+		bool isRightExpanded = activeDetailView != null
+			&& activeDetailView.DataContext is PostDetailViewModel { RightSideGrid.IsExpanded: true }
+			&& activeDetailView.RightRegionHost.ActualWidth > 10;
+		E621MainViewModel? mainVm = mainView.DataContext as E621MainViewModel;
+		bool isDockExpanded = mainVm is { DockPanelManager.HasDockPanels: true, IsDockPanelCollapsed: false };
+		bool isBookmarksVisible = mainVm is { IsTabOverviewVisible: true, ShowBookmarksPanel: true };
+
+		if (activeRegionHighlight != null && activeDetailView != null) {
+			if ((ReferenceEquals(activeRegionHighlight, activeDetailView.LeftRegionHost) && !isLeftExpanded)
+				|| (ReferenceEquals(activeRegionHighlight, activeDetailView.RightRegionHost) && !isRightExpanded)) {
+				ClearRegionHighlight();
+			}
+		}
+
 		if (focused != null) {
 			if (activeDetailView != null) {
-				if (IsDescendantOrSelf(focused, activeDetailView.LeftRegionHost)) {
+				if (isLeftExpanded && IsDescendantOrSelf(focused, activeDetailView.LeftRegionHost)) {
 					return activeDetailView.LeftRegionHost;
 				}
-				if (IsDescendantOrSelf(focused, activeDetailView.RightRegionHost)) {
+				if (isRightExpanded && IsDescendantOrSelf(focused, activeDetailView.RightRegionHost)) {
 					return activeDetailView.RightRegionHost;
 				}
 			}
-			if (LeftHandNavigationHelper.FindAncestor<MainDockView>(focused) is { } dockView) {
+			if (isDockExpanded && LeftHandNavigationHelper.FindAncestor<MainDockView>(focused) is { } dockView) {
 				return dockView;
 			}
-			if (LeftHandNavigationHelper.FindAncestor<BookmarkPaneView>(focused) is { } bookmarkPane) {
+			if (isBookmarksVisible && LeftHandNavigationHelper.FindAncestor<BookmarkPaneView>(focused) is { } bookmarkPane) {
 				return bookmarkPane;
 			}
 		}
@@ -1369,8 +1410,8 @@ internal sealed class E621ShortcutDispatcher {
 		// can fall back to the Window/MainView/null while a side panel's highlight border stays active.
 		if (activeDetailView != null && activeRegionHighlight is { IsVisible: true } highlight
 			&& (focused == null || ReferenceEquals(focused, hookedWindow) || ReferenceEquals(focused, mainView))) {
-			if (ReferenceEquals(highlight, activeDetailView.RightRegionHost)
-				|| ReferenceEquals(highlight, activeDetailView.LeftRegionHost)) {
+			if ((isRightExpanded && ReferenceEquals(highlight, activeDetailView.RightRegionHost))
+				|| (isLeftExpanded && ReferenceEquals(highlight, activeDetailView.LeftRegionHost))) {
 				return highlight;
 			}
 		}

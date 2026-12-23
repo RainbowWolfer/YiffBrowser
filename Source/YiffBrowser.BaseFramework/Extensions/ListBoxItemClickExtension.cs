@@ -4,6 +4,9 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Controls;
+using YiffBrowser.BaseFramework.Shortcuts;
 
 namespace YiffBrowser.BaseFramework.Extensions;
 
@@ -180,6 +183,12 @@ public static class ListBoxItemClickExtension {
 			if (e.OriginalSource == listBoxItem) {
 				if (listBoxItem.IsKeyboardFocused && !IsInMainFocusScope(listBoxItem)) {
 					Keyboard.Focus(null);
+					Window? hostWindow = Window.GetWindow(listBoxItem);
+					_ = listBoxItem.Dispatcher.BeginInvoke(() => {
+						if (!ShortcutInputGuard.IsLiveInputElement(Keyboard.FocusedElement as DependencyObject)) {
+							WindowBase.RestoreWindowKeyboardFocus(hostWindow ?? Window.GetWindow(listBoxItem));
+						}
+					}, DispatcherPriority.Input);
 				}
 				listBoxItem.ClearValue(PressOriginProperty);
 				SetIsPressed(listBoxItem, false);

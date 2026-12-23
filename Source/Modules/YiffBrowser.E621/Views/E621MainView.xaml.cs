@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Controls;
+using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.ViewModels;
@@ -137,6 +138,9 @@ public partial class E621MainView : UserControl {
 		if (DataContext is E621MainViewModel viewModel) {
 			viewModel.IsEditTabTagsPopupOpen = false;
 		}
+		_ = Dispatcher.BeginInvoke(() => {
+			WindowBase.RestoreWindowKeyboardFocus(hostWindow ?? Window.GetWindow(this));
+		}, DispatcherPriority.Input);
 	}
 
 	private (UIElement Target, PlacementMode Placement, double HorizontalOffset, double VerticalOffset) ResolveEditTabAnchor(
@@ -228,6 +232,18 @@ public partial class E621MainView : UserControl {
 		} else if (e.PropertyName == nameof(E621MainViewModel.SelectedTabSwitcherItem)
 			&& viewModel.SelectedTabSwitcherItem is { } selectedEntry) {
 			TabSwitcherListBox.ScrollIntoView(selectedEntry);
+		}
+
+		if (e.PropertyName is nameof(E621MainViewModel.TabSelectedIndex)
+			or nameof(E621MainViewModel.IsTabOverviewVisible)
+			or nameof(E621MainViewModel.IsDockPanelCollapsed)
+			or nameof(E621MainViewModel.IsShortcutCheatSheetVisible)
+			or nameof(E621MainViewModel.IsTabSwitcherVisible)) {
+			_ = Dispatcher.BeginInvoke(() => {
+				if (!ShortcutInputGuard.IsLiveInputElement(Keyboard.FocusedElement as DependencyObject)) {
+					WindowBase.RestoreWindowKeyboardFocus(hostWindow ?? Window.GetWindow(this));
+				}
+			}, DispatcherPriority.Input);
 		}
 	}
 

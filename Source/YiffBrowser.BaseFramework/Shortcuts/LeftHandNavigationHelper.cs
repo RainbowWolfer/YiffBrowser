@@ -130,7 +130,7 @@ public static class LeftHandNavigationHelper {
 
 	public static ContextMenu? FindOpenContextMenu() {
 		foreach (PresentationSource source in PresentationSource.CurrentSources) {
-			if (source.RootVisual is not DependencyObject root) {
+			if (source.IsDisposed || source.RootVisual is not DependencyObject root) {
 				continue;
 			}
 			ContextMenu? menu = FindOpenContextMenuInVisualTree(root);
@@ -142,7 +142,7 @@ public static class LeftHandNavigationHelper {
 	}
 
 	private static ContextMenu? FindOpenContextMenuInVisualTree(DependencyObject root) {
-		if (root is ContextMenu { IsOpen: true } cm) {
+		if (root is ContextMenu { IsOpen: true, IsVisible: true } cm) {
 			return cm;
 		}
 		int count = VisualTreeHelper.GetChildrenCount(root);

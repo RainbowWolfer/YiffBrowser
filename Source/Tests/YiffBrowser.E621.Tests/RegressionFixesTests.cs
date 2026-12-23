@@ -3,9 +3,11 @@ using Newtonsoft.Json;
 using RW.Base.WPF.ViewModelServices;
 using System.Collections.ObjectModel;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Xunit;
@@ -14,6 +16,7 @@ using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Interfaces;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.Utilities;
 using YiffBrowser.E621.Controls;
 using YiffBrowser.E621.Enums;
@@ -1285,6 +1288,202 @@ public class RegressionFixesTests {
 			}
 		});
 	}
+
+	[Fact]
+	public void WindowBase_RestoresFocusAndDeliversKeys_AfterChildHwndHiddenWithWin32Focus() {
+		WpfTestApplicationHost.Run(() => {
+			int previewKeyDownCount = 0;
+			Grid root = new();
+			WindowBase window = new() {
+				Width = 300,
+				Height = 200,
+				Left = -10000,
+				Top = -10000,
+				ShowInTaskbar = false,
+				ShowActivated = true,
+				Content = root,
+			};
+			window.PreviewKeyDown += (_, e) => {
+				if (e.Key == Key.D) {
+					previewKeyDownCount++;
+				}
+			};
+
+			Window child = new() {
+				Width = 100,
+				Height = 100,
+				WindowStyle = WindowStyle.None,
+				ResizeMode = ResizeMode.NoResize,
+				ShowInTaskbar = false,
+			};
+
+			try {
+				window.Show();
+				window.Activate();
+				PumpFocusDispatcher();
+
+				nint ownerHwnd = window.WindowHandle != 0 ? window.WindowHandle : new WindowInteropHelper(window).Handle;
+				nint childHwnd = new WindowInteropHelper(child).EnsureHandle();
+				SetWindowLongPtrTest(childHwnd, -16, (nint)(0x00020000L | 0x04000000L | 0x02000000L | 0x10000000L | 0x40000000L));
+				child.Owner = window;
+				SetParentTest(childHwnd, ownerHwnd);
+				child.Show();
+				PumpFocusDispatcher();
+
+				child.Focus();
+				PumpFocusDispatcher();
+
+				child.Hide();
+				PumpFocusDispatcher();
+
+				WindowBase.RestoreWindowKeyboardFocus(window);
+				PumpFocusDispatcher();
+
+				Assert.Equal(ownerHwnd, GetFocusTest());
+				Assert.NotNull(Keyboard.FocusedElement);
+
+				SendMessageTest(ownerHwnd, 0x0100, 0x44 /* VK_D */, 0);
+				SendMessageTest(ownerHwnd, 0x0101, 0x44, 0);
+				PumpFocusDispatcher();
+
+				Assert.True(previewKeyDownCount >= 1);
+			} finally {
+				child.Close();
+				window.Close();
+			}
+		});
+	}
+
+	[Fact]
+	public void WindowBase_SelfHealsNullWpfFocus_OnFirstKeyDownAfterClearFocus() {
+		WpfTestApplicationHost.Run(() => {
+			int previewKeyDownCount = 0;
+			WindowBase window = new() {
+				Width = 300,
+				Height = 200,
+				Left = -10000,
+				Top = -10000,
+				ShowInTaskbar = false,
+				ShowActivated = true,
+				Content = new Grid(),
+			};
+			window.PreviewKeyDown += (_, e) => {
+				if (e.Key == Key.D) {
+					previewKeyDownCount++;
+				}
+			};
+
+			try {
+				window.Show();
+				window.Activate();
+				PumpFocusDispatcher();
+
+				Keyboard.ClearFocus();
+				PumpFocusDispatcher();
+				Assert.Null(Keyboard.FocusedElement);
+
+				nint ownerHwnd = window.WindowHandle != 0 ? window.WindowHandle : new WindowInteropHelper(window).Handle;
+				SendMessageTest(ownerHwnd, 0x0100, 0x44 /* VK_D */, 0);
+				SendMessageTest(ownerHwnd, 0x0101, 0x44, 0);
+				PumpFocusDispatcher();
+
+				Assert.NotNull(Keyboard.FocusedElement);
+				Assert.Equal(1, previewKeyDownCount);
+			} finally {
+				window.Close();
+			}
+		});
+	}
+
+	[Fact]
+	public void ShortcutInputGuard_IgnoresCollapsedZeroWidthAndClosedPopupTextBoxes() {
+		WpfTestApplicationHost.Run(() => {
+			Grid root = new();
+			ColumnDefinition zeroCol = new() { Width = new GridLength(200) };
+			ColumnDefinition mainCol = new() { Width = new GridLength(1, GridUnitType.Star) };
+			root.ColumnDefinitions.Add(zeroCol);
+			root.ColumnDefinitions.Add(mainCol);
+
+			TextBox sideTextBox = new() { Height = 28 };
+			Border sideHost = new() { Child = sideTextBox };
+			Grid.SetColumn(sideHost, 0);
+			root.Children.Add(sideHost);
+
+			Grid tabHost = new();
+			TextBox tabTextBox = new() { Width = 120, Height = 28 };
+			tabHost.Children.Add(tabTextBox);
+			Grid.SetColumn(tabHost, 1);
+			root.Children.Add(tabHost);
+
+			TextBox popupTextBox = new() { Width = 120, Height = 28 };
+			Popup popup = new() {
+				AllowsTransparency = true,
+				StaysOpen = false,
+				PlacementTarget = root,
+				Child = new Border { Width = 140, Height = 40, Child = popupTextBox },
+			};
+			root.Children.Add(popup);
+
+			WindowBase window = new() {
+				Width = 400,
+				Height = 200,
+				Left = -10000,
+				Top = -10000,
+				ShowInTaskbar = false,
+				ShowActivated = false,
+				Opacity = 0.01,
+				Content = root,
+			};
+
+			try {
+				window.Show();
+				window.UpdateLayout();
+				PumpFocusDispatcher();
+
+				// (a) Visible TextBox suppresses W shortcut.
+				Assert.True(ShortcutInputGuard.ShouldSuppressForTextInput(tabTextBox, Key.W, ModifierKeys.None));
+
+				// (b) TextBox inside Visibility.Collapsed tab panel does NOT suppress W.
+				tabHost.Visibility = Visibility.Collapsed;
+				window.UpdateLayout();
+				Assert.False(ShortcutInputGuard.ShouldSuppressForTextInput(tabTextBox, Key.W, ModifierKeys.None));
+
+				// (c) TextBox inside 0-width ColumnDefinition (GridDefinitionExtension collapsed panel) does NOT suppress W.
+				Assert.True(ShortcutInputGuard.ShouldSuppressForTextInput(sideTextBox, Key.W, ModifierKeys.None));
+				zeroCol.Width = new GridLength(0, GridUnitType.Pixel);
+				window.UpdateLayout();
+				Assert.False(ShortcutInputGuard.ShouldSuppressForTextInput(sideTextBox, Key.W, ModifierKeys.None));
+
+				// (d) TextBox inside open Popup suppresses W; immediately after IsOpen = false it does NOT.
+				popup.IsOpen = true;
+				PumpFocusDispatcher();
+				Assert.True(ShortcutInputGuard.ShouldSuppressForTextInput(popupTextBox, Key.W, ModifierKeys.None));
+				popup.IsOpen = false;
+				Assert.False(ShortcutInputGuard.ShouldSuppressForTextInput(popupTextBox, Key.W, ModifierKeys.None));
+			} finally {
+				popup.IsOpen = false;
+				window.Close();
+			}
+		});
+	}
+
+	private static void PumpFocusDispatcher() {
+		DispatcherFrame frame = new();
+		Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => frame.Continue = false));
+		Dispatcher.PushFrame(frame);
+	}
+
+	[DllImport("user32.dll", EntryPoint = "GetFocus")]
+	private static extern nint GetFocusTest();
+
+	[DllImport("user32.dll", EntryPoint = "SetParent")]
+	private static extern nint SetParentTest(nint hWndChild, nint hWndNewParent);
+
+	[DllImport("user32.dll", EntryPoint = "SetWindowLongPtr")]
+	private static extern nint SetWindowLongPtrTest(nint hWnd, int nIndex, nint dwNewLong);
+
+	[DllImport("user32.dll", EntryPoint = "SendMessage")]
+	private static extern nint SendMessageTest(nint hWnd, uint msg, nint wParam, nint lParam);
 
 	private static void RunOnSta(Action action) {
 		Exception? failure = null;

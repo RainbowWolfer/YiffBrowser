@@ -21,6 +21,10 @@
 	d:DataContext="{d:DesignInstance Type=vm:E621MainViewModel}"
 	d:DesignHeight="650"
 	d:DesignWidth="800"
+	Focusable="True"
+	FocusVisualStyle="{x:Null}"
+	InputMethod.IsInputMethodEnabled="False"
+	IsTabStop="False"
 	mc:Ignorable="d">
 
 	<Control.Resources>

@@ -5,6 +5,7 @@ using RW.Common.Helpers;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -168,6 +169,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	private BitmapCacheItem? previewCacheItem;
 	private TagListsService? subscribedTagLists;
 	private WindowBase? subscribedHostWindow;
+	private Window? lastKnownHostWindow;
 	private E621MainViewModel? subscribedMainViewModel;
 	private PostsViewModel? subscribedPostsViewModel;
 	private bool isBlockedByBlacklist;
@@ -266,6 +268,9 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		if (hookedVideoControlsParameters == null && VideoControlsParameters != null) {
 			HookVideoControlsParameters(null, VideoControlsParameters);
 		}
+		if (Window.GetWindow(this) is { } hostWindow) {
+			lastKnownHostWindow = hostWindow;
+		}
 		SubscribeHostWindow();
 		SubscribeTagLists();
 		SubscribeOverlaySources();
@@ -360,6 +365,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			}
 			isRestoringSurface = false;
 			isOccludedByOverlay = true;
+			ReclaimFocusFromFlyleafIfNeeded();
 			Raise(nameof(ShowPosterImage));
 			Raise(nameof(IsVideoHostVisible));
 			HideSurface();
@@ -414,6 +420,9 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 
 	private void SubscribeHostWindow() {
 		WindowBase? host = Window.GetWindow(this) as WindowBase;
+		if (host != null) {
+			lastKnownHostWindow = host;
+		}
 		if (ReferenceEquals(subscribedHostWindow, host)) {
 			return;
 		}
@@ -544,6 +553,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	}
 
 	private void VideoDisplayer_Unloaded(object sender, RoutedEventArgs e) {
+		Window? hostWindow = ResolveHostWindow();
 		HookVideoControlsParameters(hookedVideoControlsParameters, null);
 		UnsubscribeHostWindow();
 		UnsubscribeTagLists();
@@ -552,7 +562,8 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		isPausedByPanicBlur = false;
 		OverlaySnapshotBitmap = null;
 		UnbindPreviewPoster();
-		ReleasePlayer();
+		ReleasePlayer(hostWindow);
+		lastKnownHostWindow = null;
 	}
 
 	private void VideoDisplayer_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) {
@@ -629,6 +640,9 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		}
 		if (isBlockedByBlacklist != blocked) {
 			isBlockedByBlacklist = blocked;
+			if (blocked) {
+				ReclaimFocusFromFlyleafIfNeeded();
+			}
 			Raise(nameof(IsVideoHostVisible));
 			Raise(nameof(ShowPosterImage));
 			if (blocked) {
@@ -991,7 +1005,8 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		Raise(nameof(Player));
 	}
 
-	internal void ReleasePlayer() {
+	internal void ReleasePlayer(Window? hostOverride = null) {
+		Window? hostWindow = hostOverride ?? ResolveHostWindow();
 		playbackShown = false;
 		resumeWhenVisible = false;
 		isPausedByPanicBlur = false;
@@ -1000,6 +1015,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		sawPlaying = false;
 		dispatcherTimer.Stop();
 		videoCacheItem?.Updated -= Item_Updated;
+		ReclaimFocusFromFlyleafIfNeeded(hostWindow);
 		DetachSurfaceHooks();
 		PublishPlaying(false);
 		DisposePlayer();
@@ -1010,7 +1026,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			item.ReleaseIfUnused();
 		}
 		openedVideos.Clear();
-		HideSurface();
+		HideSurface(hostWindow);
 		WindowsMediaSession.Close(this);
 	}
 
@@ -1032,7 +1048,45 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	private Window? hookedSurfaceWindow;
 	private Window? hookedOverlayWindow;
 
+	[DllImport("user32.dll")]
+	private static extern nint GetFocus();
+
+	[DllImport("user32.dll")]
+	private static extern bool IsChild(nint hWndParent, nint hWnd);
+
+	private Window? ResolveHostWindow() =>
+		Window.GetWindow(this) ?? subscribedHostWindow ?? lastKnownHostWindow ?? FlyleafHost.Owner;
+
+	private void ReclaimFocusFromFlyleafIfNeeded(Window? hostOverride = null) {
+		Window? hostWindow = hostOverride ?? ResolveHostWindow();
+		if (hostWindow == null) {
+			return;
+		}
+		nint focusedHwnd = GetFocus();
+		nint surfaceHwnd = FlyleafHost.SurfaceHandle;
+		nint overlayHwnd = FlyleafHost.OverlayHandle;
+		bool flyleafOwnsWin32Focus = focusedHwnd != 0
+			&& ((surfaceHwnd != 0 && (focusedHwnd == surfaceHwnd || IsChild(surfaceHwnd, focusedHwnd)))
+				|| (overlayHwnd != 0 && (focusedHwnd == overlayHwnd || IsChild(overlayHwnd, focusedHwnd))));
+		bool flyleafOwnsWpfFocus = FlyleafHost.Surface?.IsKeyboardFocusWithin == true
+			|| FlyleafHost.Overlay?.IsKeyboardFocusWithin == true;
+		bool nullFocusOnActiveHost = focusedHwnd == 0 && hostWindow.IsActive;
+		if (flyleafOwnsWin32Focus || flyleafOwnsWpfFocus || nullFocusOnActiveHost) {
+			WindowBase.RestoreWindowKeyboardFocus(hostWindow);
+		}
+	}
+
+	private void FlyleafWindow_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) {
+		if (sender is Window { IsVisible: false }) {
+			ReclaimFocusFromFlyleafIfNeeded();
+		}
+	}
+
 	private void AttachSurfaceHooks() {
+		if ((Window.GetWindow(this) ?? FlyleafHost.Owner) is { } detectedHost) {
+			lastKnownHostWindow = detectedHost;
+		}
+
 		Window? currentSurface = FlyleafHost.Surface;
 		if (!ReferenceEquals(hookedSurfaceWindow, currentSurface)) {
 			if (hookedSurfaceWindow != null) {
@@ -1041,6 +1095,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				hookedSurfaceWindow.PreviewKeyDown -= FlyleafWindow_PreviewKeyDown;
 				hookedSurfaceWindow.PreviewKeyUp -= FlyleafWindow_PreviewKeyUp;
 				hookedSurfaceWindow.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
+				hookedSurfaceWindow.IsVisibleChanged -= FlyleafWindow_IsVisibleChanged;
 				hookedSurfaceWindow.ContextMenu = null;
 				hookedSurfaceWindow = null;
 			}
@@ -1051,6 +1106,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				hookedSurfaceWindow.PreviewKeyDown += FlyleafWindow_PreviewKeyDown;
 				hookedSurfaceWindow.PreviewKeyUp += FlyleafWindow_PreviewKeyUp;
 				hookedSurfaceWindow.PreviewMouseDown += FlyleafWindow_PreviewMouseDown;
+				hookedSurfaceWindow.IsVisibleChanged += FlyleafWindow_IsVisibleChanged;
 				hookedSurfaceWindow.ContextMenu = CreateContextMenu();
 			}
 		}
@@ -1064,6 +1120,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				hookedOverlayWindow.PreviewKeyDown -= FlyleafWindow_PreviewKeyDown;
 				hookedOverlayWindow.PreviewKeyUp -= FlyleafWindow_PreviewKeyUp;
 				hookedOverlayWindow.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
+				hookedOverlayWindow.IsVisibleChanged -= FlyleafWindow_IsVisibleChanged;
 				hookedOverlayWindow = null;
 			}
 			if (currentOverlay != null) {
@@ -1071,6 +1128,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				hookedOverlayWindow.PreviewKeyDown += FlyleafWindow_PreviewKeyDown;
 				hookedOverlayWindow.PreviewKeyUp += FlyleafWindow_PreviewKeyUp;
 				hookedOverlayWindow.PreviewMouseDown += FlyleafWindow_PreviewMouseDown;
+				hookedOverlayWindow.IsVisibleChanged += FlyleafWindow_IsVisibleChanged;
 			}
 		}
 	}
@@ -1082,6 +1140,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			hookedSurfaceWindow.PreviewKeyDown -= FlyleafWindow_PreviewKeyDown;
 			hookedSurfaceWindow.PreviewKeyUp -= FlyleafWindow_PreviewKeyUp;
 			hookedSurfaceWindow.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
+			hookedSurfaceWindow.IsVisibleChanged -= FlyleafWindow_IsVisibleChanged;
 			hookedSurfaceWindow.ContextMenu = null;
 			hookedSurfaceWindow = null;
 		}
@@ -1089,25 +1148,26 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			hookedOverlayWindow.PreviewKeyDown -= FlyleafWindow_PreviewKeyDown;
 			hookedOverlayWindow.PreviewKeyUp -= FlyleafWindow_PreviewKeyUp;
 			hookedOverlayWindow.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
+			hookedOverlayWindow.IsVisibleChanged -= FlyleafWindow_IsVisibleChanged;
 			hookedOverlayWindow = null;
 		}
 	}
 
 	private void FlyleafWindow_PreviewKeyDown(object sender, KeyEventArgs e) {
-		if (Window.GetWindow(this) is { } hostWindow) {
+		if (ResolveHostWindow() is { } hostWindow) {
 			ForwardedKeyDown?.Invoke(hostWindow, e);
 		}
 	}
 
 	private void FlyleafWindow_PreviewKeyUp(object sender, KeyEventArgs e) {
-		if (Window.GetWindow(this) is { } hostWindow) {
+		if (ResolveHostWindow() is { } hostWindow) {
 			ForwardedKeyUp?.Invoke(hostWindow, e);
 		}
 	}
 
 	private void FlyleafWindow_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
 		if (ShortcutGesture.ToShortcutMouseButton(e.ChangedButton) != ShortcutMouseButton.None
-			&& Window.GetWindow(this) is { } hostWindow) {
+			&& ResolveHostWindow() is { } hostWindow) {
 			ForwardedMouseDown?.Invoke(hostWindow, e);
 		}
 	}
@@ -1241,6 +1301,9 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	}
 
 	private void ShowSurface() {
+		if ((Window.GetWindow(this) ?? FlyleafHost.Owner) is { } detectedHost) {
+			lastKnownHostWindow = detectedHost;
+		}
 		if (!IsLoaded || !IsVisible || isBlockedByBlacklist || isOccludedByOverlay || AppConfig.SafeMode) {
 			return;
 		}
@@ -1261,15 +1324,12 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		}
 	}
 
-	private void HideSurface() {
+	private void HideSurface(Window? hostOverride = null) {
 		try {
-			bool surfaceHadFocus = FlyleafHost.Surface?.IsKeyboardFocusWithin == true
-				|| FlyleafHost.Overlay?.IsKeyboardFocusWithin == true;
+			ReclaimFocusFromFlyleafIfNeeded(hostOverride);
 			FlyleafHost.Overlay?.Hide();
 			FlyleafHost.Surface?.Hide();
-			if (surfaceHadFocus && Window.GetWindow(this) is { } hostWindow) {
-				hostWindow.Focus();
-			}
+			ReclaimFocusFromFlyleafIfNeeded(hostOverride);
 		} catch (Exception ex) {
 			Debug.WriteLine(ex.Message);
 		}

@@ -162,6 +162,9 @@ public partial class PostTabControlView : UserControl {
 
 	private void GroupEditorPopup_Closed(object? sender, EventArgs e) {
 		editingGroup = null;
+		_ = Dispatcher.BeginInvoke(() => {
+			YiffBrowser.BaseFramework.Controls.WindowBase.RestoreWindowKeyboardFocus(Window.GetWindow(this));
+		}, DispatcherPriority.Input);
 	}
 
 	private void GroupEditorNameTextBox_TextChanged(object sender, TextChangedEventArgs e) {
