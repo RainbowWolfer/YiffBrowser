@@ -6,8 +6,8 @@
 	<meta name="color-scheme" content="dark">
 	<meta name="theme-color" content="#0f1115">
 
-	<title>Yiff Browser – e621 &amp; e926 desktop app for Windows</title>
-	<meta name="description" content="Free, open-source Windows app for browsing e621, e926, e6ai, Floofgens and Blep.art, with tabs, keyboard shortcuts, tag blacklists, bulk downloads and video playback.">
+	<title>Yiff Browser – e621, e926, Floofgens &amp; Blep.art desktop app</title>
+	<meta name="description" content="Free, open-source Windows app for browsing e621, e926, Floofgens and Blep.art, with separate windows per site, tabs, a download manager, tag blacklists and a video player.">
 	<meta name="author" content="RainbowWolfer">
 	<meta name="robots" content="index, follow">
 	<meta name="google-site-verification" content="obpp9ybqh8IRJP8gqu-NJTeyETrqBcMxpWJ9o7egQyk">
@@ -16,8 +16,8 @@
 
 	<meta property="og:type" content="website">
 	<meta property="og:site_name" content="Yiff Browser">
-	<meta property="og:title" content="Yiff Browser – e621 &amp; e926 desktop app for Windows">
-	<meta property="og:description" content="Browse e621, e926, e6ai, Floofgens and Blep.art in a Windows app with tabs, one-handed keyboard controls, tag blacklists and bulk downloads. Free and open source.">
+	<meta property="og:title" content="Yiff Browser – e621, e926, Floofgens &amp; Blep.art desktop app">
+	<meta property="og:description" content="A multi-site Windows browser for e621, e926, Floofgens and Blep.art: a window per site, tabs, a download manager, tag filters and a built-in video player. Free and open source.">
 	<meta property="og:url" content="https://rainbowwolfer.github.io/YiffBrowser/">
 	<meta property="og:image" content="https://repository-images.githubusercontent.com/867144050/2e11e98a-2fda-4f97-9b48-9d176ee6c869">
 	<meta property="og:image:width" content="1280">
@@ -25,8 +25,8 @@
 	<meta property="og:image:alt" content="Yiff Browser app icon, supported sites and a screenshot of the posts grid">
 
 	<meta name="twitter:card" content="summary_large_image">
-	<meta name="twitter:title" content="Yiff Browser – e621 &amp; e926 desktop app for Windows">
-	<meta name="twitter:description" content="Browse e621, e926, e6ai, Floofgens and Blep.art with tabs, keyboard shortcuts, tag blacklists and bulk downloads. Free and open source.">
+	<meta name="twitter:title" content="Yiff Browser – e621, e926, Floofgens &amp; Blep.art desktop app">
+	<meta name="twitter:description" content="A multi-site Windows browser with a window per site, tabs, a download manager, tag filters and a built-in video player. Free and open source.">
 	<meta name="twitter:image" content="https://repository-images.githubusercontent.com/867144050/2e11e98a-2fda-4f97-9b48-9d176ee6c869">
 
 	<link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -41,7 +41,7 @@
 			"YiffBrowser",
 			"Yiff Browser for Windows"
 		],
-		"description": "Free, open-source Windows desktop app for browsing e621, e926, e6ai, Floofgens and Blep.art, with tabs and tab groups, one-handed keyboard controls, tag blacklists, bulk downloads and a built-in video player.",
+		"description": "Free, open-source multi-site Windows desktop browser for e621, e926, Floofgens and Blep.art, with a window per site, tabs and tab groups, a download manager, tag filters, a built-in video player and full keyboard, mouse and touch support.",
 		"url": "https://rainbowwolfer.github.io/YiffBrowser/",
 		"applicationCategory": "MultimediaApplication",
 		"applicationSubCategory": "Image & Video Browser",
@@ -113,11 +113,11 @@
 
 					<h1>Yiff Browser</h1>
 					<p class="hero-lead">
-						A Windows desktop app for browsing E621, E926, E6AI, Floofgens and Blep.art.
+						A multi-site desktop browser for E621, E926, Floofgens and Blep.art.
 					</p>
 					<p class="hero-sub">
-						Tabs and tab groups like a web browser, one-handed keyboard controls, tag blacklists,
-						bulk downloads and a built-in video player. Free and open source.
+						Open each site in its own window, keep your searches in tabs, download in bulk and watch videos
+						without leaving the app. Free and open source for Windows.
 					</p>
 
 					<div class="hero-actions">
@@ -149,7 +149,10 @@
 		<section id="sites" class="section section-alt">
 			<div class="container">
 				<div class="section-head">
-					<h2>Supported sites</h2>
+					<h2 class="h-with-icon">
+						<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18Z"/></svg>
+						Supported sites
+					</h2>
 					<p>Each site opens in its own window with separate tabs, bookmarks, tag rules and collections, so you can keep several open side by side.</p>
 				</div>
 
@@ -164,20 +167,15 @@
 						<code class="site-domain">e926.net</code>
 						<p>Safe-only window. Every search is limited to <code>rating:s</code>.</p>
 					</li>
-					<li class="site-row site-e6ai">
-						<span class="site-name">E6AI</span>
-						<code class="site-domain">e6ai.net</code>
-						<p>Same browsing, tag rules, downloads and collections as E621.</p>
-					</li>
 					<li class="site-row site-floofgens">
 						<span class="site-name">Floofgens</span>
 						<code class="site-domain">floofgens.net</code>
-						<p>Browsing, tag rules, downloads and collections.</p>
+						<p>Browsing, tag filters, downloads and collections.</p>
 					</li>
 					<li class="site-row site-blepart">
 						<span class="site-name">Blep.art</span>
 						<code class="site-domain">blep.art</code>
-						<p>Browsing, tag rules, downloads and collections.</p>
+						<p>Browsing, tag filters, downloads and collections.</p>
 					</li>
 				</ul>
 			</div>
@@ -186,41 +184,74 @@
 		<section id="features" class="section">
 			<div class="container">
 				<div class="section-head">
-					<h2>Features</h2>
+					<h2 class="h-with-icon">
+						<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+						Features
+					</h2>
 				</div>
 
 				<ul class="features-list">
 					<li class="feature">
-						<h3>One hand on the keyboard</h3>
-						<p><code>WASD</code> to move, <code>E</code> to open, <code>Q</code> to go back, <code>F</code> for the menu, <code>C</code> to download, <code>V</code> to select. <code>F1</code> lists every shortcut, and all of them can be rebound.</p>
+						<h3 class="h-with-icon">
+							<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="12" rx="2"/><path d="M8 12h13"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg>
+							A window for each site
+						</h3>
+						<p>Every site keeps its own tabs, bookmarks, tag rules and collections. Put windows side by side, and group their taskbar icons or keep them apart.</p>
 					</li>
 					<li class="feature">
-						<h3>Tabs like a web browser</h3>
-						<p>Put the tab bar on any side and group tabs by color. <code>Ctrl+Tab</code> goes to recent tabs, <code>Ctrl+Shift+T</code> reopens closed ones and <code>Ctrl+Shift+O</code> shows them all.</p>
+						<h3 class="h-with-icon">
+							<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M3 11h18"/></svg>
+							Tabs and tab groups
+						</h3>
+						<p>Keep dozens of searches open. Group tabs by color, collapse the groups you aren't using, put the tab bar on any side and bring back tabs you closed by mistake.</p>
 					</li>
 					<li class="feature">
-						<h3>Blacklists and highlights</h3>
-						<p>Write rules with <code>AND</code>, <code>OR</code>, <code>NOT</code> and parentheses to hide posts or mark them with a colored badge. You can also hide single posts.</p>
+						<h3 class="h-with-icon">
+							<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7 9 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+							Download manager
+						</h3>
+						<p>Download selected posts, a page, a range of pages or a whole pool. Downloads queue up and can be paused. Set a file name pattern, sort files into folders by artist or tag, and see which posts you already have.</p>
 					</li>
 					<li class="feature">
-						<h3>Bulk downloads</h3>
-						<p>Download the selected posts, the current page, a range of pages or a whole pool or set. Files can go into folders by artist or search tags, and downloaded posts are marked.</p>
+						<h3 class="h-with-icon">
+							<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3Z"/></svg>
+							Focused viewing and playback
+						</h3>
+						<p>Fullscreen, slideshow and collapsible side panels keep the art in front. Videos play with hardware decoding, frame stepping, loop and reverse, and <code>F9</code> blurs the window in an instant.</p>
 					</li>
 					<li class="feature">
-						<h3>Images and video</h3>
-						<p>Zoom stays put when you resize the window. Videos play through FFmpeg with hardware decoding, frame stepping, loop and reverse. Copy any image, GIF or video frame to the clipboard.</p>
+						<h3 class="h-with-icon">
+							<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v5l-4 2v-7Z"/></svg>
+							Filters and highlights
+						</h3>
+						<p>Write blacklist rules with <code>AND</code>, <code>OR</code>, <code>NOT</code> and parentheses. Hide, blur or cover matching posts, give the tags you like a colored badge, and hide single posts for good.</p>
 					</li>
 					<li class="feature">
-						<h3>No account needed</h3>
-						<p>Everything works without logging in. Add your username and API key to favorite, vote, comment and sync your blacklist.</p>
+						<h3 class="h-with-icon">
+							<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h9"/><path d="M17 6h3"/><circle cx="15" cy="6" r="2"/><path d="M4 12h3"/><path d="M11 12h9"/><circle cx="9" cy="12" r="2"/><path d="M4 18h11"/><path d="M19 18h1"/><circle cx="17" cy="18" r="2"/></svg>
+							Make it yours
+						</h3>
+						<p>Dark, light or follow Windows. Choose the card size, posts per page, preview quality and when GIFs play. Every shortcut can be rebound, and the app speaks four languages.</p>
 					</li>
 					<li class="feature">
-						<h3>Touchscreen support</h3>
-						<p>Pinch to zoom and drag to pan in the image viewer and relations graph, with touch targets sized for tablets like the Surface Pro.</p>
+						<h3 class="h-with-icon">
+							<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01"/><path d="M10 10h.01"/><path d="M14 10h.01"/><path d="M18 10h.01"/><path d="M8 14h8"/></svg>
+							Keyboard, mouse and touch
+						</h3>
+						<p>Browse one-handed with <code>WASD</code>, use the mouse back and forward buttons, or pinch to zoom on a touchscreen. Press <code>F1</code> to see every shortcut.</p>
 					</li>
 					<li class="feature">
-						<h3>Portable and private</h3>
-						<p>Portable mode keeps everything in one folder. Exported settings never include passwords, API keys or proxy credentials, and <code>F9</code> blurs the window instantly.</p>
+						<h3 class="h-with-icon">
+							<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+							And more
+						</h3>
+						<ul class="extras">
+							<li>No account needed; log in to favorite, vote and comment</li>
+							<li>Proxy support and a portable mode</li>
+							<li>Copy images, GIFs or video frames to the clipboard</li>
+							<li>Settings export that leaves out your credentials</li>
+							<li>Reconnects on its own when a site is under maintenance</li>
+						</ul>
 					</li>
 				</ul>
 			</div>
@@ -229,7 +260,10 @@
 		<section id="screenshots" class="section section-alt">
 			<div class="container">
 				<div class="section-head">
-					<h2>Screenshots</h2>
+					<h2 class="h-with-icon">
+						<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.5-3.5a2 2 0 0 0-2.8 0L6 21"/></svg>
+						Screenshots
+					</h2>
 					<p>Click a screenshot to view it full size.</p>
 				</div>
 
@@ -254,7 +288,10 @@
 		<section id="download" class="section">
 			<div class="container">
 				<div class="section-head">
-					<h2>Download</h2>
+					<h2 class="h-with-icon">
+						<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7 9 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+						Download
+					</h2>
 					<p>Windows 10 (19041 or later) or Windows 11, on x64 or ARM64. Not sure which one? Take the highlighted installer.</p>
 				</div>
 
@@ -275,19 +312,19 @@
 									<tr>
 										<th scope="row">Installer</th>
 										<td>
-											<a class="dl-link dl-link-recommended" data-slot="Win64-Installer-FxDep" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_Win64_Installer.exe">Download (47.5 MB)</a>
+											<a class="dl-link dl-link-recommended" data-slot="Win64-Installer-FxDep" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_Win64_Installer.exe"><span class="visually-hidden">Download </span><span class="dl-size">47.5 MB</span></a>
 										</td>
 										<td>
-											<a class="dl-link" data-slot="Win64-Installer-SelfContained" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_Win64_SelfContained_Installer.exe">Download (96.8 MB)</a>
+											<a class="dl-link" data-slot="Win64-Installer-SelfContained" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_Win64_SelfContained_Installer.exe"><span class="visually-hidden">Download </span><span class="dl-size">96.8 MB</span></a>
 										</td>
 									</tr>
 									<tr>
 										<th scope="row">Portable (.zip)</th>
 										<td>
-											<a class="dl-link" data-slot="Win64-Portable-FxDep" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_Win64_Portable.zip">Download (61.2 MB)</a>
+											<a class="dl-link" data-slot="Win64-Portable-FxDep" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_Win64_Portable.zip"><span class="visually-hidden">Download </span><span class="dl-size">61.2 MB</span></a>
 										</td>
 										<td>
-											<a class="dl-link" data-slot="Win64-Portable-SelfContained" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_Win64_SelfContained_Portable.zip">Download (133.6 MB)</a>
+											<a class="dl-link" data-slot="Win64-Portable-SelfContained" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_Win64_SelfContained_Portable.zip"><span class="visually-hidden">Download </span><span class="dl-size">133.6 MB</span></a>
 										</td>
 									</tr>
 								</tbody>
@@ -311,19 +348,19 @@
 									<tr>
 										<th scope="row">Installer</th>
 										<td>
-											<a class="dl-link dl-link-recommended" data-slot="ARM64-Installer-FxDep" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_ARM64_Installer.exe">Download (51.9 MB)</a>
+											<a class="dl-link dl-link-recommended" data-slot="ARM64-Installer-FxDep" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_ARM64_Installer.exe"><span class="visually-hidden">Download </span><span class="dl-size">51.9 MB</span></a>
 										</td>
 										<td>
-											<a class="dl-link" data-slot="ARM64-Installer-SelfContained" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_ARM64_SelfContained_Installer.exe">Download (95.2 MB)</a>
+											<a class="dl-link" data-slot="ARM64-Installer-SelfContained" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_ARM64_SelfContained_Installer.exe"><span class="visually-hidden">Download </span><span class="dl-size">95.2 MB</span></a>
 										</td>
 									</tr>
 									<tr>
 										<th scope="row">Portable (.zip)</th>
 										<td>
-											<a class="dl-link" data-slot="ARM64-Portable-FxDep" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_ARM64_Portable.zip">Download (69.2 MB)</a>
+											<a class="dl-link" data-slot="ARM64-Portable-FxDep" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_ARM64_Portable.zip"><span class="visually-hidden">Download </span><span class="dl-size">69.2 MB</span></a>
 										</td>
 										<td>
-											<a class="dl-link" data-slot="ARM64-Portable-SelfContained" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_ARM64_SelfContained_Portable.zip">Download (136.4 MB)</a>
+											<a class="dl-link" data-slot="ARM64-Portable-SelfContained" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_ARM64_SelfContained_Portable.zip"><span class="visually-hidden">Download </span><span class="dl-size">136.4 MB</span></a>
 										</td>
 									</tr>
 								</tbody>
@@ -351,7 +388,10 @@
 		<section id="faq" class="section section-alt">
 			<div class="container container-narrow">
 				<div class="section-head">
-					<h2>FAQ</h2>
+					<h2 class="h-with-icon">
+						<svg class="h-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2.2-2.4 3.7"/><path d="M12 17h.01"/></svg>
+						FAQ
+					</h2>
 				</div>
 
 				<div class="faq-list">

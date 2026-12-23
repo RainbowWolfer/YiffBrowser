@@ -4,7 +4,7 @@
 
 # Yiff Browser
 
-**A Windows desktop app for browsing E621, E926, E6AI, Floofgens and Blep.art, built around the keyboard.**
+**A multi-site Windows desktop browser for E621, E926, Floofgens and Blep.art.**
 
 *Successor to [E621 Browser for UWP](https://github.com/RainbowWolfer/E621-Browser-For-UWP) by the same author, rewritten from scratch with .NET 10 and WPF.*
 
@@ -53,9 +53,8 @@ Each site opens in its own window with its own tabs, bookmarks, tag rules and co
 | --- | --- | --- |
 | **E621** | `e621.net` | Everything below, plus pools, sets, comments, the relations graph and blacklist sync with your account |
 | **E926** | `e926.net` | Safe-only window: every search is forced to `rating:s` |
-| **E6AI** | `e6ai.net` | Same browsing, tag rules, downloads and collections as E621 |
-| **Floofgens** | `floofgens.net` | Browsing, tag rules, downloads and collections |
-| **Blep.art** | `blep.art` | Browsing, tag rules, downloads and collections |
+| **Floofgens** | `floofgens.net` | Browsing, tag filters, downloads and collections |
+| **Blep.art** | `blep.art` | Browsing, tag filters, downloads and collections |
 
 > Want another site supported? Suggest or vote for it in [Discussions](https://github.com/RainbowWolfer/YiffBrowser/discussions).
 
@@ -63,29 +62,33 @@ Each site opens in its own window with its own tabs, bookmarks, tag rules and co
 
 ## Features
 
-- **One hand on the keyboard**
-  - `WASD` to move, `E` to open, `Q` to go back, `F` for the context menu, `C` to download, `V` to select, `Z` / `X` to change page (or rotate the image / seek the video).
-  - `F9` or `` ` `` blurs the window instantly, `F11` toggles fullscreen, `F1` shows all shortcuts. Every shortcut can be rebound, and conflicts are flagged.
-- **Tabs like a web browser**
-  - Put the tab bar on any side of the window, group tabs by color, and preview a tab by hovering over it. `Ctrl+Shift+O` shows all tabs at once.
-  - `Ctrl+Tab` switches to recently used tabs, `Ctrl+1..9` jumps to a tab, and `Ctrl+Shift+T` brings back the tabs you just closed.
-- **Blacklists and highlights**
-  - Write rules with `AND`, `OR`, `NOT`, parentheses and meta tags, and use them to hide posts or mark them with a colored badge.
-  - Hide individual posts per site. They stay hidden in search results but still show up in your collections, in related posts and when you open them by `id:`.
-- **Downloads**
-  - Download the selected posts, the current page, a range of pages or a whole pool or set. Files can go into folders named after the artist or the search tags, and posts you already downloaded are marked.
-- **Images and video**
-  - The image viewer keeps your zoom and position when you resize the window. Translation notes (`N`), slideshow (`T`) and a color palette of the image are built in.
+- **A window for each site**
+  - Every site keeps its own tabs, bookmarks, tag rules and collections. Put windows side by side, and group their taskbar icons or keep them apart.
+- **Tabs and tab groups**
+  - Keep dozens of searches open, group tabs by color, collapse the groups you aren't using and preview a tab by hovering over it.
+  - Put the tab bar on any side. `Ctrl+Tab` switches to recent tabs, `Ctrl+1..9` jumps to a tab, `Ctrl+Shift+T` brings back closed tabs and `Ctrl+Shift+O` shows them all.
+- **Download manager**
+  - Download the selected posts, the current page, a range of pages or a whole pool or set. Downloads queue up and can be paused, resumed or canceled.
+  - Set a file name pattern, the number of downloads at once and what to do when a file already exists. Files can go into folders named after the artist or the search tags, and posts you already downloaded are marked.
+- **Focused viewing and playback**
+  - Fullscreen (`F11`), slideshow (`T`) and collapsible side panels keep the art in front. The image viewer keeps your zoom and position when you resize the window, and can show translation notes (`N`).
   - Videos play through the bundled FFmpeg with hardware decoding: frame by frame, loop, reverse and a preview on the timeline. Images, GIFs and the current video frame can be copied to the clipboard.
+  - `F9` or `` ` `` blurs the window instantly.
+- **Filters and highlights**
+  - Write blacklist rules with `AND`, `OR`, `NOT`, parentheses and meta tags. Matching posts can be hidden, blurred or covered.
+  - Give the tags you care about a colored badge, and hide single posts per site. Hidden posts stay out of search results but still show up in your collections, in related posts and when you open them by `id:`.
+- **Make it yours**
+  - Dark, light or follow Windows. Choose the card size, posts per page, preview quality and when GIFs play.
+  - Every shortcut can have two keys and can be rebound; conflicts are flagged. The UI comes in English, 简体中文, Русский and Bahasa Melayu.
+- **Keyboard, mouse and touch**
+  - Browse one-handed: `WASD` to move, `E` to open, `Q` to go back, `F` for the context menu, `C` to download, `V` to select, `Z` / `X` to change page. `F1` shows every shortcut.
+  - The mouse back button goes back and the forward button reopens the last post. On a touchscreen, pinch to zoom and drag to pan in the image viewer and relations graph.
+- **And more**
+  - Works without an account. Add your username and API key to favorite, vote, comment and sync your blacklist.
+  - Proxy support, a portable mode, and local collections saved on your PC.
   - Memory and disk cache sizes are configurable, and you can see how much data each site is using.
-- **Account (optional)**
-  - Everything works without logging in. Add your username and API key to favorite, vote, comment and sync your blacklist.
-- **Other things**
-  - Local collections saved on your PC, no account needed.
   - When a site is down for maintenance (HTTP `502 / 503 / 520+`), the app tells you and reconnects automatically.
   - Settings can be exported and imported (merge or replace). Exports never include passwords, API keys, proxy credentials or account names.
-  - Touchscreen support: pinch to zoom and drag to pan in the image viewer and relations graph.
-  - UI in English, 简体中文, Русский and Bahasa Melayu.
 
 ---
 

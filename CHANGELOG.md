@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Removed
+- E6AI is no longer offered: e6ai.net shut down in November 2026. Its entry is gone from the site switcher and Settings, and a previously open E6AI window is not restored. Saved E6AI tabs and credentials stay in your profile untouched.
+
 ### Fixed
 - The Floofgens link in **Settings -> About** pointed to `floofgens.com` instead of `floofgens.net`.
 

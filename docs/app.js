@@ -130,7 +130,10 @@
 			if (link) {
 				link.href = asset.browser_download_url;
 				const sizeText = formatSizeMb(asset.size);
-				link.textContent = sizeText ? `Download (${sizeText})` : "Download";
+				const sizeEl = link.querySelector(".dl-size");
+				if (sizeEl && sizeText) {
+					sizeEl.textContent = sizeText;
+				}
 			}
 		}
 
