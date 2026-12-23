@@ -417,33 +417,6 @@
 						</wpf:SpacingStackPanel>
 					</Button>
 
-					<Button
-						Style="{StaticResource ButtonDynamicStyle}"
-						Height="40"
-						Padding="6,4"
-						HorizontalAlignment="Stretch"
-						HorizontalContentAlignment="Left"
-						Command="{Binding ShowModuleCommand}"
-						CommandParameter="{x:Static enums:ModuleType.E6AI}"
-						IsEnabled="{Binding ViewParameter.ModuleType, Converter={StaticResource EqualToBoolReConverter}, ConverterParameter={x:Static enums:ModuleType.E6AI}}">
-						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
-							<Border
-								Width="32"
-								Height="32"
-								CornerRadius="4"
-								RenderOptions.BitmapScalingMode="HighQuality">
-								<Border.Background>
-									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.E6AI}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
-								</Border.Background>
-							</Border>
-							<TextBlock
-								FontSize="16"
-								FontWeight="Bold"
-								Foreground="{Binding Source={x:Static enums:ModuleType.E6AI}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
-								Text="E6AI"/>
-						</wpf:SpacingStackPanel>
-					</Button>
-
 				</wpf:SpacingStackPanel>
 			</Border>
 		</wpf:ButtonPopup>

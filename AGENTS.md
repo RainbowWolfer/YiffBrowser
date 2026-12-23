@@ -1,7 +1,7 @@
 # Yiff Browser 项目规则（AGENTS.md）
 
 ## 1. 项目定位与协作约定
-- **项目简介**：基于 **.NET 10 + C# 14 + WPF + HandyControl + FlyleafLib** 的现代化多站点图片/视频桌面浏览器，支持 **E621、E926、E6AI、Floofgens、Blep.art** 多窗口独立或合并任务栏浏览（作者：`RainbowWolfer`，安装包默认路径规范：`C:\Program Files\RainbowWolfer\Yiff Browser\`）。
+- **项目简介**：基于 **.NET 10 + C# 14 + WPF + HandyControl + FlyleafLib** 的现代化多站点图片/视频桌面浏览器，支持 **E621、E926、Floofgens、Blep.art** 多窗口独立或合并任务栏浏览（`E6AI` 站点已于 2026-11 关站，`ModuleType.E6AI` 仅为兼容旧会话保留，入口已隐藏且不再恢复窗口，宣传文案不再提及；作者：`RainbowWolfer`，安装包默认路径规范：`C:\Program Files\RainbowWolfer\Yiff Browser\`）。
 - **语言与沟通习惯**：
   - 与用户交流、方案讨论、总结汇报、规则文档**统一使用简洁清晰的中文**；涉及设计取舍或存在多套方案时，先给出推荐方案与清晰对比（善用 `/grill-me` 风格对齐需求），确认后再动手。
   - 软件 **UI 界面文案、Toast 提示、日志、代码标识符与注释、Git Commit Message 保持地道英文**（多语言资源位于 `Source/YiffBrowser.Strings/AppStrings.*.resx`）。
@@ -18,7 +18,7 @@
   - `Shortcuts/`：`ShortcutActions`（全量动作 ID 与默认主/副双键位注册表）、`ShortcutService`（重绑定、清除、双键位、冲突检测、重置）、`LeftHandNavigationHelper`（左手单手焦点移动与菜单导航辅助）。
   - `Services/`：`BitmapCacheService` & `VideoCacheService`（带加载阶段 `CacheLoadingStage`、实时字节大小与可配置内存 LRU 上限的二级缓存）、`NetworkTrafficService`（实时速率与分类流量统计）、`SiteStatusService`（HTTP 502/503/520+ 站点维护识别与自动重连倒计时）、`AppSettingsService`、`AppProfileService`、`SettingsPackageService`（支持 `MergeDeduplicate` 与 `Replace` 的全量设置/列表导入导出与隐私脱敏）。
 - `Source/Modules/YiffBrowser.E621`：多站点核心业务模块（通过 `ModuleType` 区分站点）
-  - **站点路由特殊规则**：`E926` 搜索与数据请求走 `e621.net` API Host 并强制合并 `rating:s` 安全分级标签；`E621`、`E6AI`、`Floofgens`（`floofgens.net`）、`BlepArt`（`blep.art`）直连各自 API Host。
+  - **站点路由特殊规则**：`E926` 搜索与数据请求走 `e621.net` API Host 并强制合并 `rating:s` 安全分级标签；`E621`、`Floofgens`（`floofgens.net`）、`BlepArt`（`blep.art`）直连各自 API Host（已退役的 `E6AI` 由 `ModuleTypeExtensions.IsRetired()` / `ActiveModules` 统一拦截，严禁重新暴露入口）。
   - **核心业务功能**：浏览器式彩色可折叠标签组（`TabControlEx` 四方向停靠 + 悬停预览 + 拖拽归组 + Overview 视图）、`Ctrl+Tab` MRU 最近访问切换面板与 `Ctrl+1..9` 直达、页签原地 `Edit Tags` 弹窗、支持布尔条件表达式（与/或/非/括号/元标签）的 `TagMatcher` AST 黑名单与高亮徽章（`HighlightBadgeControl`）及云端同步（含进度锁定与一键撤销 Pull）、本地收藏夹（`LocalCollectionService`）、按站点持久化隐藏指定帖子（`HiddenPostsService`，在普通网格/翻页中强制隐藏，在 `Collection`、`Relations` 及单贴 `id:12345` 标签页中自动放行）、原图/GIF/视频当前帧复制到剪贴板（`PostImageClipboardHelper`）。
 - `Source/YiffBrowser.Resources`：通过 T4 模板生成强类型图标与图片资源（`Icons/App` 与 `Icons/Sites` 分目录管理，图标优先采用纯净无多余外框描边的 SVG 并与 `RW.Icons` 视觉规范统一）。
 - `Source/YiffBrowser.Redist`：内置 FFmpeg 原生运行库。

@@ -230,6 +230,10 @@ public partial class App : ApplicationBase {
 	protected override void ShowFatalDialog(Exception exception) => MessageBox.Show(exception.ToString(), "Fatal Error");
 
 	private void ShowModule(ModuleType type) {
+		if (type.IsRetired()) {
+			return;
+		}
+
 		bool alreadyCreated = GetCreatedWindow(type) != null;
 		E621MainWindow window = EnsureWindow(type);
 		if (!alreadyCreated) {
@@ -358,7 +362,7 @@ public partial class App : ApplicationBase {
 				.ToDictionary(g => g.Key, g => g.Last(), StringComparer.OrdinalIgnoreCase);
 
 			List<E621MainWindow> openWindows = [];
-			foreach (ModuleType type in Enum.GetValues<ModuleType>()) {
+			foreach (ModuleType type in ModuleTypeExtensions.ActiveModules) {
 				if (!savedByModule.TryGetValue(type.ToString(), out ModuleWindowState? state) || !state.IsOpen) {
 					continue;
 				}
@@ -409,7 +413,7 @@ public partial class App : ApplicationBase {
 	}
 
 	private static bool TryParseModule(string? moduleName, out ModuleType type) {
-		if (Enum.TryParse(moduleName, ignoreCase: true, out type) && Enum.IsDefined(type)) {
+		if (Enum.TryParse(moduleName, ignoreCase: true, out type) && Enum.IsDefined(type) && !type.IsRetired()) {
 			return true;
 		}
 
