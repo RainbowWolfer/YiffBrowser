@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="50%" r="58%">
+      <stop offset="0%" stop-color="#332652"/>
+      <stop offset="65%" stop-color="#1E1C2B"/>
+      <stop offset="100%" stop-color="#14141D"/>
+    </radialGradient>
+    <linearGradient id="pawGrad" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#E9D5FF" stop-opacity="0.96"/>
+      <stop offset="48%" stop-color="#C084FC" stop-opacity="0.88"/>
+      <stop offset="100%" stop-color="#67E8F9" stop-opacity="0.94"/>
+    </linearGradient>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+  </defs>
+
+  <rect x="20" y="20" width="472" height="472" rx="108" fill="url(#bgGlow)"/>
+
+  <g fill="url(#pawGrad)" filter="url(#softShadow)">
+    <ellipse cx="133" cy="243" rx="35" ry="50" transform="rotate(-24 133 243)"/>
+    <ellipse cx="206" cy="165" rx="36" ry="53" transform="rotate(-8 206 165)"/>
+    <ellipse cx="306" cy="165" rx="36" ry="53" transform="rotate(8 306 165)"/>
+    <ellipse cx="379" cy="243" rx="35" ry="50" transform="rotate(24 379 243)"/>
+    <path d="M 256 240 C 209 240 160 299 160 346 C 160 386 195 407 230 398 C 244 395 268 395 282 398 C 317 407 352 386 352 346 C 352 299 303 240 256 240 Z"/>
+  </g>
+</svg>
