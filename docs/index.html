@@ -4,11 +4,10 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<meta name="color-scheme" content="dark">
-	<meta name="theme-color" content="#0e1017">
+	<meta name="theme-color" content="#0f1115">
 
-	<title>Yiff Browser (YiffBrowser) — Windows Desktop Client for E621, E926, E6AI, Floofgens &amp; Blep.art</title>
-	<meta name="description" content="Yiff Browser (YiffBrowser) is a fast, open-source, keyboard-first Windows 10/11 desktop browser for E621, E926, E6AI, Floofgens, and Blep.art. Built with .NET 10, WPF, tabbed groups, boolean tag rules, built-in FFmpeg video playback, and Win64 / ARM64 portable &amp; installer builds.">
-	<meta name="keywords" content="Yiff Browser, YiffBrowser, e621 client, e621 windows app, e621 desktop browser, e926 client, e6ai client, floofgens, blep.art, booru viewer, WPF, .NET 10, Windows ARM64">
+	<title>Yiff Browser – e621 &amp; e926 desktop app for Windows</title>
+	<meta name="description" content="Free, open-source Windows app for browsing e621, e926, e6ai, Floofgens and Blep.art, with tabs, keyboard shortcuts, tag blacklists, bulk downloads and video playback.">
 	<meta name="author" content="RainbowWolfer">
 	<meta name="robots" content="index, follow">
 	<meta name="google-site-verification" content="obpp9ybqh8IRJP8gqu-NJTeyETrqBcMxpWJ9o7egQyk">
@@ -17,17 +16,17 @@
 
 	<meta property="og:type" content="website">
 	<meta property="og:site_name" content="Yiff Browser">
-	<meta property="og:title" content="Yiff Browser (YiffBrowser) — Windows Desktop Client for E621, E926, E6AI, Floofgens &amp; Blep.art">
-	<meta property="og:description" content="Fast, keyboard-first .NET 10 WPF desktop browser with multi-site windows, colored tab groups, boolean tag rules, and built-in FFmpeg video playback. Win64 &amp; ARM64 builds available.">
+	<meta property="og:title" content="Yiff Browser – e621 &amp; e926 desktop app for Windows">
+	<meta property="og:description" content="Browse e621, e926, e6ai, Floofgens and Blep.art in a Windows app with tabs, one-handed keyboard controls, tag blacklists and bulk downloads. Free and open source.">
 	<meta property="og:url" content="https://rainbowwolfer.github.io/YiffBrowser/">
 	<meta property="og:image" content="https://repository-images.githubusercontent.com/867144050/2e11e98a-2fda-4f97-9b48-9d176ee6c869">
 	<meta property="og:image:width" content="1280">
 	<meta property="og:image:height" content="640">
-	<meta property="og:image:alt" content="Yiff Browser desktop app preview showing SFW posts grid, detail view, and supported sites">
+	<meta property="og:image:alt" content="Yiff Browser app icon, supported sites and a screenshot of the posts grid">
 
 	<meta name="twitter:card" content="summary_large_image">
-	<meta name="twitter:title" content="Yiff Browser (YiffBrowser) — Windows WPF Desktop Client">
-	<meta name="twitter:description" content="Keyboard-first Windows desktop browser for E621, E926, E6AI, Floofgens, and Blep.art. Win64 &amp; ARM64 installer and portable builds.">
+	<meta name="twitter:title" content="Yiff Browser – e621 &amp; e926 desktop app for Windows">
+	<meta name="twitter:description" content="Browse e621, e926, e6ai, Floofgens and Blep.art with tabs, keyboard shortcuts, tag blacklists and bulk downloads. Free and open source.">
 	<meta name="twitter:image" content="https://repository-images.githubusercontent.com/867144050/2e11e98a-2fda-4f97-9b48-9d176ee6c869">
 
 	<link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -42,7 +41,7 @@
 			"YiffBrowser",
 			"Yiff Browser for Windows"
 		],
-		"description": "A fast, open-source, keyboard-first Windows WPF desktop browser for E621, E926, E6AI, Floofgens, and Blep.art featuring colored tab groups, boolean tag rules, and built-in FFmpeg video playback.",
+		"description": "Free, open-source Windows desktop app for browsing e621, e926, e6ai, Floofgens and Blep.art, with tabs and tab groups, one-handed keyboard controls, tag blacklists, bulk downloads and a built-in video player.",
 		"url": "https://rainbowwolfer.github.io/YiffBrowser/",
 		"applicationCategory": "MultimediaApplication",
 		"applicationSubCategory": "Image & Video Browser",
@@ -80,15 +79,14 @@
 	<header class="site-header">
 		<div class="container header-inner">
 			<a href="./" class="brand" aria-label="Yiff Browser home">
-				<img src="favicon.svg" alt="" width="32" height="32" class="brand-logo">
+				<img src="favicon.svg" alt="" width="28" height="28" class="brand-logo">
 				<span class="brand-name">Yiff Browser</span>
 			</a>
 
 			<nav class="site-nav" aria-label="Primary">
 				<ul class="nav-list">
-					<li><a href="#sites">Sites</a></li>
 					<li><a href="#features">Features</a></li>
-					<li><a href="#preview">Preview</a></li>
+					<li><a href="#screenshots">Screenshots</a></li>
 					<li><a href="#download">Download</a></li>
 					<li><a href="#faq">FAQ</a></li>
 					<li><a href="https://github.com/RainbowWolfer/YiffBrowser/blob/master/README_zh.md" lang="zh-CN">简体中文</a></li>
@@ -106,27 +104,20 @@
 
 	<main id="main-content" tabindex="-1">
 		<section class="hero">
-			<div class="container hero-layout">
+			<div class="container">
 				<div class="hero-copy">
-					<div class="hero-badges">
-						<a id="release-pill" href="https://github.com/RainbowWolfer/YiffBrowser/releases/tag/v0.0.4" class="pill pill-accent">
-							<span class="pill-dot" aria-hidden="true"></span>
-							<span id="release-pill-text">Latest: v0.0.4</span>
-						</a>
-						<span class="pill">Windows 10 / 11 · x64 &amp; ARM64</span>
-						<span class="pill">.NET 10 WPF</span>
-					</div>
+					<a id="release-pill" href="https://github.com/RainbowWolfer/YiffBrowser/releases/tag/v0.0.4" class="release-link">
+						<span class="release-dot" aria-hidden="true"></span>
+						<span id="release-pill-text">Latest release: v0.0.4</span>
+					</a>
 
 					<h1>Yiff Browser</h1>
 					<p class="hero-lead">
-						A fast, keyboard-first Windows desktop browser for
-						<strong>E621</strong>, <strong>E926</strong>, <strong>E6AI</strong>,
-						<strong>Floofgens</strong>, and <strong>Blep.art</strong>.
+						A Windows desktop app for browsing E621, E926, E6AI, Floofgens and Blep.art.
 					</p>
 					<p class="hero-sub">
-						Open-source <strong>YiffBrowser</strong> is the modern .NET 10 &amp; WPF spiritual successor to
-						<a href="https://github.com/RainbowWolfer/E621-Browser-For-UWP">E621 Browser for UWP</a>,
-						rebuilt with multi-window sessions, colored tab groups, boolean tag rules, and bundled FFmpeg playback.
+						Tabs and tab groups like a web browser, one-handed keyboard controls, tag blacklists,
+						bulk downloads and a built-in video player. Free and open source.
 					</p>
 
 					<div class="hero-actions">
@@ -136,198 +127,153 @@
 								<path d="m7 10 5 5 5-5"/>
 								<path d="M5 21h14"/>
 							</svg>
-							<span id="primary-download-label">Download v0.0.4 (Win64 Installer)</span>
+							<span id="primary-download-label">Download v0.0.4 · x64 installer</span>
 						</a>
-						<a href="#download" class="btn btn-secondary">All 8 builds (x64 / ARM64)</a>
-						<a href="https://github.com/RainbowWolfer/YiffBrowser" class="btn btn-ghost">Source Code</a>
+						<a href="#download" class="btn btn-secondary">Other downloads</a>
 					</div>
 
 					<p id="release-status" class="status-line" aria-live="polite">
-						Released Dec 23, 2026 · MIT License · Free &amp; Open Source
+						Released Dec 23, 2026 · Windows 10 / 11 · x64 and ARM64 · MIT license
 					</p>
 				</div>
 
 				<figure class="hero-visual">
-					<button type="button" class="screenshot-trigger" data-lightbox-src="images/posts-grid.png" data-lightbox-caption="Browser-style multi-tab workspace with colored collapsible tab groups, SFW posts grid, rating badges, and live traffic stats." aria-label="Enlarge posts grid screenshot">
-						<img src="images/posts-grid.png" alt="Yiff Browser posts grid with colored collapsible tab groups and SFW landscape artwork cards" width="1289" height="832" fetchpriority="high" class="screenshot-img">
+					<button type="button" class="screenshot-trigger" data-lightbox-src="images/posts-grid.png" data-lightbox-caption="Several searches open as tabs, grouped by color, with the posts grid below." aria-label="Enlarge posts grid screenshot">
+						<img src="images/posts-grid.png" alt="Yiff Browser posts grid with colored tab groups and landscape artwork cards" width="1289" height="832" fetchpriority="high" class="screenshot-img">
 					</button>
-					<figcaption>Browser-style tabbed workspace with colored collapsible groups and adaptive card grid.</figcaption>
+					<figcaption>Several searches open as tabs, grouped by color.</figcaption>
 				</figure>
 			</div>
 		</section>
 
-		<section id="sites" class="section">
+		<section id="sites" class="section section-alt">
 			<div class="container">
 				<div class="section-head">
-					<h2>Five Platforms, One Native Desktop Client</h2>
-					<p>Open separate windows simultaneously — each site keeps its own accent theme, persistent tabs, bookmarks, tag rules, and local collections.</p>
+					<h2>Supported sites</h2>
+					<p>Each site opens in its own window with separate tabs, bookmarks, tag rules and collections, so you can keep several open side by side.</p>
 				</div>
 
-				<ul class="sites-grid">
-					<li class="site-card site-e621">
-						<div class="site-head">
-							<span class="site-name">E621</span>
-							<code class="site-domain">e621.net</code>
-						</div>
-						<p>Full browsing, boolean blacklists &amp; highlights, pools &amp; sets, comments, relations graph, and cloud blacklist sync.</p>
+				<ul class="sites-list">
+					<li class="site-row site-e621">
+						<span class="site-name">E621</span>
+						<code class="site-domain">e621.net</code>
+						<p>Everything on this page, plus pools, sets, comments, the relations graph and blacklist sync with your account.</p>
 					</li>
-					<li class="site-card site-e926">
-						<div class="site-head">
-							<span class="site-name">E926</span>
-							<code class="site-domain">e926.net</code>
-						</div>
-						<p>Dedicated SFW-locked (<code>rating:s</code>) safe browsing window with isolated tabs, bookmarks, and collections.</p>
+					<li class="site-row site-e926">
+						<span class="site-name">E926</span>
+						<code class="site-domain">e926.net</code>
+						<p>Safe-only window. Every search is limited to <code>rating:s</code>.</p>
 					</li>
-					<li class="site-card site-e6ai">
-						<div class="site-head">
-							<span class="site-name">E6AI</span>
-							<code class="site-domain">e6ai.net</code>
-						</div>
-						<p>Native integration with independent tab sessions, filtering rules, downloads, and yellow accent theme.</p>
+					<li class="site-row site-e6ai">
+						<span class="site-name">E6AI</span>
+						<code class="site-domain">e6ai.net</code>
+						<p>Same browsing, tag rules, downloads and collections as E621.</p>
 					</li>
-					<li class="site-card site-floofgens">
-						<div class="site-head">
-							<span class="site-name">Floofgens</span>
-							<code class="site-domain">floofgens.net</code>
-						</div>
-						<p>Native desktop browsing with dedicated violet accent theme, persistent sessions, and local collections.</p>
+					<li class="site-row site-floofgens">
+						<span class="site-name">Floofgens</span>
+						<code class="site-domain">floofgens.net</code>
+						<p>Browsing, tag rules, downloads and collections.</p>
 					</li>
-					<li class="site-card site-blepart">
-						<div class="site-head">
-							<span class="site-name">Blep.art</span>
-							<code class="site-domain">blep.art</code>
-						</div>
-						<p>Native desktop browsing with dedicated orange accent theme, instant tag autocomplete, and offline curation.</p>
+					<li class="site-row site-blepart">
+						<span class="site-name">Blep.art</span>
+						<code class="site-domain">blep.art</code>
+						<p>Browsing, tag rules, downloads and collections.</p>
 					</li>
 				</ul>
 			</div>
 		</section>
 
-		<section id="features" class="section section-alt">
+		<section id="features" class="section">
 			<div class="container">
 				<div class="section-head">
-					<h2>Built for Fast, Effortless Browsing</h2>
-					<p>Designed around left-hand keyboard ergonomics, Windows touchscreen tablets, and long multi-window sessions.</p>
+					<h2>Features</h2>
 				</div>
 
-				<ul class="features-grid">
-					<li class="feature-card">
-						<div class="feature-icon" aria-hidden="true">
-							<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-								<rect x="2" y="5" width="20" height="14" rx="2"/>
-								<path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>
-							</svg>
-						</div>
-						<h3>One-Handed Keyboard Flow</h3>
-						<p>Drive everything with <code>WASD</code> smooth scrolling, <code>E</code> open, <code>Q</code> back, <code>F</code> context menu, <code>C</code> download, and <code>V</code> multi-select. Press <code>F1</code> for the live cheat sheet, <code>F9</code> for Quick Blur, or <code>F11</code> for borderless fullscreen.</p>
+				<ul class="features-list">
+					<li class="feature">
+						<h3>One hand on the keyboard</h3>
+						<p><code>WASD</code> to move, <code>E</code> to open, <code>Q</code> to go back, <code>F</code> for the menu, <code>C</code> to download, <code>V</code> to select. <code>F1</code> lists every shortcut, and all of them can be rebound.</p>
 					</li>
-					<li class="feature-card">
-						<div class="feature-icon" aria-hidden="true">
-							<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-								<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>
-								<path d="M3 11h18"/>
-							</svg>
-						</div>
-						<h3>Browser-Grade Tab Groups</h3>
-						<p>Dock tabs on Top, Bottom, Left, or Right. Organize with colored collapsible groups, hover previews, <code>Ctrl+Tab</code> MRU switching, Tab Overview (<code>Ctrl+Shift+O</code>), and closed-tab batch restore.</p>
+					<li class="feature">
+						<h3>Tabs like a web browser</h3>
+						<p>Put the tab bar on any side and group tabs by color. <code>Ctrl+Tab</code> goes to recent tabs, <code>Ctrl+Shift+T</code> reopens closed ones and <code>Ctrl+Shift+O</code> shows them all.</p>
 					</li>
-					<li class="feature-card">
-						<div class="feature-icon" aria-hidden="true">
-							<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-								<path d="M4 6h16M7 12h10M10 18h4"/>
-							</svg>
-						</div>
-						<h3>Boolean Tag Engine &amp; Sync</h3>
-						<p>Write real boolean rules (<code>AND</code>, <code>OR</code>, <code>NOT</code>, parentheses, meta-tags) for both blacklists and custom highlight badges. Sync cloud tag lists with one-click undoable Pull.</p>
+					<li class="feature">
+						<h3>Blacklists and highlights</h3>
+						<p>Write rules with <code>AND</code>, <code>OR</code>, <code>NOT</code> and parentheses to hide posts or mark them with a colored badge. You can also hide single posts.</p>
 					</li>
-					<li class="feature-card">
-						<div class="feature-icon" aria-hidden="true">
-							<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-								<polygon points="5 3 19 12 5 21 5 3"/>
-							</svg>
-						</div>
-						<h3>Native FFmpeg Video &amp; Cache</h3>
-						<p>Hardware-accelerated playback with frame-stepping, reverse mode, loop, multi-window playback, and instant copy of images, GIFs, or video frames. Includes a configurable RAM + disk 2-tier media cache.</p>
+					<li class="feature">
+						<h3>Bulk downloads</h3>
+						<p>Download the selected posts, the current page, a range of pages or a whole pool or set. Files can go into folders by artist or search tags, and downloaded posts are marked.</p>
 					</li>
-					<li class="feature-card">
-						<div class="feature-icon" aria-hidden="true">
-							<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-								<rect x="3" y="4" width="18" height="16" rx="2"/>
-								<path d="M8 20v-4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v4"/>
-								<circle cx="12" cy="10" r="2"/>
-							</svg>
-						</div>
-						<h3>Touchscreen Ready</h3>
-						<p>Two-finger pinch-to-zoom and pan in both the image viewer and relations graph, directional scroll panning, anti-jitter drag thresholds, and wider touch targets for Surface &amp; Windows tablets.</p>
+					<li class="feature">
+						<h3>Images and video</h3>
+						<p>Zoom stays put when you resize the window. Videos play through FFmpeg with hardware decoding, frame stepping, loop and reverse. Copy any image, GIF or video frame to the clipboard.</p>
 					</li>
-					<li class="feature-card">
-						<div class="feature-icon" aria-hidden="true">
-							<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-								<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/>
-							</svg>
-						</div>
-						<h3>Portable &amp; Privacy-Safe</h3>
-						<p>Run in Standard (<code>%LocalAppData%</code>) or Portable (<code>UserData</code>) mode with one-click switching. Exported settings packages automatically strip passwords, API keys, proxy credentials, and usernames.</p>
+					<li class="feature">
+						<h3>No account needed</h3>
+						<p>Everything works without logging in. Add your username and API key to favorite, vote, comment and sync your blacklist.</p>
+					</li>
+					<li class="feature">
+						<h3>Touchscreen support</h3>
+						<p>Pinch to zoom and drag to pan in the image viewer and relations graph, with touch targets sized for tablets like the Surface Pro.</p>
+					</li>
+					<li class="feature">
+						<h3>Portable and private</h3>
+						<p>Portable mode keeps everything in one folder. Exported settings never include passwords, API keys or proxy credentials, and <code>F9</code> blurs the window instantly.</p>
 					</li>
 				</ul>
 			</div>
 		</section>
 
-		<section id="preview" class="section">
+		<section id="screenshots" class="section section-alt">
 			<div class="container">
 				<div class="section-head">
-					<h2>Interface Preview</h2>
-					<p>Click any screenshot to inspect it at full size. All preview imagery is SFW.</p>
+					<h2>Screenshots</h2>
+					<p>Click a screenshot to view it full size.</p>
 				</div>
 
 				<div class="preview-grid">
 					<figure class="preview-card">
-						<button type="button" class="screenshot-trigger" data-lightbox-src="images/post-detail.png" data-lightbox-caption="Three-column post detail view with top thumbnail filmstrip, color-coded tags, DText description, and extracted color palette." aria-label="Enlarge post detail view screenshot">
-							<img src="images/post-detail.png" alt="Yiff Browser three-column post detail view with filmstrip, categorized tags, description, and color palette" width="1289" height="832" loading="lazy" class="screenshot-img">
+						<button type="button" class="screenshot-trigger" data-lightbox-src="images/post-detail.png" data-lightbox-caption="Post view: tags on the left, the image in the middle, description, comments and related posts on the right." aria-label="Enlarge post view screenshot">
+							<img src="images/post-detail.png" alt="Yiff Browser post view with thumbnail strip, tags, description and color palette" width="1289" height="832" loading="lazy" class="screenshot-img">
 						</button>
-						<figcaption><strong>Three-Column Detail View</strong> — Filmstrip navigation, categorized tags, viewport-preserving zoom, DText formatting, and color palette extraction.</figcaption>
+						<figcaption><strong>Post view.</strong> Tags on the left, the image in the middle, description, comments and related posts on the right.</figcaption>
 					</figure>
 
 					<figure class="preview-card">
-						<button type="button" class="screenshot-trigger" data-lightbox-src="images/shortcut-cheatsheet.png" data-lightbox-caption="Live keyboard and mouse shortcut cheat sheet overlay opened with F1, updating dynamically with custom dual-slot bindings." aria-label="Enlarge shortcut cheat sheet screenshot">
-							<img src="images/shortcut-cheatsheet.png" alt="Yiff Browser live keyboard and mouse shortcut cheat sheet overlay" width="1289" height="832" loading="lazy" class="screenshot-img">
+						<button type="button" class="screenshot-trigger" data-lightbox-src="images/shortcut-cheatsheet.png" data-lightbox-caption="The shortcut cheat sheet, opened with F1." aria-label="Enlarge shortcut cheat sheet screenshot">
+							<img src="images/shortcut-cheatsheet.png" alt="Yiff Browser keyboard shortcut cheat sheet" width="1289" height="832" loading="lazy" class="screenshot-img">
 						</button>
-						<figcaption><strong>Live Shortcut Cheat Sheet</strong> — Press <code>F1</code> anytime to filter and view every action, with full dual-key customization and conflict detection.</figcaption>
+						<figcaption><strong>Shortcut cheat sheet.</strong> Press <code>F1</code> to see and search every shortcut.</figcaption>
 					</figure>
 				</div>
 			</div>
 		</section>
 
-		<section id="download" class="section section-alt">
+		<section id="download" class="section">
 			<div class="container">
 				<div class="section-head">
-					<h2>Download Yiff Browser</h2>
-					<p>
-						Windows 10 (19041+) or Windows 11 · Native <strong>x64</strong> and <strong>ARM64</strong> builds with bundled FFmpeg 9.1.
-					</p>
-				</div>
-
-				<div class="download-notes">
-					<p><strong>Framework-dependent</strong> (recommended, smaller download) uses the .NET 10 Desktop Runtime — the installer downloads and installs it automatically if missing. <strong>Self-contained</strong> bundles the runtime inside for offline or zero-setup use.</p>
-					<p><strong>Portable</strong> keeps settings, tabs, collections, and default cache inside a local <code>UserData</code> folder next to <code>YiffBrowser.exe</code>.</p>
+					<h2>Download</h2>
+					<p>Windows 10 (19041 or later) or Windows 11, on x64 or ARM64. Not sure which one? Take the highlighted installer.</p>
 				</div>
 
 				<div class="matrices-grid">
 					<div class="matrix-card">
-						<h3 id="win64-table-title">64-bit Windows (x64)</h3>
+						<h3 id="win64-table-title">x64 <span class="matrix-hint">most PCs</span></h3>
 						<div tabindex="0" role="region" aria-labelledby="win64-table-title" class="table-wrapper">
 							<table class="download-table" data-arch="Win64">
-								<caption class="visually-hidden">64-bit Windows (x64) download options</caption>
+								<caption class="visually-hidden">x64 download options</caption>
 								<thead>
 									<tr>
-										<th scope="col">Edition</th>
+										<th scope="col">Package</th>
 										<th scope="col">Framework-dependent</th>
 										<th scope="col">Self-contained</th>
 									</tr>
 								</thead>
 								<tbody>
 									<tr>
-										<th scope="row">Full (Installer)</th>
+										<th scope="row">Installer</th>
 										<td>
 											<a class="dl-link dl-link-recommended" data-slot="Win64-Installer-FxDep" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_Win64_Installer.exe">Download (47.5 MB)</a>
 										</td>
@@ -350,20 +296,20 @@
 					</div>
 
 					<div class="matrix-card">
-						<h3 id="arm64-table-title">ARM64 Windows (Surface Pro / Snapdragon)</h3>
+						<h3 id="arm64-table-title">ARM64 <span class="matrix-hint">Snapdragon PCs such as the Surface Pro 11</span></h3>
 						<div tabindex="0" role="region" aria-labelledby="arm64-table-title" class="table-wrapper">
 							<table class="download-table" data-arch="ARM64">
-								<caption class="visually-hidden">ARM64 Windows download options</caption>
+								<caption class="visually-hidden">ARM64 download options</caption>
 								<thead>
 									<tr>
-										<th scope="col">Edition</th>
+										<th scope="col">Package</th>
 										<th scope="col">Framework-dependent</th>
 										<th scope="col">Self-contained</th>
 									</tr>
 								</thead>
 								<tbody>
 									<tr>
-										<th scope="row">Full (Installer)</th>
+										<th scope="row">Installer</th>
 										<td>
 											<a class="dl-link dl-link-recommended" data-slot="ARM64-Installer-FxDep" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/YiffBrowser_V0.0.4_ARM64_Installer.exe">Download (51.9 MB)</a>
 										</td>
@@ -386,42 +332,52 @@
 					</div>
 				</div>
 
+				<ul class="download-notes">
+					<li><strong>Framework-dependent</strong> packages are smaller but need the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 Desktop Runtime</a>. The installer sets it up for you; for the portable zip, install the runtime first.</li>
+					<li><strong>Self-contained</strong> packages include the runtime and need nothing else.</li>
+					<li><strong>Portable</strong> packages run from any folder and keep settings, tabs and collections in a <code>UserData</code> folder next to <code>YiffBrowser.exe</code>.</li>
+				</ul>
+
 				<div class="download-meta">
-					<a id="release-page-link" href="https://github.com/RainbowWolfer/YiffBrowser/releases/tag/v0.0.4">View Release Notes &amp; Changelog</a>
+					<a id="release-page-link" href="https://github.com/RainbowWolfer/YiffBrowser/releases/tag/v0.0.4">Release notes</a>
 					<span aria-hidden="true">·</span>
 					<a id="checksums-link" href="https://github.com/RainbowWolfer/YiffBrowser/releases/download/v0.0.4/SHA256SUMS.txt">SHA256SUMS.txt</a>
 					<span aria-hidden="true">·</span>
-					<a href="https://github.com/RainbowWolfer/YiffBrowser/releases">All Releases</a>
+					<a href="https://github.com/RainbowWolfer/YiffBrowser/releases">All releases</a>
 				</div>
 			</div>
 		</section>
 
-		<section id="faq" class="section">
+		<section id="faq" class="section section-alt">
 			<div class="container container-narrow">
 				<div class="section-head">
-					<h2>Frequently Asked Questions</h2>
+					<h2>FAQ</h2>
 				</div>
 
 				<div class="faq-list">
 					<details name="faq" open>
-						<summary>Why does Windows SmartScreen warn when running the installer?</summary>
-						<p>Yiff Browser is a free, independent open-source project without a paid commercial code-signing certificate. Click <strong>More info → Run anyway</strong> to launch it. Every release binary is compiled automatically by official GitHub Actions runners directly from public source code, and you can verify every file against <code>SHA256SUMS.txt</code>.</p>
+						<summary>Windows SmartScreen warns me when I run the installer. Is it safe?</summary>
+						<p>Yiff Browser isn't signed with a paid code-signing certificate, so SmartScreen may warn you the first time. Click <strong>More info → Run anyway</strong>. Every release is built by GitHub Actions from the public source code, and you can check each file against <code>SHA256SUMS.txt</code>.</p>
 					</details>
 					<details name="faq">
-						<summary>Which build should I pick: Framework-dependent or Self-contained?</summary>
-						<p>Pick <strong>Framework-dependent</strong> for a smaller download — the Installer automatically installs the matching .NET 10 Desktop Runtime if it is missing. Choose <strong>Self-contained</strong> if you want everything bundled inside with zero external runtime requirements.</p>
+						<summary>Which download should I pick?</summary>
+						<p>Most people should take the framework-dependent installer for their architecture: it's the smallest download and installs the .NET 10 Desktop Runtime if needed. Pick a self-contained package if you can't or don't want to install the runtime.</p>
 					</details>
 					<details name="faq">
-						<summary>How is YiffBrowser related to E621 Browser for UWP?</summary>
-						<p>Yiff Browser is the official successor built by the same author (<a href="https://github.com/RainbowWolfer">@RainbowWolfer</a>). Moving from legacy UWP to .NET 10 and modern WPF unlocked independent multi-site windows, native FFmpeg video playback, richer tab management, and Windows ARM64 support.</p>
+						<summary>Do I need an account?</summary>
+						<p>No. Browsing, searching, downloading, blacklists and local collections all work without logging in. Adding your username and API key lets you favorite, vote, comment and sync your blacklist with the site.</p>
 					</details>
 					<details name="faq">
-						<summary>Does Yiff Browser host or generate artwork?</summary>
-						<p>No. Yiff Browser is purely a third-party open-source desktop client. All content is fetched directly from each respective website's public API. Users are responsible for following each platform's terms of service and applicable local regulations.</p>
+						<summary>How is it related to E621 Browser for UWP?</summary>
+						<p>It's the successor, written by the same author (<a href="https://github.com/RainbowWolfer">@RainbowWolfer</a>). Moving off UWP made separate windows per site, FFmpeg video playback, better tab management and ARM64 builds possible.</p>
 					</details>
 					<details name="faq">
-						<summary>What languages are supported?</summary>
-						<p>The desktop UI includes built-in localizations for <strong>English</strong>, <strong>简体中文</strong>, <strong>Русский</strong>, and <strong>Bahasa Melayu</strong>. Contributions for additional languages are welcome on GitHub.</p>
+						<summary>Does Yiff Browser host any artwork?</summary>
+						<p>No. It's a third-party client: everything is loaded straight from each site's public API. You're responsible for following each site's terms of service and the laws where you live.</p>
+					</details>
+					<details name="faq">
+						<summary>What languages does the app support?</summary>
+						<p>English, 简体中文, Русский and Bahasa Melayu. Translations are welcome on GitHub.</p>
 					</details>
 				</div>
 			</div>
@@ -431,15 +387,15 @@
 	<footer class="site-footer">
 		<div class="container footer-inner">
 			<div class="footer-brand">
-				<img src="favicon.svg" alt="" width="24" height="24">
-				<span><strong>Yiff Browser</strong> by <a href="https://github.com/RainbowWolfer">RainbowWolfer</a> · MIT License</span>
+				<img src="favicon.svg" alt="" width="20" height="20">
+				<span>Yiff Browser by <a href="https://github.com/RainbowWolfer">RainbowWolfer</a> · MIT license</span>
 			</div>
 			<nav aria-label="Footer">
 				<ul class="footer-links">
 					<li><a href="https://github.com/RainbowWolfer/YiffBrowser">GitHub</a></li>
 					<li><a href="https://github.com/RainbowWolfer/YiffBrowser/releases/latest">Releases</a></li>
 					<li><a href="https://github.com/RainbowWolfer/YiffBrowser/discussions">Discussions</a></li>
-					<li><a href="https://github.com/RainbowWolfer/YiffBrowser/issues/new?template=bug_report.yml">Report a Bug</a></li>
+					<li><a href="https://github.com/RainbowWolfer/YiffBrowser/issues/new?template=bug_report.yml">Report a bug</a></li>
 					<li><a href="https://github.com/RainbowWolfer/YiffBrowser/blob/master/CHANGELOG.md">Changelog</a></li>
 				</ul>
 			</nav>

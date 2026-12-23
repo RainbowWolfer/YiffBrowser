@@ -92,7 +92,7 @@
 		const primaryLabel = document.getElementById("primary-download-label");
 
 		if (pillText) {
-			pillText.textContent = `Latest: ${tag}`;
+			pillText.textContent = `Latest release: ${tag}`;
 		}
 		if (pillLink && isSafeRepoUrl(release.html_url)) {
 			pillLink.href = release.html_url;
@@ -103,7 +103,7 @@
 
 		const formattedDate = formatDate(release.published_at);
 		if (statusLine && formattedDate) {
-			statusLine.textContent = `Released ${formattedDate} · MIT License · Free & Open Source`;
+			statusLine.textContent = `Released ${formattedDate} · Windows 10 / 11 · x64 and ARM64 · MIT license`;
 		}
 
 		const assets = Array.isArray(release.assets) ? release.assets : [];
@@ -140,7 +140,7 @@
 		if (primaryBtn && primaryLabel && primaryAsset) {
 			primaryBtn.href = primaryAsset.browser_download_url;
 			const archLabel = bySlot.has(preferredSlot) ? preferredArch : "Win64";
-			primaryLabel.textContent = `Download ${tag} (${archLabel} Installer)`;
+			primaryLabel.textContent = `Download ${tag} · ${archLabel === "ARM64" ? "ARM64" : "x64"} installer`;
 		}
 	}
 
@@ -152,7 +152,7 @@
 			const primaryLabel = document.getElementById("primary-download-label");
 			if (armLink && primaryBtn && primaryLabel) {
 				primaryBtn.href = armLink.href;
-				primaryLabel.textContent = "Download v0.0.4 (ARM64 Installer)";
+				primaryLabel.textContent = primaryLabel.textContent.replace("x64", "ARM64");
 			}
 		}
 

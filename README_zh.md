@@ -4,20 +4,20 @@
 
 # Yiff Browser
 
-**面向 E621、E926、E6AI、Floofgens 与 Blep.art 的高性能、全键盘友好型 Windows WPF 桌面浏览器。**
+**一个围绕键盘操作设计的 Windows 桌面客户端，用来浏览 E621、E926、E6AI、Floofgens 和 Blep.art。**
 
-*由 [E621 Browser for UWP](https://github.com/RainbowWolfer/E621-Browser-For-UWP) 同作者基于 .NET 10 与现代 WPF 从零重构的桌面端续作。*
+*[E621 Browser for UWP](https://github.com/RainbowWolfer/E621-Browser-For-UWP) 的同作者续作，用 .NET 10 和 WPF 从头重写。*
 
 [English](README.md) | 简体中文
 
 [![CI](https://github.com/RainbowWolfer/YiffBrowser/actions/workflows/ci.yml/badge.svg)](https://github.com/RainbowWolfer/YiffBrowser/actions/workflows/ci.yml)
 [![Latest Release](https://img.shields.io/github/v/release/RainbowWolfer/YiffBrowser?include_prereleases&style=flat-square)](https://github.com/RainbowWolfer/YiffBrowser/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/RainbowWolfer/YiffBrowser/total?style=flat-square)](https://github.com/RainbowWolfer/YiffBrowser/releases)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20(x64)-0078D6?style=flat-square&logo=windows)](https://github.com/RainbowWolfer/YiffBrowser/releases)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20(x64%20%7C%20ARM64)-0078D6?style=flat-square&logo=windows)](https://github.com/RainbowWolfer/YiffBrowser/releases)
 [![.NET](https://img.shields.io/badge/.NET-10.0%20WPF-512BD4?style=flat-square&logo=dotnet)](https://dotnet.microsoft.com/)
 [![License](https://img.shields.io/github/license/RainbowWolfer/YiffBrowser?style=flat-square)](LICENSE)
 
-[下载最新版本](https://github.com/RainbowWolfer/YiffBrowser/releases/latest) · [社区讨论](https://github.com/RainbowWolfer/YiffBrowser/discussions) · [反馈 Bug](https://github.com/RainbowWolfer/YiffBrowser/issues/new?template=bug_report.yml) · [功能建议](https://github.com/RainbowWolfer/YiffBrowser/issues/new?template=feature_request.yml) · [更新日志](CHANGELOG.md)
+[官网](https://rainbowwolfer.github.io/YiffBrowser/) · [下载](https://github.com/RainbowWolfer/YiffBrowser/releases/latest) · [社区讨论](https://github.com/RainbowWolfer/YiffBrowser/discussions) · [反馈 Bug](https://github.com/RainbowWolfer/YiffBrowser/issues/new?template=bug_report.yml) · [功能建议](https://github.com/RainbowWolfer/YiffBrowser/issues/new?template=feature_request.yml) · [更新日志](CHANGELOG.md)
 
 </div>
 
@@ -26,113 +26,124 @@
 ## 界面预览
 
 <p align="center">
-  <img src="docs/images/posts-grid.png" alt="彩色标签组与多列瀑布流卡片浏览" width="900" />
+  <img src="docs/images/posts-grid.png" alt="带彩色标签组的帖子列表" width="900" />
   <br />
-  <sub><b>浏览器式多标签工作区</b> —— 彩色可折叠标签组、自适应卡片网格、分级徽章与实时流量统计。</sub>
+  <sub><b>标签页与标签组</b>：同时开很多个搜索，用颜色分组，不用的组可以折叠起来。</sub>
 </p>
 
 <p align="center">
-  <img src="docs/images/post-detail.png" alt="三栏详情页、顶部胶片预览条、分类标签与配色提取" width="900" />
+  <img src="docs/images/post-detail.png" alt="帖子详情页：缩略图条、标签与配色" width="900" />
   <br />
-  <sub><b>三栏沉浸详情页</b> —— 顶部胶片缩略图条、彩色分类标签、窗口缩放自适应视口保持与画面主色调提取。</sub>
+  <sub><b>帖子详情</b>：左边是标签，中间是图片，右边是描述、评论和关联帖子。</sub>
 </p>
 
 <p align="center">
-  <img src="docs/images/shortcut-cheatsheet.png" alt="实时快捷键速查遮罩面板" width="900" />
+  <img src="docs/images/shortcut-cheatsheet.png" alt="快捷键速查面板" width="900" />
   <br />
-  <sub><b>左手单手全键盘操作体系</b> —— 随时按 <code>F1</code> 呼出实时快捷键速查面板，支持主/副双键位自定义与冲突检测。</sub>
+  <sub><b>快捷键速查</b>：按 <code>F1</code> 查看全部快捷键。每个操作可以设两个按键，全部都能改。</sub>
 </p>
 
 ---
 
-## 已支持站点
+## 支持的站点
 
-支持 **5 大站点同时开启独立窗口浏览**，每个站点拥有专属主题强调色、独立的持久会话页签、书签、标签规则与本地收藏夹（任务栏图标支持合并带角标或按站点独立显示）：
+每个站点在自己的窗口里打开，各自有独立的标签页、书签、标签规则和收藏夹，可以几个站点并排开着用。任务栏图标可以合并显示，也可以按站点分开。
 
-| 站点 | 域名 | 支持说明 |
+| 站点 | 域名 | 说明 |
 | --- | --- | --- |
-| **E621** | `e621.net` | 完整浏览、布尔标签规则、图集/合集（Pools & Sets）、评论、关系图谱、云端黑名单同步 |
-| **E926** | `e926.net` | 独立 **SFW 全年龄锁定（强制 `rating:s`）** 安全浏览窗口 |
-| **E6AI** | `e6ai.net` | 原生支持，独立页签会话、标签过滤、下载与本地收藏 |
-| **Floofgens** | `floofgens.net` | 原生支持，专属紫罗兰主题配色 |
-| **Blep.art** | `blep.art` | 原生支持，专属活力橙主题配色 |
+| **E621** | `e621.net` | 下文所有功能，另外还有图集（Pools）、合集（Sets）、评论、关系图和账号黑名单同步 |
+| **E926** | `e926.net` | 全年龄窗口：所有搜索都强制加上 `rating:s` |
+| **E6AI** | `e6ai.net` | 浏览、标签规则、下载和收藏夹，与 E621 相同 |
+| **Floofgens** | `floofgens.net` | 浏览、标签规则、下载和收藏夹 |
+| **Blep.art** | `blep.art` | 浏览、标签规则、下载和收藏夹 |
 
-> 希望支持其他站点？欢迎前往 [Discussions](https://github.com/RainbowWolfer/YiffBrowser/discussions) 提出或投票！
-
----
-
-## 核心特性
-
-- **左手单手全键盘操控体验**
-  - 核心交互围绕左手单手精心打磨：`WASD` 移动焦点、`E` 确认打开、`Q` 返回、`F` 呼出右键菜单、`C` 一键下载、`V` 多选标记、`Z` / `X` 翻页（或图片旋转 / 视频快退快进）。
-  - 内置 **老板键 / 一键模糊隐藏**（`F9` 或 `` ` ``）、无边框丝滑全屏（`F11`）以及实时 **快捷键速查遮罩**（`F1` / `?`），全动作支持双键位重绑定。
-- **现代浏览器级多标签管理**
-  - 标签栏支持 **上 / 下 / 左 / 右四方向停靠**、彩色可折叠标签组、标签悬停预览以及 **Tab Overview 鸟瞰视图**（`Ctrl+Shift+O`）。
-  - 支持 `Ctrl+Tab` MRU 最近访问面板、`Ctrl+1..9` 直达页签、页签原地编辑搜索词、鼠标侧键前进/后退以及批量恢复最近关闭页签（`Ctrl+Shift+T`）。
-- **AST 布尔标签引擎、高亮徽章与云端同步**
-  - **黑名单**与自定义**高亮徽章**均支持完整布尔表达式（`AND`、`OR`、`NOT`、括号嵌套与元标签）。
-  - 支持标签自动补全、按站点持久化**隐藏指定帖子**（普通列表中自动隐藏，收藏夹、关系页及单帖 `id:` 查询中自动放行），以及带一键撤销（Undo Pull）的云端黑名单同步。
-- **流畅媒体查看、内置 FFmpeg 视频解码与二级缓存**
-  - 图片查看器在窗口缩放时自动保持相对缩放倍率与中心锚点，支持图片翻译注释浮层（`N`）、幻灯片播放（`T`）与主色调色卡提取。
-  - 基于**内置 FFmpeg** 的硬件加速视频播放（支持逐帧步进、循环、倒放、进度条预览，以及将原图 / GIF / 视频当前帧一键复制到系统剪贴板）。
-  - 支持可配置内存 LRU 上限的**内存 + 磁盘二级媒体缓存**与分类实时网络流量监控。
-- **本地收藏夹、断线韧性与隐私安全导出**
-  - 支持跨会话持久化的离线**本地收藏夹**。
-  - 自动识别 HTTP `502 / 503 / 520+` 站点维护状态并显示自动重连倒计时。
-  - 支持全量设置与列表配置包导入/导出（合并去重或覆盖），导出时**自动剔除密码、API Key、代理密码与同步账号名等隐私字段**。
-  - 多语言界面：内置 **简体中文**、**English**、**Русский**、**Bahasa Melayu**。
+> 想支持别的站点？欢迎到 [Discussions](https://github.com/RainbowWolfer/YiffBrowser/discussions) 提出或投票。
 
 ---
 
-## 常用左手快捷键速览
+## 功能
 
-| 操作 | 默认主键位 / 副键位 |
+- **一只手就能操作**
+  - `WASD` 移动，`E` 打开，`Q` 返回，`F` 打开右键菜单，`C` 下载，`V` 多选，`Z` / `X` 翻页（看图时旋转，看视频时快退快进）。
+  - `F9` 或 `` ` `` 一键模糊窗口，`F11` 全屏，`F1` 查看全部快捷键。所有快捷键都能改，有冲突时会提示。
+- **像浏览器一样的标签页**
+  - 标签栏可以放在窗口任意一边，标签能按颜色分组，鼠标悬停可以预览。`Ctrl+Shift+O` 一次看到所有标签页。
+  - `Ctrl+Tab` 切换最近用过的标签，`Ctrl+1..9` 直接跳转，`Ctrl+Shift+T` 恢复刚关掉的标签。
+- **黑名单与高亮**
+  - 规则支持 `AND`、`OR`、`NOT`、括号和元标签，可以用来隐藏帖子，也可以给帖子打上彩色徽章。
+  - 可以按站点隐藏单个帖子：在搜索结果里不再出现，但在收藏夹、关联帖子和用 `id:` 直接打开时仍然能看到。
+- **下载**
+  - 可以下载选中的帖子、当前页、一段页码范围，或者整个图集 / 合集。文件可以按作者或搜索标签自动分文件夹，下载过的帖子会有标记。
+- **看图与视频**
+  - 调整窗口大小时，看图器会保持当前的缩放和位置。内置翻译注释（`N`）、幻灯片（`T`）和图片配色提取。
+  - 视频用内置 FFmpeg 播放，支持硬件解码、逐帧、循环、倒放和进度条预览。图片、GIF 和视频当前帧都能复制到剪贴板。
+  - 内存和磁盘缓存大小可以调，也能看到每个站点用了多少流量。
+- **账号（可选）**
+  - 不登录也能正常使用。填入用户名和 API Key 后可以收藏、投票、发评论，以及同步黑名单。
+- **其他**
+  - 收藏夹保存在本机，不需要账号。
+  - 站点维护时（HTTP `502 / 503 / 520+`）会显示提示，并自动重连。
+  - 设置可以导出和导入（合并或覆盖）。导出的文件不会包含密码、API Key、代理账号密码和账号名。
+  - 支持触屏：在看图器和关系图里可以双指缩放、拖动平移。
+  - 界面语言：English、简体中文、Русский、Bahasa Melayu。
+
+---
+
+## 常用快捷键
+
+| 操作 | 默认按键 / 备用按键 |
 | --- | --- |
-| 焦点移动 / 列表导航 | `W` `A` `S` `D` / 方向键 |
-| 确认打开 · 返回上一级 · 右键菜单 | `E` (`Enter`) · `Q` (`鼠标后退侧键`) · `F` (`Menu`) |
-| 跨区域切换焦点（主内容 ↔ 左侧标签 ↔ 右侧详情） | `Tab` / `Shift+Tab` |
-| 快速下载 · 切换多选模式 · 勾选当前卡片 | `C` · `V` · `Space` |
-| 上一页 / 下一页（图片旋转 / 视频快退快进） | `Z` / `X` |
-| 详情页右侧切换（描述 / 评论 / 关系） | `4` / `5` / `6`（或 `Shift+Q` / `Shift+E`） |
-| 最近使用页签切换 · 页签鸟瞰视图 | `Ctrl+Tab` · `Ctrl+Shift+O` |
-| 老板键一键模糊隐藏 · 全屏切换 · 快捷键速查表 | `F9` (`` ` ``) · `F11` · `F1` (`?`) |
+| 移动 | `W` `A` `S` `D` / 方向键 |
+| 打开 · 返回 · 右键菜单 | `E` (`Enter`) · `Q` (`鼠标后退键`) · `F` (`Menu`) |
+| 在内容、标签、详情之间切换焦点 | `Tab` / `Shift+Tab` |
+| 下载 · 多选模式 · 选中当前卡片 | `C` · `V` · `Space` |
+| 上一页 / 下一页（或旋转 / 快进快退） | `Z` / `X` |
+| 描述 / 评论 / 关系 | `4` / `5` / `6`（或 `Shift+Q` / `Shift+E`） |
+| 最近标签 · 全部标签 | `Ctrl+Tab` · `Ctrl+Shift+O` |
+| 模糊窗口 · 全屏 · 快捷键速查 | `F9` (`` ` ``) · `F11` · `F1` (`?`) |
 
 ---
 
-## 下载与安装
+## 下载
 
 ### 系统要求
-- **操作系统**：Windows 10（19041 及以上）/ Windows 11（64 位 x64）
-- **运行环境**：无需额外安装运行库，发行版均为**自包含构建**（已内置 .NET 10 运行时与 FFmpeg）。
+- Windows 10（19041 及以上）或 Windows 11，**x64** 或 **ARM64** 都可以。
 
-### 安装包选择
-前往 [Latest Release](https://github.com/RainbowWolfer/YiffBrowser/releases/latest) 下载：
+### 该下哪个文件？
+每个 [Release](https://github.com/RainbowWolfer/YiffBrowser/releases/latest) 都有 8 个包，按下面三个问题选：
 
-| 发行包 | 说明 |
+1. **x64 还是 ARM64？** 绝大多数电脑是 x64（`Win64`）。骁龙电脑（比如 Surface Pro 11）选 `ARM64`。
+2. **安装版还是便携版？** 安装版装到 `C:\Program Files\RainbowWolfer\Yiff Browser\`（也可以只装到当前用户目录），带开始菜单入口和卸载程序。便携版解压到哪都能运行，所有数据都存在 `YiffBrowser.exe` 旁边的 `UserData` 文件夹里。
+3. **框架依赖还是自包含？** 框架依赖版体积更小，但需要 [.NET 10 桌面运行时](https://dotnet.microsoft.com/download/dotnet/10.0)：安装版会自动帮你装，便携版需要自己装。自包含版已经带了运行时，不需要额外安装。
+
+| 文件 | 说明 |
 | --- | --- |
-| `YiffBrowser_V*_Win64_Installer.exe` | 标准 Windows 安装程序（默认安装至 `C:\Program Files\RainbowWolfer\Yiff Browser\`，支持开始菜单快捷方式与干净卸载）。 |
-| `YiffBrowser_V*_Win64_Portable.zip` | 绿色便携压缩包，解压到任意目录即可直接运行 `YiffBrowser.exe`。 |
+| `YiffBrowser_V*_Win64_Installer.exe` | x64 安装版，框架依赖（**大多数人选这个**） |
+| `YiffBrowser_V*_Win64_Portable.zip` | x64 便携版，框架依赖 |
+| `YiffBrowser_V*_Win64_SelfContained_Installer.exe` | x64 安装版，自包含 |
+| `YiffBrowser_V*_Win64_SelfContained_Portable.zip` | x64 便携版，自包含 |
+| `YiffBrowser_V*_ARM64_*` | ARM64 版，同样是这四种 |
 
 > [!NOTE]
-> **关于 Windows SmartScreen 拦截提示**：由于本项目是免费的个人独立开源软件，未购买商业代码签名证书，首次运行安装程序时 Windows 可能会弹出 *“Windows 已保护你的电脑”* 提示。点击 **“更多信息 → 仍要运行”** 即可。所有发行包均由 GitHub Actions 官方云端服务器从公开源码自动编译生成，并附带 `SHA256SUMS.txt` 供校验。
+> **关于 Windows SmartScreen 提示**：本项目没有购买商业代码签名证书，所以第一次运行时 Windows 可能会提示 *“Windows 已保护你的电脑”*，点 **“更多信息 → 仍要运行”** 即可。所有发行文件都由 GitHub Actions 从公开源码自动编译，可以用 `SHA256SUMS.txt` 校验。
 
 ---
 
-## 关于本项目与开发背景
+## 关于这个项目
 
-- **E621 Browser for UWP 同作者续作**：本项目是同作者（`@RainbowWolfer`）早期作品 [E621 Browser for UWP](https://github.com/RainbowWolfer/E621-Browser-For-UWP) 的全新桌面端精神续作。告别陈旧的 UWP 沙盒限制后，采用 .NET 10 + WPF 实现了多站点独立窗口、原生 FFmpeg 视频流畅播、深度标签页管理等以前在 UWP 中难以施展的桌面体验。
-- **个人自用驱动（Personal Passion Project）**：这首先是一个**“面向作者自己日常怎么舒服怎么来”**的个人兴趣项目，交互细节（如左手单手键盘流、多窗口会话防丢等）都源于作者自己的高频使用习惯，同时也开源出来分享给喜欢这套交互的朋友。功能规划与取舍会优先考虑作者自身的实际体验与维护精力。
-- **开发方式说明**：项目早期由作者纯手写（手搓）搭建起步，后续逐步演进为结合 **AI 辅助编码**（半 Vibe-Coding）的开发模式——由作者把控架构设计、交互细节、严格的 `.editorconfig` 零警告代码规范与 200+ 项自动化单元测试，借助 AI 提升日常编码与迭代效率。*（注：此处仅指软件工程层面的 AI 辅助写代码，本软件本身仅作为纯粹的浏览客户端，不包含任何生成式 AI 绘图功能。）*
+- **为什么重写**：Yiff Browser 是 [E621 Browser for UWP](https://github.com/RainbowWolfer/E621-Browser-For-UWP) 的替代品。离开 UWP 之后，才能做到多站点独立窗口、不受沙盒限制的 FFmpeg 视频播放、完整的标签页管理和 ARM64 原生支持。
+- **个人项目**：这是按我自己每天浏览的习惯做的软件，开源出来给习惯相近的人用。功能取舍会优先考虑我自己的使用体验和能投入的维护时间。
+- **开发方式**：项目最初完全手写，现在也会配合 AI 编程助手。架构和交互由我来定，代码有严格的风格规范、零警告构建和 200 多个单元测试把关。*（这里说的只是写代码的方式。软件本身只是浏览客户端，没有任何 AI 生成图片的功能。）*
 
 ---
 
 ## 从源码构建
 
 ### 环境要求
-- Windows 10 (19041+) 或 Windows 11 (x64)
+- Windows 10（19041+）或 Windows 11
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- 可选：Visual Studio 2022/2026 或 JetBrains Rider
-- 可选（构建安装程序时）：[Inno Setup 6/7](https://jrsoftware.org/isinfo.php)
+- 可选：Visual Studio 2026 或 JetBrains Rider
+- 可选（打安装包用）：[Inno Setup 7](https://jrsoftware.org/isinfo.php)
 
 ### 编译与测试
 
@@ -140,34 +151,34 @@
 git clone https://github.com/RainbowWolfer/YiffBrowser.git
 cd YiffBrowser
 
-# 还原依赖并编译（nuget.config 已自动配置 ./Nugets 本地包源）
+# nuget.config 已配置 ./Nugets 本地包源，会自动使用
 dotnet restore YiffBrowser.slnx
 dotnet build YiffBrowser.slnx -c Release
 
-# 运行单元测试
 dotnet test YiffBrowser.slnx -c Release
 ```
 
 ### 打包脚本
 
-- `Scripts\Publish Win64.bat` — 发布自包含 Win64 便携目录（输出至 `bin\Publish\win-x64`）
-- `Scripts\Publish Single EXE.bat` — 发布单文件版（`FFmpeg\` 目录需与主程序同级保留）
-- `Installer\Build Installer.bat` — 基于 `bin\Publish\win-x64` 编译 Inno Setup 安装包
+- `Scripts\Build Release Matrix.bat`：一次生成全部 8 个发行包、`SHA256SUMS.txt` 和发布说明（GitHub Actions 发版用的就是这个脚本）。
+- `Scripts\Publish Win64.bat`：发布单个构建到 `bin\Publish\<RID>`。默认是框架依赖版，可选参数：`--rid win-arm64`、`--self-contained`、`--version`、`--output`。
+- `Scripts\Publish Single EXE.bat`：自包含单文件版，支持 `win-x64` 和 `win-arm64`（`FFmpeg\` 文件夹需要和 exe 放在一起）。
+- `Installer\Build Installer.bat`：用 Inno Setup 7 把发布目录打成安装包，可选参数：`--arch`、`--self-contained`、`--input-dir`、`--version`。
 
 ---
 
 ## 参与贡献与安全反馈
 
-欢迎提交 Bug 报告、性能优化或多语言翻译！详情请参阅 [CONTRIBUTING.md](CONTRIBUTING.md)、[社区行为准则](CODE_OF_CONDUCT.md) 与 [SECURITY.md](SECURITY.md)。
+欢迎提交 Bug 报告、性能改进和翻译。提交前请先阅读 [CONTRIBUTING.md](CONTRIBUTING.md)、[行为准则](CODE_OF_CONDUCT.md) 和 [SECURITY.md](SECURITY.md)。
 
 ---
 
 ## 免责声明
 
-Yiff Browser 是一款独立的开源第三方桌面客户端，本身不托管、不生成、也不分发任何作品与媒体内容；所有数据均通过各第三方站点公开 API 实时获取。使用者须自行遵守目标站点的服务条款及所在地区的相关年龄与内容法规。
+Yiff Browser 是独立的第三方客户端，本身不托管、不创作、也不分发任何作品，所有内容都通过各站点的公开 API 直接获取。使用者需要自行遵守各站点的服务条款和所在地区的法律法规。
 
 ---
 
 ## 开源协议
 
-本项目基于 [MIT License](LICENSE) 开源。
+[MIT License](LICENSE)
