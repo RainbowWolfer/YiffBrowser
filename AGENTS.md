@@ -6,6 +6,7 @@
   - 与用户交流、方案讨论、总结汇报、规则文档**统一使用简洁清晰的中文**；涉及设计取舍或存在多套方案时，先给出推荐方案与清晰对比（善用 `/grill-me` 风格对齐需求），确认后再动手。
   - 软件 **UI 界面文案、Toast 提示、日志、代码标识符与注释、Git Commit Message 保持地道英文**（多语言资源位于 `Source/YiffBrowser.Strings/AppStrings.*.resx`）。
   - 公开文档、Issue/PR 模板及对外展示截图保持 **SFW（Safe For Work）**。
+- **对外文案与官网**：修改 `docs/`（GitHub Pages）、README、CHANGELOG 或撰写推广 / 收录文案前，先加载 `maintain-docs-site` Skill（统一的多站点定位、去 AI 味规则、发版同步清单）。
 
 ---
 

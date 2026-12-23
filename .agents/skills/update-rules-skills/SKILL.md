@@ -9,7 +9,7 @@ description: >-
 
 ## Current Inventory
 - **Root rules**: `AGENTS.md` (concise core rules, keep well under 24 KB).
-- **Project-level skills (`.agents/skills/`, 9 skills)**:
+- **Project-level skills (`.agents/skills/`, 10 skills)**:
   | Skill | Purpose |
   |---|---|
   | `verify-yiffbrowser` | Build, xUnit test, and dual WPF MCP live verification (`WolferSurface` first, primary-PC backup fallback). |
@@ -20,6 +20,7 @@ description: >-
   | `reference-enum-display` | API reference for `EnumDisplayService` + `AppStrings`. |
   | `reference-typed-ui-object-service` | API reference for `TypedUIObjectService`. |
   | `review-rules` | Code compliance review checklist against `AGENTS.md`. |
+  | `maintain-docs-site` | Public copy positioning, docs site styling rules, release-time doc sync and page verification. |
   | `update-rules-skills` | This skill. |
 
 > Cross-project skills (`debug-wpf-performance`, `wpf-mcp-setup`, `maintain-inno-installer`, `sync-template-ai-config`, `reference-timer`, `reference-wpf-parent-walk`, `write-commit-message`, `write-staged-commit-message`) live globally in `F:\Collection\Documents\AI-Config`. Do **not** copy them back into `.agents/skills/`.
