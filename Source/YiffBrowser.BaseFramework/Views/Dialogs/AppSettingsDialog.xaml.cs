@@ -165,7 +165,7 @@ public class AppSettingsDialogViewModel(
 	public IReadOnlyList<ServiceProviderInfo> ServiceProviders { get; } = [
 		new("E621", "e621.net", "https://e621.net", IconResources.Sites.E621_PNG, true),
 		new("E926", "e926.net", "https://e926.net", IconResources.Sites.E621_PNG, true),
-		new("Floofgens", "floofgens.com", "https://floofgens.com", IconResources.Sites.Floofgens_PNG, true),
+		new("Floofgens", "floofgens.net", "https://floofgens.net", IconResources.Sites.Floofgens_PNG, true),
 		new("Blep.art", "blep.art", "https://blep.art", IconResources.Sites.BlepArt_PNG, true),
 		new("E6AI", "e6ai.net", "https://e6ai.net", IconResources.Sites.E6AI2_PNG, true),
 	];
