@@ -24,7 +24,7 @@
 			<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 				<TextBlock x:Name="PostIDText"
 					VerticalAlignment="Center"
-					FontFamily="Cascadia Mono, Consolas"
+					FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 					FontSize="14"
 					FontWeight="SemiBold"
 					Foreground="{DynamicResource PrimaryTextBrush}"
@@ -68,7 +68,7 @@
 				<TextBlock x:Name="DurationText"
 					Margin="5,0,0,0"
 					VerticalAlignment="Center"
-					FontFamily="Cascadia Mono, Consolas"
+					FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 					FontSize="12"
 					Foreground="{DynamicResource PrimaryTextBrush}"
 					Text="0:03"
@@ -176,7 +176,7 @@
 						<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 							<TextBlock x:Name="PopupPostIdText"
 								VerticalAlignment="Center"
-								FontFamily="Cascadia Mono, Consolas"
+								FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 								FontSize="14"
 								FontWeight="Bold"
 								Foreground="{DynamicResource PrimaryTextBrush}"
@@ -256,7 +256,7 @@
 							<StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
 								<TextBlock x:Name="Md5Text"
 									VerticalAlignment="Center"
-									FontFamily="Cascadia Mono, Consolas"
+									FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 									FontSize="12"
 									Foreground="{DynamicResource SecondaryTextBrush}"/>
 								<Button x:Name="CopyMd5Button"

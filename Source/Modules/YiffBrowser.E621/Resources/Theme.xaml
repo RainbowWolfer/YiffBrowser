@@ -2277,7 +2277,7 @@
 																Command="{Binding Comment.CopyUserIdCommand}"
 																Content="{Binding Comment.CreatorIdLabel}"
 																Focusable="False"
-																FontFamily="Cascadia Mono, Consolas"
+																FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 																FontSize="12"
 																ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_CopyUserIdToolTip}}"/>
 
@@ -2376,28 +2376,28 @@
 													<Border Style="{StaticResource ScoreDetailRowBorder}" Grid.Row="0" Grid.Column="0" Margin="0,0,2,2">
 														<Grid>
 															<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="ArrowUpload_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_Uploads}}"/>
-															<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.UploadCountText}"/>
+															<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI" Text="{Binding Comment.UploadCountText}"/>
 														</Grid>
 													</Border>
 
 													<Border Style="{StaticResource ScoreDetailRowBorder}" Grid.Row="0" Grid.Column="1" Margin="2,0,0,2">
 														<Grid>
 															<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Heart_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Favorites}}"/>
-															<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.FavoriteCountText}"/>
+															<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI" Text="{Binding Comment.FavoriteCountText}"/>
 														</Grid>
 													</Border>
 
 													<Border Style="{StaticResource ScoreDetailRowBorder}" Grid.Row="1" Grid.Column="0" Margin="0,2,2,0">
 														<Grid>
 															<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Comment_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Comments}}"/>
-															<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.CommentCountText}"/>
+															<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI" Text="{Binding Comment.CommentCountText}"/>
 														</Grid>
 													</Border>
 
 													<Border Style="{StaticResource ScoreDetailRowBorder}" Grid.Row="1" Grid.Column="1" Margin="2,2,0,0">
 														<Grid>
 															<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Edit_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_Edits}}"/>
-															<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.PostUpdateCountText}"/>
+															<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI" Text="{Binding Comment.PostUpdateCountText}"/>
 														</Grid>
 													</Border>
 												</Grid>
@@ -2414,7 +2414,7 @@
 															Focusable="False"
 															ToolTip="{Binding Comment.AvatarToolTip}">
 															<StackPanel Orientation="Horizontal">
-																<TextBlock VerticalAlignment="Center" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.AvatarPostIdLabel}"/>
+																<TextBlock VerticalAlignment="Center" FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI" Text="{Binding Comment.AvatarPostIdLabel}"/>
 																<icons:IconView Margin="4,0,0,0" VerticalAlignment="Center" FontSize="12" Icon="Open_Regular" Opacity="0.8"/>
 															</StackPanel>
 														</Button>
@@ -2425,7 +2425,7 @@
 												<Border Style="{StaticResource ScoreDetailRowBorder}" Visibility="{Binding Comment.HasUserFeedback, Converter={StaticResource Boolean2VisibilityConverter}}">
 													<Grid>
 														<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Info_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_Feedback}}"/>
-														<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.UserFeedbackText}"/>
+														<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI" Text="{Binding Comment.UserFeedbackText}"/>
 													</Grid>
 												</Border>
 

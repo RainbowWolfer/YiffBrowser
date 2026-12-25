@@ -294,7 +294,7 @@
 														Margin="8,0,0,0"
 														VerticalAlignment="Center"
 														DockPanel.Dock="Right"
-														FontFamily="Cascadia Mono, Consolas"
+														FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 														FontSize="12"
 														Opacity="0.6"
 														Text="{Binding Tags}"
@@ -363,7 +363,7 @@
 								Height="26"
 								MinHeight="0"
 								Padding="5,0"
-								FontFamily="Cascadia Mono, Consolas"
+								FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Search_PresetTagsExamplePlaceholder}}"
 								KeyDown="NewPresetBox_KeyDown"
 								Text="{Binding NewPresetTags, UpdateSourceTrigger=PropertyChanged}"/>
@@ -433,7 +433,7 @@
 												Height="24"
 												MinHeight="0"
 												Padding="5,0"
-												FontFamily="Cascadia Mono, Consolas"
+												FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 												FontSize="12"
 												hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Search_PresetTagsPlaceholder}}"
 												Text="{Binding Tags, UpdateSourceTrigger=PropertyChanged}"/>

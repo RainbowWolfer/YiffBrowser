@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Markup;
+using System.Xml.Linq;
 using Xunit;
 using YiffBrowser.E621.Controls;
 
@@ -151,6 +152,115 @@ public class TypographyRuleTests {
 				CollectElementFontSizes(dep, sizes);
 			}
 		}
+	}
+
+	[Fact]
+	public void AllMonospaceFontFamilies_MustIncludeMicrosoftYaHeiUiFallback() {
+		string repoRoot = FindRepoRoot();
+		string sourceRoot = Path.Combine(repoRoot, "Source");
+		List<string> violations = [];
+
+		Regex xamlFontFamilyAttrRegex = new(@"\bFontFamily\s*=\s*""([^""]*(?:Cascadia\s+Mono|Consolas)[^""]*)""", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+		Regex xamlFontFamilySetterRegex = new(@"<Setter\b[^>]*\bProperty\s*=\s*""[^""]*FontFamily""[^>]*\bValue\s*=\s*""([^""]*(?:Cascadia\s+Mono|Consolas)[^""]*)""", RegexOptions.Compiled | RegexOptions.Singleline | RegexOptions.IgnoreCase);
+		Regex csFontFamilyRegex = new(@"new\s+FontFamily\s*\(\s*""([^""]*(?:Cascadia\s+Mono|Consolas)[^""]*)""\s*\)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+		foreach (string xamlFile in Directory.EnumerateFiles(sourceRoot, "*.xaml", SearchOption.AllDirectories)) {
+			if (IsExcludedBuildPath(xamlFile)) {
+				continue;
+			}
+
+			string relPath = Path.GetRelativePath(repoRoot, xamlFile);
+			string content = File.ReadAllText(xamlFile);
+
+			foreach (Match match in xamlFontFamilyAttrRegex.Matches(content)) {
+				string family = match.Groups[1].Value;
+				if (!family.Contains("Microsoft YaHei UI", StringComparison.OrdinalIgnoreCase)) {
+					violations.Add($"  {relPath}:{GetLineNumber(content, match.Index)} -> FontFamily=\"{family}\"");
+				}
+			}
+
+			foreach (Match match in xamlFontFamilySetterRegex.Matches(content)) {
+				string family = match.Groups[1].Value;
+				if (!family.Contains("Microsoft YaHei UI", StringComparison.OrdinalIgnoreCase)) {
+					violations.Add($"  {relPath}:{GetLineNumber(content, match.Index)} -> Value=\"{family}\"");
+				}
+			}
+		}
+
+		foreach (string csFile in Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories)) {
+			if (IsExcludedBuildPath(csFile) || csFile.Contains($"{Path.DirectorySeparatorChar}Tests{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)) {
+				continue;
+			}
+
+			string relPath = Path.GetRelativePath(repoRoot, csFile);
+			string content = File.ReadAllText(csFile);
+
+			foreach (Match match in csFontFamilyRegex.Matches(content)) {
+				string family = match.Groups[1].Value;
+				if (!family.Contains("Microsoft YaHei UI", StringComparison.OrdinalIgnoreCase)) {
+					violations.Add($"  {relPath}:{GetLineNumber(content, match.Index)} -> new FontFamily(\"{family}\")");
+				}
+			}
+		}
+
+		Assert.True(
+			violations.Count == 0,
+			$"Found {violations.Count} monospace FontFamily declaration(s) missing 'Microsoft YaHei UI' CJK fallback:\n"
+			+ string.Join("\n", violations));
+	}
+
+	[Fact]
+	public void AllPlainWpfTextBoxesWithHandyControlPlaceholder_MustUseTextBoxExtendStyle() {
+		string repoRoot = FindRepoRoot();
+		string sourceRoot = Path.Combine(repoRoot, "Source");
+		XNamespace wpfNs = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+		XNamespace hcNs = "https://handyorg.github.io/handycontrol";
+		XName placeholderAttr = hcNs + "InfoElement.Placeholder";
+		List<string> violations = [];
+
+		foreach (string xamlFile in Directory.EnumerateFiles(sourceRoot, "*.xaml", SearchOption.AllDirectories)) {
+			if (IsExcludedBuildPath(xamlFile)) {
+				continue;
+			}
+
+			string relPath = Path.GetRelativePath(repoRoot, xamlFile);
+			XDocument doc = XDocument.Load(xamlFile, LoadOptions.SetLineInfo);
+			foreach (XElement element in doc.Descendants(wpfNs + "TextBox")) {
+				if (element.Attribute(placeholderAttr) == null) {
+					continue;
+				}
+
+				XAttribute? styleAttr = element.Attribute("Style");
+				if (styleAttr != null && styleAttr.Value.Contains("Extend", StringComparison.Ordinal)) {
+					continue;
+				}
+
+				XElement? styleProp = element.Element(wpfNs + "TextBox.Style");
+				bool hasExtendStyleElement = styleProp != null && styleProp.Descendants(wpfNs + "Style")
+					.Any(s => (string?)s.Attribute("BasedOn") is string basedOn && basedOn.Contains("TextBoxExtend", StringComparison.Ordinal));
+				if (hasExtendStyleElement) {
+					continue;
+				}
+
+				int line = (element as System.Xml.IXmlLineInfo)?.LineNumber ?? 0;
+				violations.Add($"  {relPath}:{line} -> <TextBox Name=\"{(string?)element.Attribute("Name") ?? (string?)element.Attribute(XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml") + "Name")}\">");
+			}
+		}
+
+		Assert.True(
+			violations.Count == 0,
+			$"Found {violations.Count} plain WPF <TextBox> element(s) using hc:InfoElement.Placeholder without Style=\"{{StaticResource TextBoxExtend}}\":\n"
+			+ string.Join("\n", violations));
+	}
+
+	private static int GetLineNumber(string content, int charIndex) {
+		int line = 1;
+		for (int i = 0; i < charIndex && i < content.Length; i++) {
+			if (content[i] == '\n') {
+				line++;
+			}
+		}
+		return line;
 	}
 
 	private static void CheckEvenFontSize(string relPath, string content, int charIndex, string rawValue, List<string> violations) {

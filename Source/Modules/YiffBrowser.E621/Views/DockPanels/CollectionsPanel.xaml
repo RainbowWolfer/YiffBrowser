@@ -36,6 +36,7 @@
 			<StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
 				<TextBox
 					x:Name="NewCollectionNameBox"
+					Style="{StaticResource TextBoxExtend}"
 					Width="220"
 					Height="28"
 					Margin="0,0,6,0"

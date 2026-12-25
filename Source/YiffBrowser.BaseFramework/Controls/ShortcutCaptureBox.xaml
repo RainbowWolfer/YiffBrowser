@@ -50,7 +50,7 @@
 				x:Name="DisplayText"
 				HorizontalAlignment="Center"
 				VerticalAlignment="Center"
-				FontFamily="Cascadia Mono, Consolas, Segoe UI"
+				FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 				FontSize="12"
 				TextTrimming="CharacterEllipsis"/>
 		</Border>

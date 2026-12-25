@@ -612,7 +612,7 @@
 
 												<Grid VerticalAlignment="Center">
 													<TextBlock
-														FontFamily="Cascadia Mono, Consolas"
+														FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 														FontSize="12"
 														Text="{Binding Text}"
 														TextTrimming="CharacterEllipsis"
@@ -621,7 +621,7 @@
 														Height="22"
 														MinHeight="0"
 														Padding="4,0"
-														FontFamily="Cascadia Mono, Consolas"
+														FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 														FontSize="12"
 														IsVisibleChanged="BlockRuleEditBox_IsVisibleChanged"
 														KeyDown="BlockRuleEditBox_KeyDown"
@@ -655,7 +655,7 @@
 								BorderThickness="0"
 								hc:ScrollViewerAttach.AutoHide="False"
 								AcceptsReturn="True"
-								FontFamily="Cascadia Mono, Consolas"
+								FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 								FontSize="12"
 								HorizontalScrollBarVisibility="Auto"
 								LostFocus="BlockRulesTextBox_LostFocus"
@@ -1081,7 +1081,7 @@
 												MinHeight="0"
 												Padding="6,0"
 												hc:InfoElement.Placeholder="(tag1 | tag2) tag3 -exclude"
-												FontFamily="Cascadia Mono, Consolas"
+												FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 												GotKeyboardFocus="HighlightTagsBox_GotKeyboardFocus"
 												LostKeyboardFocus="HighlightTagsBox_LostKeyboardFocus"
 												PreviewKeyDown="HighlightTagsBox_PreviewKeyDown"
@@ -1473,7 +1473,7 @@
 										</Grid.ColumnDefinitions>
 										<StackPanel Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center">
 											<TextBlock
-												FontFamily="Cascadia Mono, Consolas"
+												FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 												FontSize="14"
 												FontWeight="SemiBold"
 												Text="{Binding PostIdLabel}"/>

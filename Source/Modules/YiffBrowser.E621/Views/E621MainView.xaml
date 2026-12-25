@@ -412,7 +412,7 @@
 													CornerRadius="3"
 													Visibility="{Binding HasShortcutHint, Converter={StaticResource Boolean2VisibilityConverter}}">
 													<TextBlock
-														FontFamily="Cascadia Mono, Consolas"
+														FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 														FontSize="10"
 														Opacity="0.78"
 														Text="{Binding ShortcutHint}"/>

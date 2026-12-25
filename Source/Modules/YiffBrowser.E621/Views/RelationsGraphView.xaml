@@ -60,7 +60,7 @@
 							Click="ResetZoom_Click">
 							<TextBlock
 								VerticalAlignment="Center"
-								FontFamily="Cascadia Mono"
+								FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 								FontSize="12"
 								Opacity="0.78"
 								Text="{Binding ElementName=WorldScale, Path=ScaleX, StringFormat={}{0:P0}}"/>
@@ -282,7 +282,7 @@
 													<TextBlock
 														HorizontalAlignment="Center"
 														DockPanel.Dock="Bottom"
-														FontFamily="Cascadia Mono"
+														FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 														FontSize="12"
 														FontWeight="Bold"
 														Text="{Binding Title}"/>

@@ -825,7 +825,7 @@
 														<TextBlock
 															d:Text="~tag1 ~tag2"
 															VerticalAlignment="Center"
-															FontFamily="Cascadia Mono, Consolas"
+															FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 															FontSize="12"
 															FontWeight="SemiBold"
 															Foreground="{DynamicResource PrimaryBrush}"

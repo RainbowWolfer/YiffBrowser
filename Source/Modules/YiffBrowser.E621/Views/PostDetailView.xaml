@@ -665,7 +665,7 @@
 																			TextTrimming="CharacterEllipsis"/>
 																	</DockPanel>
 																	<TextBlock
-																		FontFamily="Cascadia Mono, Consolas"
+																		FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 																		FontSize="12"
 																		Opacity="0.6"
 																		Text="{Binding TagsSummary}"

@@ -126,10 +126,11 @@
 					</StackPanel>
 
 					<StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
-						<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+						<DockPanel>
 							<icons:IconView x:Name="HeaderIcon"
 								Margin="0,0,8,0"
 								VerticalAlignment="Center"
+								DockPanel.Dock="Left"
 								FontSize="20"
 								Foreground="{DynamicResource PrimaryBrush}"
 								Icon="DataBarVertical_Regular"/>
@@ -139,7 +140,7 @@
 								FontWeight="Bold"
 								Text="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_SessionHeaderTitle}}"
 								TextTrimming="CharacterEllipsis"/>
-						</StackPanel>
+						</DockPanel>
 						<TextBlock x:Name="DurationText"
 							Margin="0,3,0,0"
 							FontSize="12"
@@ -294,8 +295,8 @@
 										</Grid>
 									</wpf:ClippingBorder>
 
-									<UniformGrid Margin="0,8,0,0" Columns="3">
-										<StackPanel Orientation="Horizontal">
+									<WrapPanel Margin="0,8,0,0" Orientation="Horizontal">
+										<StackPanel Margin="0,0,16,4" Orientation="Horizontal">
 											<Ellipse
 												Width="8"
 												Height="8"
@@ -308,7 +309,7 @@
 												TextTrimming="CharacterEllipsis"
 												ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
 										</StackPanel>
-										<StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+										<StackPanel Margin="0,0,16,4" Orientation="Horizontal">
 											<Ellipse
 												Width="8"
 												Height="8"
@@ -321,7 +322,7 @@
 												TextTrimming="CharacterEllipsis"
 												ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
 										</StackPanel>
-										<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+										<StackPanel Margin="0,0,0,4" Orientation="Horizontal">
 											<Ellipse
 												Width="8"
 												Height="8"
@@ -334,7 +335,7 @@
 												TextTrimming="CharacterEllipsis"
 												ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
 										</StackPanel>
-									</UniformGrid>
+									</WrapPanel>
 								</StackPanel>
 							</Border>
 
@@ -553,6 +554,28 @@
 							<!-- Time Range Switcher + Live Status Badge -->
 							<DockPanel Margin="0,0,0,10" LastChildFill="False">
 								<Border
+									Margin="8,0,0,0"
+									Padding="9,4"
+									VerticalAlignment="Center"
+									BorderThickness="1"
+									BorderBrush="{DynamicResource BorderBrush}"
+									Background="{DynamicResource SecondaryRegionBrush}"
+									CornerRadius="12"
+									DockPanel.Dock="Right">
+									<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+										<Ellipse x:Name="TransferStatusDot"
+											Width="8"
+											Height="8"
+											Margin="0,0,6,0"
+											Fill="#64748B"/>
+										<TextBlock x:Name="TransferStatusText"
+											FontSize="12"
+											Opacity="0.82"
+											Text="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_StatusIdle}}"/>
+									</StackPanel>
+								</Border>
+
+								<Border
 									Padding="2"
 									BorderThickness="1"
 									BorderBrush="{DynamicResource BorderBrush}"
@@ -581,27 +604,6 @@
 											Checked="TrafficRangeRadio_Checked"
 											Content="{loc:Tr Key={x:Static str:LocKeys.Enum_TrafficTimeRange_AllTime}}"
 											GroupName="TrafficTimeRange"/>
-									</StackPanel>
-								</Border>
-
-								<Border
-									Padding="9,4"
-									VerticalAlignment="Center"
-									BorderThickness="1"
-									BorderBrush="{DynamicResource BorderBrush}"
-									Background="{DynamicResource SecondaryRegionBrush}"
-									CornerRadius="12"
-									DockPanel.Dock="Right">
-									<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-										<Ellipse x:Name="TransferStatusDot"
-											Width="8"
-											Height="8"
-											Margin="0,0,6,0"
-											Fill="#64748B"/>
-										<TextBlock x:Name="TransferStatusText"
-											FontSize="12"
-											Opacity="0.82"
-											Text="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_StatusIdle}}"/>
 									</StackPanel>
 								</Border>
 							</DockPanel>

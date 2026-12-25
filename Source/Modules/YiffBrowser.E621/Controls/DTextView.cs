@@ -527,7 +527,7 @@ public class DTextView : Control {
 		section.SetResourceReference(TextElement.BackgroundProperty, "SecondaryRegionBrush");
 		Paragraph p = new(new Run(codeBlock.Code)) {
 			Margin = new Thickness(0),
-			FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New"),
+			FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New, Microsoft YaHei UI, Segoe UI"),
 			FontSize = SnapToEvenFontSize(FontSize * 0.88, 12.0),
 		};
 		section.Blocks.Add(p);
@@ -545,7 +545,7 @@ public class DTextView : Control {
 					break;
 				case DTextCodeInline code: {
 					Span codeSpan = new(new Run($" {code.Code} ")) {
-						FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New"),
+						FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New, Microsoft YaHei UI, Segoe UI"),
 						FontSize = SnapToEvenFontSize(FontSize * 0.88, 12.0),
 					};
 					codeSpan.SetResourceReference(TextElement.BackgroundProperty, "SecondaryRegionBrush");
@@ -757,7 +757,7 @@ public class DTextView : Control {
 			BorderThickness = new Thickness(0),
 			Background = Brushes.Transparent,
 			Padding = new Thickness(0, 0, 28, 0),
-			FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New"),
+			FontFamily = new FontFamily("Cascadia Mono, Consolas, Courier New, Microsoft YaHei UI, Segoe UI"),
 			FontSize = SnapToEvenFontSize(FontSize * 0.88, 12.0),
 			VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
 			HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,

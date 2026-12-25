@@ -347,6 +347,7 @@
 				<StackPanel>
 					<TextBox
 						x:Name="GroupEditorNameTextBox"
+						Style="{StaticResource TextBoxExtend}"
 						Height="28"
 						Padding="8,0"
 						VerticalContentAlignment="Center"
