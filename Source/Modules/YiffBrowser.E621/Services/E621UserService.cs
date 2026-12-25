@@ -4,10 +4,12 @@ using RW.Common;
 using RW.Common.Helpers;
 using System.Diagnostics;
 using System.Net;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.E621;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Services;
 
@@ -78,7 +80,7 @@ public class E621UserService(ModuleType moduleType) : BindableBase {
 		LastLoginError = null;
 		try {
 			if (username.IsBlank() || apiKey.IsBlank()) {
-				return Fail("Username or ApiKey is empty");
+				return Fail(LocalizationService.Instance.GetString(LocKeys.E621_Account_LoginError_EmptyCredentials));
 			}
 
 			HttpResult<string> result;
@@ -98,7 +100,7 @@ public class E621UserService(ModuleType moduleType) : BindableBase {
 			}
 
 			if (user is null) {
-				return Fail($"Unable to find user ({username})");
+				return Fail(LocalizationService.Instance.Format(LocKeys.E621_Account_LoginError_UserNotFound, username));
 			}
 
 			E621Post? avatarPost = null;
@@ -139,17 +141,22 @@ public class E621UserService(ModuleType moduleType) : BindableBase {
 		return new Exception(message);
 	}
 
-	internal static string FormatLoginFailure(HttpResult<string> result) => result.FailureKind switch {
-		HttpFailureKind.Maintenance => "Server is down for maintenance (your account & network are fine). Try again shortly.",
-		HttpFailureKind.ServerOutage => "Server is temporarily unavailable (origin outage). Try again shortly.",
-		HttpFailureKind.CloudflareChallenge => "Blocked by Cloudflare anti-bot challenge.",
-		_ => result.StatusCode switch {
-			HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => "Invalid username or API key",
-			HttpStatusCode.TooManyRequests => "Rate limited. Try again in a moment.",
-			HttpStatusCode.ServiceUnavailable => "Server is temporarily unavailable. Try again in a moment.",
-			_ when result.Result == HttpResultType.Canceled => "Login canceled",
-			_ => result.Helper.IsNotBlank() ? $"Login failed ({result.Helper})" : "Login failed",
-		},
-	};
+	internal static string FormatLoginFailure(HttpResult<string> result) {
+		LocalizationService loc = LocalizationService.Instance;
+		return result.FailureKind switch {
+			HttpFailureKind.Maintenance => loc.GetString(LocKeys.E621_Account_LoginError_Maintenance),
+			HttpFailureKind.ServerOutage => loc.GetString(LocKeys.E621_Account_LoginError_ServerOutage),
+			HttpFailureKind.CloudflareChallenge => loc.GetString(LocKeys.E621_Account_LoginError_CloudflareChallenge),
+			_ => result.StatusCode switch {
+				HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden => loc.GetString(LocKeys.E621_Account_LoginError_InvalidCredentials),
+				HttpStatusCode.TooManyRequests => loc.GetString(LocKeys.E621_Account_LoginError_RateLimited),
+				HttpStatusCode.ServiceUnavailable => loc.GetString(LocKeys.E621_Account_LoginError_ServiceUnavailable),
+				_ when result.Result == HttpResultType.Canceled => loc.GetString(LocKeys.E621_Account_LoginError_Canceled),
+				_ => result.Helper.IsNotBlank()
+					? loc.Format(LocKeys.E621_Account_LoginError_FailedWithDetail, result.Helper)
+					: loc.GetString(LocKeys.E621_Account_LoginError_Failed),
+			},
+		};
+	}
 
 }

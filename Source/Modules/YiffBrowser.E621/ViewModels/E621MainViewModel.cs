@@ -786,6 +786,7 @@ internal partial class E621MainViewModel(
 	}
 
 	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
+		RefreshActiveHoliday(autoCelebrateIfNew: false);
 		RaisePropertyChanged(() => ActiveHolidayBadgeLabel);
 		RaisePropertyChanged(() => ActiveHolidayToolTip);
 		RaiseSiteHealthProperties();

@@ -6,8 +6,12 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Controls;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.E621.Enums;
+using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Views;
 
@@ -74,6 +78,10 @@ public partial class SessionStatsWindow : WindowBase {
 	private void OnLoaded(object sender, RoutedEventArgs e) {
 		SessionStatsService.Instance.PropertyChanged += OnSessionStatsChanged;
 		NetworkTrafficService.Instance.PropertyChanged += OnTrafficStatsChanged;
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		if (!liveUpdatesRegistered) {
 			liveUpdatesRegistered = true;
 			NetworkTrafficService.Instance.BeginLiveUpdates();
@@ -87,6 +95,10 @@ public partial class SessionStatsWindow : WindowBase {
 		clockTimer.Stop();
 		SessionStatsService.Instance.PropertyChanged -= OnSessionStatsChanged;
 		NetworkTrafficService.Instance.PropertyChanged -= OnTrafficStatsChanged;
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		if (liveUpdatesRegistered) {
 			liveUpdatesRegistered = false;
 			NetworkTrafficService.Instance.EndLiveUpdates();
@@ -94,6 +106,11 @@ public partial class SessionStatsWindow : WindowBase {
 		if (ReferenceEquals(activeInstance, this)) {
 			activeInstance = null;
 		}
+	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
+		ApplyTabVisualState();
+		RefreshAll();
 	}
 
 	private void OnSessionStatsChanged(object? sender, PropertyChangedEventArgs e) {
@@ -154,7 +171,8 @@ public partial class SessionStatsWindow : WindowBase {
 		ResetSessionButton.Visibility = isTraffic ? Visibility.Collapsed : Visibility.Visible;
 		ResetTrafficButton.Visibility = isTraffic ? Visibility.Visible : Visibility.Collapsed;
 
-		HeaderTitleText.Text = isTraffic ? "Traffic Statistics" : "Session Statistics";
+		HeaderTitleText.Text = LocalizationService.Instance.GetString(
+			isTraffic ? LocKeys.E621_Stats_TrafficHeaderTitle : LocKeys.E621_Stats_SessionHeaderTitle);
 		HeaderIcon.Icon = isTraffic ? IconNameEnum.Globe_Regular : IconNameEnum.DataBarVertical_Regular;
 		if (isTraffic) {
 			HeaderIcon.Foreground = TrafficAccentBrush;
@@ -169,7 +187,9 @@ public partial class SessionStatsWindow : WindowBase {
 		if (elapsed < TimeSpan.Zero) {
 			elapsed = TimeSpan.Zero;
 		}
-		DurationText.Text = $"Active for {(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00} · Started at {started.ToString("HH:mm:ss", CultureInfo.InvariantCulture)}";
+		string duration = $"{(int)elapsed.TotalHours:00}:{elapsed.Minutes:00}:{elapsed.Seconds:00}";
+		string startedAt = started.ToString("HH:mm:ss", CultureInfo.InvariantCulture);
+		DurationText.Text = LocalizationService.Instance.Format(LocKeys.E621_Stats_ActiveDuration, duration, startedAt);
 	}
 
 	private void RefreshAll() {
@@ -179,30 +199,35 @@ public partial class SessionStatsWindow : WindowBase {
 	}
 
 	private void RefreshSessionStats() {
+		LocalizationService loc = LocalizationService.Instance;
 		SessionStatsSnapshot snap = SessionStatsService.Instance.GetSnapshot();
 
 		ViewedCountText.Text = snap.UniquePostsViewed.ToString("N0", CultureInfo.InvariantCulture);
-		TotalViewsSubText.Text = $"{snap.TotalPostViews:N0} total opens";
+		TotalViewsSubText.Text = loc.Format(LocKeys.E621_Stats_TotalOpens, snap.TotalPostViews.ToString("N0", CultureInfo.InvariantCulture));
 		FavoritesCountText.Text = snap.PostsFavorited.ToString("N0", CultureInfo.InvariantCulture);
 		VotesCountText.Text = (snap.UpvotesCast + snap.DownvotesCast).ToString("N0", CultureInfo.InvariantCulture);
 		VotesSplitSubText.Text = $"↑{snap.UpvotesCast} / ↓{snap.DownvotesCast}";
 		DownloadsCountText.Text = snap.PostsDownloaded.ToString("N0", CultureInfo.InvariantCulture);
-		SearchesSubText.Text = $"{snap.SearchesSubmitted:N0} search{(snap.SearchesSubmitted == 1 ? "" : "es")}";
+		SearchesSubText.Text = loc.Format(LocKeys.E621_Stats_SearchesCount, snap.SearchesSubmitted);
+
+		string safeLabel = E621Rating.Safe.GetEnumDisplay();
+		string questionableLabel = E621Rating.Questionable.GetEnumDisplay();
+		string explicitLabel = E621Rating.Explicit.GetEnumDisplay();
 
 		int ratedTotal = snap.SafeViewed + snap.QuestionableViewed + snap.ExplicitViewed;
 		if (ratedTotal <= 0) {
-			RatingSummaryText.Text = "No posts viewed yet";
+			RatingSummaryText.Text = loc.GetString(LocKeys.E621_Stats_NoPostsViewed);
 			SafeCol.Width = new GridLength(1, GridUnitType.Star);
 			QuestionableCol.Width = new GridLength(0, GridUnitType.Star);
 			ExplicitCol.Width = new GridLength(0, GridUnitType.Star);
 			SafeBar.Visibility = Visibility.Collapsed;
 			QuestionableBar.Visibility = Visibility.Collapsed;
 			ExplicitBar.Visibility = Visibility.Collapsed;
-			SafeLegendText.Text = "Safe: 0";
-			QuestionableLegendText.Text = "Questionable: 0";
-			ExplicitLegendText.Text = "Explicit: 0";
+			SafeLegendText.Text = loc.Format(LocKeys.E621_Stats_RatingLegendZero, safeLabel);
+			QuestionableLegendText.Text = loc.Format(LocKeys.E621_Stats_RatingLegendZero, questionableLabel);
+			ExplicitLegendText.Text = loc.Format(LocKeys.E621_Stats_RatingLegendZero, explicitLabel);
 		} else {
-			RatingSummaryText.Text = $"{ratedTotal:N0} rated posts";
+			RatingSummaryText.Text = loc.Format(LocKeys.E621_Stats_RatedPostsCount, ratedTotal.ToString("N0", CultureInfo.InvariantCulture));
 			SafeCol.Width = new GridLength(snap.SafeViewed, GridUnitType.Star);
 			QuestionableCol.Width = new GridLength(snap.QuestionableViewed, GridUnitType.Star);
 			ExplicitCol.Width = new GridLength(snap.ExplicitViewed, GridUnitType.Star);
@@ -210,9 +235,9 @@ public partial class SessionStatsWindow : WindowBase {
 			QuestionableBar.Visibility = snap.QuestionableViewed > 0 ? Visibility.Visible : Visibility.Collapsed;
 			ExplicitBar.Visibility = snap.ExplicitViewed > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-			SafeLegendText.Text = $"Safe: {snap.SafeViewed} ({snap.SafeViewed * 100.0 / ratedTotal:0}%)";
-			QuestionableLegendText.Text = $"Questionable: {snap.QuestionableViewed} ({snap.QuestionableViewed * 100.0 / ratedTotal:0}%)";
-			ExplicitLegendText.Text = $"Explicit: {snap.ExplicitViewed} ({snap.ExplicitViewed * 100.0 / ratedTotal:0}%)";
+			SafeLegendText.Text = loc.Format(LocKeys.E621_Stats_RatingLegendPercent, safeLabel, snap.SafeViewed, (snap.SafeViewed * 100.0 / ratedTotal).ToString("0", CultureInfo.InvariantCulture));
+			QuestionableLegendText.Text = loc.Format(LocKeys.E621_Stats_RatingLegendPercent, questionableLabel, snap.QuestionableViewed, (snap.QuestionableViewed * 100.0 / ratedTotal).ToString("0", CultureInfo.InvariantCulture));
+			ExplicitLegendText.Text = loc.Format(LocKeys.E621_Stats_RatingLegendPercent, explicitLabel, snap.ExplicitViewed, (snap.ExplicitViewed * 100.0 / ratedTotal).ToString("0", CultureInfo.InvariantCulture));
 		}
 
 		SitesItemsControl.ItemsSource = snap.SiteBreakdown;
@@ -226,38 +251,39 @@ public partial class SessionStatsWindow : WindowBase {
 	}
 
 	private void RefreshTrafficStats() {
+		LocalizationService loc = LocalizationService.Instance;
 		TrafficSnapshot snap = NetworkTrafficService.Instance.GetSnapshot(currentTrafficRange);
 
 		// Live transfer indicator
 		bool active = snap.ActiveTransferCount > 0 || snap.CurrentBytesPerSecond > 0;
 		TransferStatusDot.Fill = active ? ActiveDotBrush : IdleDotBrush;
 		TransferStatusText.Text = snap.ActiveTransferCount > 0
-			? $"{snap.ActiveTransferCount} active"
+			? loc.Format(LocKeys.E621_Stats_StatusActiveCount, snap.ActiveTransferCount)
 			: snap.CurrentBytesPerSecond > 0
-				? "Transferring"
-				: "Idle";
+				? loc.GetString(LocKeys.E621_Stats_StatusTransferring)
+				: loc.GetString(LocKeys.E621_Stats_StatusIdle);
 
 		// 4 KPI Cards
 		TrafficSpeedText.Text = NetworkTrafficService.FormatSpeed(snap.CurrentBytesPerSecond);
-		TrafficPeakSubText.Text = $"Peak {NetworkTrafficService.FormatSpeed(snap.PeakBytesPerSecond)}";
+		TrafficPeakSubText.Text = loc.Format(LocKeys.E621_Stats_PeakSpeed, NetworkTrafficService.FormatSpeed(snap.PeakBytesPerSecond));
 
 		TrafficDownloadedText.Text = NetworkTrafficService.FormatBytes(snap.DownloadedBytes);
-		TrafficUploadedSubText.Text = $"↑ {NetworkTrafficService.FormatBytes(snap.UploadedBytes)} uploaded";
+		TrafficUploadedSubText.Text = loc.Format(LocKeys.E621_Stats_UploadedSub, NetworkTrafficService.FormatBytes(snap.UploadedBytes));
 
 		TrafficRequestsText.Text = snap.RequestCount.ToString("N0", CultureInfo.InvariantCulture);
 		TrafficAvgSpeedSubText.Text = currentTrafficRange == TrafficTimeRange.Session
-			? $"Avg {NetworkTrafficService.FormatSpeed(snap.AverageBytesPerSecond)}"
-			: $"Hit rate {snap.CacheHitRatio * 100.0:0.#}%";
+			? loc.Format(LocKeys.E621_Stats_AvgSpeed, NetworkTrafficService.FormatSpeed(snap.AverageBytesPerSecond))
+			: loc.Format(LocKeys.E621_Stats_CacheHitRate, (snap.CacheHitRatio * 100.0).ToString("0.#", CultureInfo.InvariantCulture));
 
 		TrafficCacheSavedText.Text = NetworkTrafficService.FormatBytes(snap.CacheSavedBytes);
-		TrafficCacheHitsSubText.Text = $"{snap.CacheHitCount:N0} disk hit{(snap.CacheHitCount == 1 ? "" : "s")}";
+		TrafficCacheHitsSubText.Text = loc.Format(LocKeys.E621_Stats_DiskHitsCount, snap.CacheHitCount);
 
 		// 60s Live Speed Chart
 		lastSpeedHistory = snap.SpeedHistoryBytesPerSecond;
 		RenderSpeedChart(lastSpeedHistory);
 
 		// Category Stacked Bar + Rows
-		CategorySummaryText.Text = $"{NetworkTrafficService.FormatBytes(snap.DownloadedBytes)} total";
+		CategorySummaryText.Text = loc.Format(LocKeys.E621_Stats_CategoryTotal, NetworkTrafficService.FormatBytes(snap.DownloadedBytes));
 		UpdateCategoryStackedBar(snap);
 		CategoryBreakdownList.ItemsSource = snap.CategoryBreakdown
 			.Select(c => new TrafficCategoryRow(c))
@@ -329,7 +355,7 @@ public partial class SessionStatsWindow : WindowBase {
 		}
 
 		long scaleMax = ComputeNiceSpeedScale(maxObserved);
-		SpeedChartScaleText.Text = $"Scale: {NetworkTrafficService.FormatSpeed(scaleMax)}";
+		SpeedChartScaleText.Text = LocalizationService.Instance.Format(LocKeys.E621_Stats_SpeedChartScale, NetworkTrafficService.FormatSpeed(scaleMax));
 
 		const double topPad = 8.0;
 		const double bottomPad = 4.0;
@@ -458,7 +484,9 @@ public partial class SessionStatsWindow : WindowBase {
 	}
 
 	private sealed class TrafficSiteRow(TrafficSiteStat stat) {
-		public string Name { get; } = stat.Name;
+		public string Name { get; } = string.Equals(stat.Name, NetworkTrafficService.SiteOther, StringComparison.OrdinalIgnoreCase)
+			? LocalizationService.Instance.GetString(LocKeys.Common_Other)
+			: stat.Name;
 		public SolidColorBrush AccentBrush { get; } = ParseFrozenBrush(stat.ColorHex);
 		public string SizeText { get; } = NetworkTrafficService.FormatBytes(stat.Bytes);
 		public string PercentText { get; } = string.Create(CultureInfo.InvariantCulture, $"({stat.Ratio * 100.0:0.#}%)");

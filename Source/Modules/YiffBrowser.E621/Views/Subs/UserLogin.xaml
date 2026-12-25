@@ -7,13 +7,15 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.Subs"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:wpf="RW.Common.WPF"
 	d:Background="White"
 	d:DataContext="{d:DesignInstance Type=local:UserLoginViewModel}"
 	DataContext="{b:DISource Type=local:UserLoginViewModel}"
-	Width="260"
+	Width="280"
 	Height="auto"
 	mc:Ignorable="d">
 
@@ -22,18 +24,18 @@
 	</dxmvvm:Interaction.Behaviors>
 
 	<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel}" Margin="2">
-		<bf:HorizontalIconText Margin="4,2" IconName="Person_Regular" Text="Username"/>
+		<bf:HorizontalIconText Margin="4,2" IconName="Person_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Account_Username}}"/>
 
 		<TextBox Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}"/>
 
-		<bf:HorizontalIconText Margin="4,2" IconName="Password_Regular" Text="API Key"/>
+		<bf:HorizontalIconText Margin="4,2" IconName="Password_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Account_ApiKey}}"/>
 
 		<hc:PasswordBox IsSafeEnabled="False" ShowEyeButton="True" UnsafePassword="{Binding ApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
-		<TextBlock Margin="4,2,4,0">
-			<bf:HyperlinkEx NavigateString="{Binding ApiKeyHelpUrl}">Get API Key</bf:HyperlinkEx>
+		<TextBlock Margin="4,2,4,0" TextWrapping="Wrap">
+			<bf:HyperlinkEx NavigateString="{Binding ApiKeyHelpUrl}"><Run Text="{loc:Tr Key={x:Static str:LocKeys.E621_Account_GetApiKey}}"/></bf:HyperlinkEx>
 			<Run Text=" · "/>
-			<bf:HyperlinkEx NavigateString="{Binding SignUpUrl}">Sign Up</bf:HyperlinkEx>
+			<bf:HyperlinkEx NavigateString="{Binding SignUpUrl}"><Run Text="{loc:Tr Key={x:Static str:LocKeys.E621_Account_SignUp}}"/></bf:HyperlinkEx>
 		</TextBlock>
 
 		<TextBlock
@@ -47,17 +49,17 @@
 
 			<Button
 				Style="{StaticResource ButtonPrimary}"
-				Height="20"
+				MinHeight="26"
 				Margin="0,4,0,0"
-				Padding="0"
+				Padding="8,2"
 				HorizontalAlignment="Stretch"
 				Command="{Binding LoginCommand}"
 				Visibility="{Binding UserService.IsUserLoading, Converter={StaticResource Boolean2VisibilityReConverter}}">
-				<TextBlock Text="Login"/>
+				<TextBlock Text="{loc:Tr Key={x:Static str:LocKeys.E621_Account_Login}}"/>
 			</Button>
 
 			<Border Visibility="{Binding UserService.IsUserLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
-				<ProgressBar Style="{StaticResource ProgressBarBaseStyle}" Height="20" IsIndeterminate="{Binding UserService.IsUserLoading}"/>
+				<ProgressBar Style="{StaticResource ProgressBarBaseStyle}" Height="26" IsIndeterminate="{Binding UserService.IsUserLoading}"/>
 			</Border>
 
 		</Grid>

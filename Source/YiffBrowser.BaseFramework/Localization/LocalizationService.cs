@@ -10,6 +10,7 @@ using System.Reflection;
 using System.Windows;
 using System.Windows.Markup;
 using YiffBrowser.BaseFramework.Events;
+using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.Strings;
@@ -91,6 +92,7 @@ public sealed class LocalizationService : ILocalizationService, IAppInitialize {
 		this.appFolderConfig = appFolderConfig;
 		this.appLog = appLog;
 
+		ClippingBorderSync.EnsureRegistered();
 		ReloadLanguagePacks();
 		string initialCode = appSettingsService?.Model.Language
 			?? (registerAsGlobal ? AppLanguageCodes.Auto : AppLanguageCodes.English);

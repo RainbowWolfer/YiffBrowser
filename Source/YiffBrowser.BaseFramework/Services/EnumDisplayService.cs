@@ -20,7 +20,7 @@ public class EnumDisplayService : IAppInitializeAsync {
 		await Task.CompletedTask;
 	}
 
-	private sealed class LocalizedEnumDisplayManager() : EnumDisplayManagerBase(typeof(AppStrings)) {
+	private sealed class LocalizedEnumDisplayManager() : EnumDisplayManagerBase(typeof(LocKeys)) {
 		public override string GetDisplayText(Enum? @enum) =>
 			@enum == null ? string.Empty : LocalizationService.Instance.GetEnumDisplay(@enum);
 

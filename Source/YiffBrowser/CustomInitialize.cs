@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using YiffBrowser.BaseFramework.Helpers;
 
 namespace YiffBrowser;
 
@@ -24,6 +25,7 @@ public static class CustomInitialize {
 		initialized = true;
 
 		ProgressBarExtension.OnProgressChangedHandler += ProgressBarExtension_OnProgressChangedHandler;
+		ClippingBorderSync.EnsureRegistered();
 		EventManager.RegisterClassHandler(typeof(System.Windows.Controls.ScrollViewer), FrameworkElement.LoadedEvent, new RoutedEventHandler(ScrollViewer_Loaded));
 	}
 

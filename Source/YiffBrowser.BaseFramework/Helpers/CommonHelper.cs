@@ -1,6 +1,8 @@
 ﻿using RW.Common.Helpers;
 using System.Diagnostics;
 using System.Windows;
+using YiffBrowser.BaseFramework.Localization;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.BaseFramework.Helpers;
 
@@ -61,7 +63,11 @@ public static class CommonHelper {
 			Process.Start(processStartInfo);
 		} catch (Exception ex) {
 			Debug.WriteLine(ex);
-			MessageBox.Show("Unable to open browser", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+			MessageBox.Show(
+				LocalizationService.Instance.GetString(LocKeys.Common_UnableToOpenBrowser),
+				LocalizationService.Instance.GetString(LocKeys.Common_Error),
+				MessageBoxButton.OK,
+				MessageBoxImage.Error);
 		}
 	}
 

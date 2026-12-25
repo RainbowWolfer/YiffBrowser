@@ -4,9 +4,12 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Xunit;
 using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Shortcuts;
@@ -134,6 +137,7 @@ public sealed class LocalizationIntegrityTests {
 			typeof(TrafficCategory),
 			typeof(TrafficTimeRange),
 			typeof(HolidayKind),
+			typeof(YiffBrowser.E621.Views.StatisticsTab),
 		];
 
 		foreach (Type enumType in allUiEnums) {
@@ -656,6 +660,132 @@ public sealed class LocalizationIntegrityTests {
 			Assert.Equal(1.0, starCol.Width.Value);
 			Assert.True(pixelCol.Width.IsAbsolute);
 			Assert.Equal(140.0, pixelCol.Width.Value);
+		});
+	}
+
+	[Fact]
+	public void Phase5HotSwitching_LocalizesAccountHolidayStatsAndRemovesLegacyResx() {
+		string[] resources = typeof(LocaleResourceCatalog).Assembly.GetManifestResourceNames();
+		Assert.DoesNotContain(resources, r => r.Contains("AppStrings", StringComparison.OrdinalIgnoreCase));
+		Assert.DoesNotContain(resources, r => r.EndsWith(".resources", StringComparison.OrdinalIgnoreCase));
+
+		WpfTestApplicationHost.Run(() => {
+			LocalizationService loc = LocalizationService.Instance;
+			string original = loc.RequestedLanguageCode;
+			try {
+				DateTime normalDay = new(2026, 4, 10);
+				DateTime created5YearsAgo = new(2021, 4, 10);
+
+				loc.ApplyLanguage(AppLanguageCodes.English, persist: false);
+				WelcomeGreeting? enAnniv = WelcomeInLanguages.GetSpecialGreeting(normalDay, created5YearsAgo, false, forceAnniversary: true, false, false, false);
+				WelcomeGreeting? enXmas = WelcomeInLanguages.GetSpecialGreeting(normalDay, null, false, false, false, false, forceChristmas: true);
+				Assert.Equal("Happy 5th Anniversary!", enAnniv?.Text);
+				Assert.Equal("Merry Christmas!", enXmas?.Text);
+				Assert.Contains("maintenance", E621UserService.FormatLoginFailure(new HttpResult<string>(
+					HttpResultType.Error, System.Net.HttpStatusCode.ServiceUnavailable, null, 10, DateTime.Now,
+					FailureKind: HttpFailureKind.Maintenance)), StringComparison.OrdinalIgnoreCase);
+
+				loc.ApplyLanguage(AppLanguageCodes.ChineseSimplified, persist: false);
+				WelcomeGreeting? zhAnniv = WelcomeInLanguages.GetSpecialGreeting(normalDay, created5YearsAgo, false, forceAnniversary: true, false, false, false);
+				WelcomeGreeting? zhXmas = WelcomeInLanguages.GetSpecialGreeting(normalDay, null, false, false, false, false, forceChristmas: true);
+				Assert.Equal("注册 5 周年快乐！", zhAnniv?.Text);
+				Assert.Equal("圣诞快乐！", zhXmas?.Text);
+				Assert.Contains("维护", E621UserService.FormatLoginFailure(new HttpResult<string>(
+					HttpResultType.Error, System.Net.HttpStatusCode.ServiceUnavailable, null, 10, DateTime.Now,
+					FailureKind: HttpFailureKind.Maintenance)));
+
+				loc.ApplyLanguage(AppLanguageCodes.Furry, persist: false);
+				WelcomeGreeting? furryXmas = WelcomeInLanguages.GetSpecialGreeting(normalDay, null, false, false, false, false, forceChristmas: true);
+				Assert.Contains("Fluffmas", furryXmas?.Text);
+
+				loc.ApplyLanguage(AppLanguageCodes.Pseudo, persist: false);
+				WelcomeGreeting? pseudoXmas = WelcomeInLanguages.GetSpecialGreeting(normalDay, null, false, false, false, false, forceChristmas: true);
+				Assert.StartsWith("[!! ", pseudoXmas?.Text);
+				Assert.StartsWith("[!! ", E621UserService.FormatLoginFailure(new HttpResult<string>(
+					HttpResultType.Error, System.Net.HttpStatusCode.Unauthorized, null, 10, DateTime.Now)));
+			} finally {
+				loc.ApplyLanguage(original, persist: false);
+			}
+		});
+	}
+
+	[Fact]
+	public void ClippingBorder_AutoSizedButtonHotSwitch_ExpandsChildClipWithoutTruncatingContent() {
+		WpfTestApplicationHost.Run(() => {
+			ClippingBorderSync.EnsureRegistered();
+
+			TextBlock textBlock = new() {
+				Text = "重置",
+				FontSize = 12,
+				Margin = new Thickness(10, 0, 10, 0),
+				VerticalAlignment = VerticalAlignment.Center,
+				Foreground = Brushes.White,
+			};
+
+			Grid innerGrid = new();
+			innerGrid.Children.Add(textBlock);
+
+			RW.Common.WPF.Controls.ClippingBorder clippingBorder = new() {
+				HorizontalAlignment = HorizontalAlignment.Left,
+				VerticalAlignment = VerticalAlignment.Center,
+				Height = 28,
+				BorderThickness = new Thickness(1),
+				BorderBrush = Brushes.Gray,
+				CornerRadius = new CornerRadius(4),
+				Child = innerGrid,
+			};
+
+			Grid host = new() {
+				Width = 320,
+				Height = 40,
+				Background = Brushes.Black,
+			};
+			host.Children.Add(clippingBorder);
+
+			host.Measure(new Size(320, 40));
+			host.Arrange(new Rect(0, 0, 320, 40));
+			host.UpdateLayout();
+
+			RenderTargetBitmap initialBitmap = new(320, 40, 96, 96, PixelFormats.Pbgra32);
+			initialBitmap.Render(host);
+			double narrowWidth = clippingBorder.ActualWidth;
+
+			textBlock.Text = "[!! Rêšéŧ～～～～ !!]";
+			host.UpdateLayout();
+
+			Assert.True(clippingBorder.ActualWidth > narrowWidth + 50,
+				$"Expected button width to expand significantly beyond {narrowWidth}, got {clippingBorder.ActualWidth}.");
+
+			RectangleGeometry clip = Assert.IsType<RectangleGeometry>(clippingBorder.Child.Clip);
+			Assert.True(clip.Rect.Width >= clippingBorder.ActualWidth - 2.5,
+				$"Expected child clip width >= {clippingBorder.ActualWidth - 2.5}, got {clip.Rect.Width}.");
+
+			RenderTargetBitmap expandedBitmap = new(320, 40, 96, 96, PixelFormats.Pbgra32);
+			expandedBitmap.Render(host);
+
+			int stride = 320 * 4;
+			byte[] pixels = new byte[stride * 40];
+			expandedBitmap.CopyPixels(pixels, stride, 0);
+
+			int startX = (int)narrowWidth + 8;
+			int endX = Math.Min(319, (int)clippingBorder.ActualWidth - 10);
+			bool hasBrightGlyphPixel = false;
+			for (int y = 0; y < 40 && !hasBrightGlyphPixel; y++) {
+				int rowOffset = y * stride;
+				for (int x = startX; x <= endX; x++) {
+					int idx = rowOffset + (x * 4);
+					byte b = pixels[idx];
+					byte g = pixels[idx + 1];
+					byte r = pixels[idx + 2];
+					if (r > 180 && g > 180 && b > 180) {
+						hasBrightGlyphPixel = true;
+						break;
+					}
+				}
+			}
+
+			Assert.True(hasBrightGlyphPixel,
+				$"Expected bright rendered glyph pixels between x={startX} and x={endX} (narrowWidth={narrowWidth}, actualWidth={clippingBorder.ActualWidth}).");
 		});
 	}
 

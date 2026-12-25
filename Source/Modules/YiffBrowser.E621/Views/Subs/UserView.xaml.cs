@@ -8,10 +8,12 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Views.Subs;
 
@@ -33,6 +35,7 @@ internal class UserViewModel : E621ViewModelBase, IDisposable {
 	private E621MainViewModel? parentViewModel;
 	private DispatcherTimer? copyResetTimer;
 	private bool holidaySubscribed;
+	private bool languageSubscribed;
 
 	public void Dispose() {
 		if (UserService != null) {
@@ -41,6 +44,13 @@ internal class UserViewModel : E621ViewModelBase, IDisposable {
 		if (holidaySubscribed) {
 			holidaySubscribed = false;
 			AppConfig.HolidayOverrideChanged -= OnHolidayOverrideChanged;
+		}
+		if (languageSubscribed) {
+			languageSubscribed = false;
+			WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
+				LocalizationService.Instance,
+				nameof(ILocalizationService.LanguageChanged),
+				OnLanguageChanged);
 		}
 		copyResetTimer?.Stop();
 	}
@@ -73,9 +83,13 @@ internal class UserViewModel : E621ViewModelBase, IDisposable {
 
 	public string AvatarIdLabel => ResolvedAvatarId is int id ? $"#{id}" : string.Empty;
 
-	public string? AvatarToolTip => ResolvedAvatarId is int id ? $"Post #{id} — Click to open" : null;
+	public string? AvatarToolTip => ResolvedAvatarId is int id
+		? LocalizationService.Instance.Format(LocKeys.E621_Account_AvatarToolTip, id)
+		: null;
 
-	public string? UserLevelText => User?.LevelString.NotBlankCheck();
+	public string? UserLevelText => User?.LevelString.NotBlankCheck() is string level
+		? E621CommentViewModel.LocalizeUserLevel(level)
+		: null;
 
 	public bool IsAnniversaryToday => User != null && WelcomeInLanguages.IsAccountAnniversary(DateTime.Now, User.CreatedAt, out _);
 
@@ -87,11 +101,13 @@ internal class UserViewModel : E621ViewModelBase, IDisposable {
 
 			DateTime created = User.CreatedAt.Kind == DateTimeKind.Utc ? User.CreatedAt.ToLocalTime() : User.CreatedAt;
 			if (WelcomeInLanguages.IsAccountAnniversary(DateTime.Now, created, out int years)) {
-				return $"{years}yr Anniversary!";
+				return LocalizationService.Instance.Format(LocKeys.E621_Account_AnniversaryBadge, years);
 			}
 
 			int days = Math.Max(0, (int)(DateTime.Now.Date - created.Date).TotalDays);
-			return days == 0 ? "Joined today" : $"Joined {days:N0}d ago";
+			return days == 0
+				? LocalizationService.Instance.GetString(LocKeys.E621_Account_JoinedToday)
+				: LocalizationService.Instance.Format(LocKeys.E621_Account_JoinedDaysAgo, days.ToString("N0", CultureInfo.InvariantCulture));
 		}
 	}
 
@@ -102,7 +118,10 @@ internal class UserViewModel : E621ViewModelBase, IDisposable {
 			}
 			DateTime created = User.CreatedAt.Kind == DateTimeKind.Utc ? User.CreatedAt.ToLocalTime() : User.CreatedAt;
 			int days = Math.Max(0, (int)(DateTime.Now.Date - created.Date).TotalDays);
-			return $"Joined on {created.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} ({days:N0} days)";
+			return LocalizationService.Instance.Format(
+				LocKeys.E621_Account_JoinedDateToolTip,
+				created.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+				days);
 		}
 	}
 
@@ -134,8 +153,8 @@ internal class UserViewModel : E621ViewModelBase, IDisposable {
 	public HolidayTheme? HolidayTheme => HolidayTheme.ForKind(Greeting.Holiday);
 
 	public string GreetingToolTip => Greeting.IsSpecial
-		? $"{Greeting.Subtitle ?? Greeting.Language}\nClick for a random greeting"
-		: $"This is \"Hello\" in {Greeting.Language}\nClick to switch";
+		? LocalizationService.Instance.Format(LocKeys.E621_Account_SpecialGreetingToolTip, Greeting.Subtitle ?? Greeting.Language)
+		: LocalizationService.Instance.Format(LocKeys.E621_Account_HelloInLanguageToolTip, Greeting.Language);
 
 	private DelegateCommand? celebrateCommand;
 	public ICommand CelebrateCommand => celebrateCommand ??= new DelegateCommand(() => {
@@ -171,8 +190,24 @@ internal class UserViewModel : E621ViewModelBase, IDisposable {
 			holidaySubscribed = true;
 			AppConfig.HolidayOverrideChanged += OnHolidayOverrideChanged;
 		}
+		if (!languageSubscribed) {
+			languageSubscribed = true;
+			WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+				LocalizationService.Instance,
+				nameof(ILocalizationService.LanguageChanged),
+				OnLanguageChanged);
+		}
 		ApplyUser(UserService.LoggedInUser, UserService.AvatarPost);
 		RefreshGreeting(preferSpecial: true);
+	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
+		RaiseUserStatsChanged();
+		if (IsSpecialGreeting) {
+			RefreshGreeting(preferSpecial: true);
+		} else {
+			RaisePropertyChanged(() => GreetingToolTip);
+		}
 	}
 
 	private void OnHolidayOverrideChanged() {
@@ -257,13 +292,14 @@ internal class UserViewModel : E621ViewModelBase, IDisposable {
 		IsCopiedUsername = field == "Username";
 		IsCopiedEmail = field == "Email";
 
+		LocalizationService loc = LocalizationService.Instance;
 		string label = field switch {
-			"Id" => "User ID",
-			"Username" => "Username",
-			"Email" => "Email",
-			_ => "Value",
+			"Id" => loc.GetString(LocKeys.E621_Account_UserId),
+			"Username" => loc.GetString(LocKeys.E621_Account_Username),
+			"Email" => loc.GetString(LocKeys.E621_Account_Email),
+			_ => loc.GetString(LocKeys.E621_Account_ValueFallback),
 		};
-		parentViewModel?.ShowToast($"Copied {label}");
+		parentViewModel?.ShowToast(loc.Format(LocKeys.E621_Account_CopiedFieldToast, label));
 
 		copyResetTimer ??= new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
 		copyResetTimer.Tick -= OnCopyResetTick;

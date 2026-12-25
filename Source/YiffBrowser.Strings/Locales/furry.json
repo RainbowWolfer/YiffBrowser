@@ -52,6 +52,10 @@
 			"Dark": "Night Den (Dark)",
 			"Light": "Sunny Field (Light)"
 		},
+		"StatisticsTab": {
+			"Session": "This Prowl",
+			"Traffic": "Scent Traffic"
+		},
 		"BlacklistDisplayMode": {
 			"Hide": "Poof! Hide",
 			"Overlay": "Fluff Curtain",
@@ -228,6 +232,28 @@
 		"CollectionsPanel": {
 			"Create": "Stash New",
 			"EmptyTitle": "No secret stashes yet OwO"
+		},
+		"Account": {
+			"Username": "Pack Name",
+			"ApiKey": "Secret Paw Key",
+			"Login": "Hop In! (Login)",
+			"Logout": "Leave Den (Logout)",
+			"Favorites": "Shiny Favs",
+			"FireConfetti": "Pop confetti! *yip*",
+			"HelloInLanguageToolTip": "How {0} floofs say \"Hewwo\"!\nBoop to switch~"
+		},
+		"Holiday": {
+			"E621DayTitle": "Happy e621 Day! Awoo~",
+			"ChristmasTitle": "Merry Fluffmas! *jingle*"
+		},
+		"Stats": {
+			"WindowTitle": "Prowl & Scent Tally",
+			"SessionHeaderTitle": "Prowl Tally",
+			"TrafficHeaderTitle": "Scent Traffic Tally",
+			"Viewed": "Sniffed",
+			"Favorites": "Shiny Favs",
+			"Downloads": "Fetchies",
+			"CacheSaved": "Hoard Saved"
 		}
 	},
 	"Tray": {

@@ -41,7 +41,7 @@ internal class XxxDialogViewModel : DialogViewModelOkCancel<XxxDialogParameter> 
 	}
 
 	protected override void OnInitialized() {
-		DialogTitle = "Edit Item";
+		DialogTitle = LocalizationService.Instance.GetString(LocKeys.Common_Edit);
 		InputText = Parameter.InitialValue ?? string.Empty;
 	}
 
@@ -94,4 +94,4 @@ Inherit `c:WindowBase` (`YiffBrowser.BaseFramework.Controls.WindowBase`) to pres
 </c:WindowBase>
 ```
 
-Set `CaptionButtons = DialogCaptionButtons.HideMinimizeAndMaximize;` in code-behind when appropriate. Keep UI strings and comments in English, use Tab indent + K&R braces + explicit types (no `var`), and keep all `FontSize` values strictly on the even-integer scale (`10 / 12 / 14 / 16 / 18 / 20...`).
+Set `CaptionButtons = DialogCaptionButtons.HideMinimizeAndMaximize;` in code-behind when appropriate. Localize dialog titles, labels, and validation messages via `Locales/en.json` + `zh-Hans.json` (`{loc:Tr ...}` / `LocalizationService.Instance`), keep UI baseline/code/comments in English, use Tab indent + K&R braces + explicit types (no `var`), and keep all `FontSize` values strictly on the even-integer scale (`10 / 12 / 14 / 16 / 18 / 20...`).

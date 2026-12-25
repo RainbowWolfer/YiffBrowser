@@ -17,7 +17,7 @@ description: >-
   | `add-dialog` | Create `DialogViewModel<T>` / `DialogService` or standalone `WindowBase` dialogs. |
   | `add-service` | Create cross-site `BaseFramework` or per-site `E621` services with session-flush safety. |
   | `reference-loading-status` | API reference for `LoadingStatus`. |
-  | `reference-enum-display` | API reference for `EnumDisplayService` + `AppStrings`. |
+  | `reference-enum-display` | API reference for `EnumDisplayService`, JSON enum localization, and `{loc:EnumItems}` / `{loc:EnumText}`. |
   | `reference-typed-ui-object-service` | API reference for `TypedUIObjectService`. |
   | `review-rules` | Code compliance review checklist against `AGENTS.md`. |
   | `maintain-docs-site` | Public copy positioning, docs site styling rules, release-time doc sync and page verification. |

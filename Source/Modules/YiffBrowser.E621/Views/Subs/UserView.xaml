@@ -8,13 +8,15 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.Subs"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:wpf="RW.Common.WPF"
 	d:Background="LightGray"
 	d:DataContext="{d:DesignInstance Type=local:UserViewModel}"
 	DataContext="{b:DISource Type=local:UserViewModel}"
-	Width="260"
+	Width="280"
 	Height="auto"
 	mc:Ignorable="d">
 
@@ -114,7 +116,7 @@
 						DockPanel.Dock="Right"
 						FocusVisualStyle="{x:Null}"
 						Focusable="False"
-						ToolTip="Fire confetti!">
+						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Account_FireConfetti}}">
 						<Button.Template>
 							<ControlTemplate TargetType="Button">
 								<Border x:Name="CelebrateBd" Background="{TemplateBinding Background}" CornerRadius="6">
@@ -344,14 +346,14 @@
 			</WrapPanel>
 
 			<StackPanel>
-				<bf:HorizontalIconText Margin="4,2" IconName="Attach_Regular" Text="User ID"/>
+				<bf:HorizontalIconText Margin="4,2" IconName="Attach_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Account_UserId}}"/>
 				<DockPanel>
 					<Button
 						Style="{StaticResource CopyFieldButtonStyle}"
 						Command="{Binding CopyFieldCommand}"
 						CommandParameter="Id"
 						DockPanel.Dock="Right"
-						ToolTip="Copy User ID">
+						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Account_CopyUserId}}">
 						<bf:BoolContent Bool="{Binding IsCopiedId}">
 							<bf:BoolContent.TrueContent>
 								<icons:IconView Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark_Regular"/>
@@ -366,14 +368,14 @@
 			</StackPanel>
 
 			<StackPanel>
-				<bf:HorizontalIconText Margin="4,2" IconName="Person_Regular" Text="Username"/>
+				<bf:HorizontalIconText Margin="4,2" IconName="Person_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Account_Username}}"/>
 				<DockPanel>
 					<Button
 						Style="{StaticResource CopyFieldButtonStyle}"
 						Command="{Binding CopyFieldCommand}"
 						CommandParameter="Username"
 						DockPanel.Dock="Right"
-						ToolTip="Copy Username">
+						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Account_CopyUsername}}">
 						<bf:BoolContent Bool="{Binding IsCopiedUsername}">
 							<bf:BoolContent.TrueContent>
 								<icons:IconView Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark_Regular"/>
@@ -388,14 +390,14 @@
 			</StackPanel>
 
 			<StackPanel>
-				<bf:HorizontalIconText Margin="4,2" IconName="Mail_Regular" Text="Email"/>
+				<bf:HorizontalIconText Margin="4,2" IconName="Mail_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Account_Email}}"/>
 				<DockPanel>
 					<Button
 						Style="{StaticResource CopyFieldButtonStyle}"
 						Command="{Binding CopyFieldCommand}"
 						CommandParameter="Email"
 						DockPanel.Dock="Right"
-						ToolTip="Copy Email">
+						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Account_CopyEmail}}">
 						<bf:BoolContent Bool="{Binding IsCopiedEmail}">
 							<bf:BoolContent.TrueContent>
 								<icons:IconView Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark_Regular"/>
@@ -420,14 +422,15 @@
 				</Grid.Resources>
 
 				<wpf:SpacingUniformGrid HorizontalAlignment="Stretch" ColumnSpacing="4" Columns="3">
-					<Button bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenFavoritesCommand}" ToolTip="Posts you favorited">
+					<Button bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenFavoritesCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Account_FavoritesToolTip}}">
 						<StackPanel>
 							<icons:IconView HorizontalAlignment="Center" Icon="Heart_Regular"/>
 							<TextBlock
-								Margin="0,3,0,0"
+								Margin="2,3,2,0"
 								HorizontalAlignment="Center"
 								FontSize="12"
-								Text="Favorites"/>
+								Text="{loc:Tr Key={x:Static str:LocKeys.E621_Account_Favorites}}"
+								TextTrimming="CharacterEllipsis"/>
 							<TextBlock
 								d:Text="1,234"
 								HorizontalAlignment="Center"
@@ -437,14 +440,15 @@
 								Visibility="{Binding FavoriteCountText, Converter={StaticResource String2VisibilityConverter}}"/>
 						</StackPanel>
 					</Button>
-					<Button bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenUploadsCommand}" ToolTip="Posts you uploaded">
+					<Button bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenUploadsCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Account_UploadsToolTip}}">
 						<StackPanel>
 							<icons:IconView HorizontalAlignment="Center" Icon="ArrowUpload_Regular"/>
 							<TextBlock
-								Margin="0,3,0,0"
+								Margin="2,3,2,0"
 								HorizontalAlignment="Center"
 								FontSize="12"
-								Text="Uploads"/>
+								Text="{loc:Tr Key={x:Static str:LocKeys.E621_Account_Uploads}}"
+								TextTrimming="CharacterEllipsis"/>
 							<TextBlock
 								d:Text="42"
 								HorizontalAlignment="Center"
@@ -454,14 +458,15 @@
 								Visibility="{Binding UploadCountText, Converter={StaticResource String2VisibilityConverter}}"/>
 						</StackPanel>
 					</Button>
-					<Button bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenVotedCommand}" ToolTip="Posts you voted on">
+					<Button bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenVotedCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Account_VotedToolTip}}">
 						<StackPanel>
 							<icons:IconView HorizontalAlignment="Center" Icon="ArrowUp_Regular"/>
 							<TextBlock
-								Margin="0,3,0,0"
+								Margin="2,3,2,0"
 								HorizontalAlignment="Center"
 								FontSize="12"
-								Text="Voted"/>
+								Text="{loc:Tr Key={x:Static str:LocKeys.E621_Account_Voted}}"
+								TextTrimming="CharacterEllipsis"/>
 						</StackPanel>
 					</Button>
 				</wpf:SpacingUniformGrid>
@@ -469,10 +474,10 @@
 
 			<Button
 				Style="{DynamicResource ButtonPrimary}"
-				Padding="0"
+				Padding="8,0"
 				HorizontalAlignment="Stretch"
 				Command="{Binding LogoutCommand}">
-				<bf:HorizontalIconText IconName="SignOut_Regular" Text="Logout"/>
+				<bf:HorizontalIconText IconName="SignOut_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Account_Logout}}"/>
 			</Button>
 
 		</wpf:SpacingStackPanel>

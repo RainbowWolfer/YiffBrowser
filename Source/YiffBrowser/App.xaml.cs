@@ -159,7 +159,11 @@ public partial class App : ApplicationBase {
 				appFolderConfig.ExecutePendingSwitchAfterShutdown();
 			} catch (Exception ex) {
 				Debug.WriteLine(ex);
-				MessageBox.Show($"Failed to switch data storage mode:\n{ex.Message}", AppConfig.DisplayAppName, MessageBoxButton.OK, MessageBoxImage.Error);
+				MessageBox.Show(
+					LocalizationService.Instance.Format(LocKeys.Dialog_StorageSwitchFailed, ex.Message),
+					AppConfig.DisplayAppName,
+					MessageBoxButton.OK,
+					MessageBoxImage.Error);
 			}
 		}
 	}

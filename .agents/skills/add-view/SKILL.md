@@ -14,7 +14,7 @@ description: >-
 - Keep UI labels, code identifiers, comments, and commit messages in **English**.
 
 ## XAML Template
-Use Tab indent (width 4), CRLF, `xmlns:bf="YiffBrowser.BaseFramework"`, and `xmlns:icons="http://schemas.rainbowwolfer.com/icons"` for `RW.Icons 2.0.0` vector icons:
+Use Tab indent (width 4), CRLF, `xmlns:bf="YiffBrowser.BaseFramework"`, `xmlns:icons="http://schemas.rainbowwolfer.com/icons"` for `RW.Icons 2.0.0` vector icons, and `xmlns:loc` / `xmlns:str` for hot-switchable localization:
 
 ```xml
 <UserControl
@@ -24,14 +24,16 @@ Use Tab indent (width 4), CRLF, `xmlns:bf="YiffBrowser.BaseFramework"`, and `xml
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:vms="clr-namespace:YiffBrowser.E621.ViewModels"
 	d:DataContext="{d:DesignInstance Type=vms:XxxViewModel}"
 	d:DesignHeight="450"
 	d:DesignWidth="800"
 	mc:Ignorable="d">
 	<Grid>
-		<icons:IconView Icon="Box_Regular"/>
+		<bf:HorizontalIconText IconName="Box_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
 	</Grid>
 </UserControl>
 ```
@@ -65,6 +67,7 @@ internal class XxxViewModel : ViewModelBase {
 ```
 
 ## Safety Checklist
+- Localize all user-facing strings in both `Source/YiffBrowser.Strings/Locales/en.json` and `zh-Hans.json` (100% key/placeholder parity). Use `{loc:Tr}`, `{loc:TrFmt}` (`Arg0..Arg3` must be `BindingBase`), `{loc:EnumItems}`, and `{loc:EnumText}`; subscribe in C# via `WeakEventManager<ILocalizationService, LanguageChangedEventArgs>`.
 - Register any new keyboard shortcut in `Source/YiffBrowser.BaseFramework/Shortcuts/ShortcutActions.cs` and wire dynamic hints via `ShortcutUI`.
 - Never call synchronous `Dispatcher.Invoke` in `Loaded` or `Resize` handlers; use `CheckAccess()` or `_ = Dispatcher.BeginInvoke(...)`.
 - Never access DevExpress `GetService<T>()` from background threads (`ConfigureAwait(false)` or event callbacks); use `Application.Current?.Dispatcher`.

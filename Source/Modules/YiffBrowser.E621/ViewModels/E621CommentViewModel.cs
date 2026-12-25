@@ -90,7 +90,7 @@ public class E621CommentViewModel : BindableBase, IDisposable {
 		? LocalizationService.Instance.GetString(LocKeys.E621_Comment_Banned)
 		: LocalizeUserLevel(User?.LevelString.NotBlankCheck() ?? "Member");
 
-	private static string LocalizeUserLevel(string level) {
+	internal static string LocalizeUserLevel(string level) {
 		LocalizationService loc = LocalizationService.Instance;
 		return level.Trim().ToLowerInvariant() switch {
 			"member" => loc.GetString(LocKeys.E621_Comment_Member),

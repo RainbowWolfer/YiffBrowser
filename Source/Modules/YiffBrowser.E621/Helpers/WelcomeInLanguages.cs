@@ -1,5 +1,8 @@
+using System.Globalization;
 using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Localization;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Helpers;
 
@@ -156,25 +159,54 @@ public static class WelcomeInLanguages {
 		bool forceHalloween,
 		bool forceChristmas
 	) {
+		LocalizationService loc = LocalizationService.Instance;
+
 		if (forceE621Day || today is { Month: 6, Day: 21 }) {
-			return new WelcomeGreeting("e621 Day", "Happy e621 Day!", IsSpecial: true, Subtitle: "June 21 · Special e621 Day", Holiday: HolidayKind.E621Day);
+			return new WelcomeGreeting(
+				loc.GetEnumDisplay(HolidayKind.E621Day),
+				loc.GetString(LocKeys.E621_Holiday_E621DayTitle),
+				IsSpecial: true,
+				Subtitle: loc.GetString(LocKeys.E621_Holiday_E621DaySubtitle),
+				Holiday: HolidayKind.E621Day);
 		}
 
 		if (IsAccountAnniversary(today, accountCreatedAt, forceAnniversary, out int years)) {
-			string ordinal = ToOrdinal(years);
-			return new WelcomeGreeting("Anniversary", $"Happy {ordinal} Anniversary!", IsSpecial: true, Subtitle: $"Joined {years} year{(years == 1 ? "" : "s")} ago", Holiday: HolidayKind.AccountAnniversary);
+			string yearArg = string.Equals(loc.EffectiveLanguageCode, AppLanguageCodes.ChineseSimplified, StringComparison.OrdinalIgnoreCase)
+				? years.ToString(CultureInfo.InvariantCulture)
+				: ToOrdinal(years);
+			return new WelcomeGreeting(
+				loc.GetEnumDisplay(HolidayKind.AccountAnniversary),
+				loc.Format(LocKeys.E621_Holiday_AnniversaryTitle, yearArg),
+				IsSpecial: true,
+				Subtitle: loc.Format(LocKeys.E621_Holiday_AnniversarySubtitle, years),
+				Holiday: HolidayKind.AccountAnniversary);
 		}
 
 		if (forceNewYear || today is { Month: 1, Day: 1 }) {
-			return new WelcomeGreeting("New Year", "Happy New Year!", IsSpecial: true, Subtitle: $"Welcome to {today.Year}", Holiday: HolidayKind.NewYear);
+			return new WelcomeGreeting(
+				loc.GetEnumDisplay(HolidayKind.NewYear),
+				loc.GetString(LocKeys.E621_Holiday_NewYearTitle),
+				IsSpecial: true,
+				Subtitle: loc.Format(LocKeys.E621_Holiday_NewYearSubtitle, today.Year),
+				Holiday: HolidayKind.NewYear);
 		}
 
 		if (forceHalloween || today is { Month: 10, Day: 31 }) {
-			return new WelcomeGreeting("Halloween", "Happy Halloween!", IsSpecial: true, Subtitle: "Oct 31 · Spooky night", Holiday: HolidayKind.Halloween);
+			return new WelcomeGreeting(
+				loc.GetEnumDisplay(HolidayKind.Halloween),
+				loc.GetString(LocKeys.E621_Holiday_HalloweenTitle),
+				IsSpecial: true,
+				Subtitle: loc.GetString(LocKeys.E621_Holiday_HalloweenSubtitle),
+				Holiday: HolidayKind.Halloween);
 		}
 
 		if (forceChristmas || today is { Month: 12, Day: 24 or 25 }) {
-			return new WelcomeGreeting("Christmas", "Merry Christmas!", IsSpecial: true, Subtitle: "Happy holidays", Holiday: HolidayKind.Christmas);
+			return new WelcomeGreeting(
+				loc.GetEnumDisplay(HolidayKind.Christmas),
+				loc.GetString(LocKeys.E621_Holiday_ChristmasTitle),
+				IsSpecial: true,
+				Subtitle: loc.GetString(LocKeys.E621_Holiday_ChristmasSubtitle),
+				Holiday: HolidayKind.Christmas);
 		}
 
 		return null;
