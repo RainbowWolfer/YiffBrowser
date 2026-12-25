@@ -612,6 +612,8 @@
 			"LoginToFavoriteToolTip": "Log in to favorite",
 			"CommentsToolTip": "Comments",
 			"DownloadedToolTip": "Downloaded",
+			"SelectedToolTip": "Selected",
+			"FavoritedToolTip": "Favorited",
 			"VoteFailedToast": "Vote failed",
 			"FavoriteFailedToast": "Favorite failed",
 			"ImageLoadFailed": "Failed to load image"

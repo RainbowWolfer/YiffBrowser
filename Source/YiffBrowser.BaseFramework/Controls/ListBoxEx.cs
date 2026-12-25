@@ -77,6 +77,8 @@ public class ListBoxEx : ListBox {
 
 	public bool IsRightButtonScrolling { get; private set; }
 
+	public ScrollViewer? TemplateScrollViewer => _scrollViewer;
+
 	private ScrollViewer? _scrollViewer;
 	private Window? associatedWindow;
 
@@ -163,8 +165,8 @@ public class ListBoxEx : ListBox {
 				}
 
 				if (IsRightButtonScrolling) {
-					_scrollViewer.ScrollToHorizontalOffset(_scrollViewer.HorizontalOffset - delta.X);
-					_scrollViewer.ScrollToVerticalOffset(_scrollViewer.VerticalOffset - delta.Y);
+					Shortcuts.LeftHandNavigationHelper.SetHorizontalOffset(_scrollViewer, _scrollViewer.HorizontalOffset - delta.X);
+					Shortcuts.LeftHandNavigationHelper.SetVerticalOffset(_scrollViewer, _scrollViewer.VerticalOffset - delta.Y);
 					_lastMousePosition = currentPosition;
 					e.Handled = true;
 				}

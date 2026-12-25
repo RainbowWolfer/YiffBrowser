@@ -327,6 +327,18 @@ internal class PostsViewModel(
 		private set => SetProperty(() => DownloadIndexVersion, value);
 	}
 
+	/// <summary>Bumped when post multi-selection changes so slide-panel badges refresh.</summary>
+	public int SelectionVersion {
+		get => GetProperty(() => SelectionVersion);
+		private set => SetProperty(() => SelectionVersion, value);
+	}
+
+	/// <summary>Bumped when blacklist / highlight evaluation runs so slide-panel badges refresh.</summary>
+	public int TagListsVersion {
+		get => GetProperty(() => TagListsVersion);
+		private set => SetProperty(() => TagListsVersion, value);
+	}
+
 	public event TypedEventHandler<PostsViewModel, E621Post?>? CurrentPostChanged;
 	public event TypedEventHandler<PostsViewModel, EventArgs>? SelectionChanged;
 
@@ -1052,6 +1064,7 @@ internal class PostsViewModel(
 			wanted.Add(post);
 		}
 		SyncObservablePosts(VisiblePosts, wanted);
+		TagListsVersion++;
 	}
 
 	public bool IsPoolTab => TabItem?.Kind == PostTabKind.Pool;
@@ -1330,6 +1343,7 @@ internal class PostsViewModel(
 				Items[i].ApplyTagLists(wanted[i].Appearance);
 			}
 
+			TagListsVersion++;
 			return;
 		}
 
@@ -1374,6 +1388,8 @@ internal class PostsViewModel(
 				Debug.WriteLine(ex);
 			}
 		}
+
+		TagListsVersion++;
 	}
 
 	private void SyncVisiblePosts(List<(E621Post Post, PostTagAppearance Appearance)> wanted) {
@@ -1554,6 +1570,7 @@ internal class PostsViewModel(
 		downloadCurrentPageCommand?.RaiseCanExecuteChanged();
 		selectPostCommand?.RaiseCanExecuteChanged();
 		deselectPostCommand?.RaiseCanExecuteChanged();
+		SelectionVersion++;
 		SelectionChanged?.Invoke(this, EventArgs.Empty);
 	}
 

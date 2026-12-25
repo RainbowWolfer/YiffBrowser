@@ -56,6 +56,11 @@ internal sealed class TagListsService {
 
 	public static TagListsService Get(ModuleType moduleType) => Services.GetOrAdd(moduleType, static type => new TagListsService(type));
 
+	public static TagListsService? TryGet(ModuleType moduleType) =>
+		IoC.Container == null
+			? (Services.TryGetValue(moduleType, out TagListsService? existing) ? existing : null)
+			: Get(moduleType);
+
 	public static void FlushAllPendingSaves() {
 		foreach (TagListsService service in Services.Values) {
 			service.FlushPendingSave();

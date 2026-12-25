@@ -719,29 +719,37 @@
 				</ProgressBar.Template>
 			</ProgressBar>
 
-			<Border
+			<Border x:Name="SlidePanelHostBorder"
 				d:Visibility="Visible"
 				BorderThickness="0,1,0,0"
 				BorderBrush="{DynamicResource BorderBrush}"
 				DockPanel.Dock="Top"
 				Visibility="{Binding ElementName=SlidePanelToggleButton, Path=IsChecked, Converter={StaticResource Boolean2VisibilityConverter}}">
 
-				<bf:ListBoxEx
+				<bf:ListBoxEx x:Name="SlidePanelListBox"
 					d:SelectedIndex="0"
 					Style="{DynamicResource ListBox.SlidePanel}"
 					Padding="2"
 					VerticalContentAlignment="Center"
-					bf:ListBoxExtension.AutoScrollToSelected="True"
 					EnableKeyDown="False"
+					IsVisibleChanged="SlidePanelListBox_IsVisibleChanged"
+					Loaded="SlidePanelListBox_Loaded"
 					MouseUpSelect="True"
+					PreviewMouseDown="SlidePanelListBox_PreviewMouseDown"
+					PreviewMouseLeftButtonDown="SlidePanelListBox_PreviewMouseLeftButtonDown"
+					PreviewMouseLeftButtonUp="SlidePanelListBox_PreviewMouseLeftButtonUp"
+					PreviewMouseUp="SlidePanelListBox_PreviewMouseUp"
+					PreviewMouseWheel="SlidePanelListBox_PreviewMouseWheel"
 					RightButtonScroll="True"
 					RightButtonScrollCursor="ScrollWE"
 					RightButtonSelect="False"
 					ScrollViewer.CanContentScroll="True"
-					SelectedItem="{Binding ParentViewModel.CurrentPost}"
+					ItemsSource="{Binding ParentViewModel.VisiblePosts}"
+					SelectionChanged="SlidePanelListBox_SelectionChanged"
+					SizeChanged="SlidePanelListBox_SizeChanged"
+					VirtualizingPanel.ScrollUnit="Pixel"
 					VirtualizingStackPanel.IsVirtualizing="True"
 					VirtualizingStackPanel.VirtualizationMode="Recycling"
-					ItemsSource="{Binding ParentViewModel.VisiblePosts}"
 					d:ItemsSource="{d:SampleData ItemCount=15}">
 
 					<bf:ListBoxEx.ItemsPanel>
@@ -752,61 +760,34 @@
 
 					<bf:ListBoxEx.ItemTemplate>
 						<DataTemplate>
-							<Grid Width="80" Height="80">
-								<Border ClipToBounds="True">
-									<Border.Style>
-										<Style TargetType="Border">
-											<Style.Triggers>
-												<DataTrigger Binding="{Binding IsBlurActive, ElementName=SlideBlacklistCover}" Value="True">
-													<Setter Property="Effect">
-														<Setter.Value>
-															<BlurEffect KernelType="Gaussian" Radius="{StaticResource BlacklistBlurRadius.Thumbnail}"/>
-														</Setter.Value>
-													</Setter>
-												</DataTrigger>
-											</Style.Triggers>
-										</Style>
-									</Border.Style>
-									<c:SlidePanelImageControl
-										wpf:ToolTipExtension.FastToolTip="True"
-										wpf:ToolTipExtension.FastToolTipDelay="500"
-										Post="{Binding}"
-										Url="{Binding Preview.URL}">
-										<c:SlidePanelImageControl.IsDownloaded>
-											<MultiBinding Converter="{StaticResource PostIsDownloadedMultiConverter}">
-												<Binding/>
-												<Binding Path="DataContext.ParentViewModel.DownloadIndexVersion" RelativeSource="{RelativeSource AncestorType=local:PostDetailView}"/>
-												<Binding Path="DataContext.ParentViewModel" RelativeSource="{RelativeSource AncestorType=local:PostDetailView}"/>
-											</MultiBinding>
-										</c:SlidePanelImageControl.IsDownloaded>
-										<c:SlidePanelImageControl.ToolTip>
-											<StackPanel>
-												<TextBlock Text="{Binding ID, StringFormat='{}#{0}'}"/>
-												<TextBlock Text="{Binding Converter={StaticResource E621TypeHintConverter}, ConverterParameter=2}"/>
-											</StackPanel>
-										</c:SlidePanelImageControl.ToolTip>
-									</c:SlidePanelImageControl>
-								</Border>
-								<c:BlacklistCover x:Name="SlideBlacklistCover"
-									IsHitTestVisible="False"
-									ModuleType="{Binding DataContext.ParentViewModel.ModuleType, RelativeSource={RelativeSource AncestorType=local:PostDetailView}}"
-									Post="{Binding}"
-									RevealOnClick="False"/>
-							</Grid>
+							<c:SlidePanelImageControl
+								Width="80"
+								Height="80"
+								wpf:ToolTipExtension.FastToolTip="True"
+								wpf:ToolTipExtension.FastToolTipDelay="450"
+								ModuleType="{Binding DataContext.ParentViewModel.ModuleType, RelativeSource={RelativeSource AncestorType=local:PostDetailView}}"
+								Post="{Binding}"
+								TagListsVersion="{Binding DataContext.ParentViewModel.TagListsVersion, RelativeSource={RelativeSource AncestorType=local:PostDetailView}}"
+								Url="{Binding Preview.URL}">
+								<c:SlidePanelImageControl.IsDownloaded>
+									<MultiBinding Converter="{StaticResource PostIsDownloadedMultiConverter}">
+										<Binding/>
+										<Binding Path="DataContext.ParentViewModel.DownloadIndexVersion" RelativeSource="{RelativeSource AncestorType=local:PostDetailView}"/>
+										<Binding Path="DataContext.ParentViewModel" RelativeSource="{RelativeSource AncestorType=local:PostDetailView}"/>
+									</MultiBinding>
+								</c:SlidePanelImageControl.IsDownloaded>
+								<c:SlidePanelImageControl.IsPostSelected>
+									<MultiBinding Converter="{StaticResource PostIsSelectedMultiConverter}">
+										<Binding/>
+										<Binding Path="DataContext.ParentViewModel.SelectionVersion" RelativeSource="{RelativeSource AncestorType=local:PostDetailView}"/>
+										<Binding Path="DataContext.ParentViewModel" RelativeSource="{RelativeSource AncestorType=local:PostDetailView}"/>
+									</MultiBinding>
+								</c:SlidePanelImageControl.IsPostSelected>
+							</c:SlidePanelImageControl>
 						</DataTemplate>
 					</bf:ListBoxEx.ItemTemplate>
 
 				</bf:ListBoxEx>
-
-				<!--<hc:ScrollViewer
-					Padding="2"
-					hc:ScrollViewer.IsInertiaEnabled="True"
-					hc:ScrollViewerAttach.AutoHide="True"
-					wpf:ScrollViewerExtension.DefaultWheelScrollHorizontally="True"
-					HorizontalScrollBarVisibility="Auto"
-					VerticalScrollBarVisibility="Disabled">
-
-				</hc:ScrollViewer>-->
 
 			</Border>
 

@@ -162,7 +162,7 @@ public partial class BlacklistCover : UserControl {
 	private static void OnAppearanceSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((BlacklistCover)d).Refresh();
 
 	private void OnLoaded(object sender, RoutedEventArgs e) {
-		if (ViewHelper.IsInDesignerMode) {
+		if (ViewHelper.IsInDesignerMode || IoC.Container == null) {
 			return;
 		}
 
@@ -183,7 +183,7 @@ public partial class BlacklistCover : UserControl {
 	}
 
 	private void HookEvents() {
-		if (eventsHooked) {
+		if (eventsHooked || IoC.Container == null) {
 			return;
 		}
 
@@ -202,7 +202,9 @@ public partial class BlacklistCover : UserControl {
 		}
 
 		eventsHooked = false;
-		IoC.EventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
+		if (IoC.Container != null) {
+			IoC.EventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
+		}
 		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
 			LocalizationService.Instance,
 			nameof(ILocalizationService.LanguageChanged),
@@ -233,7 +235,7 @@ public partial class BlacklistCover : UserControl {
 	private void OnAppSettingsChanged(AppSettingsChangedEventArgs args) => Refresh();
 
 	private void Refresh() {
-		if (ViewHelper.IsInDesignerMode) {
+		if (ViewHelper.IsInDesignerMode || IoC.Container == null) {
 			return;
 		}
 

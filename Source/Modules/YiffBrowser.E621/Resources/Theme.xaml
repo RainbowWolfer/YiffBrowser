@@ -44,6 +44,7 @@
 	<con:ModuleTypeAccentBrushConverter x:Key="ModuleTypeAccentBrushConverter"/>
 	<con:E621TypeHintConverter x:Key="E621TypeHintConverter"/>
 	<con:PostIsDownloadedMultiConverter x:Key="PostIsDownloadedMultiConverter"/>
+	<con:PostIsSelectedMultiConverter x:Key="PostIsSelectedMultiConverter"/>
 	<con:ColorStringToColorConverter x:Key="ColorStringToColorConverter"/>
 	<con:ExtraCountToVisibilityConverter x:Key="ExtraCountToVisibilityConverter"/>
 
@@ -3052,16 +3053,38 @@
 								</ContentPresenter>
 							</Border>
 
+							<Border x:Name="ActiveInnerRing"
+								Margin="2"
+								BorderBrush="#88FFFFFF"
+								BorderThickness="1"
+								CornerRadius="4"
+								IsHitTestVisible="False"
+								SnapsToDevicePixels="True"
+								Visibility="Collapsed"/>
+
 							<Border x:Name="Bd2"
 								BorderThickness="3"
-								CornerRadius="4"
+								CornerRadius="6"
+								IsHitTestVisible="False"
 								SnapsToDevicePixels="True"/>
+
+							<Border x:Name="ActiveBottomPill"
+								Width="26"
+								Height="3"
+								Margin="0,0,0,2"
+								HorizontalAlignment="Center"
+								VerticalAlignment="Bottom"
+								Background="White"
+								CornerRadius="1.5"
+								IsHitTestVisible="False"
+								Opacity="0.92"
+								Visibility="Collapsed"/>
 						</Grid>
 					</wpf:ClippingBorder>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsMouseOver" Value="True">
-							<Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+							<Setter TargetName="Bd" Property="Opacity" Value="0.88"/>
 
 							<Trigger.EnterActions>
 								<BeginStoryboard>
@@ -3069,15 +3092,15 @@
 										<DoubleAnimation
 											Storyboard.TargetName="ContentScale"
 											Storyboard.TargetProperty="ScaleX"
-											To="1.1"
+											To="1.08"
 											EasingFunction="{StaticResource DefaultEasingFunction}"
-											Duration="0:0:0.2"/>
+											Duration="0:0:0.18"/>
 										<DoubleAnimation
 											Storyboard.TargetName="ContentScale"
 											Storyboard.TargetProperty="ScaleY"
-											To="1.1"
+											To="1.08"
 											EasingFunction="{StaticResource DefaultEasingFunction}"
-											Duration="0:0:0.2"/>
+											Duration="0:0:0.18"/>
 									</Storyboard>
 								</BeginStoryboard>
 							</Trigger.EnterActions>
@@ -3090,13 +3113,13 @@
 											Storyboard.TargetProperty="ScaleX"
 											To="1"
 											EasingFunction="{StaticResource DefaultEasingFunction}"
-											Duration="0:0:0.2"/>
+											Duration="0:0:0.18"/>
 										<DoubleAnimation
 											Storyboard.TargetName="ContentScale"
 											Storyboard.TargetProperty="ScaleY"
 											To="1"
 											EasingFunction="{StaticResource DefaultEasingFunction}"
-											Duration="0:0:0.2"/>
+											Duration="0:0:0.18"/>
 									</Storyboard>
 								</BeginStoryboard>
 							</Trigger.ExitActions>
@@ -3104,11 +3127,13 @@
 
 						<Trigger Property="IsSelected" Value="False">
 							<Setter TargetName="Bd2" Property="BorderBrush" Value="Transparent"/>
-							<Setter TargetName="Bd" Property="Opacity" Value="0.6"/>
+							<Setter TargetName="Bd" Property="Opacity" Value="0.58"/>
 						</Trigger>
 
 						<Trigger Property="IsSelected" Value="True">
 							<Setter TargetName="Bd2" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+							<Setter TargetName="ActiveInnerRing" Property="Visibility" Value="Visible"/>
+							<Setter TargetName="ActiveBottomPill" Property="Visibility" Value="Visible"/>
 							<Setter TargetName="Bd" Property="Opacity" Value="1"/>
 						</Trigger>
 
@@ -3124,6 +3149,7 @@
 		<Setter Property="BorderThickness" Value="1"/>
 		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 		<Setter Property="Stylus.IsFlicksEnabled" Value="False"/>
+		<Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/>
 		<Setter Property="VerticalContentAlignment" Value="Center"/>
 		<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
 		<Setter Property="ItemContainerStyle" Value="{StaticResource ListBoxItem.SlidePanel}"/>
@@ -3139,7 +3165,7 @@
 						SnapsToDevicePixels="True">
 						<hc:ScrollViewer Name="PART_ScrollViewer"
 							Padding="{TemplateBinding Padding}"
-							hc:ScrollViewer.IsInertiaEnabled="True"
+							hc:ScrollViewer.IsInertiaEnabled="False"
 							hc:ScrollViewerAttach.AutoHide="True"
 							hc:ScrollViewerAttach.Orientation="Horizontal"
 							CanContentScroll="True"
@@ -3167,39 +3193,182 @@
 			<Setter.Value>
 				<ControlTemplate TargetType="c:SlidePanelImageControl">
 					<Grid x:Name="root" Background="Transparent">
-						<Border x:Name="background" Background="{DynamicResource SlidePanelImageControl.Background}"/>
+						<Border x:Name="BlurredMediaLayer" ClipToBounds="True">
+							<Border.Style>
+								<Style TargetType="Border">
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding IsBlurActive, ElementName=PART_BlacklistCover}" Value="True">
+											<Setter Property="Effect">
+												<Setter.Value>
+													<BlurEffect KernelType="Gaussian" Radius="{StaticResource BlacklistBlurRadius.Thumbnail}"/>
+												</Setter.Value>
+											</Setter>
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</Border.Style>
 
-						<Border Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-							<Image x:Name="image"
+							<Grid>
+								<Border x:Name="background" Background="{DynamicResource SlidePanelImageControl.Background}"/>
+
+								<Border Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
+									<Image x:Name="image"
+										HorizontalAlignment="Center"
+										VerticalAlignment="Center"
+										Source="{TemplateBinding ImageSource}"
+										Stretch="UniformToFill"
+										Visibility="{Binding HasImageError, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+								</Border>
+
+								<hc:CircleProgressBar x:Name="loading"
+									Width="28"
+									Height="28"
+									IsIndeterminate="{Binding IsImageLoading, RelativeSource={RelativeSource TemplatedParent}}"
+									Visibility="{Binding IsImageLoading, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+
+								<Border x:Name="FailedIcon"
+									Width="28"
+									Height="28"
+									Visibility="{Binding HasImageError, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Boolean2VisibilityConverter}}">
+									<icons:IconView FontSize="20" Foreground="{DynamicResource DangerBrush}" Icon="Warning_Regular"/>
+								</Border>
+							</Grid>
+						</Border>
+
+						<c:BlacklistCover x:Name="PART_BlacklistCover"
+							IsHitTestVisible="False"
+							ModuleType="{TemplateBinding ModuleType}"
+							Post="{TemplateBinding Post}"
+							RevealOnClick="False"/>
+
+						<Border x:Name="SelectedTintOverlay"
+							BorderBrush="{DynamicResource PrimaryBrush}"
+							BorderThickness="1.5"
+							CornerRadius="5"
+							IsHitTestVisible="False"
+							Visibility="{TemplateBinding IsPostSelected, Converter={StaticResource Boolean2VisibilityConverter}}">
+							<Border.Background>
+								<SolidColorBrush Opacity="0.16" Color="{DynamicResource PrimaryColor}"/>
+							</Border.Background>
+						</Border>
+
+						<!-- Top-left: Multi-select badge -->
+						<Border x:Name="SelectionBadge"
+							Width="18"
+							Height="18"
+							Margin="3"
+							HorizontalAlignment="Left"
+							VerticalAlignment="Top"
+							Background="{DynamicResource PrimaryBrush}"
+							BorderBrush="White"
+							BorderThickness="1.5"
+							CornerRadius="9"
+							IsHitTestVisible="False"
+							Visibility="{TemplateBinding IsPostSelected, Converter={StaticResource Boolean2VisibilityConverter}}">
+							<icons:IconView
 								HorizontalAlignment="Center"
 								VerticalAlignment="Center"
-								Source="{TemplateBinding ImageSource}"
-								Stretch="UniformToFill"
-								Visibility="{Binding HasImageError, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+								FontSize="10"
+								Foreground="White"
+								Icon="Checkmark_Regular"/>
 						</Border>
 
-						<hc:CircleProgressBar x:Name="loading"
-							Width="30"
-							Height="30"
-							IsIndeterminate="{Binding IsImageLoading, RelativeSource={RelativeSource TemplatedParent}}"
-							Visibility="{Binding IsImageLoading, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Boolean2VisibilityConverter}}"/>
-
-						<Border x:Name="FailedIcon"
-							Width="30"
-							Height="30"
-							Visibility="{Binding HasImageError, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Boolean2VisibilityConverter}}">
-							<icons:IconView FontSize="24" Foreground="{DynamicResource DangerBrush}" Icon="Warning_Regular"/>
+						<!-- Top-right: Media type / video duration / sound pill -->
+						<Border x:Name="MediaTypePill"
+							Margin="3"
+							Padding="4,1"
+							HorizontalAlignment="Right"
+							VerticalAlignment="Top"
+							Background="#CC141418"
+							BorderBrush="#38FFFFFF"
+							BorderThickness="1"
+							CornerRadius="4"
+							IsHitTestVisible="False"
+							Visibility="{TemplateBinding HasMediaBadge, Converter={StaticResource Boolean2VisibilityConverter}}">
+							<StackPanel Orientation="Horizontal">
+								<icons:IconView
+									Margin="0,0,2,0"
+									VerticalAlignment="Center"
+									FontSize="10"
+									Foreground="{DynamicResource PrimaryBrush}"
+									Icon="Play_Regular"
+									Visibility="{TemplateBinding IsVideoMedia, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+								<TextBlock
+									VerticalAlignment="Center"
+									FontSize="10"
+									FontWeight="SemiBold"
+									Foreground="White"
+									Text="{TemplateBinding MediaBadgeText}"/>
+								<icons:IconView
+									Margin="3,0,0,0"
+									VerticalAlignment="Center"
+									FontSize="10"
+									Foreground="{DynamicResource WarningBrush}"
+									Icon="Speaker2_Regular"
+									Visibility="{TemplateBinding HasSoundWarningBadge, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+							</StackPanel>
 						</Border>
 
-						<Border
+						<!-- Bottom-left: Favorited heart + Highlight rule badges -->
+						<StackPanel
+							Margin="3"
+							HorizontalAlignment="Left"
+							VerticalAlignment="Bottom"
+							IsHitTestVisible="False"
+							Orientation="Horizontal">
+							<Border x:Name="FavoritedBadge"
+								Width="16"
+								Height="16"
+								Margin="0,0,2,0"
+								Background="#CC141418"
+								BorderBrush="#38FFFFFF"
+								BorderThickness="1"
+								CornerRadius="4"
+								Visibility="{Binding Post.IsFavorited, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Boolean2VisibilityConverter}, FallbackValue=Collapsed}">
+								<icons:IconView
+									HorizontalAlignment="Center"
+									VerticalAlignment="Center"
+									FontSize="10"
+									Foreground="{DynamicResource DangerBrush}"
+									Icon="Heart_Filled"/>
+							</Border>
+
+							<ItemsControl Background="{x:Null}" ItemsSource="{Binding HighlightBadges, RelativeSource={RelativeSource TemplatedParent}}">
+								<ItemsControl.ItemsPanel>
+									<ItemsPanelTemplate>
+										<StackPanel Orientation="Horizontal"/>
+									</ItemsPanelTemplate>
+								</ItemsControl.ItemsPanel>
+								<ItemsControl.ItemTemplate>
+									<DataTemplate DataType="{x:Type models:HighlightBadge}">
+										<c:HighlightBadgeControl Style="{StaticResource HighlightBadge.Slide}" Margin="0,0,2,0" Badge="{Binding}"/>
+									</DataTemplate>
+								</ItemsControl.ItemTemplate>
+							</ItemsControl>
+
+							<Border Style="{StaticResource HighlightBadge.ExtraPill.Slide}" Visibility="{TemplateBinding ExtraHighlightCount, Converter={StaticResource ExtraCountToVisibilityConverter}}">
+								<TextBlock
+									HorizontalAlignment="Center"
+									VerticalAlignment="Center"
+									FontSize="10"
+									FontWeight="SemiBold"
+									Foreground="White"
+									Text="{Binding ExtraHighlightCount, RelativeSource={RelativeSource TemplatedParent}, StringFormat=+{0}}"/>
+							</Border>
+						</StackPanel>
+
+						<!-- Bottom-right: Downloaded badge -->
+						<Border x:Name="DownloadedBadge"
 							Width="18"
 							Height="18"
 							Margin="3"
 							HorizontalAlignment="Right"
 							VerticalAlignment="Bottom"
 							Background="{DynamicResource SuccessBrush}"
-							CornerRadius="9"
-							ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_DownloadedToolTip}}"
+							BorderBrush="#48FFFFFF"
+							BorderThickness="1"
+							CornerRadius="6"
+							IsHitTestVisible="False"
 							Visibility="{TemplateBinding IsDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}">
 							<icons:IconView
 								HorizontalAlignment="Center"

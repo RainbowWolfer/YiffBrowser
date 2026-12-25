@@ -612,6 +612,8 @@
 			"LoginToFavoriteToolTip": "登录后可收藏",
 			"CommentsToolTip": "评论",
 			"DownloadedToolTip": "已下载",
+			"SelectedToolTip": "已选中",
+			"FavoritedToolTip": "已收藏",
 			"VoteFailedToast": "投票失败",
 			"FavoriteFailedToast": "收藏操作失败",
 			"ImageLoadFailed": "图片加载失败"

@@ -14,39 +14,41 @@ internal class E621TypeHintConverter : IValueConverter {
 	// show image resolution
 
 	public object Convert(object value, Type targetType, object parameter, CultureInfo culture) {
-		if (value is E621Post post && post.File != null && post.File.Ext != null) {
+		if (value is E621Post post) {
 			int mode = NumberHelper.ConvertInt(parameter);
-
-			string ext = post.File.Ext.ToLower();
-
-			switch (mode) {
-				case 1: { // PostCardControl
-					if (sourceArray.Contains(ext)) {
-						string r = post.File.Ext.ToUpper();
-						if (ext is "webm" && NumberHelper.ConvertDouble(post.Duration, out double duration)) {
-							// duration is in seconds
-							return $"{Math.Round(duration)}s";
-						} else {
-							return string.Empty;
-						}
-					}
-					break;
-				}
-				case 2: { // PostDetailView.ListBoxEx
-					string r = post.File.Ext.ToUpper();
-					if (ext is "webm" && NumberHelper.ConvertDouble(post.Duration, out double duration)) {
-						// duration is in seconds
-						return $"{r} ({Math.Round(duration)}s)";
-					} else {
-						return r;
-					}
-				}
-			}
-
-
-			return string.Empty;
+			return FormatPostHint(post, mode);
 		}
 		return string.Empty;
+	}
+
+	internal static string FormatPostHint(E621Post post, int mode) {
+		if (post.File?.Ext is not { } rawExt || string.IsNullOrWhiteSpace(rawExt)) {
+			return string.Empty;
+		}
+
+		string ext = rawExt.ToLowerInvariant();
+		switch (mode) {
+			case 1: {
+				if (sourceArray.Contains(ext) || ext == "mp4") {
+					if (ext is "webm" or "mp4" && NumberHelper.ConvertDouble(post.Duration, out double duration) && duration > 0) {
+						return $"{Math.Max(1, (int)Math.Round(duration))}s";
+					}
+				}
+				return string.Empty;
+			}
+			case 2: {
+				string upper = rawExt.ToUpperInvariant();
+				string typePart = ext is "webm" or "mp4" && NumberHelper.ConvertDouble(post.Duration, out double duration) && duration > 0
+					? $"{upper} ({Math.Max(1, (int)Math.Round(duration))}s)"
+					: upper;
+				if (post.File.Width > 0 && post.File.Height > 0) {
+					return $"{typePart} · {post.File.Width} × {post.File.Height}";
+				}
+				return typePart;
+			}
+			default:
+				return string.Empty;
+		}
 	}
 
 	public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotImplementedException();
