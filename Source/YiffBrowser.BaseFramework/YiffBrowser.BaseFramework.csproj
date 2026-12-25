@@ -20,7 +20,7 @@
 
 		<PackageReference Include="HandyControls" Version="3.7.0" />
 
-		<PackageReference Include="FlyleafLib" Version="3.12.3" />
+		<PackageReference Include="FlyleafLib" Version="3.12.11" />
 		<PackageReference Include="Flyleaf.FFmpeg.ABI" Version="9.1.0" />
 	</ItemGroup>
 
