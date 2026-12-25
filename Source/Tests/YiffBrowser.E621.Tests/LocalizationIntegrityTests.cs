@@ -1,0 +1,358 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Markup;
+using Xunit;
+using YiffBrowser.BaseFramework;
+using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Localization;
+using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.BaseFramework.Shortcuts;
+using YiffBrowser.Strings;
+
+namespace YiffBrowser.E621.Tests;
+
+public sealed class LocalizationIntegrityTests {
+	private static ParsedLocalePack LoadBuiltInPack(string code) {
+		foreach (string resourceName in LocaleResourceCatalog.EnumerateBuiltInLocales()) {
+			if (string.Equals(LocaleResourceCatalog.GetCodeFromResourceName(resourceName), code, StringComparison.OrdinalIgnoreCase)) {
+				string json = LocaleResourceCatalog.ReadBuiltInLocaleJson(resourceName);
+				return LocaleJsonParser.Parse(json, fallbackCode: code, strict: true);
+			}
+		}
+		throw new FileNotFoundException($"Built-in locale '{code}' not found.");
+	}
+
+	[Fact]
+	public void BuiltInLocalePacks_ParseStrictly_WithValidMetaAndUniqueNonEmptyKeys() {
+		IReadOnlyList<string> resources = LocaleResourceCatalog.EnumerateBuiltInLocales();
+		Assert.Contains(resources, r => r.EndsWith(".en.json", StringComparison.OrdinalIgnoreCase));
+		Assert.Contains(resources, r => r.EndsWith(".zh-Hans.json", StringComparison.OrdinalIgnoreCase));
+		Assert.Contains(resources, r => r.EndsWith(".furry.json", StringComparison.OrdinalIgnoreCase));
+
+		foreach (string resourceName in resources) {
+			string json = LocaleResourceCatalog.ReadBuiltInLocaleJson(resourceName);
+			ParsedLocalePack pack = LocaleJsonParser.Parse(json, strict: true);
+			Assert.False(string.IsNullOrWhiteSpace(pack.Metadata.Code));
+			Assert.False(string.IsNullOrWhiteSpace(pack.Metadata.NativeName));
+			Assert.NotEmpty(pack.Entries);
+		}
+	}
+
+	[Fact]
+	public void ZhHansAndLocKeys_AlignStrictlyWithEnglish_AndFurryHasNoGhostKeys() {
+		ParsedLocalePack en = LoadBuiltInPack(AppLanguageCodes.English);
+		ParsedLocalePack zh = LoadBuiltInPack(AppLanguageCodes.ChineseSimplified);
+		ParsedLocalePack furry = LoadBuiltInPack(AppLanguageCodes.Furry);
+
+		List<string> missingInZh = [.. en.Entries.Keys.Except(zh.Entries.Keys, StringComparer.Ordinal).OrderBy(k => k, StringComparer.Ordinal)];
+		List<string> extraInZh = [.. zh.Entries.Keys.Except(en.Entries.Keys, StringComparer.Ordinal).OrderBy(k => k, StringComparer.Ordinal)];
+		Assert.True(missingInZh.Count == 0, $"Missing keys in zh-Hans.json:\n{string.Join("\n", missingInZh)}");
+		Assert.True(extraInZh.Count == 0, $"Extra ghost keys in zh-Hans.json:\n{string.Join("\n", extraInZh)}");
+
+		List<string> extraInFurry = [.. furry.Entries.Keys.Except(en.Entries.Keys, StringComparer.Ordinal).OrderBy(k => k, StringComparer.Ordinal)];
+		Assert.True(extraInFurry.Count == 0, $"Extra ghost keys in furry.json:\n{string.Join("\n", extraInFurry)}");
+
+		HashSet<string> generatedKeys = new(LocKeys.All, StringComparer.Ordinal);
+		Assert.Equal(en.Entries.Count, generatedKeys.Count);
+		Assert.All(en.Entries.Keys, key => Assert.Contains(key, generatedKeys));
+	}
+
+	[Fact]
+	public void BuiltInLocalePacks_PreservePlaceholdersAndMacrosFromEnglish() {
+		ParsedLocalePack en = LoadBuiltInPack(AppLanguageCodes.English);
+
+		foreach (string code in new[] { AppLanguageCodes.ChineseSimplified, AppLanguageCodes.Furry }) {
+			ParsedLocalePack pack = LoadBuiltInPack(code);
+			List<string> errors = [];
+			foreach ((string key, string value) in pack.Entries) {
+				if (!en.Entries.TryGetValue(key, out string? enValue)) {
+					continue;
+				}
+				HashSet<string> enPlaceholders = LocFormatter.ExtractPlaceholders(enValue);
+				HashSet<string> locPlaceholders = LocFormatter.ExtractPlaceholders(value);
+				if (!enPlaceholders.SetEquals(locPlaceholders)) {
+					errors.Add($"[{code}] {key}: placeholders expected [{string.Join(", ", enPlaceholders)}] got [{string.Join(", ", locPlaceholders)}]");
+				}
+
+				HashSet<string> enMacros = LocFormatter.ExtractMacros(enValue);
+				HashSet<string> locMacros = LocFormatter.ExtractMacros(value);
+				if (!enMacros.SetEquals(locMacros)) {
+					errors.Add($"[{code}] {key}: macros expected [{string.Join(", ", enMacros)}] got [{string.Join(", ", locMacros)}]");
+				}
+			}
+			Assert.True(errors.Count == 0, string.Join("\n", errors));
+		}
+	}
+
+	[Fact]
+	public void AllBaseFrameworkEnums_AndShortcutScopes_HaveEnAndZhEntries() {
+		ParsedLocalePack en = LoadBuiltInPack(AppLanguageCodes.English);
+		ParsedLocalePack zh = LoadBuiltInPack(AppLanguageCodes.ChineseSimplified);
+
+		Type[] baseEnums = [
+			typeof(AppThemeMode),
+			typeof(BlacklistDisplayMode),
+			typeof(DownloadItemState),
+			typeof(FileCollisionBehaviorType),
+			typeof(GifAutoPlayType),
+			typeof(HolidayOverrideMode),
+			typeof(PreviewQuality),
+			typeof(ProxyMode),
+			typeof(ScrubberBarHeight),
+			typeof(TimeProgressFormat),
+			typeof(VerticalPlacement),
+			typeof(VisualWrapping),
+		];
+
+		foreach (Type enumType in baseEnums) {
+			foreach (string member in Enum.GetNames(enumType)) {
+				string key = $"Enum.{enumType.Name}.{member}";
+				Assert.True(en.Entries.ContainsKey(key), $"Missing '{key}' in en.json");
+				Assert.True(zh.Entries.ContainsKey(key), $"Missing '{key}' in zh-Hans.json");
+			}
+		}
+
+		foreach (ShortcutScope scope in Enum.GetValues<ShortcutScope>()) {
+			string key = $"Shortcut.Scope.{scope}";
+			Assert.True(en.Entries.ContainsKey(key), $"Missing '{key}' in en.json");
+			Assert.True(zh.Entries.ContainsKey(key), $"Missing '{key}' in zh-Hans.json");
+		}
+		Assert.True(en.Entries.ContainsKey(LocKeys.Shortcut_Scope_All));
+		Assert.True(zh.Entries.ContainsKey(LocKeys.Shortcut_Scope_All));
+	}
+
+	[Fact]
+	public void LocFormatter_HandlesPositionalNamedPluralEscapesAndMissingArgs() {
+		Assert.Equal("Hello, E621!", LocFormatter.FormatPositional("Hello, {0}!", ["E621"]));
+		Assert.Equal("Preview: 12345.png", LocFormatter.FormatNamed("Preview: {name}", [("name", "12345.png")]));
+		Assert.Equal("{literal} 5", LocFormatter.FormatPositional("{{literal}} {0}", [5]));
+
+		const string plural = "{count, plural, one {# shortcut action has conflicts.} other {# shortcut actions have conflicts.}}";
+		Assert.Equal("1 shortcut action has conflicts.", LocFormatter.FormatNamed(plural, [("count", 1)], CultureInfo.GetCultureInfo("en-US")));
+		Assert.Equal("3 shortcut actions have conflicts.", LocFormatter.FormatNamed(plural, [("count", 3)], CultureInfo.GetCultureInfo("en-US")));
+
+		const string zhTemplate = "{count} 个快捷键动作冲突。";
+		Assert.Equal("3 个快捷键动作冲突。", LocFormatter.FormatNamed(zhTemplate, [("count", 3)], CultureInfo.GetCultureInfo("zh-CN")));
+
+		Assert.Throws<FormatException>(() => LocFormatter.FormatNamed("Missing {foo}", [("bar", 1)]));
+	}
+
+	[Fact]
+	public void FurryAndPseudoTransformers_AreDeterministicAndPreserveTokensOnAllEnglishEntries() {
+		ParsedLocalePack en = LoadBuiltInPack(AppLanguageCodes.English);
+
+		foreach ((string key, string value) in en.Entries) {
+			HashSet<string> enPlaceholders = LocFormatter.ExtractPlaceholders(value);
+			HashSet<string> enMacros = LocFormatter.ExtractMacros(value);
+
+			string furry1 = FurryTextTransformer.Transform(key, value);
+			string furry2 = FurryTextTransformer.Transform(key, value);
+			Assert.False(string.IsNullOrWhiteSpace(furry1));
+			Assert.Equal(furry1, furry2);
+			Assert.True(enPlaceholders.SetEquals(LocFormatter.ExtractPlaceholders(furry1)), $"Furry broke placeholders on '{key}': {furry1}");
+			Assert.True(enMacros.SetEquals(LocFormatter.ExtractMacros(furry1)), $"Furry broke macros on '{key}': {furry1}");
+
+			string pseudo1 = PseudoLocalizer.Transform(value);
+			string pseudo2 = PseudoLocalizer.Transform(value);
+			Assert.False(string.IsNullOrWhiteSpace(pseudo1));
+			Assert.Equal(pseudo1, pseudo2);
+			Assert.True(enPlaceholders.SetEquals(LocFormatter.ExtractPlaceholders(pseudo1)), $"Pseudo broke placeholders on '{key}': {pseudo1}");
+			Assert.True(enMacros.SetEquals(LocFormatter.ExtractMacros(pseudo1)), $"Pseudo broke macros on '{key}': {pseudo1}");
+			if (!string.Equals(pseudo1, value, StringComparison.Ordinal) && !value.Contains('|')) {
+				Assert.StartsWith("[!! ", pseudo1);
+				Assert.EndsWith(" !!]", pseudo1);
+			}
+		}
+
+		string langTitlePseudo = PseudoLocalizer.Transform(en.Entries[LocKeys.Settings_General_Language_Title]);
+		Assert.StartsWith("[!! ", langTitlePseudo);
+		Assert.EndsWith(" !!]", langTitlePseudo);
+	}
+
+	[Fact]
+	public void LocalizationService_ResolvesAuto_LoadsExternalOverridesAndCustomPacks_SafelySkipsBrokenJson() {
+		string tempRoot = Path.Combine(Path.GetTempPath(), $"YiffBrowser_LocTests_{Guid.NewGuid():N}");
+		string appDir = Path.Combine(tempRoot, "App");
+		string localDir = Path.Combine(tempRoot, "LocalAppData");
+		Directory.CreateDirectory(appDir);
+		Directory.CreateDirectory(localDir);
+
+		try {
+			AppFolderConfig folderConfig = new(new AppManagerEx(), appDir, localDir, setGlobalInstance: false);
+			folderConfig.Initialize();
+
+			string langDir = Path.Combine(folderConfig.DataFolder, "Languages");
+			Directory.CreateDirectory(langDir);
+
+			// Override patch for zh-Hans.
+			File.WriteAllText(Path.Combine(langDir, "zh-Hans.json"), """
+				{
+					"$meta": { "code": "zh-Hans" },
+					"Common": { "Confirm": "确认啦！" }
+				}
+				""");
+
+			// Brand new external pack (partial, should fall back to English for missing keys).
+			File.WriteAllText(Path.Combine(langDir, "ja.json"), """
+				{
+					"$meta": { "code": "ja", "nativeName": "日本語", "englishName": "Japanese" },
+					"Common": { "Confirm": "確認" }
+				}
+				""");
+
+			// Broken JSON should be skipped without throwing.
+			File.WriteAllText(Path.Combine(langDir, "broken.json"), "{ invalid json");
+
+			LocalizationService service = new(null, null, folderConfig, null, registerAsGlobal: false);
+
+			Assert.Equal(AppLanguageCodes.ChineseSimplified, service.ResolveEffectiveCode("auto", CultureInfo.GetCultureInfo("zh-CN")));
+			Assert.Equal(AppLanguageCodes.ChineseSimplified, service.ResolveEffectiveCode("auto", CultureInfo.GetCultureInfo("zh-TW")));
+			Assert.Equal(AppLanguageCodes.ChineseSimplified, service.ResolveEffectiveCode("auto", CultureInfo.GetCultureInfo("zh-HK")));
+			Assert.Equal(AppLanguageCodes.English, service.ResolveEffectiveCode("auto", CultureInfo.GetCultureInfo("de-DE")));
+			Assert.Equal("ja", service.ResolveEffectiveCode("auto", CultureInfo.GetCultureInfo("ja-JP")));
+
+			Assert.Contains(service.AvailableLanguages, l => l.Code == "ja" && l.Kind == LanguageKind.External);
+			Assert.Contains(service.AvailableLanguages, l => l.Code == AppLanguageCodes.Furry && l.Kind == LanguageKind.EasterEgg);
+			Assert.Contains(service.AvailableLanguages, l => l.Code == AppLanguageCodes.Pseudo && l.Kind == LanguageKind.Developer);
+
+			service.ApplyLanguage(AppLanguageCodes.ChineseSimplified, persist: false);
+			Assert.Equal("确认啦！", service.GetString(LocKeys.Common_Confirm));
+			Assert.Equal("取消", service.GetString(LocKeys.Common_Cancel));
+
+			service.ApplyLanguage("ja", persist: false);
+			Assert.Equal("確認", service.GetString(LocKeys.Common_Confirm));
+			Assert.Equal("Cancel", service.GetString(LocKeys.Common_Cancel));
+		} finally {
+			try {
+				if (Directory.Exists(tempRoot)) {
+					Directory.Delete(tempRoot, recursive: true);
+				}
+			} catch (IOException) {
+			}
+		}
+	}
+
+	[Fact]
+	public void SettingsPackageService_PreservesLanguageOnExportAndImport() {
+		AppSettingsServiceStub settingsService = new();
+		settingsService.Model.Language = AppLanguageCodes.ChineseSimplified;
+
+		SettingsPackageService pkgService = new(
+			settingsService,
+			new AppProfileServiceStub(),
+			new VideoControlsServiceStub(),
+			new ShortcutService(settingsService));
+
+		SettingsPackageModel exported = pkgService.CreatePackage(SettingsPackageSections.GeneralSettings);
+		string json = pkgService.SerializePackage(exported);
+		SettingsPackageModel loaded = pkgService.DeserializePackage(json);
+
+		settingsService.Model.Language = AppLanguageCodes.English;
+		_ = pkgService.ImportPackage(loaded, SettingsPackageSections.GeneralSettings, ListImportMode.MergeDeduplicate);
+
+		Assert.Equal(AppLanguageCodes.ChineseSimplified, settingsService.Model.Language);
+	}
+
+	[Fact]
+	public void WpfMarkupExtensions_HotSwitchTextFormattedTextAndEnumComboWithoutClearingSelection() {
+		WpfTestApplicationHost.Run(() => {
+			LocalizationService loc = LocalizationService.Instance;
+			string original = loc.RequestedLanguageCode;
+			try {
+				loc.ApplyLanguage(AppLanguageCodes.English, persist: false);
+
+				const string xaml = """
+					<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+					            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+					            xmlns:enums="clr-namespace:YiffBrowser.BaseFramework.Enums;assembly=YiffBrowser.BaseFramework"
+					            xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
+					            xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings">
+						<TextBlock x:Name="StaticLabel" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Language_Title}}"/>
+						<TextBlock x:Name="FmtLabel" Text="{loc:TrFmt Key={x:Static str:LocKeys.Settings_DialogTitle}, Arg0={Binding AppName}}"/>
+						<ComboBox x:Name="ThemeCombo"
+						          DisplayMemberPath="Display"
+						          SelectedValuePath="Value"
+						          ItemsSource="{loc:EnumItems EnumType={x:Type enums:AppThemeMode}}"
+						          SelectedValue="{Binding Mode, Mode=TwoWay}"/>
+					</StackPanel>
+					""";
+
+				StackPanel panel = (StackPanel)XamlReader.Parse(xaml);
+				panel.DataContext = new DummyBindingModel();
+				panel.Measure(new Size(400, 200));
+				panel.Arrange(new Rect(0, 0, 400, 200));
+				panel.UpdateLayout();
+
+				TextBlock staticLabel = (TextBlock)panel.FindName("StaticLabel");
+				TextBlock fmtLabel = (TextBlock)panel.FindName("FmtLabel");
+				ComboBox combo = (ComboBox)panel.FindName("ThemeCombo");
+
+				Assert.Equal("Language", staticLabel.Text);
+				Assert.Equal("Yiff Browser - Settings", fmtLabel.Text);
+				Assert.Equal(AppThemeMode.Dark, combo.SelectedValue);
+				Assert.Equal("Dark", ((LocalizedEnumItem)combo.SelectedItem).Display);
+
+				loc.ApplyLanguage(AppLanguageCodes.ChineseSimplified, persist: false);
+				panel.UpdateLayout();
+				Assert.Equal("界面语言", staticLabel.Text);
+				Assert.Equal("Yiff Browser - 设置", fmtLabel.Text);
+				Assert.Equal(AppThemeMode.Dark, combo.SelectedValue);
+				Assert.Equal("深色", ((LocalizedEnumItem)combo.SelectedItem).Display);
+
+				loc.ApplyLanguage(AppLanguageCodes.Furry, persist: false);
+				panel.UpdateLayout();
+				Assert.Equal("Speak / Bark", staticLabel.Text);
+				Assert.Equal(AppThemeMode.Dark, combo.SelectedValue);
+
+				loc.ApplyLanguage(AppLanguageCodes.Pseudo, persist: false);
+				panel.UpdateLayout();
+				Assert.StartsWith("[!! ", staticLabel.Text);
+				Assert.Equal(AppThemeMode.Dark, combo.SelectedValue);
+			} finally {
+				loc.ApplyLanguage(original, persist: false);
+			}
+		});
+	}
+
+	public sealed class DummyBindingModel {
+		public string AppName { get; } = "Yiff Browser";
+		public AppThemeMode Mode { get; set; } = AppThemeMode.Dark;
+	}
+
+	private sealed class AppSettingsServiceStub : IAppSettingsService {
+		public event PropertyChangedEventHandler? PropertyChanged { add { } remove { } }
+		public string FilePath => string.Empty;
+		public AppSettingsModel Model { get; set; } = new();
+		public AppSettingsModel GetDefaultModel() => new();
+		public void LoadSettings() { }
+		public Task LoadSettingsAsync() => Task.CompletedTask;
+		public void SaveSettings() { }
+		public Task SaveSettingsAsync() => Task.CompletedTask;
+		public void SaveSettings(AppSettingsModel model) => Model = model;
+		public void ResetSettings() => Model = new();
+	}
+
+	private sealed class AppProfileServiceStub : IAppProfileService {
+		public event PropertyChangedEventHandler? PropertyChanged { add { } remove { } }
+		public string FilePath => string.Empty;
+		public AppProfileModel Model { get; set; } = new();
+		public AppProfileModel GetDefaultModel() => new();
+		public void LoadSettings() { }
+		public Task LoadSettingsAsync() => Task.CompletedTask;
+		public void SaveSettings() { }
+		public Task SaveSettingsAsync() => Task.CompletedTask;
+		public void SaveSettings(AppProfileModel model) => Model = model;
+		public void ResetSettings() => Model = new();
+		public void ScheduleSave() { }
+		public void FlushSave() { }
+	}
+
+	private sealed class VideoControlsServiceStub : IVideoControlsService {
+		public VideoControlsParameters Parameters { get; } = new();
+		public void ApplyFromProfile() { }
+		public void SaveToProfile() { }
+	}
+}

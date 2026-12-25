@@ -11,11 +11,13 @@
 	xmlns:ex="clr-namespace:YiffBrowser.BaseFramework.Extensions"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization"
 	xmlns:local="clr-namespace:YiffBrowser.BaseFramework.Views.Dialogs"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:models="clr-namespace:YiffBrowser.BaseFramework.Models"
 	xmlns:services="clr-namespace:YiffBrowser.BaseFramework.Services"
 	xmlns:sri="clr-namespace:System.Runtime.InteropServices;assembly=netstandard"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:wpf="RW.Common.WPF"
 	d:DataContext="{d:DesignInstance Type=local:AppSettingsDialogViewModel}"
 	Style="{StaticResource DialogStyle}"
@@ -77,7 +79,7 @@
 					<ControlTemplate TargetType="TabControl">
 						<Grid SnapsToDevicePixels="True">
 							<Grid.ColumnDefinitions>
-								<ColumnDefinition Width="168"/>
+								<ColumnDefinition Width="Auto" MinWidth="168" MaxWidth="240"/>
 								<ColumnDefinition Width="1"/>
 								<ColumnDefinition Width="*"/>
 							</Grid.ColumnDefinitions>
@@ -165,51 +167,82 @@
 				<!-- ==================== GENERAL ==================== -->
 				<TabItem AutomationProperties.AutomationId="GeneralTab" AutomationProperties.Name="General">
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Settings_Regular" Text="General"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Settings_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Tab}}"/>
 					</TabItem.Header>
 
 					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
-							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="BlueLight" Text="APPEARANCE"/>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="BlueLight" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_SectionAppearance}}"/>
+
+							<DockPanel Margin="0,0,0,10" LastChildFill="True">
+								<StackPanel VerticalAlignment="Center" DockPanel.Dock="Right" Orientation="Horizontal">
+									<hc:ComboBox
+										AutomationProperties.AutomationId="LanguageComboBox"
+										MinWidth="220"
+										MaxWidth="300"
+										VerticalAlignment="Center"
+										DisplayMemberPath="DisplayName"
+										ItemsSource="{Binding LanguageOptions}"
+										SelectedValue="{Binding SelectedLanguage, Mode=TwoWay}"
+										SelectedValuePath="Code"/>
+									<Button
+										AutomationProperties.AutomationId="OpenLanguagesFolderButton"
+										Style="{StaticResource Button.Custom.Icon}"
+										Width="30"
+										Height="30"
+										Margin="6,0,0,0"
+										Padding="0"
+										VerticalAlignment="Center"
+										Command="{Binding OpenLanguagesFolderCommand}"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Language_OpenFolder}}">
+										<icons:IconView FontSize="16" Icon="FolderOpen_Regular"/>
+									</Button>
+								</StackPanel>
+								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Language_Title}}"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Language_Hint}}"/>
+								</StackPanel>
+							</DockPanel>
 
 							<DockPanel LastChildFill="True">
 								<hc:ComboBox
-									Width="180"
+									MinWidth="180"
 									VerticalAlignment="Center"
-									wpf:EnumBindingExtension.SelectedEnum="{Binding Model.ThemeMode}"
+									DisplayMemberPath="Display"
 									DockPanel.Dock="Right"
-									ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:AppThemeMode},
-																		Converter={StaticResource EnumDisplayConverter}}"/>
+									ItemsSource="{loc:EnumItems EnumType={x:Type enums:AppThemeMode}}"
+									SelectedValue="{Binding Model.ThemeMode, Mode=TwoWay}"
+									SelectedValuePath="Value"/>
 								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="Theme"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="Follow Windows or lock to Dark / Light."/>
+									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Theme_Title}}"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Theme_Hint}}"/>
 								</StackPanel>
 							</DockPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="PanelLeft_Regular" Text="WINDOW &amp; TRAY"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="PanelLeft_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_SectionWindowAndTray}}"/>
 
 							<StackPanel Margin="0,0,0,10">
-								<CheckBox Content="Enable system tray icon" IsChecked="{Binding Model.EnableTrayIcon}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Keep quick access in the Windows notification area."/>
+								<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_General_EnableTrayIcon_Title}}" IsChecked="{Binding Model.EnableTrayIcon}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_EnableTrayIcon_Hint}}"/>
 							</StackPanel>
 
 							<StackPanel>
-								<CheckBox Content="Separate taskbar icon per site" IsChecked="{Binding Model.SeparateTaskbarIcons}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Give each site window its own taskbar group instead of stacking under one icon."/>
+								<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_General_SeparateTaskbarIcons_Title}}" IsChecked="{Binding Model.SeparateTaskbarIcons}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_SeparateTaskbarIcons_Hint}}"/>
 							</StackPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Save_Regular" Text="BACKUP &amp; TRANSFER"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Save_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_SectionBackupAndTransfer}}"/>
 
 							<DockPanel LastChildFill="True">
 								<StackPanel VerticalAlignment="Center" DockPanel.Dock="Right" Orientation="Horizontal">
-									<Button Style="{StaticResource ButtonDefault}" Padding="12,0" Command="{Binding ExportSettingsPackageCommand}" Content="Export..."/>
-									<Button Style="{StaticResource ButtonDefault}" Margin="8,0,0,0" Padding="12,0" Command="{Binding ImportSettingsPackageCommand}" Content="Import..."/>
+									<Button Style="{StaticResource ButtonDefault}" Padding="12,0" Command="{Binding ExportSettingsPackageCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.Common_Export}}"/>
+									<Button Style="{StaticResource ButtonDefault}" Margin="8,0,0,0" Padding="12,0" Command="{Binding ImportSettingsPackageCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.Common_Import}}"/>
 								</StackPanel>
 								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="Settings &amp; data package"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="Selectively export or import settings, shortcuts, video preferences, bookmarks, tag rules, and quick search presets. Login credentials are never included."/>
+									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Package_Title}}"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Package_Hint}}"/>
 								</StackPanel>
 							</DockPanel>
 						</StackPanel>
@@ -219,7 +252,7 @@
 				<!-- ==================== SHORTCUTS ==================== -->
 				<TabItem AutomationProperties.AutomationId="ShortcutsTab" AutomationProperties.Name="Shortcuts">
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Edit_Regular" Text="Shortcuts"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Edit_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_Tab}}"/>
 					</TabItem.Header>
 
 					<Grid Margin="20,16">
@@ -234,21 +267,22 @@
 						<!-- Top Toolbar: Search, Scope Filter, Actions -->
 						<DockPanel Grid.Row="0" Margin="0,0,0,10" LastChildFill="True">
 							<StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-								<Button Style="{StaticResource ButtonDefault}" Padding="10,0" Command="{Binding ExportShortcutsPackageCommand}" Content="Export..." ToolTip="Export settings or shortcuts package"/>
-								<Button Style="{StaticResource ButtonDefault}" Margin="6,0,0,0" Padding="10,0" Command="{Binding ImportSettingsPackageCommand}" Content="Import..." ToolTip="Import settings or shortcuts package"/>
-								<Button Style="{StaticResource ButtonDefault}" Margin="6,0,0,0" Padding="10,0" Command="{Binding ResetAllShortcutsCommand}" Content="Reset All" ToolTip="Reset all shortcuts to left-hand defaults"/>
+								<Button Style="{StaticResource ButtonDefault}" Padding="10,0" Command="{Binding ExportShortcutsPackageCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.Common_Export}}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ExportToolTip}}"/>
+								<Button Style="{StaticResource ButtonDefault}" Margin="6,0,0,0" Padding="10,0" Command="{Binding ImportSettingsPackageCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.Common_Import}}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ImportToolTip}}"/>
+								<Button Style="{StaticResource ButtonDefault}" Margin="6,0,0,0" Padding="10,0" Command="{Binding ResetAllShortcutsCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ResetAll}}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ResetAllToolTip}}"/>
 							</StackPanel>
 
 							<hc:ComboBox
-								Width="156"
+								MinWidth="156"
 								Margin="8,0,8,0"
+								DisplayMemberPath="DisplayName"
 								DockPanel.Dock="Right"
 								ItemsSource="{Binding ShortcutScopeFilters}"
 								SelectedItem="{Binding SelectedShortcutScopeFilter, Mode=TwoWay}"/>
 
 							<TextBox
 								Style="{StaticResource TextBoxExtend}"
-								hc:InfoElement.Placeholder="Search shortcuts or keys..."
+								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_SearchPlaceholder}}"
 								Text="{Binding ShortcutSearchText, UpdateSourceTrigger=PropertyChanged}"/>
 						</DockPanel>
 
@@ -258,7 +292,7 @@
 							Margin="0,0,0,8"
 							FontSize="12"
 							Opacity="0.62"
-							Text="Click a Primary or Secondary slot to record a key or mouse side/middle button. Click outside or right-click to cancel recording."
+							Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_Hint}}"
 							TextWrapping="Wrap"/>
 
 						<!-- Conflict Summary Banner -->
@@ -274,7 +308,7 @@
 							<DockPanel LastChildFill="True">
 								<CheckBox
 									VerticalAlignment="Center"
-									Content="Show conflicts only"
+									Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ShowConflictsOnly}}"
 									DockPanel.Dock="Right"
 									IsChecked="{Binding ShowConflictsOnly, Mode=TwoWay}"/>
 								<TextBlock
@@ -294,9 +328,9 @@
 								<ColumnDefinition Width="146"/>
 								<ColumnDefinition Width="34"/>
 							</Grid.ColumnDefinitions>
-							<TextBlock Grid.Column="0" FontSize="12" FontWeight="SemiBold" Opacity="0.58" Text="ACTION"/>
-							<TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold" Opacity="0.58" Text="PRIMARY"/>
-							<TextBlock Grid.Column="3" FontSize="12" FontWeight="SemiBold" Opacity="0.58" Text="SECONDARY"/>
+							<TextBlock Grid.Column="0" FontSize="12" FontWeight="SemiBold" Opacity="0.58" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColAction}}"/>
+							<TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold" Opacity="0.58" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColPrimary}}"/>
+							<TextBlock Grid.Column="3" FontSize="12" FontWeight="SemiBold" Opacity="0.58" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColSecondary}}"/>
 						</Grid>
 
 						<!-- Shortcut Rows -->
@@ -365,14 +399,14 @@
 														VerticalAlignment="Center"
 														Gesture="{Binding Primary, Mode=TwoWay}"
 														HasConflict="{Binding PrimaryHasConflict}"
-														Placeholder="Unbound"/>
+														Placeholder="{loc:Tr Key={x:Static str:LocKeys.Common_Unbound}}"/>
 
 													<c:ShortcutCaptureBox
 														Grid.Column="3"
 														VerticalAlignment="Center"
 														Gesture="{Binding Secondary, Mode=TwoWay}"
 														HasConflict="{Binding SecondaryHasConflict}"
-														Placeholder="None"/>
+														Placeholder="{loc:Tr Key={x:Static str:LocKeys.Common_None}}"/>
 
 													<Button
 														Grid.Column="4"
@@ -383,7 +417,7 @@
 														Padding="0"
 														VerticalAlignment="Center"
 														Command="{Binding ResetCommand}"
-														ToolTip="Reset to default">
+														ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_ResetToDefault}}">
 														<icons:IconView FontSize="14" Icon="ArrowUndo_Regular"/>
 													</Button>
 												</Grid>
@@ -401,7 +435,7 @@
 															Padding="8,0"
 															FontSize="12"
 															Command="{Binding ResolveOverrideCommand}"
-															Content="Keep This (Clear Other)"/>
+															Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_KeepThis}}"/>
 														<Button
 															Style="{StaticResource ButtonDefault}"
 															Height="22"
@@ -410,7 +444,7 @@
 															Padding="8,0"
 															FontSize="12"
 															Command="{Binding ResolveSwapCommand}"
-															Content="Swap"/>
+															Content="{loc:Tr Key={x:Static str:LocKeys.Common_Swap}}"/>
 													</StackPanel>
 													<TextBlock
 														Margin="0,0,8,0"
@@ -433,12 +467,12 @@
 				<!-- ==================== BROWSING ==================== -->
 				<TabItem AutomationProperties.AutomationId="BrowsingTab" AutomationProperties.Name="Browsing">
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="EyeOpen" Text="Browsing"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="EyeOpen" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_Tab}}"/>
 					</TabItem.Header>
 
 					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
-							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Search_Regular" Text="PAGINATION"/>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Search_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_SectionPagination}}"/>
 
 							<DockPanel LastChildFill="True">
 								<StackPanel
@@ -462,7 +496,7 @@
 										Padding="0"
 										VerticalAlignment="Center"
 										Focusable="False"
-										ToolTip="Common presets">
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_CommonPresets}}">
 										<icons:IconView Icon="ChevronDown_Regular"/>
 										<wpf:MenuButton.ContextMenu>
 											<ContextMenu Style="{DynamicResource ContextMenu.Custom}" DataContext="{Binding Source={StaticResource ViewModel}, Path=Data}" ItemsSource="{Binding AvailablePostsPerPagePresets}">
@@ -478,41 +512,26 @@
 									</wpf:MenuButton>
 								</StackPanel>
 								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="Posts per page"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="Posts fetched per page (1–320, default 75). Applies on next load or refresh."/>
+									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_PostsPerPage_Title}}"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_PostsPerPage_Hint}}"/>
 								</StackPanel>
 							</DockPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Image_Regular" Text="MEDIA DISPLAY"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Image_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_SectionMediaDisplay}}"/>
 
 							<DockPanel LastChildFill="True">
 								<hc:ComboBox
-									Width="180"
+									MinWidth="180"
 									VerticalAlignment="Center"
-									wpf:EnumBindingExtension.SelectedEnum="{Binding Model.PreviewQuality}"
+									DisplayMemberPath="Display"
 									DockPanel.Dock="Right"
-									ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:PreviewQuality},
-																		Converter={StaticResource EnumDisplayConverter}}"/>
+									ItemsSource="{loc:EnumItems EnumType={x:Type enums:PreviewQuality}}"
+									SelectedValue="{Binding Model.PreviewQuality, Mode=TwoWay}"
+									SelectedValuePath="Value"/>
 								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="Preview quality"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="Preview loads thumbnails only; Sample upgrades after preview."/>
-								</StackPanel>
-							</DockPanel>
-
-							<Border Style="{StaticResource RowDivider}"/>
-
-							<DockPanel LastChildFill="True">
-								<hc:ComboBox
-									Width="180"
-									VerticalAlignment="Center"
-									wpf:EnumBindingExtension.SelectedEnum="{Binding Model.GifAutoPlayType}"
-									DockPanel.Dock="Right"
-									ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:GifAutoPlayType},
-																		Converter={StaticResource EnumDisplayConverter}}"/>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="GIF preview auto-play"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="When to animate GIF thumbnails in the grid."/>
+									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_PreviewQuality_Title}}"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_PreviewQuality_Hint}}"/>
 								</StackPanel>
 							</DockPanel>
 
@@ -520,15 +539,33 @@
 
 							<DockPanel LastChildFill="True">
 								<hc:ComboBox
-									Width="180"
+									MinWidth="180"
 									VerticalAlignment="Center"
-									wpf:EnumBindingExtension.SelectedEnum="{Binding Model.BlacklistDisplayMode}"
+									DisplayMemberPath="Display"
 									DockPanel.Dock="Right"
-									ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:BlacklistDisplayMode},
-																		Converter={StaticResource EnumDisplayConverter}}"/>
+									ItemsSource="{loc:EnumItems EnumType={x:Type enums:GifAutoPlayType}}"
+									SelectedValue="{Binding Model.GifAutoPlayType, Mode=TwoWay}"
+									SelectedValuePath="Value"/>
 								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="Blacklisted posts"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="Hide removes matches; Overlay and Blur reveal on click."/>
+									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_GifAutoPlay_Title}}"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_GifAutoPlay_Hint}}"/>
+								</StackPanel>
+							</DockPanel>
+
+							<Border Style="{StaticResource RowDivider}"/>
+
+							<DockPanel LastChildFill="True">
+								<hc:ComboBox
+									MinWidth="180"
+									VerticalAlignment="Center"
+									DisplayMemberPath="Display"
+									DockPanel.Dock="Right"
+									ItemsSource="{loc:EnumItems EnumType={x:Type enums:BlacklistDisplayMode}}"
+									SelectedValue="{Binding Model.BlacklistDisplayMode, Mode=TwoWay}"
+									SelectedValuePath="Value"/>
+								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_Blacklist_Title}}"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_Blacklist_Hint}}"/>
 								</StackPanel>
 							</DockPanel>
 						</StackPanel>
@@ -538,12 +575,12 @@
 				<!-- ==================== VIDEO ==================== -->
 				<TabItem AutomationProperties.AutomationId="VideoTab" AutomationProperties.Name="Video">
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Video_Regular" Text="Video"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Video_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_Tab}}"/>
 					</TabItem.Header>
 
 					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
-							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Speaker2_Regular" Text="PLAYBACK DEFAULTS"/>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Speaker2_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_SectionPlaybackDefaults}}"/>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
 								<StackPanel
@@ -569,116 +606,120 @@
 										TextAlignment="Right"/>
 								</StackPanel>
 								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="Volume"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="Default playback volume for videos."/>
+									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_Volume_Title}}"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_Volume_Hint}}"/>
 								</StackPanel>
 							</DockPanel>
 
 							<StackPanel Margin="0,0,0,10">
-								<CheckBox Content="Mute audio" IsChecked="{Binding VideoControls.IsMuted}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Keep video audio muted by default."/>
+								<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_MuteAudio_Title}}" IsChecked="{Binding VideoControls.IsMuted}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_MuteAudio_Hint}}"/>
 							</StackPanel>
 
 							<StackPanel Margin="0,0,0,10">
-								<CheckBox Content="Loop playback" IsChecked="{Binding VideoControls.LoopPlayback}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Automatically restart videos when reaching the end."/>
+								<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_LoopPlayback_Title}}" IsChecked="{Binding VideoControls.LoopPlayback}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_LoopPlayback_Hint}}"/>
 							</StackPanel>
 
 							<StackPanel>
 								<CheckBox
 									AutomationProperties.AutomationId="AllowSimultaneousPlaybackCheckBox"
-									Content="Allow simultaneous video playback"
+									Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_AllowSimultaneous_Title}}"
 									IsChecked="{Binding VideoControls.AllowSimultaneousPlayback}"/>
 								<TextBlock
 									Style="{StaticResource RowHint}"
 									Margin="22,2,0,0"
-									Text="Let multiple open windows play videos at the same time instead of pausing other windows. Hidden background tabs still pause automatically."/>
+									Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_AllowSimultaneous_Hint}}"/>
 							</StackPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Play_Regular" Text="CONTROL BAR"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Play_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_SectionControlBar}}"/>
 
 							<StackPanel Margin="0,0,0,10">
-								<CheckBox Content="Always show control bar" IsChecked="{Binding VideoControls.AlwaysShowControls}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Keep playback controls docked instead of showing only on hover."/>
+								<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_AlwaysShowControls_Title}}" IsChecked="{Binding VideoControls.AlwaysShowControls}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_AlwaysShowControls_Hint}}"/>
 							</StackPanel>
 
 							<DockPanel LastChildFill="True">
 								<hc:ComboBox
-									Width="180"
+									MinWidth="180"
 									VerticalAlignment="Center"
-									wpf:EnumBindingExtension.SelectedEnum="{Binding VideoControls.ControlLocation}"
+									DisplayMemberPath="Display"
 									DockPanel.Dock="Right"
-									ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:VerticalPlacement},
-																		Converter={StaticResource EnumDisplayConverter}}"/>
+									ItemsSource="{loc:EnumItems EnumType={x:Type enums:VerticalPlacement}}"
+									SelectedValue="{Binding VideoControls.ControlLocation, Mode=TwoWay}"
+									SelectedValuePath="Value"/>
 								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="Control bar location"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="Place the playback bar above or below the video."/>
+									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ControlLocation_Title}}"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ControlLocation_Hint}}"/>
 								</StackPanel>
 							</DockPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="DataBarVertical_Regular" Text="SCRUBBER BAR"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="DataBarVertical_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_SectionScrubberBar}}"/>
 
 							<StackPanel Margin="0,0,0,10">
-								<CheckBox Content="Show scrubber bar" IsChecked="{Binding VideoControls.ShowScrubberBar}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Show a thin progress strip along the video edge when controls are hidden."/>
+								<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ShowScrubberBar_Title}}" IsChecked="{Binding VideoControls.ShowScrubberBar}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ShowScrubberBar_Hint}}"/>
 							</StackPanel>
 
 							<StackPanel IsEnabled="{Binding VideoControls.ShowScrubberBar}">
 								<DockPanel Margin="0,0,0,10" LastChildFill="True">
 									<hc:ComboBox
-										Width="180"
+										MinWidth="180"
 										VerticalAlignment="Center"
-										wpf:EnumBindingExtension.SelectedEnum="{Binding VideoControls.ScrubberBarLocation}"
+										DisplayMemberPath="Display"
 										DockPanel.Dock="Right"
-										ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:VerticalPlacement},
-																			Converter={StaticResource EnumDisplayConverter}}"/>
+										ItemsSource="{loc:EnumItems EnumType={x:Type enums:VerticalPlacement}}"
+										SelectedValue="{Binding VideoControls.ScrubberBarLocation, Mode=TwoWay}"
+										SelectedValuePath="Value"/>
 									<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-										<TextBlock Style="{StaticResource RowTitle}" Text="Scrubber bar location"/>
-										<TextBlock Style="{StaticResource RowHint}" Text="Pin the scrubber bar to the top or bottom edge."/>
+										<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ScrubberLocation_Title}}"/>
+										<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ScrubberLocation_Hint}}"/>
 									</StackPanel>
 								</DockPanel>
 
 								<DockPanel LastChildFill="True">
 									<hc:ComboBox
-										Width="180"
+										MinWidth="180"
 										VerticalAlignment="Center"
-										wpf:EnumBindingExtension.SelectedEnum="{Binding VideoControls.ScrubberBarHeight}"
+										DisplayMemberPath="Display"
 										DockPanel.Dock="Right"
-										ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:ScrubberBarHeight},
-																			Converter={StaticResource EnumDisplayConverter}}"/>
+										ItemsSource="{loc:EnumItems EnumType={x:Type enums:ScrubberBarHeight}}"
+										SelectedValue="{Binding VideoControls.ScrubberBarHeight, Mode=TwoWay}"
+										SelectedValuePath="Value"/>
 									<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-										<TextBlock Style="{StaticResource RowTitle}" Text="Scrubber bar height"/>
-										<TextBlock Style="{StaticResource RowHint}" Text="Thickness of the scrubber bar in pixels."/>
+										<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ScrubberHeight_Title}}"/>
+										<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ScrubberHeight_Hint}}"/>
 									</StackPanel>
 								</DockPanel>
 							</StackPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Clock_Regular" Text="TIME DISPLAY"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Clock_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_SectionTimeDisplay}}"/>
 
 							<StackPanel Margin="0,0,0,10">
-								<CheckBox Content="Show time display" IsChecked="{Binding VideoControls.ShowTimeDisplay}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Display elapsed time or frame progress on the control bar."/>
+								<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ShowTimeDisplay_Title}}" IsChecked="{Binding VideoControls.ShowTimeDisplay}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ShowTimeDisplay_Hint}}"/>
 							</StackPanel>
 
 							<DockPanel IsEnabled="{Binding VideoControls.ShowTimeDisplay}" LastChildFill="True">
 								<hc:ComboBox
-									Width="220"
+									MinWidth="220"
 									VerticalAlignment="Center"
-									wpf:EnumBindingExtension.SelectedEnum="{Binding VideoControls.TimeProgressFormat}"
+									DisplayMemberPath="Display"
 									DockPanel.Dock="Right"
-									ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:TimeProgressFormat},
-																		Converter={StaticResource EnumDisplayConverter}}"/>
+									ItemsSource="{loc:EnumItems EnumType={x:Type enums:TimeProgressFormat}}"
+									SelectedValue="{Binding VideoControls.TimeProgressFormat, Mode=TwoWay}"
+									SelectedValuePath="Value"/>
 								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="Time format"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="Choose time or frame counters (also clickable on the bar)."/>
+									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_TimeFormat_Title}}"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_TimeFormat_Hint}}"/>
 								</StackPanel>
 							</DockPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Manage" Text="TOOLBAR BUTTONS"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Manage" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_SectionToolbarButtons}}"/>
 
 							<Grid>
 								<Grid.ColumnDefinitions>
@@ -694,24 +735,24 @@
 									Grid.Row="0"
 									Grid.Column="0"
 									Margin="0,0,12,8"
-									Content="Next / previous frame buttons"
+									Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_NextPrevFrameButton}}"
 									IsChecked="{Binding VideoControls.NextPreviousFrameButton}"/>
 								<CheckBox
 									Grid.Row="0"
 									Grid.Column="1"
 									Margin="0,0,0,8"
-									Content="Loop button"
+									Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_LoopButton}}"
 									IsChecked="{Binding VideoControls.LoopButton}"/>
 								<CheckBox
 									Grid.Row="1"
 									Grid.Column="0"
 									Margin="0,0,12,0"
-									Content="Reverse playback button"
+									Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ReversePlaybackButton}}"
 									IsChecked="{Binding VideoControls.ReversePlaybackButton}"/>
 								<CheckBox
 									Grid.Row="1"
 									Grid.Column="1"
-									Content="Volume button"
+									Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_VolumeButton}}"
 									IsChecked="{Binding VideoControls.VolumeButton}"/>
 							</Grid>
 						</StackPanel>
@@ -721,27 +762,27 @@
 				<!-- ==================== DOWNLOAD ==================== -->
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="ArrowDownload_Regular" Text="Download"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="ArrowDownload_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_Tab}}"/>
 					</TabItem.Header>
 
 					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
-							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Folder_Regular" Text="DESTINATION"/>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Folder_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_SectionDestination}}"/>
 
 							<c:FolderSelectionControl Path="{Binding Model.DownloadFolderPath}"/>
 
 							<StackPanel Margin="0,10,0,0">
-								<CheckBox ex:CheckBoxExtension.GroupName="DownloadGroup" Content="Group into subfolder by searched tags" IsChecked="{Binding Model.IsGroupBySearchedTags}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="e.g. wallpaper, anthro, rating:s → anthro, rating_s, wallpaper/"/>
+								<CheckBox ex:CheckBoxExtension.GroupName="DownloadGroup" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_GroupBySearchedTags_Title}}" IsChecked="{Binding Model.IsGroupBySearchedTags}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_GroupBySearchedTags_Hint}}"/>
 							</StackPanel>
 
 							<StackPanel Margin="0,8,0,0">
-								<CheckBox ex:CheckBoxExtension.GroupName="DownloadGroup" Content="Group into subfolder by artist / director tag" IsChecked="{Binding Model.IsGroupByAuthorTagOnly}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="Uses artist or director tags, sorted alphabetically when multiple exist."/>
+								<CheckBox ex:CheckBoxExtension.GroupName="DownloadGroup" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_GroupByAuthorTagOnly_Title}}" IsChecked="{Binding Model.IsGroupByAuthorTagOnly}"/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_GroupByAuthorTagOnly_Hint}}"/>
 							</StackPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="ArrowDownload_Regular" Text="QUEUE &amp; COLLISIONS"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="ArrowDownload_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_SectionQueueAndCollisions}}"/>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
 								<hc:NumericUpDown
@@ -752,27 +793,28 @@
 									DockPanel.Dock="Right"
 									Value="{Binding Model.MaxConcurrentDownloads, UpdateSourceTrigger=PropertyChanged}"/>
 								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="Max concurrent downloads"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="Simultaneous active downloads (1–10)."/>
+									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_MaxConcurrent_Title}}"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_MaxConcurrent_Hint}}"/>
 								</StackPanel>
 							</DockPanel>
 
 							<DockPanel LastChildFill="True">
 								<hc:ComboBox
-									Width="180"
+									MinWidth="180"
 									VerticalAlignment="Center"
-									wpf:EnumBindingExtension.SelectedEnum="{Binding Model.FileCollisionBehavior}"
+									DisplayMemberPath="Display"
 									DockPanel.Dock="Right"
-									ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:FileCollisionBehaviorType},
-																		Converter={StaticResource EnumDisplayConverter}}"/>
+									ItemsSource="{loc:EnumItems EnumType={x:Type enums:FileCollisionBehaviorType}}"
+									SelectedValue="{Binding Model.FileCollisionBehavior, Mode=TwoWay}"
+									SelectedValuePath="Value"/>
 								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="When file already exists"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="Skip, overwrite, or rename on conflict."/>
+									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_FileCollision_Title}}"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_FileCollision_Hint}}"/>
 								</StackPanel>
 							</DockPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Edit_Regular" Text="FILE NAMING"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Edit_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_SectionFileNaming}}"/>
 
 							<DockPanel LastChildFill="True">
 								<wpf:MenuButton
@@ -781,7 +823,7 @@
 									Padding="0"
 									DockPanel.Dock="Right"
 									Focusable="False"
-									ToolTip="Common presets">
+									ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_CommonPresets}}">
 									<icons:IconView Icon="ChevronDown_Regular"/>
 									<wpf:MenuButton.ContextMenu>
 										<ContextMenu Style="{DynamicResource ContextMenu.Custom}" DataContext="{Binding Source={StaticResource ViewModel}, Path=Data}" ItemsSource="{Binding AvailableFileNamePresets}">
@@ -831,8 +873,8 @@
 							<TextBlock
 								Style="{StaticResource RowHint}"
 								Margin="2,2,0,0"
-								FontFamily="Cascadia Mono, Consolas"
-								Text="{Binding FileNameTemplatePreview, StringFormat='Preview: {0}'}"
+								FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+								Text="{loc:TrFmt Key={x:Static str:LocKeys.Settings_Download_PreviewFormat}, Arg0={Binding FileNameTemplatePreview}}"
 								Visibility="{Binding HasFileNameTemplateError, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 						</StackPanel>
 					</ScrollViewer>
@@ -841,12 +883,12 @@
 				<!-- ==================== STORAGE & CACHE ==================== -->
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="FolderOpen_Regular" Text="Storage"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="FolderOpen_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_Tab}}"/>
 					</TabItem.Header>
 
 					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
-							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="DataBarVertical_Regular" Text="MEMORY CACHE"/>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="DataBarVertical_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_SectionMemoryCache}}"/>
 
 							<DockPanel LastChildFill="True">
 								<hc:NumericUpDown
@@ -858,25 +900,25 @@
 									Increment="100"
 									Value="{Binding Model.MediaMemoryLimitMegabytes, UpdateSourceTrigger=PropertyChanged}"/>
 								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="Memory cache limit (MB)"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="Keeps recent media in RAM for instant navigation. 0 = unlimited."/>
+									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_MemoryCacheLimit_Title}}"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_MemoryCacheLimit_Hint}}"/>
 								</StackPanel>
 							</DockPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Save_Regular" Text="DISK CACHE"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Save_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_SectionDiskCache}}"/>
 
-							<CheckBox Content="Enable local disk media cache" IsChecked="{Binding EnableMediaCache}"/>
-							<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,10" Text="Stores previews and media on disk separately from downloads."/>
+							<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_EnableDiskCache_Title}}" IsChecked="{Binding EnableMediaCache}"/>
+							<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,10" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_EnableDiskCache_Hint}}"/>
 
 							<StackPanel IsEnabled="{Binding EnableMediaCache}">
 								<TextBlock
 									Style="{StaticResource RowTitle}"
 									Margin="0,0,0,4"
 									FontSize="12"
-									Text="Cache folder"/>
+									Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_CacheFolder}}"/>
 								<c:FolderSelectionControl Path="{Binding Model.MediaCacheFolder}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="2,2,0,10" Text="Empty uses the MediaCache folder inside your active app data directory."/>
+								<TextBlock Style="{StaticResource RowHint}" Margin="2,2,0,10" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_CacheFolderHint}}"/>
 
 								<DockPanel Margin="0,0,0,10" LastChildFill="True">
 									<hc:NumericUpDown
@@ -887,23 +929,23 @@
 										DockPanel.Dock="Right"
 										Value="{Binding MediaCacheMaxGigabytes, UpdateSourceTrigger=PropertyChanged}"/>
 									<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-										<TextBlock Style="{StaticResource RowTitle}" Text="Disk cache limit (GB)"/>
-										<TextBlock Style="{StaticResource RowHint}" Text="Oldest cached files are pruned past this size (1–512 GB)."/>
+										<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_DiskCacheLimit_Title}}"/>
+										<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_DiskCacheLimit_Hint}}"/>
 									</StackPanel>
 								</DockPanel>
 							</StackPanel>
 
 							<StackPanel Orientation="Horizontal">
-								<Button Style="{StaticResource ButtonDefault}" Command="{Binding OpenMediaCacheFolderCommand}" Content="Open Cache Folder"/>
+								<Button Style="{StaticResource ButtonDefault}" Command="{Binding OpenMediaCacheFolderCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_OpenCacheFolder}}"/>
 								<Button
 									Style="{StaticResource ButtonDefault}"
 									Margin="8,0,0,0"
 									Command="{Binding ClearMediaCacheCommand}"
-									Content="Clear Cache"/>
+									Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_ClearCache}}"/>
 							</StackPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="FolderOpen_Regular" Text="APPLICATION FOLDERS"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="FolderOpen_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_SectionAppFolders}}"/>
 
 							<DockPanel Margin="0,0,0,12" LastChildFill="True">
 								<Button
@@ -924,14 +966,14 @@
 								Style="{StaticResource RowTitle}"
 								Margin="0,0,0,4"
 								FontSize="12"
-								Text="Executable folder"/>
+								Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_ExecutableFolder}}"/>
 							<c:FolderSelectionControl Path="{Binding AppFolderConfig.AppFolder, Mode=OneWay}" Margin="0,0,0,10" IsReadonly="True"/>
 
 							<TextBlock
 								Style="{StaticResource RowTitle}"
 								Margin="0,0,0,4"
 								FontSize="12"
-								Text="App data folder"/>
+								Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_AppDataFolder}}"/>
 							<c:FolderSelectionControl Path="{Binding AppFolderConfig.TargetFolder, Mode=OneWay}" IsReadonly="True"/>
 						</StackPanel>
 					</ScrollViewer>
@@ -940,24 +982,25 @@
 				<!-- ==================== NETWORK & SITES ==================== -->
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Globe_Regular" Text="Network"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Globe_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_Tab}}"/>
 					</TabItem.Header>
 
 					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
-							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Globe_Regular" Text="PROXY"/>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Globe_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_SectionProxy}}"/>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
 								<hc:ComboBox
-									Width="180"
+									MinWidth="180"
 									VerticalAlignment="Center"
-									wpf:EnumBindingExtension.SelectedEnum="{Binding ProxyMode}"
+									DisplayMemberPath="Display"
 									DockPanel.Dock="Right"
-									ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:ProxyMode},
-																		Converter={StaticResource EnumDisplayConverter}}"/>
+									ItemsSource="{loc:EnumItems EnumType={x:Type enums:ProxyMode}}"
+									SelectedValue="{Binding ProxyMode, Mode=TwoWay}"
+									SelectedValuePath="Value"/>
 								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="Proxy mode"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="Applies immediately after saving."/>
+									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_ProxyMode_Title}}"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_ProxyMode_Hint}}"/>
 								</StackPanel>
 							</DockPanel>
 
@@ -969,11 +1012,11 @@
 										<ColumnDefinition Width="*"/>
 									</Grid.ColumnDefinitions>
 									<StackPanel Grid.Column="0">
-										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="Host"/>
+										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_Host}}"/>
 										<TextBox Text="{Binding Model.ProxyHost, UpdateSourceTrigger=PropertyChanged}"/>
 									</StackPanel>
 									<StackPanel Grid.Column="2">
-										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="Port"/>
+										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_Port}}"/>
 										<hc:NumericUpDown Minimum="1" Maximum="65535" Value="{Binding Model.ProxyPort, UpdateSourceTrigger=PropertyChanged}"/>
 									</StackPanel>
 								</Grid>
@@ -985,18 +1028,18 @@
 										<ColumnDefinition Width="*"/>
 									</Grid.ColumnDefinitions>
 									<StackPanel Grid.Column="0">
-										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="Username (optional)"/>
+										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_UsernameOptional}}"/>
 										<TextBox Text="{Binding Model.ProxyUsername, UpdateSourceTrigger=PropertyChanged}"/>
 									</StackPanel>
 									<StackPanel Grid.Column="2">
-										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="Password (optional)"/>
+										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_PasswordOptional}}"/>
 										<TextBox Text="{Binding Model.ProxyPassword, UpdateSourceTrigger=PropertyChanged}"/>
 									</StackPanel>
 								</Grid>
 							</StackPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
-							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Cloud_Regular" Text="SITES"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Cloud_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_SectionSites}}"/>
 
 							<ItemsControl ItemsSource="{Binding ServiceProviders}">
 								<ItemsControl.ItemTemplate>
@@ -1032,7 +1075,7 @@
 													Command="{Binding DataContext.OpenServiceProviderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
 													CommandParameter="{Binding}"
 													DockPanel.Dock="Right"
-													ToolTip="Navigate to website">
+													ToolTip="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_NavigateToWebsite}}">
 													<icons:IconView Icon="Globe_Regular"/>
 												</Button>
 												<StackPanel VerticalAlignment="Center">
@@ -1058,7 +1101,7 @@
 				<!-- ==================== ABOUT ==================== -->
 				<TabItem>
 					<TabItem.Header>
-						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Info_Regular" Text="About"/>
+						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Info_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Tab}}"/>
 					</TabItem.Header>
 
 					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
@@ -1110,7 +1153,7 @@
 										Text="{Binding AppManager.AppFullVersion}"/>
 									<StackPanel Orientation="Horizontal">
 										<TextBlock FontSize="12" Opacity="0.75">
-											<Run Text="By"/>
+											<Run Text="{loc:Tr Key={x:Static str:LocKeys.Common_By}}"/>
 											<Run Text="{Binding AppManager.Author, Mode=OneWay}"/>
 										</TextBlock>
 										<TextBlock
@@ -1127,7 +1170,9 @@
 											Opacity="0.4"
 											Text="·"/>
 										<TextBlock FontSize="12">
-											<c:HyperlinkEx wpf:ToolTipExtension.FastToolTip="True" NavigateString="{x:Static bf:AppConfig.ProjectRepositoryURL}">Repository</c:HyperlinkEx>
+											<c:HyperlinkEx wpf:ToolTipExtension.FastToolTip="True" NavigateString="{x:Static bf:AppConfig.ProjectRepositoryURL}">
+												<Run Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Repository}}"/>
+											</c:HyperlinkEx>
 										</TextBlock>
 									</StackPanel>
 								</StackPanel>
@@ -1136,10 +1181,10 @@
 							<Border Style="{StaticResource RowDivider}" Margin="0,0,0,12"/>
 
 							<!-- Compact Two-Column Environment Table -->
-							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Info_Regular" Text="ENVIRONMENT"/>
+							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Info_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_SectionEnvironment}}"/>
 							<Grid Margin="0,0,0,12">
 								<Grid.ColumnDefinitions>
-									<ColumnDefinition Width="130"/>
+									<ColumnDefinition Width="Auto" MinWidth="130"/>
 									<ColumnDefinition Width="*"/>
 								</Grid.ColumnDefinitions>
 								<Grid.RowDefinitions>
@@ -1155,10 +1200,10 @@
 								<TextBlock
 									Grid.Row="0"
 									Grid.Column="0"
-									Margin="0,2"
+									Margin="0,2,12,2"
 									FontSize="12"
 									Opacity="0.6"
-									Text="Product"/>
+									Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Product}}"/>
 								<TextBlock
 									Grid.Row="0"
 									Grid.Column="1"
@@ -1171,10 +1216,10 @@
 								<TextBlock
 									Grid.Row="1"
 									Grid.Column="0"
-									Margin="0,2"
+									Margin="0,2,12,2"
 									FontSize="12"
 									Opacity="0.6"
-									Text="Runtime"/>
+									Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Runtime}}"/>
 								<TextBlock
 									Grid.Row="1"
 									Grid.Column="1"
@@ -1185,10 +1230,10 @@
 								<TextBlock
 									Grid.Row="2"
 									Grid.Column="0"
-									Margin="0,2"
+									Margin="0,2,12,2"
 									FontSize="12"
 									Opacity="0.6"
-									Text="Operating system"/>
+									Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_OperatingSystem}}"/>
 								<TextBlock
 									Grid.Row="2"
 									Grid.Column="1"
@@ -1199,27 +1244,27 @@
 								<TextBlock
 									Grid.Row="3"
 									Grid.Column="0"
-									Margin="0,2"
+									Margin="0,2,12,2"
 									FontSize="12"
 									Opacity="0.6"
-									Text="Architecture"/>
+									Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Architecture}}"/>
 								<TextBlock
 									Grid.Row="3"
 									Grid.Column="1"
 									Margin="0,2"
 									FontSize="12">
 									<Run Text="{Binding Source={x:Static sri:RuntimeInformation.OSArchitecture}, Converter={StaticResource ToStringConverter}, Mode=OneWay}"/>
-									<Run Text="/ Process"/>
+									<Run Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_ArchitectureProcess}}"/>
 									<Run Text="{Binding Source={x:Static sri:RuntimeInformation.ProcessArchitecture}, Converter={StaticResource ToStringConverter}, Mode=OneWay}"/>
 								</TextBlock>
 
 								<TextBlock
 									Grid.Row="4"
 									Grid.Column="0"
-									Margin="0,2"
+									Margin="0,2,12,2"
 									FontSize="12"
 									Opacity="0.6"
-									Text="Started at"/>
+									Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_StartedAt}}"/>
 								<TextBlock
 									Grid.Row="4"
 									Grid.Column="1"
@@ -1230,10 +1275,10 @@
 								<TextBlock
 									Grid.Row="5"
 									Grid.Column="0"
-									Margin="0,2"
+									Margin="0,2,12,2"
 									FontSize="12"
 									Opacity="0.6"
-									Text="Startup time"/>
+									Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_StartupTime}}"/>
 								<TextBlock
 									Grid.Row="5"
 									Grid.Column="1"
@@ -1244,10 +1289,10 @@
 								<TextBlock
 									Grid.Row="6"
 									Grid.Column="0"
-									Margin="0,2"
+									Margin="0,2,12,2"
 									FontSize="12"
 									Opacity="0.6"
-									Text="Session ID"/>
+									Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_SessionId}}"/>
 								<TextBlock
 									Grid.Row="6"
 									Grid.Column="1"
@@ -1264,7 +1309,7 @@
 								Command="{Binding GenerateDiagnosticsFileCommand}">
 								<c:BoolContent Bool="{Binding IsGeneratingDiagnosticsFile}">
 									<c:BoolContent.FalseContent>
-										<TextBlock Text="Export Diagnostics (.zip)"/>
+										<TextBlock Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_ExportDiagnostics}}"/>
 									</c:BoolContent.FalseContent>
 									<c:BoolContent.TrueContent>
 										<StackPanel Orientation="Horizontal">
@@ -1273,21 +1318,23 @@
 												Height="16"
 												Margin="0,0,6,0"
 												IsIndeterminate="{Binding IsGeneratingDiagnosticsFile}"/>
-											<TextBlock VerticalAlignment="Center" Text="Exporting..."/>
+											<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Exporting}}"/>
 										</StackPanel>
 									</c:BoolContent.TrueContent>
 								</c:BoolContent>
 							</Button>
 
 							<!-- Collapsible Open-Source Dependencies -->
-							<Expander Margin="0,14,0,0" Header="Open-source dependencies" IsExpanded="False">
+							<Expander Margin="0,14,0,0" Header="{loc:Tr Key={x:Static str:LocKeys.Settings_About_OpenSourceDependencies}}" IsExpanded="False">
 								<Border BorderThickness="1,0,1,1" BorderBrush="{DynamicResource BorderBrush}" CornerRadius="0,0,4,4">
 									<ItemsControl Margin="0,6,0,0" ItemsSource="{Binding Source={x:Static services:ProjectDependencies.AllDependencies}}">
 										<ItemsControl.ItemTemplate>
 											<DataTemplate DataType="models:DependencyDescriptor">
 												<DockPanel Margin="4,2">
 													<TextBlock Margin="12,0,0,0" DockPanel.Dock="Right" FontSize="12">
-														<c:HyperlinkEx wpf:ToolTipExtension.FastToolTip="True" NavigateString="{Binding SourceURL}">Source</c:HyperlinkEx>
+														<c:HyperlinkEx wpf:ToolTipExtension.FastToolTip="True" NavigateString="{Binding SourceURL}">
+															<Run Text="{loc:Tr Key={x:Static str:LocKeys.Common_Source}}"/>
+														</c:HyperlinkEx>
 													</TextBlock>
 													<TextBlock
 														DockPanel.Dock="Right"
@@ -1317,32 +1364,33 @@
 											Style="{StaticResource ButtonDefault.Small}"
 											Padding="8,0"
 											Command="{Binding HidePlaygroundCommand}"
-											Content="Hide"
+											Content="{loc:Tr Key={x:Static str:LocKeys.Common_Hide}}"
 											DockPanel.Dock="Right"/>
 										<StackPanel VerticalAlignment="Center">
-											<TextBlock FontSize="14" FontWeight="SemiBold" Text="Playground"/>
-											<TextBlock Style="{StaticResource RowHint}" Text="Preview seasonal easter eggs and effects live without restarting."/>
+											<TextBlock FontSize="14" FontWeight="SemiBold" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Playground_Title}}"/>
+											<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Playground_Hint}}"/>
 										</StackPanel>
 									</DockPanel>
 
 									<DockPanel LastChildFill="True">
 										<StackPanel VerticalAlignment="Center" DockPanel.Dock="Right" Orientation="Horizontal">
 											<hc:ComboBox
-												Width="180"
+												MinWidth="180"
 												VerticalAlignment="Center"
-												wpf:EnumBindingExtension.SelectedEnum="{Binding HolidayOverride}"
-												ItemsSource="{wpf:EnumBindingMarkup EnumType={x:Type enums:HolidayOverrideMode},
-																					Converter={StaticResource EnumDisplayConverter}}"/>
+												DisplayMemberPath="Display"
+												ItemsSource="{loc:EnumItems EnumType={x:Type enums:HolidayOverrideMode}}"
+												SelectedValue="{Binding HolidayOverride, Mode=TwoWay}"
+												SelectedValuePath="Value"/>
 											<Button
 												Style="{StaticResource ButtonPrimary}"
 												Margin="6,0,0,0"
 												Padding="10,0"
 												Command="{Binding FireTestConfettiCommand}"
-												Content="Confetti"/>
+												Content="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Playground_Confetti}}"/>
 										</StackPanel>
 										<StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
-											<TextBlock Style="{StaticResource RowTitle}" Text="Holiday preview"/>
-											<TextBlock Style="{StaticResource RowHint}" Text="Applies immediately to open windows."/>
+											<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Playground_HolidayPreview}}"/>
+											<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Playground_HolidayHint}}"/>
 										</StackPanel>
 									</DockPanel>
 								</StackPanel>

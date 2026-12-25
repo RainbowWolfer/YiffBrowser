@@ -13,6 +13,7 @@ using System.Windows.Controls;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Resources;
 using YiffBrowser.BaseFramework.Services;
@@ -20,6 +21,7 @@ using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.Utilities;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.Resources.Icons;
+using YiffBrowser.Strings;
 using ProxyModeType = YiffBrowser.BaseFramework.Enums.ProxyMode;
 
 namespace YiffBrowser.BaseFramework.Views.Dialogs;
@@ -61,6 +63,7 @@ public class AppSettingsDialogViewModel(
 	IEventAggregator eventAggregator,
 	IApplication application,
 	IAppSettingsService appSettingsService,
+	ILocalizationService localizationService,
 	IVideoControlsService videoControlsService,
 	IDownloadService downloadService,
 	IShortcutService shortcutService,
@@ -75,15 +78,103 @@ public class AppSettingsDialogViewModel(
 	public VideoControlsParameters VideoControls { get; } = new();
 
 	private Window? hostDialogWindow;
+	private string initialLanguage = AppLanguageCodes.Auto;
+	private bool isLanguageCommitted;
+	private bool suppressLanguagePreview;
+	private bool languageSubscribed;
+
+	public IReadOnlyList<LanguageOptionItem> LanguageOptions => localizationService.AvailableLanguages;
+
+	public string SelectedLanguage {
+		get => GetProperty(() => SelectedLanguage) ?? AppLanguageCodes.Auto;
+		set {
+			string normalized = string.IsNullOrWhiteSpace(value) ? AppLanguageCodes.Auto : value.Trim();
+			if (SetProperty(() => SelectedLanguage, normalized)) {
+				Model?.Language = normalized;
+				if (!suppressLanguagePreview) {
+					localizationService.ApplyLanguage(normalized, persist: false);
+				}
+			}
+		}
+	}
+
+	private DelegateCommand? openLanguagesFolderCommand;
+	public IDelegateCommand OpenLanguagesFolderCommand => openLanguagesFolderCommand ??= new(OpenLanguagesFolder);
+	private void OpenLanguagesFolder() {
+		try {
+			string dir = localizationService.ExternalLanguagesFolder;
+			Directory.CreateDirectory(dir);
+			dir.OpenPathInSystemDefault();
+		} catch (Exception ex) {
+			MessageBoxService.ShowError(localizationService.GetString(LocKeys.Settings_General_Language_OpenFolderError), ex);
+		}
+	}
 
 	public override void OnWindowInitialized(Window window) {
 		base.OnWindowInitialized(window);
 		hostDialogWindow = window;
+		EnsureLanguageSubscribed();
 	}
 
+	public override void OnWindowClosed() {
+		UnsubscribeLanguage();
+		if (!isLanguageCommitted && !string.Equals(localizationService.RequestedLanguageCode, initialLanguage, StringComparison.OrdinalIgnoreCase)) {
+			localizationService.ApplyLanguage(initialLanguage, persist: false);
+		}
+		base.OnWindowClosed();
+	}
+
+	private void EnsureLanguageSubscribed() {
+		if (!languageSubscribed) {
+			localizationService.LanguageChanged += OnLocalizationChanged;
+			languageSubscribed = true;
+		}
+	}
+
+	private void UnsubscribeLanguage() {
+		if (languageSubscribed) {
+			localizationService.LanguageChanged -= OnLocalizationChanged;
+			languageSubscribed = false;
+		}
+	}
+
+	private void OnLocalizationChanged(object? sender, LanguageChangedEventArgs e) => RefreshLocalizedText();
+
+	private void RefreshLocalizedText() {
+		DialogTitle = localizationService.Format(LocKeys.Settings_DialogTitle, AppConfig.DisplayAppName);
+		RaisePropertyChanged(nameof(StorageModeTitle));
+		RaisePropertyChanged(nameof(StorageModeDescription));
+		RaisePropertyChanged(nameof(SwitchStorageModeButtonText));
+
+		AvailablePostsPerPagePresets = BuildPostsPerPagePresets();
+		RaisePropertyChanged(nameof(AvailablePostsPerPagePresets));
+
+		foreach (ShortcutScopeFilterOption option in ShortcutScopeFilters) {
+			option.RefreshDisplay();
+		}
+		foreach (ShortcutEditorItemViewModel item in allShortcutItems) {
+			item.RefreshLocalization();
+		}
+		RecomputeShortcutConflicts();
+		if (PlaygroundHint != null && appIconTapCount > 0) {
+			int remaining = Math.Max(1, 5 - appIconTapCount);
+			PlaygroundHint = localizationService.FormatNamed(LocKeys.Settings_About_PlaygroundHint, ("count", remaining));
+		}
+	}
+
+	private IReadOnlyList<PostsPerPagePreset> BuildPostsPerPagePresets() => [
+		new(25, "25"),
+		new(50, "50"),
+		new(AppSettingsModel.DefaultPostsPerPage, localizationService.Format(LocKeys.Settings_Browsing_PostsPerPage_PresetDefault, AppSettingsModel.DefaultPostsPerPage)),
+		new(100, "100"),
+		new(150, "150"),
+		new(200, "200"),
+		new(AppSettingsModel.MaxPostsPerPage, localizationService.Format(LocKeys.Settings_Browsing_PostsPerPage_PresetMax, AppSettingsModel.MaxPostsPerPage)),
+	];
+
 	public string StorageModeTitle => AppFolderConfig.IsPortableMode
-		? "Data storage mode: Portable (UserData)"
-		: "Data storage mode: Standard (AppData\\Local)";
+		? localizationService.GetString(LocKeys.Settings_Storage_ModePortableTitle)
+		: localizationService.GetString(LocKeys.Settings_Storage_ModeStandardTitle);
 
 	public string StorageModeDescription {
 		get {
@@ -92,16 +183,16 @@ public class AppSettingsDialogViewModel(
 			}
 
 			return AppFolderConfig.IsPortableMode
-				? "Settings, tabs, collections, and logs are stored in the UserData folder next to YiffBrowser.exe."
-				: "Settings, tabs, collections, and logs are stored in your Windows user profile (%LocalAppData%).";
+				? localizationService.GetString(LocKeys.Settings_Storage_ModePortableDesc)
+				: localizationService.GetString(LocKeys.Settings_Storage_ModeStandardDesc);
 		}
 	}
 
 	public bool CanSwitchStorageMode => AppFolderConfig.CanSwitchStorageMode(out _);
 
 	public string SwitchStorageModeButtonText => AppFolderConfig.IsPortableMode
-		? "Switch to AppData..."
-		: "Switch to Portable...";
+		? localizationService.GetString(LocKeys.Settings_Storage_SwitchToAppData)
+		: localizationService.GetString(LocKeys.Settings_Storage_SwitchToPortable);
 
 	public ISaveFileDialogService SaveFileDialogService => GetService<ISaveFileDialogService>();
 	public IOpenFileDialogService OpenFileDialogService => GetService<IOpenFileDialogService>();
@@ -115,14 +206,14 @@ public class AppSettingsDialogViewModel(
 	public ObservableCollection<ShortcutEditorItemViewModel> FilteredShortcutItems { get; } = [];
 
 	public IReadOnlyList<ShortcutScopeFilterOption> ShortcutScopeFilters { get; } = [
-		new(null, "All Scopes"),
-		new(ShortcutScope.Navigation, ShortcutRegistry.GetScopeDisplayName(ShortcutScope.Navigation)),
-		new(ShortcutScope.Global, ShortcutRegistry.GetScopeDisplayName(ShortcutScope.Global)),
-		new(ShortcutScope.PostsGrid, ShortcutRegistry.GetScopeDisplayName(ShortcutScope.PostsGrid)),
-		new(ShortcutScope.PostDetail, ShortcutRegistry.GetScopeDisplayName(ShortcutScope.PostDetail)),
-		new(ShortcutScope.ImageViewer, ShortcutRegistry.GetScopeDisplayName(ShortcutScope.ImageViewer)),
-		new(ShortcutScope.VideoPlayer, ShortcutRegistry.GetScopeDisplayName(ShortcutScope.VideoPlayer)),
-		new(ShortcutScope.RelationsGraph, ShortcutRegistry.GetScopeDisplayName(ShortcutScope.RelationsGraph)),
+		new(null),
+		new(ShortcutScope.Navigation),
+		new(ShortcutScope.Global),
+		new(ShortcutScope.PostsGrid),
+		new(ShortcutScope.PostDetail),
+		new(ShortcutScope.ImageViewer),
+		new(ShortcutScope.VideoPlayer),
+		new(ShortcutScope.RelationsGraph),
 	];
 
 	public ShortcutScopeFilterOption? SelectedShortcutScopeFilter {
@@ -208,7 +299,7 @@ public class AppSettingsDialogViewModel(
 			PlaygroundHint = null;
 			AppConfig.RequestConfetti();
 		} else if (remaining <= 2) {
-			PlaygroundHint = remaining == 1 ? "1 more click..." : $"{remaining} more clicks...";
+			PlaygroundHint = localizationService.FormatNamed(LocKeys.Settings_About_PlaygroundHint, ("count", remaining));
 		}
 	}
 
@@ -236,15 +327,7 @@ public class AppSettingsDialogViewModel(
 
 	public IReadOnlyList<string> AvailableFileNamePresets => NameTemplateHandler.AvailablePresets;
 
-	public IReadOnlyList<PostsPerPagePreset> AvailablePostsPerPagePresets { get; } = [
-		new(25, "25"),
-		new(50, "50"),
-		new(AppSettingsModel.DefaultPostsPerPage, "75 (Default)"),
-		new(100, "100"),
-		new(150, "150"),
-		new(200, "200"),
-		new(AppSettingsModel.MaxPostsPerPage, "320 (API max)"),
-	];
+	public IReadOnlyList<PostsPerPagePreset> AvailablePostsPerPagePresets { get; private set; } = [];
 
 	public int PostsPerPage {
 		get => GetProperty(() => PostsPerPage);
@@ -346,7 +429,15 @@ public class AppSettingsDialogViewModel(
 	protected override void OnInitialized() {
 		base.OnInitialized();
 
-		DialogTitle = $"{AppConfig.DisplayAppName} - Settings";
+		EnsureLanguageSubscribed();
+		localizationService.ReloadLanguagePacks();
+		initialLanguage = string.IsNullOrWhiteSpace(appSettingsService.Model.Language)
+			? AppLanguageCodes.Auto
+			: appSettingsService.Model.Language.Trim();
+		isLanguageCommitted = false;
+
+		AvailablePostsPerPagePresets = BuildPostsPerPagePresets();
+		DialogTitle = localizationService.Format(LocKeys.Settings_DialogTitle, AppConfig.DisplayAppName);
 
 		if (Parameter is string tabName && string.Equals(tabName, "Shortcuts", StringComparison.OrdinalIgnoreCase)) {
 			SelectedTabIndex = 1;
@@ -359,6 +450,9 @@ public class AppSettingsDialogViewModel(
 
 	private void ReloadDraftFromServices() {
 		Model = mapper.Map<AppSettingsModel>(appSettingsService.Model);
+		suppressLanguagePreview = true;
+		SelectedLanguage = string.IsNullOrWhiteSpace(Model.Language) ? AppLanguageCodes.Auto : Model.Language.Trim();
+		suppressLanguagePreview = false;
 		PostsPerPage = AppSettingsModel.NormalizePostsPerPage(Model.PostsPerPage);
 		Model.PostsPerPage = PostsPerPage;
 		ProxyMode = Model.ProxyMode;
@@ -452,7 +546,10 @@ public class AppSettingsDialogViewModel(
 				IEnumerable<string> descriptions = list.Select(c => {
 					ShortcutActionDefinition? other = ShortcutRegistry.Find(c.ConflictingActionId);
 					string otherTitle = other?.Title ?? c.ConflictingActionId;
-					return $"{c.Gesture.ToDisplayString()} conflicts with \"{otherTitle}\"";
+					return localizationService.FormatNamed(
+						LocKeys.Settings_Shortcuts_ConflictItem,
+						("gesture", c.Gesture.ToDisplayString()),
+						("title", otherTitle));
 				}).Distinct();
 				summary = string.Join("; ", descriptions);
 			}
@@ -461,7 +558,7 @@ public class AppSettingsDialogViewModel(
 
 		HasShortcutConflicts = conflictedRows > 0;
 		ShortcutConflictBannerText = conflictedRows > 0
-			? $"{conflictedRows} shortcut action(s) have conflicting bindings within overlapping scopes."
+			? localizationService.FormatNamed(LocKeys.Settings_Shortcuts_ConflictBanner, ("count", conflictedRows))
 			: string.Empty;
 		if (!HasShortcutConflicts && ShowConflictsOnly) {
 			ShowConflictsOnly = false;
@@ -481,9 +578,13 @@ public class AppSettingsDialogViewModel(
 				continue;
 			}
 			if (query.Length > 0) {
+				string englishScope = ShortcutRegistry.GetScopeDisplayName(item.Scope);
 				bool match = item.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
+					|| item.Definition.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
 					|| item.Description.Contains(query, StringComparison.OrdinalIgnoreCase)
+					|| item.Definition.Description.Contains(query, StringComparison.OrdinalIgnoreCase)
 					|| item.ScopeName.Contains(query, StringComparison.OrdinalIgnoreCase)
+					|| englishScope.Contains(query, StringComparison.OrdinalIgnoreCase)
 					|| (item.Primary?.ToDisplayString().Contains(query, StringComparison.OrdinalIgnoreCase) ?? false)
 					|| (item.Secondary?.ToDisplayString().Contains(query, StringComparison.OrdinalIgnoreCase) ?? false);
 				if (!match) {
@@ -498,8 +599,8 @@ public class AppSettingsDialogViewModel(
 	public IDelegateCommand ResetAllShortcutsCommand => resetAllShortcutsCommand ??= new(ResetAllShortcuts);
 	private void ResetAllShortcuts() {
 		MessageResult confirm = MessageBoxService.Show(
-			"Reset all keyboard and mouse shortcuts to their left-hand defaults?\n\nYou can still click Cancel on the Settings window to discard this change.",
-			"Reset all shortcuts?",
+			localizationService.GetString(LocKeys.Settings_Shortcuts_ResetConfirmMessage),
+			localizationService.GetString(LocKeys.Settings_Shortcuts_ResetConfirmTitle),
 			MessageButton.YesNo,
 			MessageIcon.Question,
 			MessageResult.No);
@@ -530,12 +631,12 @@ public class AppSettingsDialogViewModel(
 			}
 
 			bool shortcutsOnly = picker.SelectedSections == SettingsPackageSections.Shortcuts;
-			SaveFileDialogService.Title = "Export Settings Package";
+			SaveFileDialogService.Title = localizationService.GetString(LocKeys.Settings_Package_ExportTitle);
 			SaveFileDialogService.DefaultExt = "json";
 			SaveFileDialogService.DefaultFileName = shortcutsOnly
 				? $"YiffBrowser_Shortcuts_{DateTime.Now:yyyy_MM_dd}.json"
 				: $"YiffBrowser_Settings_{DateTime.Now:yyyy_MM_dd}.json";
-			SaveFileDialogService.Filter = "JSON Files (*.json)|*.json|All Files (*.*)|*.*";
+			SaveFileDialogService.Filter = localizationService.GetString(LocKeys.Common_JsonFileFilter);
 
 			if (!SaveFileDialogService.ShowDialog()) {
 				return;
@@ -544,14 +645,14 @@ public class AppSettingsDialogViewModel(
 			string filePath = SaveFileDialogService.GetFullFileName();
 			settingsPackageService.ExportToFile(filePath, picker.SelectedSections);
 			MessageBoxService.Show(
-				$"Exported settings package successfully to:\n{filePath}",
-				"Export complete",
+				localizationService.Format(LocKeys.Settings_Package_ExportCompleteMessage, filePath),
+				localizationService.GetString(LocKeys.Settings_Package_ExportCompleteTitle),
 				MessageButton.OK,
 				MessageIcon.Information,
 				MessageResult.OK);
 		} catch (Exception ex) {
 			DebugLog.LogHandledException(ex);
-			MessageBoxService.ShowError("Failed to export settings package", ex);
+			MessageBoxService.ShowError(localizationService.GetString(LocKeys.Settings_Package_ExportError), ex);
 		}
 	}
 
@@ -560,8 +661,8 @@ public class AppSettingsDialogViewModel(
 
 	private void ImportPackage() {
 		try {
-			OpenFileDialogService.Title = "Import Settings Package";
-			OpenFileDialogService.Filter = "JSON Files (*.json)|*.json|All Files (*.*)|*.*";
+			OpenFileDialogService.Title = localizationService.GetString(LocKeys.Settings_Package_ImportTitle);
+			OpenFileDialogService.Filter = localizationService.GetString(LocKeys.Common_JsonFileFilter);
 			if (!OpenFileDialogService.ShowDialog()) {
 				return;
 			}
@@ -578,11 +679,11 @@ public class AppSettingsDialogViewModel(
 			}
 
 			string replaceWarning = picker.SelectedListMode == ListImportMode.Replace
-				? "\n\nSelected list modules (bookmarks / tag rules / presets) will REPLACE existing data."
+				? localizationService.GetString(LocKeys.Settings_Package_ImportReplaceWarning)
 				: string.Empty;
 			MessageResult confirm = MessageBoxService.Show(
-				$"Import the selected sections now? Changes take effect immediately.{replaceWarning}",
-				"Confirm import",
+				localizationService.Format(LocKeys.Settings_Package_ImportConfirmMessage, replaceWarning),
+				localizationService.GetString(LocKeys.Settings_Package_ImportConfirmTitle),
 				MessageButton.YesNo,
 				MessageIcon.Question,
 				MessageResult.Yes);
@@ -592,21 +693,22 @@ public class AppSettingsDialogViewModel(
 
 			SettingsImportSummary summary = settingsPackageService.ImportPackage(package, picker.SelectedSections, picker.SelectedListMode);
 			ReloadDraftFromServices();
+			initialLanguage = SelectedLanguage;
 			MessageBoxService.Show(
 				summary.ToDisplayMessage(),
-				"Import complete",
+				localizationService.GetString(LocKeys.Settings_Package_ImportCompleteTitle),
 				MessageButton.OK,
 				MessageIcon.Information,
 				MessageResult.OK);
 		} catch (Exception ex) {
 			DebugLog.LogHandledException(ex);
-			MessageBoxService.ShowError("Failed to import settings package", ex);
+			MessageBoxService.ShowError(localizationService.GetString(LocKeys.Settings_Package_ImportError), ex);
 		}
 	}
 
 	protected override bool Validate(out string message) {
 		if (ProxyMode == ProxyModeType.Custom && string.IsNullOrWhiteSpace(Model.ProxyHost)) {
-			message = "Proxy host is required for custom proxy.";
+			message = localizationService.GetString(LocKeys.Settings_Network_ProxyHostRequired);
 			return false;
 		}
 
@@ -620,6 +722,7 @@ public class AppSettingsDialogViewModel(
 
 	protected override bool OnConfirmed() {
 		try {
+			Model.Language = SelectedLanguage;
 			Model.PostsPerPage = AppSettingsModel.NormalizePostsPerPage(PostsPerPage);
 			Model.ProxyMode = ProxyMode;
 			Model.FileNameTemplate = FileNameTemplate;
@@ -631,8 +734,8 @@ public class AppSettingsDialogViewModel(
 			string newRoot = MediaDiskCache.ResolveRoot(Model);
 			if (MediaDiskCache.IsNestedCachePath(oldRoot, newRoot)) {
 				MessageBoxService.Show(
-					"The new cache folder cannot be inside the current one, or the other way around.",
-					"Media cache folder",
+					localizationService.GetString(LocKeys.Settings_Storage_CacheFolderNestedError),
+					localizationService.GetString(LocKeys.Settings_Storage_CacheFolderTitle),
 					MessageButton.OK,
 					MessageIcon.Warning,
 					MessageResult.OK);
@@ -641,8 +744,8 @@ public class AppSettingsDialogViewModel(
 
 			if (MediaDiskCache.ShouldOfferMigration(oldRoot, newRoot)) {
 				MessageResult move = MessageBoxService.Show(
-					$"The media cache folder is changing.\n\nMove the existing cache to:\n{newRoot}\n\nYes moves the files (this can take a while). No leaves them in the old folder and starts a new cache.",
-					"Move media cache?",
+					localizationService.Format(LocKeys.Settings_Storage_MigrateCacheMessage, newRoot),
+					localizationService.GetString(LocKeys.Settings_Storage_MigrateCacheTitle),
 					MessageButton.YesNo,
 					MessageIcon.Question,
 					MessageResult.No);
@@ -657,9 +760,13 @@ public class AppSettingsDialogViewModel(
 			}
 
 			mapper.Map(Model, appSettingsService.Model);
+			appSettingsService.Model.Language = SelectedLanguage;
+			isLanguageCommitted = true;
+			initialLanguage = SelectedLanguage;
 			ShortcutSettingsModel draftShortcuts = ShortcutService.ExtractOverrides(BuildDraftShortcutMap());
 			shortcutService.ApplyOverrides(draftShortcuts, saveSettings: false);
 			appSettingsService.SaveSettings();
+			localizationService.ApplyLanguage(SelectedLanguage, persist: false);
 			VideoControlsState updatedVideoControls = new();
 			VideoControls.WriteTo(updatedVideoControls);
 			videoControlsService.Parameters.Apply(updatedVideoControls);
@@ -678,7 +785,7 @@ public class AppSettingsDialogViewModel(
 			return true;
 		} catch (Exception ex) {
 			DebugLog.LogHandledException(ex);
-			MessageBoxService.ShowError("Saving settings error", ex);
+			MessageBoxService.ShowError(localizationService.GetString(LocKeys.Settings_SaveError), ex);
 			return false;
 		}
 	}
@@ -719,7 +826,7 @@ public class AppSettingsDialogViewModel(
 		if (!AppFolderConfig.CanSwitchStorageMode(out string unavailableReason)) {
 			MessageBoxService.Show(
 				unavailableReason,
-				"Data storage mode",
+				localizationService.GetString(LocKeys.Settings_Storage_ModeDialogTitle),
 				MessageButton.OK,
 				MessageIcon.Information,
 				MessageResult.OK);
@@ -732,18 +839,19 @@ public class AppSettingsDialogViewModel(
 		}
 
 		bool targetPortable = !AppFolderConfig.IsPortableMode;
-		string targetModeName = targetPortable ? "Portable (UserData)" : "Standard (AppData\\Local)";
+		string targetModeName = targetPortable
+			? localizationService.GetString(LocKeys.Settings_Storage_ModeNamePortable)
+			: localizationService.GetString(LocKeys.Settings_Storage_ModeNameStandard);
 		string currentDataRoot = AppFolderConfig.TargetFolder;
 		string targetDataRoot = targetPortable ? AppFolderConfig.PortableTargetFolder : AppFolderConfig.StandardTargetFolder;
 
 		MessageResult choice = MessageBoxService.Show(
-			$"Switch data storage mode to {targetModeName}?\n\n" +
-			$"Current folder:\n{currentDataRoot}\n\n" +
-			$"Target folder:\n{targetDataRoot}\n\n" +
-			$"• Yes: Copy your current settings, open tabs, collections, and database to the target folder, then restart.\n" +
-			$"• No: Switch mode without copying current data, then restart.\n" +
-			$"• Cancel: Keep current mode.",
-			"Switch data storage mode",
+			localizationService.FormatNamed(
+				LocKeys.Settings_Storage_SwitchConfirmMessage,
+				("mode", targetModeName),
+				("current", currentDataRoot),
+				("target", targetDataRoot)),
+			localizationService.GetString(LocKeys.Settings_Storage_SwitchConfirmTitle),
 			MessageButton.YesNoCancel,
 			MessageIcon.Question,
 			MessageResult.Yes);
@@ -773,8 +881,8 @@ public class AppSettingsDialogViewModel(
 					Directory.CreateDirectory(root);
 				} else {
 					MessageBoxService.Show(
-						$"The folder does not exist yet:\n{root}\n\nSave settings first to create and use it.",
-						"Media cache folder",
+						localizationService.Format(LocKeys.Settings_Storage_CacheFolderMissing, root),
+						localizationService.GetString(LocKeys.Settings_Storage_CacheFolderTitle),
 						MessageButton.OK,
 						MessageIcon.Information,
 						MessageResult.OK);
@@ -783,7 +891,7 @@ public class AppSettingsDialogViewModel(
 			}
 			root.OpenPathInSystemDefault();
 		} catch (Exception ex) {
-			MessageBoxService.ShowError("Could not open the cache folder", ex);
+			MessageBoxService.ShowError(localizationService.GetString(LocKeys.Settings_Storage_CacheFolderOpenError), ex);
 		}
 	}
 
@@ -799,11 +907,14 @@ public class AppSettingsDialogViewModel(
 		string root = MediaDiskCache.ResolveRoot(appSettingsService.Model);
 		string pending = MediaDiskCache.ResolveRoot(Model);
 		string pendingNote = string.Equals(root, pending, StringComparison.OrdinalIgnoreCase)
-			? ""
-			: $"\n\nThe folder typed above is not cleared until you save settings. This deletes the cache that is already in use:\n{root}";
+			? string.Empty
+			: localizationService.Format(LocKeys.Settings_Storage_ClearCachePendingNote, root);
 		MessageResult confirm = MessageBoxService.Show(
-			$"Delete all locally cached previews, samples, and media files?\n\n{root}\n\nThis cannot be undone. Files in your download folder are not affected. A file that is currently open may be skipped.{pendingNote}",
-			"Clear media cache?",
+			localizationService.FormatNamed(
+				LocKeys.Settings_Storage_ClearCacheConfirmMessage,
+				("path", root),
+				("note", pendingNote)),
+			localizationService.GetString(LocKeys.Settings_Storage_ClearCacheConfirmTitle),
 			MessageButton.YesNo,
 			MessageIcon.Warning,
 			MessageResult.No);
@@ -817,11 +928,14 @@ public class AppSettingsDialogViewModel(
 			MediaCacheClearResult result = await Task.Run(() => MediaDiskCache.Clear(root));
 			MediaMemoryCache.ReleaseUnused();
 			string summary = result.Skipped == 0
-				? $"Removed {result.Deleted} cached file(s) and unused media in memory."
-				: $"Removed {result.Deleted} cached file(s) and unused media in memory. {result.Skipped} file(s) were in use and could not be deleted.";
-			MessageBoxService.Show(summary, "Media cache", MessageButton.OK, MessageIcon.Information, MessageResult.OK);
+				? localizationService.FormatNamed(LocKeys.Settings_Storage_ClearCacheSuccess, ("deleted", result.Deleted))
+				: localizationService.FormatNamed(
+					LocKeys.Settings_Storage_ClearCacheSuccessWithSkipped,
+					("deleted", result.Deleted),
+					("skipped", result.Skipped));
+			MessageBoxService.Show(summary, localizationService.GetString(LocKeys.Settings_Storage_ClearCacheTitle), MessageButton.OK, MessageIcon.Information, MessageResult.OK);
 		} catch (Exception ex) {
-			MessageBoxService.ShowError("Failed to clear the media cache", ex);
+			MessageBoxService.ShowError(localizationService.GetString(LocKeys.Settings_Storage_ClearCacheError), ex);
 		} finally {
 			IsClearingMediaCache = false;
 			clearMediaCacheCommand?.RaiseCanExecuteChanged();
@@ -832,10 +946,10 @@ public class AppSettingsDialogViewModel(
 	public IDelegateCommand GenerateDiagnosticsFileCommand => generateDiagnosticsFileCommand ??= new(GenerateDiagnosticsFile, CanGenerateDiagnosticsFile);
 	private async Task GenerateDiagnosticsFile() {
 		if (CanGenerateDiagnosticsFile()) {
-			SaveFileDialogService.Title = "Generate Diagnostics File";
+			SaveFileDialogService.Title = localizationService.GetString(LocKeys.Settings_About_DiagnosticsDialogTitle);
 			SaveFileDialogService.DefaultExt = "zip";
 			SaveFileDialogService.DefaultFileName = $"Diagnostics Info - {AppConfig.DisplayAppName} - {DateTime.Now:yyyy_MM_dd HH_mm_ss}.zip";
-			SaveFileDialogService.Filter = StaticStrings.FileFilter_ZipFile;
+			SaveFileDialogService.Filter = localizationService.GetString(LocKeys.Common_ZipFileFilter);
 
 			if (!SaveFileDialogService.ShowDialog()) {
 				return;
@@ -863,7 +977,7 @@ public class AppSettingsDialogViewModel(
 
 				filePath.OpenPathInSystemDefault();
 			} catch (Exception ex) {
-				MessageBoxService.ShowError("Failed to generate diagnostics file", ex);
+				MessageBoxService.ShowError(localizationService.GetString(LocKeys.Settings_About_DiagnosticsError), ex);
 				DebugLog.LogHandledException(ex);
 			} finally {
 				stopwatch.Stop();

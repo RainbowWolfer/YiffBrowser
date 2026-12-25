@@ -2,7 +2,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Shortcuts;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.BaseFramework.Controls;
 
@@ -33,10 +35,10 @@ public partial class ShortcutCaptureBox : UserControl {
 		nameof(Placeholder),
 		typeof(string),
 		typeof(ShortcutCaptureBox),
-		new PropertyMetadata("Unbound", OnVisualStatePropertyChanged));
+		new PropertyMetadata(null, OnVisualStatePropertyChanged));
 
-	public string Placeholder {
-		get => (string)GetValue(PlaceholderProperty);
+	public string? Placeholder {
+		get => (string?)GetValue(PlaceholderProperty);
 		set => SetValue(PlaceholderProperty, value);
 	}
 
@@ -57,6 +59,10 @@ public partial class ShortcutCaptureBox : UserControl {
 		InitializeComponent();
 		Loaded += (_, _) => UpdateDisplay();
 		LostKeyboardFocus += (_, _) => StopRecording();
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			(_, _) => UpdateDisplay());
 	}
 
 	private static void OnVisualStatePropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
@@ -74,7 +80,7 @@ public partial class ShortcutCaptureBox : UserControl {
 
 	private void UpdateDisplay() {
 		if (IsRecording) {
-			DisplayText.Text = "Press key...";
+			DisplayText.Text = LocalizationService.Instance.GetString(LocKeys.Common_PressKey);
 			DisplayText.Opacity = 0.95;
 			DisplayText.FontStyle = FontStyles.Italic;
 			DisplayText.SetResourceReference(TextBlock.ForegroundProperty, "PrimaryBrush");
@@ -89,7 +95,7 @@ public partial class ShortcutCaptureBox : UserControl {
 			DisplayText.SetResourceReference(TextBlock.ForegroundProperty, HasConflict ? "DangerBrush" : "PrimaryTextBrush");
 			ClearButton.Visibility = Visibility.Visible;
 		} else {
-			DisplayText.Text = Placeholder;
+			DisplayText.Text = Placeholder ?? LocalizationService.Instance.GetString(LocKeys.Common_Unbound);
 			DisplayText.Opacity = 0.42;
 			DisplayText.SetResourceReference(TextBlock.ForegroundProperty, "PrimaryTextBrush");
 			ClearButton.Visibility = Visibility.Collapsed;

@@ -4,6 +4,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using YiffBrowser.BaseFramework.Extensions;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.ViewModels;
 
@@ -596,6 +597,7 @@ public class WindowBase : Window {
 		HwndSource = PresentationSource.FromVisual(this) as HwndSource;
 		HwndSource?.AddHook(WndProc);
 		WindowHandle = HwndSource?.Handle ?? new WindowInteropHelper(this).EnsureHandle();
+		Language = LocalizationService.Instance.CurrentXmlLanguage;
 		WindowFrameTheme.Apply(WindowHandle, WindowFrameTheme.IsDark());
 
 		if (CenterToOwner != null) {

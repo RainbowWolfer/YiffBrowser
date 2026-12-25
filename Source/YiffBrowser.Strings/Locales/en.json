@@ -1,0 +1,376 @@
+{
+	"$meta": {
+		"code": "en",
+		"nativeName": "English",
+		"englishName": "English",
+		"author": "RainbowWolfer",
+		"isRightToLeft": false
+	},
+	"Common": {
+		"OK": "OK",
+		"Confirm": "Confirm",
+		"Cancel": "Cancel",
+		"Close": "Close",
+		"Save": "Save",
+		"Reset": "Reset",
+		"Retry": "Retry",
+		"Delete": "Delete",
+		"Copy": "Copy",
+		"All": "All",
+		"None": "None",
+		"Hide": "Hide",
+		"Error": "Error",
+		"Source": "Source",
+		"By": "By",
+		"Export": "Export...",
+		"Import": "Import...",
+		"Exporting": "Exporting...",
+		"Unbound": "Unbound",
+		"PressKey": "Press key...",
+		"ClearShortcut": "Clear shortcut",
+		"Swap": "Swap",
+		"CommonPresets": "Common presets",
+		"ResetToDefault": "Reset to default",
+		"JsonFileFilter": "JSON Files (*.json)|*.json|All Files (*.*)|*.*",
+		"ZipFileFilter": "Zip File|*.zip",
+		"ImageFileFilter": "Picture File|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tiff;*.ico",
+		"AllFileFilter": "All Files|*.*"
+	},
+	"Enum": {
+		"AppThemeMode": {
+			"FollowSystem": "Follow system",
+			"Dark": "Dark",
+			"Light": "Light"
+		},
+		"BlacklistDisplayMode": {
+			"Hide": "Hide posts",
+			"Overlay": "Black overlay",
+			"Blur": "Blur"
+		},
+		"DownloadItemState": {
+			"Pending": "Pending",
+			"Downloading": "Downloading",
+			"Paused": "Paused",
+			"Completed": "Completed",
+			"Error": "Error",
+			"Canceled": "Canceled"
+		},
+		"FileCollisionBehaviorType": {
+			"Skip": "Skip",
+			"SkipIfSameSize": "Skip if same size",
+			"Overwrite": "Overwrite",
+			"AutoRename": "Auto-rename"
+		},
+		"GifAutoPlayType": {
+			"Never": "Never play",
+			"WhenMouseOver": "Play on hover",
+			"Always": "Play when visible"
+		},
+		"HolidayOverrideMode": {
+			"Auto": "Auto (real date)",
+			"E621Day": "e621 Day (June 21)",
+			"AccountAnniversary": "Account Anniversary",
+			"NewYear": "New Year (Jan 1)",
+			"Halloween": "Halloween (Oct 31)",
+			"Christmas": "Christmas (Dec 24–25)",
+			"Disabled": "Disabled"
+		},
+		"PreviewQuality": {
+			"Preview": "Preview",
+			"Sample": "Sample"
+		},
+		"ProxyMode": {
+			"None": "No proxy",
+			"System": "Use system proxy",
+			"Custom": "Custom proxy"
+		},
+		"ScrubberBarHeight": {
+			"Px1": "1 px",
+			"Px2": "2 px",
+			"Px3": "3 px",
+			"Px4": "4 px",
+			"Px6": "6 px",
+			"Px8": "8 px"
+		},
+		"TimeProgressFormat": {
+			"Time_Total": "Elapsed Time / Total Duration",
+			"Time_Ramaining": "Elapsed Time / Remaining Time",
+			"Frame_Total": "Current Frame / Total Frames",
+			"Frame_Ramaining": "Current Frame / Remaining Frames"
+		},
+		"VerticalPlacement": {
+			"Top": "Top",
+			"Bottom": "Bottom"
+		},
+		"VisualWrapping": {
+			"NoWrap": "No wrap",
+			"Wrap": "Wrap"
+		}
+	},
+	"Shortcut": {
+		"Scope": {
+			"All": "All Scopes",
+			"Navigation": "Navigation & Scroll",
+			"Global": "Global & Tabs",
+			"PostsGrid": "Posts Grid",
+			"PostDetail": "Post Detail",
+			"ImageViewer": "Image Viewer",
+			"VideoPlayer": "Video Player",
+			"RelationsGraph": "Relations Graph"
+		}
+	},
+	"Settings": {
+		"DialogTitle": "{0} - Settings",
+		"General": {
+			"Tab": "General",
+			"SectionAppearance": "APPEARANCE",
+			"Language": {
+				"Title": "Language",
+				"Hint": "Preview changes live. Cancel reverts to your previous language.",
+				"FollowSystem": "Follow system ({0})",
+				"PseudoLocale": "Pseudo-Locale [Developer / Stress Test]",
+				"OpenFolder": "Open languages folder",
+				"OpenFolderError": "Could not open the languages folder"
+			},
+			"Theme": {
+				"Title": "Theme",
+				"Hint": "Follow Windows or lock to Dark / Light."
+			},
+			"SectionWindowAndTray": "WINDOW & TRAY",
+			"EnableTrayIcon": {
+				"Title": "Enable system tray icon",
+				"Hint": "Keep quick access in the Windows notification area."
+			},
+			"SeparateTaskbarIcons": {
+				"Title": "Separate taskbar icon per site",
+				"Hint": "Give each site window its own taskbar group instead of stacking under one icon."
+			},
+			"SectionBackupAndTransfer": "BACKUP & TRANSFER",
+			"Package": {
+				"Title": "Settings & data package",
+				"Hint": "Selectively export or import settings, shortcuts, video preferences, bookmarks, tag rules, and quick search presets. Login credentials are never included."
+			}
+		},
+		"Shortcuts": {
+			"Tab": "Shortcuts",
+			"ExportToolTip": "Export settings or shortcuts package",
+			"ImportToolTip": "Import settings or shortcuts package",
+			"ResetAll": "Reset All",
+			"ResetAllToolTip": "Reset all shortcuts to left-hand defaults",
+			"SearchPlaceholder": "Search shortcuts or keys...",
+			"Hint": "Click a Primary or Secondary slot to record a key or mouse side/middle button. Click outside or right-click to cancel recording.",
+			"ShowConflictsOnly": "Show conflicts only",
+			"ConflictBanner": "{count, plural, one {# shortcut action has conflicting bindings within overlapping scopes.} other {# shortcut actions have conflicting bindings within overlapping scopes.}}",
+			"ConflictItem": "{gesture} conflicts with \"{title}\"",
+			"ColAction": "ACTION",
+			"ColPrimary": "PRIMARY",
+			"ColSecondary": "SECONDARY",
+			"KeepThis": "Keep This (Clear Other)",
+			"ResetConfirmTitle": "Reset all shortcuts?",
+			"ResetConfirmMessage": "Reset all keyboard and mouse shortcuts to their left-hand defaults?\n\nYou can still click Cancel on the Settings window to discard this change."
+		},
+		"Browsing": {
+			"Tab": "Browsing",
+			"SectionPagination": "PAGINATION",
+			"PostsPerPage": {
+				"Title": "Posts per page",
+				"Hint": "Posts fetched per page (1–320, default 75). Applies on next load or refresh.",
+				"PresetDefault": "{0} (Default)",
+				"PresetMax": "{0} (API max)"
+			},
+			"SectionMediaDisplay": "MEDIA DISPLAY",
+			"PreviewQuality": {
+				"Title": "Preview quality",
+				"Hint": "Preview loads thumbnails only; Sample upgrades after preview."
+			},
+			"GifAutoPlay": {
+				"Title": "GIF preview auto-play",
+				"Hint": "When to animate GIF thumbnails in the grid."
+			},
+			"Blacklist": {
+				"Title": "Blacklisted posts",
+				"Hint": "Hide removes matches; Overlay and Blur reveal on click."
+			}
+		},
+		"Video": {
+			"Tab": "Video",
+			"SectionPlaybackDefaults": "PLAYBACK DEFAULTS",
+			"Volume": {
+				"Title": "Volume",
+				"Hint": "Default playback volume for videos."
+			},
+			"MuteAudio": {
+				"Title": "Mute audio",
+				"Hint": "Keep video audio muted by default."
+			},
+			"LoopPlayback": {
+				"Title": "Loop playback",
+				"Hint": "Automatically restart videos when reaching the end."
+			},
+			"AllowSimultaneous": {
+				"Title": "Allow simultaneous video playback",
+				"Hint": "Let multiple open windows play videos at the same time instead of pausing other windows. Hidden background tabs still pause automatically."
+			},
+			"SectionControlBar": "CONTROL BAR",
+			"AlwaysShowControls": {
+				"Title": "Always show control bar",
+				"Hint": "Keep playback controls docked instead of showing only on hover."
+			},
+			"ControlLocation": {
+				"Title": "Control bar location",
+				"Hint": "Place the playback bar above or below the video."
+			},
+			"SectionScrubberBar": "SCRUBBER BAR",
+			"ShowScrubberBar": {
+				"Title": "Show scrubber bar",
+				"Hint": "Show a thin progress strip along the video edge when controls are hidden."
+			},
+			"ScrubberLocation": {
+				"Title": "Scrubber bar location",
+				"Hint": "Pin the scrubber bar to the top or bottom edge."
+			},
+			"ScrubberHeight": {
+				"Title": "Scrubber bar height",
+				"Hint": "Thickness of the scrubber bar in pixels."
+			},
+			"SectionTimeDisplay": "TIME DISPLAY",
+			"ShowTimeDisplay": {
+				"Title": "Show time display",
+				"Hint": "Display elapsed time or frame progress on the control bar."
+			},
+			"TimeFormat": {
+				"Title": "Time format",
+				"Hint": "Choose time or frame counters (also clickable on the bar)."
+			},
+			"SectionToolbarButtons": "TOOLBAR BUTTONS",
+			"NextPrevFrameButton": "Next / previous frame buttons",
+			"LoopButton": "Loop button",
+			"ReversePlaybackButton": "Reverse playback button",
+			"VolumeButton": "Volume button"
+		},
+		"Download": {
+			"Tab": "Download",
+			"SectionDestination": "DESTINATION",
+			"GroupBySearchedTags": {
+				"Title": "Group into subfolder by searched tags",
+				"Hint": "e.g. wallpaper, anthro, rating:s → anthro, rating_s, wallpaper/"
+			},
+			"GroupByAuthorTagOnly": {
+				"Title": "Group into subfolder by artist / director tag",
+				"Hint": "Uses artist or director tags, sorted alphabetically when multiple exist."
+			},
+			"SectionQueueAndCollisions": "QUEUE & COLLISIONS",
+			"MaxConcurrent": {
+				"Title": "Max concurrent downloads",
+				"Hint": "Simultaneous active downloads (1–10)."
+			},
+			"FileCollision": {
+				"Title": "When file already exists",
+				"Hint": "Skip, overwrite, or rename on conflict."
+			},
+			"SectionFileNaming": "FILE NAMING",
+			"PreviewFormat": "Preview: {0}"
+		},
+		"Storage": {
+			"Tab": "Storage",
+			"SectionMemoryCache": "MEMORY CACHE",
+			"MemoryCacheLimit": {
+				"Title": "Memory cache limit (MB)",
+				"Hint": "Keeps recent media in RAM for instant navigation. 0 = unlimited."
+			},
+			"SectionDiskCache": "DISK CACHE",
+			"EnableDiskCache": {
+				"Title": "Enable local disk media cache",
+				"Hint": "Stores previews and media on disk separately from downloads."
+			},
+			"CacheFolder": "Cache folder",
+			"CacheFolderHint": "Empty uses the MediaCache folder inside your active app data directory.",
+			"DiskCacheLimit": {
+				"Title": "Disk cache limit (GB)",
+				"Hint": "Oldest cached files are pruned past this size (1–512 GB)."
+			},
+			"OpenCacheFolder": "Open Cache Folder",
+			"ClearCache": "Clear Cache",
+			"SectionAppFolders": "APPLICATION FOLDERS",
+			"ExecutableFolder": "Executable folder",
+			"AppDataFolder": "App data folder",
+			"ModePortableTitle": "Data storage mode: Portable (UserData)",
+			"ModeStandardTitle": "Data storage mode: Standard (AppData\\Local)",
+			"ModePortableDesc": "Settings, tabs, collections, and logs are stored in the UserData folder next to YiffBrowser.exe.",
+			"ModeStandardDesc": "Settings, tabs, collections, and logs are stored in your Windows user profile (%LocalAppData%).",
+			"SwitchToAppData": "Switch to AppData...",
+			"SwitchToPortable": "Switch to Portable...",
+			"ModeDialogTitle": "Data storage mode",
+			"SwitchConfirmTitle": "Switch data storage mode",
+			"SwitchConfirmMessage": "Switch data storage mode to {mode}?\n\nCurrent folder:\n{current}\n\nTarget folder:\n{target}\n\n• Yes: Copy your current settings, open tabs, collections, and database to the target folder, then restart.\n• No: Switch mode without copying current data, then restart.\n• Cancel: Keep current mode.",
+			"ModeNamePortable": "Portable (UserData)",
+			"ModeNameStandard": "Standard (AppData\\Local)",
+			"CacheFolderTitle": "Media cache folder",
+			"CacheFolderMissing": "The folder does not exist yet:\n{0}\n\nSave settings first to create and use it.",
+			"CacheFolderOpenError": "Could not open the cache folder",
+			"CacheFolderNestedError": "The new cache folder cannot be inside the current one, or the other way around.",
+			"ClearCachePendingNote": "\n\nThe folder typed above is not cleared until you save settings. This deletes the cache that is already in use:\n{0}",
+			"ClearCacheConfirmTitle": "Clear media cache?",
+			"ClearCacheConfirmMessage": "Delete all locally cached previews, samples, and media files?\n\n{path}\n\nThis cannot be undone. Files in your download folder are not affected. A file that is currently open may be skipped.{note}",
+			"ClearCacheSuccess": "{deleted, plural, one {Removed # cached file and unused media in memory.} other {Removed # cached files and unused media in memory.}}",
+			"ClearCacheSuccessWithSkipped": "{deleted, plural, one {Removed # cached file} other {Removed # cached files}} and unused media in memory. {skipped, plural, one {# file was in use and could not be deleted.} other {# files were in use and could not be deleted.}}",
+			"ClearCacheTitle": "Media cache",
+			"ClearCacheError": "Failed to clear the media cache",
+			"MigrateCacheTitle": "Move media cache?",
+			"MigrateCacheMessage": "The media cache folder is changing.\n\nMove the existing cache to:\n{0}\n\nYes moves the files (this can take a while). No leaves them in the old folder and starts a new cache."
+		},
+		"Network": {
+			"Tab": "Network",
+			"SectionProxy": "PROXY",
+			"ProxyMode": {
+				"Title": "Proxy mode",
+				"Hint": "Applies immediately after saving."
+			},
+			"Host": "Host",
+			"Port": "Port",
+			"UsernameOptional": "Username (optional)",
+			"PasswordOptional": "Password (optional)",
+			"ProxyHostRequired": "Proxy host is required for custom proxy.",
+			"SectionSites": "SITES",
+			"NavigateToWebsite": "Navigate to website"
+		},
+		"About": {
+			"Tab": "About",
+			"Repository": "Repository",
+			"SectionEnvironment": "ENVIRONMENT",
+			"Product": "Product",
+			"Runtime": "Runtime",
+			"OperatingSystem": "Operating system",
+			"Architecture": "Architecture",
+			"ArchitectureProcess": "/ Process",
+			"StartedAt": "Started at",
+			"StartupTime": "Startup time",
+			"SessionId": "Session ID",
+			"ExportDiagnostics": "Export Diagnostics (.zip)",
+			"DiagnosticsDialogTitle": "Generate Diagnostics File",
+			"DiagnosticsError": "Failed to generate diagnostics file",
+			"OpenSourceDependencies": "Open-source dependencies",
+			"PlaygroundHint": "{count, plural, one {# more click...} other {# more clicks...}}",
+			"Playground": {
+				"Title": "Playground",
+				"Hint": "Preview seasonal easter eggs and effects live without restarting.",
+				"HolidayPreview": "Holiday preview",
+				"HolidayHint": "Applies immediately to open windows.",
+				"Confetti": "Confetti"
+			}
+		},
+		"Package": {
+			"ExportTitle": "Export Settings Package",
+			"ImportTitle": "Import Settings Package",
+			"ExportCompleteTitle": "Export complete",
+			"ExportCompleteMessage": "Exported settings package successfully to:\n{0}",
+			"ExportError": "Failed to export settings package",
+			"ImportError": "Failed to import settings package",
+			"ImportReplaceWarning": "\n\nSelected list modules (bookmarks / tag rules / presets) will REPLACE existing data.",
+			"ImportConfirmTitle": "Confirm import",
+			"ImportConfirmMessage": "Import the selected sections now? Changes take effect immediately.{0}",
+			"ImportCompleteTitle": "Import complete"
+		},
+		"SaveError": "Saving settings error"
+	}
+}

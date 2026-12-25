@@ -4,6 +4,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using YiffBrowser.BaseFramework.Localization;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.BaseFramework.ViewModels;
 
@@ -238,7 +240,16 @@ public abstract class DialogViewModel<T> : ViewModelBase, IDialogViewModel {
 public abstract class DialogViewModelOk<T> : DialogViewModel<T> {
 	protected DialogCommand ConfirmDialogCommand { get; }
 
-	public DialogViewModelOk() => ConfirmDialogCommand = new DialogCommand(MessageBoxResult.OK, "OK", ConfirmCommand);
+	public DialogViewModelOk() {
+		ConfirmDialogCommand = new DialogCommand(MessageBoxResult.OK, LocalizationService.Instance.GetString(LocKeys.Common_OK), ConfirmCommand);
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
+	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) =>
+		ConfirmDialogCommand.Content = LocalizationService.Instance.GetString(LocKeys.Common_OK);
 
 	protected override IEnumerable<DialogCommand> GetDialogCommands() {
 		yield return ConfirmDialogCommand;
@@ -262,10 +273,19 @@ public abstract class DialogViewModelOkCancel<T> : DialogViewModel<T> {
 	protected DialogCommand CancelDialogCommand { get; }
 
 	public DialogViewModelOkCancel() {
-		ConfirmDialogCommand = new DialogCommand(MessageBoxResult.OK, "Confirm", ConfirmCommand) {
+		ConfirmDialogCommand = new DialogCommand(MessageBoxResult.OK, LocalizationService.Instance.GetString(LocKeys.Common_Confirm), ConfirmCommand) {
 			IsPrimary = true,
 		};
-		CancelDialogCommand = new DialogCommand(MessageBoxResult.Cancel, "Cancel", CancelCommand);
+		CancelDialogCommand = new DialogCommand(MessageBoxResult.Cancel, LocalizationService.Instance.GetString(LocKeys.Common_Cancel), CancelCommand);
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
+	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
+		ConfirmDialogCommand.Content = LocalizationService.Instance.GetString(LocKeys.Common_Confirm);
+		CancelDialogCommand.Content = LocalizationService.Instance.GetString(LocKeys.Common_Cancel);
 	}
 
 	protected override IEnumerable<DialogCommand> GetDialogCommands() {
@@ -305,7 +325,7 @@ public abstract class DialogViewModelOkCancel<T> : DialogViewModel<T> {
 		return true;
 	}
 
-	protected virtual void ShowErrorDialog(string message) => MessageBox.Show(message, "Error");
+	protected virtual void ShowErrorDialog(string message) => MessageBox.Show(message, LocalizationService.Instance.GetString(LocKeys.Common_Error));
 
 
 	protected virtual bool OnConfirmed() => true;

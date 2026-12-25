@@ -2,6 +2,7 @@ using Newtonsoft.Json;
 using RW.Base.WPF.DependencyInjections;
 using RW.Base.WPF.Services;
 using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Shortcuts;
 
 namespace YiffBrowser.BaseFramework.Services;
@@ -42,6 +43,8 @@ public class AppSettingsModel {
 	public bool EnableTrayIcon { get; set; } = true;
 
 	public AppThemeMode ThemeMode { get; set; } = AppThemeMode.FollowSystem;
+
+	public string Language { get; set; } = AppLanguageCodes.Auto;
 
 	public int PostsPerPage { get; set; } = DefaultPostsPerPage;
 

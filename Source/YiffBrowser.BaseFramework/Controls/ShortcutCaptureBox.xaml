@@ -5,7 +5,9 @@
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:c="clr-namespace:YiffBrowser.BaseFramework.Controls"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	Focusable="True"
 	FocusVisualStyle="{x:Null}"
 	SnapsToDevicePixels="True"
@@ -62,7 +64,7 @@
 			Margin="3,0,0,0"
 			Padding="0"
 			Focusable="False"
-			ToolTip="Clear shortcut"
+			ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_ClearShortcut}}"
 			Click="ClearButton_Click">
 			<icons:IconView FontSize="12" Icon="Dismiss_Regular"/>
 		</Button>

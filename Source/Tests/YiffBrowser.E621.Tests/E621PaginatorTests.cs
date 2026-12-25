@@ -18,6 +18,7 @@ using System.Windows.Media.Imaging;
 using Xunit;
 using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Interfaces;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Shortcuts;
@@ -145,6 +146,7 @@ public class E621PaginatorTests {
 					eventAggregator,
 					null!,
 					settingsService,
+					new LocalizationService(eventAggregator, settingsService, folderConfig, null, registerAsGlobal: false),
 					videoService,
 					new NoOpDownloadService(),
 					shortcutService,
@@ -248,6 +250,7 @@ public class E621PaginatorTests {
 		sanitized = Regex.Replace(sanitized, @"xmlns:bf=""clr-namespace:YiffBrowser\.BaseFramework""", @"xmlns:bf=""clr-namespace:YiffBrowser.BaseFramework;assembly=YiffBrowser.BaseFramework""");
 		sanitized = Regex.Replace(sanitized, @"xmlns:enums=""clr-namespace:YiffBrowser\.BaseFramework\.Enums""", @"xmlns:enums=""clr-namespace:YiffBrowser.BaseFramework.Enums;assembly=YiffBrowser.BaseFramework""");
 		sanitized = Regex.Replace(sanitized, @"xmlns:ex=""clr-namespace:YiffBrowser\.BaseFramework\.Extensions""", @"xmlns:ex=""clr-namespace:YiffBrowser.BaseFramework.Extensions;assembly=YiffBrowser.BaseFramework""");
+		sanitized = Regex.Replace(sanitized, @"xmlns:loc=""clr-namespace:YiffBrowser\.BaseFramework\.Localization""", @"xmlns:loc=""clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework""");
 		sanitized = Regex.Replace(sanitized, @"xmlns:local=""clr-namespace:YiffBrowser\.BaseFramework\.Views\.Dialogs""", @"xmlns:local=""clr-namespace:YiffBrowser.BaseFramework.Views.Dialogs;assembly=YiffBrowser.BaseFramework""");
 		sanitized = Regex.Replace(sanitized, @"xmlns:models=""clr-namespace:YiffBrowser\.BaseFramework\.Models""", @"xmlns:models=""clr-namespace:YiffBrowser.BaseFramework.Models;assembly=YiffBrowser.BaseFramework""");
 		sanitized = Regex.Replace(sanitized, @"xmlns:services=""clr-namespace:YiffBrowser\.BaseFramework\.Services""", @"xmlns:services=""clr-namespace:YiffBrowser.BaseFramework.Services;assembly=YiffBrowser.BaseFramework""");

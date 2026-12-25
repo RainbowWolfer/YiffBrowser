@@ -3,6 +3,7 @@ using RW.Base.WPF.DependencyInjections;
 using RW.Base.WPF.Events;
 using System.IO;
 using YiffBrowser.BaseFramework.Events;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Shortcuts;
 
 namespace YiffBrowser.BaseFramework.Services;
@@ -338,6 +339,7 @@ public sealed class SettingsPackageService(
 	private static void CopyGeneralSettings(AppSettingsModel src, AppSettingsModel dst) {
 		dst.EnableTrayIcon = src.EnableTrayIcon;
 		dst.ThemeMode = src.ThemeMode;
+		dst.Language = string.IsNullOrWhiteSpace(src.Language) ? AppLanguageCodes.Auto : src.Language.Trim();
 		dst.PostsPerPage = AppSettingsModel.NormalizePostsPerPage(src.PostsPerPage);
 		dst.PostItemWidth = src.PostItemWidth;
 		dst.ShowImageNotes = src.ShowImageNotes;

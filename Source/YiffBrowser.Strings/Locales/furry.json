@@ -1,0 +1,156 @@
+{
+	"$meta": {
+		"code": "furry",
+		"nativeName": "Paw & Fur (OwO / Woof~)",
+		"englishName": "Furry (Easter Egg)",
+		"author": "RainbowWolfer",
+		"isRightToLeft": false
+	},
+	"Common": {
+		"OK": "Yip! (OK)",
+		"Confirm": "Awoo! (Confirm)",
+		"Cancel": "*ears droop* Cancel",
+		"Close": "Tuck Away",
+		"Save": "Stow Safely *pat*",
+		"Reset": "Shake Off",
+		"Retry": "Sniff Again",
+		"Delete": "Bury Away",
+		"Copy": "Yoink Copy",
+		"All": "All Floofs",
+		"None": "Nopaws",
+		"Hide": "Hide Tail",
+		"Error": "Ouchie!",
+		"Source": "Sauce",
+		"By": "Made by",
+		"Export": "Pack Up...",
+		"Import": "Unpack...",
+		"Exporting": "Packing shinies...",
+		"Unbound": "Unpawed",
+		"PressKey": "Boop a key...",
+		"ClearShortcut": "Unpaw shortcut",
+		"Swap": "Switch Paws",
+		"CommonPresets": "Treat presets",
+		"ResetToDefault": "Back to puppy defaults"
+	},
+	"Enum": {
+		"AppThemeMode": {
+			"FollowSystem": "Follow Pack (System)",
+			"Dark": "Night Den (Dark)",
+			"Light": "Sunny Field (Light)"
+		},
+		"BlacklistDisplayMode": {
+			"Hide": "Poof! Hide",
+			"Overlay": "Fluff Curtain",
+			"Blur": "Squinty Blur"
+		},
+		"FileCollisionBehaviorType": {
+			"Skip": "Sniff & Skip",
+			"SkipIfSameSize": "Skip Same Chonk",
+			"Overwrite": "Claim Spot",
+			"AutoRename": "New Nametag"
+		},
+		"GifAutoPlayType": {
+			"Never": "Stay Still",
+			"WhenMouseOver": "Wiggle on Boop",
+			"Always": "Always Zoomies"
+		},
+		"ProxyMode": {
+			"None": "Direct Paws",
+			"System": "Pack Tunnel (System)",
+			"Custom": "Secret Burrow"
+		}
+	},
+	"Shortcut": {
+		"Scope": {
+			"All": "Everywhere!",
+			"Navigation": "Zoomies & Scroll",
+			"Global": "Pack & Tabs",
+			"PostsGrid": "Artie Pile",
+			"PostDetail": "Close-Up Sniff",
+			"ImageViewer": "Big Looker",
+			"VideoPlayer": "Moving Arties",
+			"RelationsGraph": "Pack Tree"
+		}
+	},
+	"Settings": {
+		"DialogTitle": "{0} - Pawferences OwO",
+		"General": {
+			"Tab": "Den Basics",
+			"SectionAppearance": "FUR & LOOKS",
+			"Language": {
+				"Title": "Speak / Bark",
+				"Hint": "Meow~ Try dialects live right here! Cancel hops back to your old bark.",
+				"FollowSystem": "Follow Pack ({0})",
+				"PseudoLocale": "Pseudo-Bork [Dev / Stress Test]",
+				"OpenFolder": "Open den speech folder"
+			},
+			"Theme": {
+				"Title": "Fur Coat (Theme)",
+				"Hint": "Woof! Match Windows or lock to Night Den / Sunny Field."
+			},
+			"SectionWindowAndTray": "DEN WINDOWS & TRAY",
+			"EnableTrayIcon": {
+				"Title": "Keep tiny paw icon in tray",
+				"Hint": "Stays curled up in the Windows notification corner for quick boops."
+			},
+			"SectionBackupAndTransfer": "STASH BACKUP",
+			"Package": {
+				"Title": "Stash & pawferences pack",
+				"Hint": "Awoo~ Share or back up settings, keybinds, bookmarks, and scent rules. Login keys stay locked inside the den!"
+			}
+		},
+		"Shortcuts": {
+			"Tab": "Pawbinds",
+			"ResetAll": "Reset Paws",
+			"SearchPlaceholder": "Sniff shortcuts or keys...",
+			"ShowConflictsOnly": "Clashes only",
+			"KeepThis": "Keep Mine! *hiss*"
+		},
+		"Browsing": {
+			"Tab": "Sniffing",
+			"SectionPagination": "PILE SIZE",
+			"PostsPerPage": {
+				"Title": "Arties per page"
+			}
+		},
+		"Video": {
+			"Tab": "Zoomies",
+			"Volume": {
+				"Title": "Awoo Volume"
+			},
+			"MuteAudio": {
+				"Title": "Shhh! Mute sound"
+			},
+			"LoopPlayback": {
+				"Title": "Chase tail (Loop)"
+			}
+		},
+		"Download": {
+			"Tab": "Fetchies",
+			"SectionDestination": "TREASURE DEN",
+			"SectionFileNaming": "SHINY NAMETAG"
+		},
+		"Storage": {
+			"Tab": "Hoard",
+			"SectionMemoryCache": "BRAIN HOARD (RAM)",
+			"SectionDiskCache": "DEN HOARD (DISK)",
+			"OpenCacheFolder": "Peek in Hoard",
+			"ClearCache": "Sweep Hoard"
+		},
+		"Network": {
+			"Tab": "Tunnels",
+			"SectionProxy": "SECRET TUNNEL",
+			"SectionSites": "WATERING HOLES"
+		},
+		"About": {
+			"Tab": "Pack Info",
+			"ExportDiagnostics": "Pack Debug Sniff (.zip)",
+			"PlaygroundHint": "{count, plural, one {# more boop...} other {# more boops...}}",
+			"Playground": {
+				"Title": "Toy Box (Playground)",
+				"Hint": "Yip! Preview holiday treats and sparkle confetti live!",
+				"Confetti": "Sparkles! *wag*"
+			}
+		}
+	}
+}

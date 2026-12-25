@@ -1,12 +1,31 @@
 using DevExpress.Mvvm;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Shortcuts;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.BaseFramework.ViewModels;
 
-public sealed class ShortcutScopeFilterOption(ShortcutScope? scope, string displayName) {
-	public ShortcutScope? Scope { get; } = scope;
-	public string DisplayName { get; } = displayName;
+public sealed class ShortcutScopeFilterOption : BindableBase {
+	public ShortcutScope? Scope { get; }
+
+	public string DisplayName {
+		get => GetProperty(() => DisplayName);
+		private set => SetProperty(() => DisplayName, value);
+	}
+
+	public ShortcutScopeFilterOption(ShortcutScope? scope) {
+		Scope = scope;
+		DisplayName = ResolveDisplayName(scope);
+	}
+
+	public void RefreshDisplay() => DisplayName = ResolveDisplayName(Scope);
+
 	public override string ToString() => DisplayName;
+
+	public static string ResolveDisplayName(ShortcutScope? scope) =>
+		scope.HasValue
+			? LocalizationService.Instance.GetString($"Shortcut.Scope.{scope.Value}")
+			: LocalizationService.Instance.GetString(LocKeys.Shortcut_Scope_All);
 }
 
 public sealed class ShortcutEditorItemViewModel : BindableBase {
@@ -18,9 +37,15 @@ public sealed class ShortcutEditorItemViewModel : BindableBase {
 	public ShortcutActionDefinition Definition { get; }
 	public string Id => Definition.Id;
 	public ShortcutScope Scope => Definition.Scope;
-	public string ScopeName => ShortcutRegistry.GetScopeDisplayName(Definition.Scope);
+	public string ScopeName => ShortcutScopeFilterOption.ResolveDisplayName(Definition.Scope);
 	public string Title => Definition.Title;
 	public string Description => Definition.Description;
+
+	public void RefreshLocalization() {
+		RaisePropertyChanged(nameof(ScopeName));
+		RaisePropertyChanged(nameof(Title));
+		RaisePropertyChanged(nameof(Description));
+	}
 
 	public ShortcutGesture? LastPreviousPrimary { get; private set; }
 	public ShortcutGesture? LastPreviousSecondary { get; private set; }

@@ -1,0 +1,376 @@
+{
+	"$meta": {
+		"code": "zh-Hans",
+		"nativeName": "简体中文",
+		"englishName": "Chinese (Simplified)",
+		"author": "RainbowWolfer",
+		"isRightToLeft": false
+	},
+	"Common": {
+		"OK": "确定",
+		"Confirm": "确认",
+		"Cancel": "取消",
+		"Close": "关闭",
+		"Save": "保存",
+		"Reset": "重置",
+		"Retry": "重试",
+		"Delete": "删除",
+		"Copy": "复制",
+		"All": "全部",
+		"None": "无",
+		"Hide": "隐藏",
+		"Error": "错误",
+		"Source": "源码",
+		"By": "作者：",
+		"Export": "导出...",
+		"Import": "导入...",
+		"Exporting": "正在导出...",
+		"Unbound": "未绑定",
+		"PressKey": "请按键...",
+		"ClearShortcut": "清除快捷键",
+		"Swap": "互换",
+		"CommonPresets": "常用预设",
+		"ResetToDefault": "恢复默认",
+		"JsonFileFilter": "JSON 文件 (*.json)|*.json|所有文件 (*.*)|*.*",
+		"ZipFileFilter": "ZIP 压缩包|*.zip",
+		"ImageFileFilter": "图片文件|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tiff;*.ico",
+		"AllFileFilter": "所有文件|*.*"
+	},
+	"Enum": {
+		"AppThemeMode": {
+			"FollowSystem": "跟随系统",
+			"Dark": "深色",
+			"Light": "浅色"
+		},
+		"BlacklistDisplayMode": {
+			"Hide": "隐藏帖子",
+			"Overlay": "黑色遮罩",
+			"Blur": "模糊遮挡"
+		},
+		"DownloadItemState": {
+			"Pending": "等待中",
+			"Downloading": "下载中",
+			"Paused": "已暂停",
+			"Completed": "已完成",
+			"Error": "出错",
+			"Canceled": "已取消"
+		},
+		"FileCollisionBehaviorType": {
+			"Skip": "跳过",
+			"SkipIfSameSize": "大小相同时跳过",
+			"Overwrite": "覆盖",
+			"AutoRename": "自动重命名"
+		},
+		"GifAutoPlayType": {
+			"Never": "从不播放",
+			"WhenMouseOver": "悬停时播放",
+			"Always": "可见时播放"
+		},
+		"HolidayOverrideMode": {
+			"Auto": "自动（按真实日期）",
+			"E621Day": "e621 Day（6月21日）",
+			"AccountAnniversary": "账号周年纪念",
+			"NewYear": "新年（1月1日）",
+			"Halloween": "万圣节（10月31日）",
+			"Christmas": "圣诞节（12月24–25日）",
+			"Disabled": "禁用"
+		},
+		"PreviewQuality": {
+			"Preview": "缩略图 (Preview)",
+			"Sample": "高清采样 (Sample)"
+		},
+		"ProxyMode": {
+			"None": "不使用代理",
+			"System": "跟随系统代理",
+			"Custom": "自定义代理"
+		},
+		"ScrubberBarHeight": {
+			"Px1": "1 px",
+			"Px2": "2 px",
+			"Px3": "3 px",
+			"Px4": "4 px",
+			"Px6": "6 px",
+			"Px8": "8 px"
+		},
+		"TimeProgressFormat": {
+			"Time_Total": "已播时间 / 总时长",
+			"Time_Ramaining": "已播时间 / 剩余时间",
+			"Frame_Total": "当前帧 / 总帧数",
+			"Frame_Ramaining": "当前帧 / 剩余帧数"
+		},
+		"VerticalPlacement": {
+			"Top": "顶部",
+			"Bottom": "底部"
+		},
+		"VisualWrapping": {
+			"NoWrap": "不换行",
+			"Wrap": "自动换行"
+		}
+	},
+	"Shortcut": {
+		"Scope": {
+			"All": "全部作用域",
+			"Navigation": "导航与滚动",
+			"Global": "全局与标签页",
+			"PostsGrid": "帖子网格",
+			"PostDetail": "帖子详情",
+			"ImageViewer": "图片查看器",
+			"VideoPlayer": "视频播放器",
+			"RelationsGraph": "关系图谱"
+		}
+	},
+	"Settings": {
+		"DialogTitle": "{0} - 设置",
+		"General": {
+			"Tab": "常规",
+			"SectionAppearance": "外观",
+			"Language": {
+				"Title": "界面语言",
+				"Hint": "切换时即时预览效果，点击取消可恢复原语言。",
+				"FollowSystem": "跟随系统 ({0})",
+				"PseudoLocale": "伪本地化 [开发者 / 布局压测]",
+				"OpenFolder": "打开语言包目录",
+				"OpenFolderError": "无法打开语言包目录"
+			},
+			"Theme": {
+				"Title": "主题",
+				"Hint": "跟随 Windows 或固定为深色 / 浅色。"
+			},
+			"SectionWindowAndTray": "窗口与托盘",
+			"EnableTrayIcon": {
+				"Title": "启用系统托盘图标",
+				"Hint": "在 Windows 通知区域保留快捷入口。"
+			},
+			"SeparateTaskbarIcons": {
+				"Title": "每个站点使用独立任务栏图标",
+				"Hint": "为每个站点窗口单独分组，而不是堆叠在同一图标下。"
+			},
+			"SectionBackupAndTransfer": "备份与迁移",
+			"Package": {
+				"Title": "设置与数据包",
+				"Hint": "按需导出或导入设置、快捷键、视频偏好、书签、标签规则与快捷搜索预设。绝不包含登录凭据。"
+			}
+		},
+		"Shortcuts": {
+			"Tab": "快捷键",
+			"ExportToolTip": "导出设置或快捷键包",
+			"ImportToolTip": "导入设置或快捷键包",
+			"ResetAll": "全部重置",
+			"ResetAllToolTip": "将所有快捷键重置为左手默认键位",
+			"SearchPlaceholder": "搜索快捷键、功能或按键（支持中英文）...",
+			"Hint": "点击主/副键位槽录制按键或鼠标侧键/中键；点击外部或右键可取消录制。",
+			"ShowConflictsOnly": "仅显示冲突",
+			"ConflictBanner": "{count} 个快捷键动作在重叠作用域内存在键位冲突。",
+			"ConflictItem": "{gesture} 与“{title}”冲突",
+			"ColAction": "动作",
+			"ColPrimary": "主键位",
+			"ColSecondary": "副键位",
+			"KeepThis": "保留此项（清除对方）",
+			"ResetConfirmTitle": "重置所有快捷键？",
+			"ResetConfirmMessage": "确定将所有键盘与鼠标快捷键重置为左手默认键位吗？\n\n重置后仍可点击设置窗口的“取消”放弃更改。"
+		},
+		"Browsing": {
+			"Tab": "浏览",
+			"SectionPagination": "分页",
+			"PostsPerPage": {
+				"Title": "每页帖子数量",
+				"Hint": "每页加载的帖子数（1–320，默认 75），下次加载或刷新时生效。",
+				"PresetDefault": "{0}（默认）",
+				"PresetMax": "{0}（API 上限）"
+			},
+			"SectionMediaDisplay": "媒体显示",
+			"PreviewQuality": {
+				"Title": "预览画质",
+				"Hint": "缩略图 (Preview) 仅加载小图；高清采样 (Sample) 会在缩略图后自动升档。"
+			},
+			"GifAutoPlay": {
+				"Title": "GIF 预览自动播放",
+				"Hint": "设置在帖子网格中何时自动播放 GIF 动图。"
+			},
+			"Blacklist": {
+				"Title": "黑名单帖子",
+				"Hint": "隐藏会直接移除匹配项；遮罩与模糊可点击临时揭开。"
+			}
+		},
+		"Video": {
+			"Tab": "视频",
+			"SectionPlaybackDefaults": "播放默认设置",
+			"Volume": {
+				"Title": "音量",
+				"Hint": "视频默认播放音量。"
+			},
+			"MuteAudio": {
+				"Title": "默认静音",
+				"Hint": "打开视频时默认静音播放。"
+			},
+			"LoopPlayback": {
+				"Title": "循环播放",
+				"Hint": "视频播完后自动从头重播。"
+			},
+			"AllowSimultaneous": {
+				"Title": "允许多个视频同时播放",
+				"Hint": "允许多个已打开的窗口同时播放视频，而不是自动暂停其他窗口。隐藏的后台标签页仍会自动暂停。"
+			},
+			"SectionControlBar": "控制栏",
+			"AlwaysShowControls": {
+				"Title": "始终显示控制栏",
+				"Hint": "固定显示播放控制栏，而不是仅在悬停时浮出。"
+			},
+			"ControlLocation": {
+				"Title": "控制栏位置",
+				"Hint": "将播放控制栏放在视频上方或下方。"
+			},
+			"SectionScrubberBar": "迷你进度条",
+			"ShowScrubberBar": {
+				"Title": "显示迷你进度条",
+				"Hint": "隐藏控制栏时在视频边缘显示细长进度条。"
+			},
+			"ScrubberLocation": {
+				"Title": "迷你进度条位置",
+				"Hint": "将迷你进度条固定在视频顶部或底部边缘。"
+			},
+			"ScrubberHeight": {
+				"Title": "迷你进度条高度",
+				"Hint": "迷你进度条的像素粗细。"
+			},
+			"SectionTimeDisplay": "时间显示",
+			"ShowTimeDisplay": {
+				"Title": "显示时间 / 帧数",
+				"Hint": "在控制栏上显示播放时长或帧进度。"
+			},
+			"TimeFormat": {
+				"Title": "时间格式",
+				"Hint": "选择时间或帧数显示格式（也可在控制栏直接点击切换）。"
+			},
+			"SectionToolbarButtons": "工具栏按钮",
+			"NextPrevFrameButton": "上一帧 / 下一帧按钮",
+			"LoopButton": "循环按钮",
+			"ReversePlaybackButton": "倒放按钮",
+			"VolumeButton": "音量按钮"
+		},
+		"Download": {
+			"Tab": "下载",
+			"SectionDestination": "保存位置",
+			"GroupBySearchedTags": {
+				"Title": "按搜索标签分组至子文件夹",
+				"Hint": "例如：wallpaper, anthro, rating:s → anthro, rating_s, wallpaper/"
+			},
+			"GroupByAuthorTagOnly": {
+				"Title": "按画师 (artist) / 导演 (director) 标签分组",
+				"Hint": "使用 artist 或 director 标签建子文件夹；存在多个时按字母排序。"
+			},
+			"SectionQueueAndCollisions": "队列与冲突",
+			"MaxConcurrent": {
+				"Title": "最大并发下载数",
+				"Hint": "同时进行的下载任务上限（1–10）。"
+			},
+			"FileCollision": {
+				"Title": "文件已存在时",
+				"Hint": "发生同名冲突时的处理策略：跳过、覆盖或自动重命名。"
+			},
+			"SectionFileNaming": "文件命名模板",
+			"PreviewFormat": "预览：{0}"
+		},
+		"Storage": {
+			"Tab": "存储与缓存",
+			"SectionMemoryCache": "内存缓存",
+			"MemoryCacheLimit": {
+				"Title": "内存缓存上限 (MB)",
+				"Hint": "将近期浏览的媒体保留在内存中以秒开切换。0 表示无限制。"
+			},
+			"SectionDiskCache": "磁盘缓存",
+			"EnableDiskCache": {
+				"Title": "启用本地磁盘媒体缓存",
+				"Hint": "将预览与媒体缓存到磁盘（与下载目录分离）。"
+			},
+			"CacheFolder": "缓存文件夹",
+			"CacheFolderHint": "留空时默认使用当前应用数据目录下的 MediaCache 文件夹。",
+			"DiskCacheLimit": {
+				"Title": "磁盘缓存上限 (GB)",
+				"Hint": "超过该容量后自动清理最早的缓存文件（1–512 GB）。"
+			},
+			"OpenCacheFolder": "打开缓存文件夹",
+			"ClearCache": "清理缓存",
+			"SectionAppFolders": "应用目录",
+			"ExecutableFolder": "程序目录",
+			"AppDataFolder": "数据目录",
+			"ModePortableTitle": "数据存储模式：便携模式 (UserData)",
+			"ModeStandardTitle": "数据存储模式：标准模式 (AppData\\Local)",
+			"ModePortableDesc": "设置、标签页、收藏夹与日志均保存在 YiffBrowser.exe 同级的 UserData 文件夹中。",
+			"ModeStandardDesc": "设置、标签页、收藏夹与日志均保存在 Windows 用户目录 (%LocalAppData%) 中。",
+			"SwitchToAppData": "切换至 AppData...",
+			"SwitchToPortable": "切换至便携模式...",
+			"ModeDialogTitle": "数据存储模式",
+			"SwitchConfirmTitle": "切换数据存储模式",
+			"SwitchConfirmMessage": "确定将数据存储模式切换为 {mode} 吗？\n\n当前目录：\n{current}\n\n目标目录：\n{target}\n\n• 是：复制当前设置、已开标签页、收藏夹和数据库到目标目录并重启。\n• 否：不复制当前数据直接切换模式并重启。\n• 取消：保持当前模式。",
+			"ModeNamePortable": "便携模式 (UserData)",
+			"ModeNameStandard": "标准模式 (AppData\\Local)",
+			"CacheFolderTitle": "媒体缓存文件夹",
+			"CacheFolderMissing": "该文件夹尚不存在：\n{0}\n\n请先保存设置以创建并使用该目录。",
+			"CacheFolderOpenError": "无法打开缓存文件夹",
+			"CacheFolderNestedError": "新缓存文件夹不能位于当前缓存文件夹内部，反之亦然。",
+			"ClearCachePendingNote": "\n\n上方新输入的目录在保存设置前不会生效。本次将清理当前正在使用的缓存：\n{0}",
+			"ClearCacheConfirmTitle": "清理媒体缓存？",
+			"ClearCacheConfirmMessage": "确定删除本地缓存的所有缩略图、采样图与媒体文件吗？\n\n{path}\n\n此操作无法撤销，不会影响下载文件夹中的内容，正在占用的文件可能会被跳过。{note}",
+			"ClearCacheSuccess": "已清理 {deleted} 个缓存文件以及内存中未使用的媒体。",
+			"ClearCacheSuccessWithSkipped": "已清理 {deleted} 个缓存文件以及内存中未使用的媒体。有 {skipped} 个文件正在使用中无法删除。",
+			"ClearCacheTitle": "媒体缓存",
+			"ClearCacheError": "清理媒体缓存失败",
+			"MigrateCacheTitle": "迁移媒体缓存？",
+			"MigrateCacheMessage": "媒体缓存文件夹即将变更。\n\n是否将现有缓存迁移至：\n{0}\n\n选“是”会移动现有文件（可能耗时较长）；选“否”则保留旧目录并在新目录重新开始缓存。"
+		},
+		"Network": {
+			"Tab": "网络与站点",
+			"SectionProxy": "代理",
+			"ProxyMode": {
+				"Title": "代理模式",
+				"Hint": "保存后立即生效。"
+			},
+			"Host": "主机",
+			"Port": "端口",
+			"UsernameOptional": "用户名（可选）",
+			"PasswordOptional": "密码（可选）",
+			"ProxyHostRequired": "使用自定义代理时必须填写主机地址。",
+			"SectionSites": "站点列表",
+			"NavigateToWebsite": "在浏览器中访问"
+		},
+		"About": {
+			"Tab": "关于",
+			"Repository": "项目仓库",
+			"SectionEnvironment": "运行环境",
+			"Product": "产品",
+			"Runtime": "运行时",
+			"OperatingSystem": "操作系统",
+			"Architecture": "架构",
+			"ArchitectureProcess": "/ 进程",
+			"StartedAt": "启动时间",
+			"StartupTime": "启动耗时",
+			"SessionId": "会话 ID",
+			"ExportDiagnostics": "导出诊断包 (.zip)",
+			"DiagnosticsDialogTitle": "生成诊断文件",
+			"DiagnosticsError": "生成诊断文件失败",
+			"OpenSourceDependencies": "开源依赖",
+			"PlaygroundHint": "再点击 {count} 次解锁...",
+			"Playground": {
+				"Title": "游乐场 (Playground)",
+				"Hint": "无需重启即可实时预览节日彩蛋与特效。",
+				"HolidayPreview": "节日预览",
+				"HolidayHint": "立即应用到所有已打开窗口。",
+				"Confetti": "放彩纸"
+			}
+		},
+		"Package": {
+			"ExportTitle": "导出设置包",
+			"ImportTitle": "导入设置包",
+			"ExportCompleteTitle": "导出完成",
+			"ExportCompleteMessage": "设置包已成功导出至：\n{0}",
+			"ExportError": "导出设置包失败",
+			"ImportError": "导入设置包失败",
+			"ImportReplaceWarning": "\n\n所选列表模块（书签 / 标签规则 / 快捷预设）将覆盖替换现有数据。",
+			"ImportConfirmTitle": "确认导入",
+			"ImportConfirmMessage": "确定立即导入所选配置吗？更改将立即生效。{0}",
+			"ImportCompleteTitle": "导入完成"
+		},
+		"SaveError": "保存设置失败"
+	}
+}

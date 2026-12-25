@@ -5,6 +5,17 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\YiffBrowser.Strings.Generator\YiffBrowser.Strings.Generator.csproj"
+						  OutputItemType="Analyzer"
+						  ReferenceOutputAssembly="false" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<EmbeddedResource Include="Locales\*.json" />
+		<AdditionalFiles Include="Locales\en.json" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<Compile Update="AppStrings.Designer.cs">
 			<DesignTime>True</DesignTime>
 			<AutoGen>True</AutoGen>
