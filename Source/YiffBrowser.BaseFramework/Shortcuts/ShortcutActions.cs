@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using YiffBrowser.BaseFramework.Localization;
 
 namespace YiffBrowser.BaseFramework.Shortcuts;
 
@@ -284,6 +285,12 @@ public static class ShortcutRegistry {
 		ShortcutScope.RelationsGraph => "Relations Graph",
 		_ => scope.ToString(),
 	};
+
+	public static string GetLocalizedScopeDisplayName(ShortcutScope scope) {
+		string key = $"Shortcut.Scope.{scope}";
+		string value = LocalizationService.Instance.GetString(key);
+		return string.Equals(value, key, StringComparison.Ordinal) ? GetScopeDisplayName(scope) : value;
+	}
 
 	/// <summary>
 	/// Returns true when two scopes can be active simultaneously and therefore share a conflict domain.

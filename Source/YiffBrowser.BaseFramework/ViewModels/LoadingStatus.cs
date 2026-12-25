@@ -1,6 +1,8 @@
 ﻿using DevExpress.Mvvm;
 using RW.Common.Helpers;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.BaseFramework.ViewModels;
 
@@ -93,40 +95,43 @@ public class LoadingStatus : BindableBase {
 		set => SetProperty(() => ElapsedTimeSpan, value);
 	}
 
-	public void Initialize(string downloadInfo = "Initializing") {
+	public void Initialize(string? downloadInfo = null) {
+		string resolvedInfo = downloadInfo ?? LocalizationService.Instance.GetString(LocKeys.Download_Status_Initializing);
 		ShowLoading = true;
 		Progress = null;
 		ErrorMessage = string.Empty;
 		FailureKind = HttpFailureKind.None;
 		ServerMessage = null;
 		RetryAfterSeconds = null;
-		DownloadInfo = downloadInfo;
+		DownloadInfo = resolvedInfo;
 		SpeedText = "—";
 		EtaText = "—";
 		BytesPerSecond = 0;
 		BytesRemaining = 0;
 		StartDateTime = DateTime.Now;
-		ToolTip =
-			"Start Downloading\n" +
-			$"Start DateTime: {StartDateTime}";
+		ToolTip = LocalizationService.Instance.FormatNamed(
+			LocKeys.Download_ToolTips_StatusStart,
+			("start", StartDateTime));
 	}
 
-	public void Done(string downloadInfo = "Downloaded") {
+	public void Done(string? downloadInfo = null) {
+		string resolvedInfo = downloadInfo ?? LocalizationService.Instance.GetString(LocKeys.Download_Status_Downloaded);
 		ShowLoading = false;
 		ErrorMessage = string.Empty;
 		FailureKind = HttpFailureKind.None;
 		ServerMessage = null;
 		RetryAfterSeconds = null;
-		DownloadInfo = downloadInfo;
+		DownloadInfo = resolvedInfo;
 		SpeedText = "—";
 		EtaText = "—";
 		BytesPerSecond = 0;
 		BytesRemaining = 0;
 		EndDateTime = DateTime.Now;
-		ToolTip =
-			$"{downloadInfo}\n" +
-			$"Start DateTime: {StartDateTime}\n" +
-			$"End DateTime: {EndDateTime}";
+		ToolTip = LocalizationService.Instance.FormatNamed(
+			LocKeys.Download_ToolTips_StatusDone,
+			("info", resolvedInfo),
+			("start", StartDateTime),
+			("end", EndDateTime));
 	}
 
 	public void Error(string errorMessage, string? detail = null) {
@@ -137,12 +142,14 @@ public class LoadingStatus : BindableBase {
 		BytesPerSecond = 0;
 		BytesRemaining = 0;
 		EndDateTime = DateTime.Now;
-		string timeInfo =
-			$"Start DateTime: {StartDateTime}\n" +
-			$"End DateTime: {EndDateTime}";
-		ToolTip = detail.IsNotBlank()
-			? $"{detail}\n{timeInfo}"
-			: $"Download Error\n{timeInfo}";
+		string detailText = detail.IsNotBlank()
+			? detail
+			: LocalizationService.Instance.GetString(LocKeys.Download_ToolTips_StatusErrorGeneric);
+		ToolTip = LocalizationService.Instance.FormatNamed(
+			LocKeys.Download_ToolTips_StatusError,
+			("detail", detailText),
+			("start", StartDateTime),
+			("end", EndDateTime));
 	}
 
 	public void ErrorClose(string errorMessage, string? detail = null) {
@@ -178,12 +185,12 @@ public class LoadingStatus : BindableBase {
 		BytesPerSecond = bytesPerSecond;
 		BytesRemaining = bytesRemaining;
 		ElapsedTimeSpan = DateTime.Now - StartDateTime;
-		ToolTip =
-			"Downloading\n" +
-			$"Start DateTime: {StartDateTime}\n" +
-			$"Elapsed TimeSpan: {ElapsedTimeSpan}\n" +
-			$"Speed: {speedText}\n" +
-			$"Time remaining: {etaText}";
+		ToolTip = LocalizationService.Instance.FormatNamed(
+			LocKeys.Download_ToolTips_StatusProgress,
+			("start", StartDateTime),
+			("elapsed", ElapsedTimeSpan),
+			("speed", speedText),
+			("eta", etaText));
 	}
 
 	/// <summary>Browser-style remaining time, e.g. "12s left", "3m left", "1h 05m left".</summary>
@@ -194,13 +201,20 @@ public class LoadingStatus : BindableBase {
 
 		TimeSpan eta = TimeSpan.FromSeconds(bytesRemaining / bytesPerSecond);
 		if (eta.TotalHours >= 1) {
-			return $"{(int)eta.TotalHours}h {eta.Minutes:D2}m left";
+			return LocalizationService.Instance.FormatNamed(
+				LocKeys.Download_Eta_HoursMinutes,
+				("hours", (int)eta.TotalHours),
+				("minutes", eta.Minutes));
 		}
 
 		if (eta.TotalMinutes >= 1) {
-			return $"{(int)eta.TotalMinutes}m left";
+			return LocalizationService.Instance.FormatNamed(
+				LocKeys.Download_Eta_Minutes,
+				("minutes", (int)eta.TotalMinutes));
 		}
 
-		return $"{Math.Max(1, (int)Math.Ceiling(eta.TotalSeconds))}s left";
+		return LocalizationService.Instance.FormatNamed(
+			LocKeys.Download_Eta_Seconds,
+			("seconds", Math.Max(1, (int)Math.Ceiling(eta.TotalSeconds))));
 	}
 }

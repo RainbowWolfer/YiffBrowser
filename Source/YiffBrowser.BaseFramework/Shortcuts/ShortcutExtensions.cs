@@ -1,9 +1,11 @@
 using RW.Common.WPF.Helpers;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using YiffBrowser.BaseFramework.Localization;
 
 namespace YiffBrowser.BaseFramework.Shortcuts;
 
@@ -13,14 +15,22 @@ namespace YiffBrowser.BaseFramework.Shortcuts;
 public static class ShortcutUI {
 	private static readonly List<WeakReference<FrameworkElement>> TrackedElements = [];
 	private static bool subscribed;
+	private static bool languageSubscribed;
 
 	private static void EnsureSubscribed() {
-		if (subscribed) {
-			return;
-		}
-		if (ShortcutService.Instance is { } svc) {
+		if (!subscribed && ShortcutService.Instance is { } svc) {
 			svc.ShortcutsChanged += OnShortcutsChanged;
 			subscribed = true;
+		}
+		if (!languageSubscribed) {
+			TranslationSource.Instance.PropertyChanged += OnTranslationPropertyChanged;
+			languageSubscribed = true;
+		}
+	}
+
+	private static void OnTranslationPropertyChanged(object? sender, PropertyChangedEventArgs e) {
+		if (e.PropertyName == nameof(TranslationSource.Version)) {
+			OnShortcutsChanged(sender, EventArgs.Empty);
 		}
 	}
 

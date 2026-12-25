@@ -10,9 +10,13 @@ public sealed class EnumTextExtension : MarkupExtension {
 	[ConstructorArgument("value")]
 	public BindingBase? Value { get; set; }
 
+	public string? Path { get; set; }
+
 	public EnumTextExtension() { }
 
 	public EnumTextExtension(BindingBase value) => Value = value;
+
+	public EnumTextExtension(string path) => Path = path;
 
 	public override object ProvideValue(IServiceProvider serviceProvider) {
 		MultiBinding multiBinding = new() {
@@ -27,6 +31,10 @@ public sealed class EnumTextExtension : MarkupExtension {
 
 		if (Value != null) {
 			multiBinding.Bindings.Add(Value);
+		} else if (!string.IsNullOrWhiteSpace(Path)) {
+			multiBinding.Bindings.Add(new Binding(Path) {
+				Mode = BindingMode.OneWay,
+			});
 		}
 
 		return multiBinding.ProvideValue(serviceProvider);

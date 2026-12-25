@@ -30,7 +30,12 @@
 		"ClearShortcut": "Unpaw shortcut",
 		"Swap": "Switch Paws",
 		"CommonPresets": "Treat presets",
-		"ResetToDefault": "Back to puppy defaults"
+		"ResetToDefault": "Back to puppy defaults",
+		"SelectAll": "All Paws!",
+		"ClearAll": "Drop All",
+		"ImportAction": "Unpack",
+		"Remove": "Shoo",
+		"Customize": "Tweak Paws..."
 	},
 	"Enum": {
 		"AppThemeMode": {
@@ -58,6 +63,62 @@
 			"None": "Direct Paws",
 			"System": "Pack Tunnel (System)",
 			"Custom": "Secret Burrow"
+		},
+		"SearchRating": {
+			"All": "Rating: All Floofs",
+			"Safe": "Rating: Pure Boop (Safe)",
+			"Questionable": "Rating: Spicy? (Questionable)",
+			"Explicit": "Rating: Very Lewd! (Explicit)"
+		},
+		"SortBy": {
+			"Default": "Sort: Default",
+			"New": "Sort: Fresh!",
+			"Score": "Sort: Most Boops",
+			"FavCount": "Sort: Most Shinies",
+			"Rank": "Sort: Top Dog",
+			"Random": "Sort: Zoomie Dice"
+		},
+		"PostTabKind": {
+			"Search": "Sniff",
+			"Pool": "Pool Pile",
+			"Relations": "Pack Tree",
+			"Set": "Bundle Set",
+			"Collection": "Stash Box"
+		}
+	},
+	"Tray": {
+		"ShowWindow": "Pop Out Den",
+		"DisableTrayIcon": "Tuck Tiny Paw Away",
+		"Exit": "Nap Time (Exit)"
+	},
+	"Dialog": {
+		"Exit": {
+			"Message": "Awoo~ Are you sure you wanna curl up and quit Yiff Browser?"
+		}
+	},
+	"Download": {
+		"DialogTitle": "{0} - Fetchies Basket",
+		"Tabs": {
+			"Active": "Fetching ({0})",
+			"Completed": "Brought Back ({0})",
+			"Failed": "Dropped ({0})"
+		},
+		"Empty": {
+			"ActiveTitle": "No active fetchies!",
+			"ActiveHint": "Woof~ Queued and zooming fetchies show up here.",
+			"CompletedTitle": "Basket is empty!",
+			"CompletedHint": "Shinies brought safely to your den sit here.",
+			"FailedTitle": "No dropped sticks!",
+			"FailedHint": "Yip! Tripped or canceled fetchies appear here."
+		},
+		"Status": {
+			"PendingInQueue": "Waiting for treats in queue",
+			"WaitingForSlot": "Waiting for an open paw",
+			"Downloading": "Fetching...",
+			"Paused": "Taking a lil nap",
+			"Canceled": "Shooed away",
+			"Downloaded": "Fetched! *tail wag*",
+			"Skipped": "Sniffed & skipped"
 		}
 	},
 	"Shortcut": {
@@ -70,6 +131,29 @@
 			"ImageViewer": "Big Looker",
 			"VideoPlayer": "Moving Arties",
 			"RelationsGraph": "Pack Tree"
+		},
+		"CheatSheet": {
+			"Title": "Pawbinds Cheat Sheet OwO",
+			"Subtitle": "Left-paw control guide — updates live whenever you move your paws!",
+			"CloseToolTip": "Tuck away (Esc / F1)",
+			"SearchPlaceholder": "Sniff pawbinds by action, scope, or key..."
+		},
+		"Action": {
+			"Global": {
+				"BossKey": { "Title": "*Hides Under Tail!* (Boss Key)", "Desc": "Poof! Instantly blur and tuck the window out of sight." },
+				"NewTab": { "Title": "New Den Tab", "Desc": "Open a fresh sniffing tab." },
+				"OpenDownloads": { "Title": "Open Fetchies", "Desc": "Peek inside the fetchies basket." },
+				"OpenSettings": { "Title": "Open Pawferences", "Desc": "Customize your den and pawbinds." }
+			},
+			"Detail": {
+				"ToggleFavorite": { "Title": "Boop Shiny Fav!", "Desc": "Stash or unstashing the current artie in your favorites." },
+				"VoteUp": { "Title": "Good Boy! (Upvote)", "Desc": "Give this artie a happy tail-wagging upvote." },
+				"VoteDown": { "Title": "Hiss! (Downvote)", "Desc": "Give this artie a grumpy downvote." },
+				"Download": { "Title": "Fetch! *tail wag*", "Desc": "Grab this artie and bring it to your den." }
+			},
+			"Posts": {
+				"Download": { "Title": "Fetch Focused / Selected", "Desc": "Bring selected arties (or the focused one) back to your den." }
+			}
 		}
 	},
 	"Settings": {

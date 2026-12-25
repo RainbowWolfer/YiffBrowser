@@ -31,6 +31,13 @@
 		"Swap": "Swap",
 		"CommonPresets": "Common presets",
 		"ResetToDefault": "Reset to default",
+		"BrowseFolder": "Edit",
+		"OpenInExplorer": "Show",
+		"SelectAll": "Select All",
+		"ClearAll": "Clear All",
+		"ImportAction": "Import",
+		"Remove": "Remove",
+		"Customize": "Customize...",
 		"JsonFileFilter": "JSON Files (*.json)|*.json|All Files (*.*)|*.*",
 		"ZipFileFilter": "Zip File|*.zip",
 		"ImageFileFilter": "Picture File|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tiff;*.ico",
@@ -105,6 +112,193 @@
 		"VisualWrapping": {
 			"NoWrap": "No wrap",
 			"Wrap": "Wrap"
+		},
+		"DownloadMode": {
+			"None": "None",
+			"DownloadSelected": "Download Selected Posts",
+			"DownloadCurrentPage": "Download Current Page",
+			"CustomDownload": "Custom Download"
+		},
+		"E621FileType": {
+			"Unknown": "Unknown",
+			"PNG": "PNG",
+			"JPG": "JPG",
+			"GIF": "GIF",
+			"WEBM": "WEBM",
+			"SWF": "SWF",
+			"MP4": "MP4",
+			"WEBP": "WEBP"
+		},
+		"ModuleType": {
+			"E621": "E621",
+			"E6AI": "E6AI",
+			"E926": "E926",
+			"Floofgens": "Floofgens",
+			"BlepArt": "Blep.art"
+		},
+		"PostTabKind": {
+			"Search": "Search",
+			"Pool": "Pool",
+			"Relations": "Relations",
+			"Set": "Set",
+			"Collection": "Collection"
+		},
+		"RelationGraphOrientation": {
+			"TopDown": "Top-Down",
+			"LeftRight": "Left-Right"
+		},
+		"RelationNodeRole": {
+			"Current": "Current",
+			"CurrentRoot": "Current (Root)",
+			"Root": "Root",
+			"Parent": "Parent",
+			"Ancestor": "Ancestor",
+			"Sibling": "Sibling",
+			"Child": "Child",
+			"Descendant": "Descendant",
+			"Related": "Related"
+		},
+		"SearchRating": {
+			"All": "Rating: All",
+			"Safe": "Rating: Safe",
+			"Questionable": "Rating: Questionable",
+			"Explicit": "Rating: Explicit"
+		},
+		"MetaCompare": {
+			"None": "Any",
+			"Equal": "=",
+			"Greater": ">",
+			"GreaterOrEqual": "≥",
+			"Less": "<",
+			"LessOrEqual": "≤",
+			"Range": "[ ... ]"
+		},
+		"SortBy": {
+			"Default": "Sort by: Default",
+			"New": "Sort by: New",
+			"Score": "Sort by: Score",
+			"FavCount": "Sort by: FavCount",
+			"Rank": "Sort by: Rank",
+			"Random": "Sort by: Random"
+		},
+		"SoundWarningType": {
+			"None": "None",
+			"NoSound": "No Sound",
+			"Sound": "Sound",
+			"SoundWarning": "Sound Warning"
+		}
+	},
+	"Tray": {
+		"ShowWindow": "Show Window",
+		"DisableTrayIcon": "Disable Tray Icon",
+		"Exit": "Exit"
+	},
+	"Dialog": {
+		"Exit": {
+			"Message": "Are you sure to quit Yiff Browser?"
+		}
+	},
+	"Playback": {
+		"CycleTimeFormatToolTip": "Click to cycle time display format",
+		"TimeTotal": "Elapsed / Total",
+		"TimeRemaining": "Elapsed / Remaining",
+		"FrameTotal": "Frame / Total",
+		"FrameRemaining": "Frame / Remaining",
+		"PlayPauseToolTip": "Toggle Play/Pause",
+		"PreviousFrameToolTip": "Previous Frame",
+		"NextFrameToolTip": "Next Frame",
+		"LoopToolTip": "Loop",
+		"ReverseToolTip": "Reverse Playback",
+		"VolumeToolTip": "Volume"
+	},
+	"NameTemplate": {
+		"Empty": "File name template cannot be empty.",
+		"UnexpectedClosing": "Unexpected '>' at position {pos}.",
+		"NestedOpening": "Nested or consecutive '<' found at position {pos} (e.g., <<id>> is not allowed).",
+		"MissingClosing": "Missing closing '>'.",
+		"UnsupportedFlag": "Unsupported flag: {flag}",
+		"MissingPrimaryId": "Template must contain at least <id> or <md5> to prevent file overwriting.",
+		"InvalidChar": "Template contains invalid file name character: '{ch}'"
+	},
+	"Download": {
+		"DialogTitle": "{0} - Downloads",
+		"Tabs": {
+			"Active": "Downloading ({0})",
+			"Completed": "Completed ({0})",
+			"Failed": "Failed ({0})"
+		},
+		"Actions": {
+			"PauseAll": "Pause All",
+			"ResumeAll": "Resume All",
+			"CancelAll": "Cancel All",
+			"ClearCompleted": "Clear Completed",
+			"RetryAll": "Retry All",
+			"ClearFailed": "Clear Failed",
+			"Pause": "Pause",
+			"Resume": "Resume",
+			"Retry": "Retry",
+			"Cancel": "Cancel",
+			"OpenFolder": "Open Folder",
+			"CopyUrl": "Copy Download URL",
+			"CopyFilePath": "Copy File Path",
+			"CopyFileName": "Copy File Name",
+			"RemoveFromList": "Remove from List"
+		},
+		"Confirm": {
+			"CancelAll": "Cancel all active downloads?",
+			"ClearCompleted": "Clear all completed downloads?",
+			"RetryFailed": "Retry all failed downloads?",
+			"ClearFailed": "Clear all failed downloads?"
+		},
+		"ToolTips": {
+			"Speed": "Speed",
+			"TimeRemaining": "Time remaining",
+			"OverallSpeed": "Overall speed",
+			"OverallTimeRemaining": "Overall time remaining",
+			"StatusStart": "Start Downloading\nStart DateTime: {start}",
+			"StatusDone": "{info}\nStart DateTime: {start}\nEnd DateTime: {end}",
+			"StatusError": "{detail}\nStart DateTime: {start}\nEnd DateTime: {end}",
+			"StatusErrorGeneric": "Download Error",
+			"StatusProgress": "Downloading\nStart DateTime: {start}\nElapsed TimeSpan: {elapsed}\nSpeed: {speed}\nTime remaining: {eta}"
+		},
+		"Empty": {
+			"ActiveTitle": "No active downloads",
+			"ActiveHint": "Queued and in-progress downloads appear here.",
+			"CompletedTitle": "No completed downloads",
+			"CompletedHint": "Successfully finished downloads appear here.",
+			"FailedTitle": "No failed downloads",
+			"FailedHint": "Failed and canceled downloads appear here."
+		},
+		"Status": {
+			"Initializing": "Initializing",
+			"StartingBatch": "Starting Batch Download",
+			"NoActive": "No active downloads",
+			"PendingInQueue": "Pending in Queue",
+			"WaitingForSlot": "Waiting for available slot",
+			"Downloading": "Downloading",
+			"Resuming": "Resuming",
+			"Paused": "Paused",
+			"Canceled": "Canceled",
+			"Downloaded": "Downloaded",
+			"DownloadedResumed": "Downloaded (resumed)",
+			"DownloadedBytes": "{size} downloaded",
+			"Skipped": "Skipped",
+			"SkippedAlreadyComplete": "Skipped: local file already complete",
+			"SkippedSameSize": "Skipped: file already exists with the same size",
+			"SkippedExists": "Skipped: file already exists"
+		},
+		"Overall": {
+			"FinishedActive": "{finished} / {total} finished · {active} active",
+			"SummaryParts": "{finished} / {total} · {parts}",
+			"PartDownloading": "{count} downloading",
+			"PartPending": "{count} pending",
+			"PartPaused": "{count} paused",
+			"Separator": " · "
+		},
+		"Eta": {
+			"HoursMinutes": "{hours}h {minutes:D2}m left",
+			"Minutes": "{minutes}m left",
+			"Seconds": "{seconds}s left"
 		}
 	},
 	"Shortcut": {
@@ -117,6 +311,143 @@
 			"ImageViewer": "Image Viewer",
 			"VideoPlayer": "Video Player",
 			"RelationsGraph": "Relations Graph"
+		},
+		"CheatSheet": {
+			"Title": "Keyboard & Mouse Shortcuts",
+			"Subtitle": "Full left-hand control reference — updates live when you rebind shortcuts.",
+			"CloseToolTip": "Close (Esc / F1)",
+			"SearchPlaceholder": "Filter shortcuts by action, scope, or key..."
+		},
+		"Action": {
+			"Nav": {
+				"Up": { "Title": "Move Up / Scroll Up", "Desc": "Move selection cursor up in grids, lists, and menus, or scroll up in scrollable panels." },
+				"Down": { "Title": "Move Down / Scroll Down", "Desc": "Move selection cursor down in grids, lists, and menus, or scroll down in scrollable panels." },
+				"Left": { "Title": "Move Left / Collapse", "Desc": "Move selection cursor left, close submenu, or scroll left." },
+				"Right": { "Title": "Move Right / Expand", "Desc": "Move selection cursor right, open submenu, or scroll right." },
+				"Confirm": { "Title": "Confirm / Open", "Desc": "Open focused post, execute focused menu item, or activate focused control." },
+				"Back": { "Title": "Back", "Desc": "Navigate back one level: close context menu, exit post detail, exit tab overview, or return focus to main content." },
+				"Cancel": { "Title": "Cancel / Dismiss", "Desc": "Dismiss menus, popups, overlays, selection, text focus, or exit the current view." },
+				"Forward": { "Title": "Forward (Reopen Last Post)", "Desc": "Reopen the last viewed post when browsing the posts grid." },
+				"ContextMenu": { "Title": "Open Context Menu", "Desc": "Open the context menu for the currently focused post, tag, or viewer." },
+				"ScrollUp": { "Title": "Scroll Up", "Desc": "Scroll the active ScrollViewer up without changing selection." },
+				"ScrollDown": { "Title": "Scroll Down", "Desc": "Scroll the active ScrollViewer down without changing selection." },
+				"ScrollLeft": { "Title": "Scroll Left", "Desc": "Scroll the active ScrollViewer left without changing selection." },
+				"ScrollRight": { "Title": "Scroll Right", "Desc": "Scroll the active ScrollViewer right without changing selection." },
+				"ScrollTop": { "Title": "Scroll to Top", "Desc": "Jump to the top of the active ScrollViewer." },
+				"ScrollBottom": { "Title": "Scroll to Bottom", "Desc": "Jump to the bottom of the active ScrollViewer." },
+				"NextRegion": { "Title": "Next Focus Region", "Desc": "Cycle keyboard focus across Main Content, Left Tags, Right Details, and Bottom Dock." },
+				"PreviousRegion": { "Title": "Previous Focus Region", "Desc": "Cycle keyboard focus backward across UI regions." }
+			},
+			"Global": {
+				"BossKey": { "Title": "Quick Blur / Boss Key", "Desc": "Instantly blur and hide the current window." },
+				"ToggleFullscreen": { "Title": "Toggle Fullscreen", "Desc": "Enter or exit borderless fullscreen mode for the current window." },
+				"CheatSheet": { "Title": "Shortcut Cheat Sheet", "Desc": "Show or hide the live keyboard shortcut reference overlay." },
+				"Search": { "Title": "Open Search", "Desc": "Open and focus the tag search popup." },
+				"NewTab": { "Title": "New Tab", "Desc": "Open a new browsing tab." },
+				"CloseTab": { "Title": "Close Current Tab", "Desc": "Close the currently active tab." },
+				"ReopenClosedTab": { "Title": "Reopen Closed Tab", "Desc": "Restore the most recently closed tab batch." },
+				"NextTab": { "Title": "Next Tab", "Desc": "Immediately switch to the next tab in the tab bar." },
+				"PreviousTab": { "Title": "Previous Tab", "Desc": "Immediately switch to the previous tab in the tab bar." },
+				"TabSwitcherNext": { "Title": "Recent Tab Switcher (Next)", "Desc": "Open the MRU tab switcher overlay and step to the next recently used tab (release Ctrl to switch)." },
+				"TabSwitcherPrevious": { "Title": "Recent Tab Switcher (Previous)", "Desc": "Open the MRU tab switcher overlay and step backward through recently used tabs." },
+				"SwitchToTab1": { "Title": "Switch to Tab 1", "Desc": "Jump directly to the 1st tab." },
+				"SwitchToTab2": { "Title": "Switch to Tab 2", "Desc": "Jump directly to the 2nd tab." },
+				"SwitchToTab3": { "Title": "Switch to Tab 3", "Desc": "Jump directly to the 3rd tab." },
+				"SwitchToTab4": { "Title": "Switch to Tab 4", "Desc": "Jump directly to the 4th tab." },
+				"SwitchToTab5": { "Title": "Switch to Tab 5", "Desc": "Jump directly to the 5th tab." },
+				"SwitchToTab6": { "Title": "Switch to Tab 6", "Desc": "Jump directly to the 6th tab." },
+				"SwitchToTab7": { "Title": "Switch to Tab 7", "Desc": "Jump directly to the 7th tab." },
+				"SwitchToTab8": { "Title": "Switch to Tab 8", "Desc": "Jump directly to the 8th tab." },
+				"SwitchToLastTab": { "Title": "Switch to Last Tab", "Desc": "Jump directly to the last open tab." },
+				"TabOverview": { "Title": "Toggle Tab Overview", "Desc": "Switch between the active tab and Tab Overview." },
+				"OpenDownloads": { "Title": "Open Downloads", "Desc": "Open the download manager window." },
+				"OpenSettings": { "Title": "Open Settings", "Desc": "Open the application settings dialog." },
+				"SwitchTheme": { "Title": "Switch Theme", "Desc": "Toggle between Dark and Light theme." },
+				"OpenTagsPanel": { "Title": "Tags Management Panel", "Desc": "Open and focus the Tags Management dock panel." },
+				"OpenPoolsPanel": { "Title": "Pools & Sets Panel", "Desc": "Open and focus the Pools & Sets dock panel." },
+				"OpenSearchHistoryPanel": { "Title": "Search History Panel", "Desc": "Open and focus the Search History dock panel." },
+				"OpenClosedTabsPanel": { "Title": "Closed Tabs Panel", "Desc": "Open and focus the Closed Tabs dock panel." },
+				"OpenCollectionsPanel": { "Title": "Collections Panel", "Desc": "Open and focus the Local Collections dock panel." },
+				"ToggleDockCollapse": { "Title": "Collapse / Expand Bottom Dock", "Desc": "Toggle the collapsed state of the bottom dock area." }
+			},
+			"Posts": {
+				"ToggleSelectCard": { "Title": "Toggle Card Selection", "Desc": "Check or uncheck the focused post card (automatically enters multi-select mode)." },
+				"ToggleMultiSelect": { "Title": "Toggle Multi-Select Mode", "Desc": "Enter or exit multi-select mode in the posts grid." },
+				"SelectAll": { "Title": "Select All Posts", "Desc": "Select all posts on the current page." },
+				"InvertSelection": { "Title": "Invert Selection", "Desc": "Invert the current multi-selection on this page." },
+				"ClearSelection": { "Title": "Clear Selection", "Desc": "Clear all selected posts on this page." },
+				"PreviousPage": { "Title": "Previous Page", "Desc": "Navigate to the previous page of results." },
+				"NextPage": { "Title": "Next Page", "Desc": "Navigate to the next page of results." },
+				"JumpPage": { "Title": "Jump to Page", "Desc": "Open the page number jump popup." },
+				"Refresh": { "Title": "Refresh Posts", "Desc": "Reload posts on the current page." },
+				"Download": { "Title": "Download Focused / Selected", "Desc": "Download selected posts (if any) or the currently focused post." },
+				"LocateLastViewed": { "Title": "Locate Last Viewed Post", "Desc": "Scroll to and focus the last viewed post in the grid." },
+				"CopyLink": { "Title": "Copy Focused Post Link", "Desc": "Copy the URL of the currently focused post." },
+				"CopyImage": { "Title": "Copy Focused Post Image", "Desc": "Copy the full image (or video preview) of the currently focused post to the clipboard." },
+				"OpenInBrowser": { "Title": "Open Focused Post in Browser", "Desc": "Open the currently focused post in the default web browser." }
+			},
+			"Detail": {
+				"PreviousPost": { "Title": "Previous Post", "Desc": "Switch to the previous post in the current list." },
+				"NextPost": { "Title": "Next Post", "Desc": "Switch to the next post in the current list." },
+				"ToggleLeftPanel": { "Title": "Toggle Left Panel (Tags / Bookmarks)", "Desc": "Show or hide the tags side panel (or bookmarks in Tab Overview)." },
+				"ToggleRightPanel": { "Title": "Toggle Right Panel (Details)", "Desc": "Show or hide the description, comments, and relations panel." },
+				"RightTabDescription": { "Title": "Right Panel: Description Tab", "Desc": "Open the right panel and switch to the Description tab." },
+				"RightTabComments": { "Title": "Right Panel: Comments Tab", "Desc": "Open the right panel and switch to the Comments tab." },
+				"RightTabRelations": { "Title": "Right Panel: Relations Tab", "Desc": "Open the right panel and switch to the Relations tab." },
+				"PreviousRightTab": { "Title": "Right Panel: Previous Tab", "Desc": "Open the right panel and switch to the previous details tab." },
+				"NextRightTab": { "Title": "Right Panel: Next Tab", "Desc": "Open the right panel and switch to the next details tab." },
+				"ToggleSlidePanel": { "Title": "Toggle Slide Filmstrip", "Desc": "Show or hide the top post thumbnail strip." },
+				"ToggleSlideshow": { "Title": "Toggle Slideshow", "Desc": "Start or stop automatic slideshow playback." },
+				"ToggleNotes": { "Title": "Toggle Image Notes", "Desc": "Show or hide translation notes on images." },
+				"ToggleFavorite": { "Title": "Toggle Favorite", "Desc": "Favorite or unfavorite the current post." },
+				"VoteUp": { "Title": "Vote Up", "Desc": "Upvote the current post." },
+				"VoteDown": { "Title": "Vote Down", "Desc": "Downvote the current post." },
+				"Download": { "Title": "Quick Download Post", "Desc": "Download the current post." },
+				"ToggleSelect": { "Title": "Toggle Post Selection", "Desc": "Mark or unmark the current post in multi-selection." },
+				"CopyUrl": { "Title": "Copy Post URL", "Desc": "Copy the current post URL to the clipboard." },
+				"OpenInBrowser": { "Title": "Open Post in Browser", "Desc": "Open the current post in the default web browser." },
+				"Reload": { "Title": "Reload Media", "Desc": "Reload the current image or video." }
+			},
+			"Image": {
+				"ZoomIn": { "Title": "Zoom In", "Desc": "Zoom into the image." },
+				"ZoomOut": { "Title": "Zoom Out", "Desc": "Zoom out of the image." },
+				"PanUp": { "Title": "Pan Up", "Desc": "Pan upward while zoomed into an image." },
+				"PanDown": { "Title": "Pan Down", "Desc": "Pan downward while zoomed into an image." },
+				"PanLeft": { "Title": "Pan Left", "Desc": "Pan left while zoomed into an image." },
+				"PanRight": { "Title": "Pan Right", "Desc": "Pan right while zoomed into an image." },
+				"ToggleFitActual": { "Title": "Toggle Fit / Actual Size", "Desc": "Switch between Fit to Window and 100% Actual Size." },
+				"FitToWindow": { "Title": "Fit to Window", "Desc": "Reset zoom and center the image to fit the viewport." },
+				"ActualSize": { "Title": "Actual Size (100%)", "Desc": "Zoom image to 1:1 native pixel size." },
+				"RotateLeft": { "Title": "Rotate Left 90°", "Desc": "Rotate the image counter-clockwise by 90 degrees." },
+				"RotateRight": { "Title": "Rotate Right 90°", "Desc": "Rotate the image clockwise by 90 degrees." },
+				"CopyImage": { "Title": "Copy Image", "Desc": "Copy the current image bitmap to the clipboard." }
+			},
+			"Video": {
+				"PlayPause": { "Title": "Play / Pause", "Desc": "Toggle video playback." },
+				"SeekBackward": { "Title": "Seek Backward (5s)", "Desc": "Jump backward 5 seconds." },
+				"SeekForward": { "Title": "Seek Forward (5s)", "Desc": "Jump forward 5 seconds." },
+				"PreviousFrame": { "Title": "Previous Frame", "Desc": "Step backward by one video frame." },
+				"NextFrame": { "Title": "Next Frame", "Desc": "Step forward by one video frame." },
+				"VolumeUp": { "Title": "Volume Up", "Desc": "Increase playback volume by 5%." },
+				"VolumeDown": { "Title": "Volume Down", "Desc": "Decrease playback volume by 5%." },
+				"ToggleMute": { "Title": "Toggle Mute", "Desc": "Mute or unmute video audio." },
+				"ToggleLoop": { "Title": "Toggle Loop", "Desc": "Enable or disable video loop playback." },
+				"ToggleReverse": { "Title": "Toggle Reverse Playback", "Desc": "Play the video in reverse or normal direction." },
+				"ToggleControls": { "Title": "Toggle Playback Bar", "Desc": "Show or hide the video playback controls." },
+				"CopyFrame": { "Title": "Copy Current Video Frame", "Desc": "Capture the current video frame (or poster preview) to the clipboard." }
+			},
+			"Relations": {
+				"FitView": { "Title": "Fit Graph to View", "Desc": "Center and fit the entire relations graph into view." },
+				"ResetZoom": { "Title": "Reset Graph Zoom", "Desc": "Reset graph zoom to 100%." },
+				"ToggleLayout": { "Title": "Toggle Graph Layout Direction", "Desc": "Switch the relations graph between Top-Down and Left-Right layout." },
+				"DownloadFocused": { "Title": "Download Focused Node", "Desc": "Download the currently focused post node in the relations graph." },
+				"CopyLink": { "Title": "Copy Focused Node Link", "Desc": "Copy the post URL of the currently focused node." },
+				"CopyImage": { "Title": "Copy Focused Node Image", "Desc": "Copy the image of the currently focused node to the clipboard." },
+				"OpenInBrowser": { "Title": "Open Focused Node in Browser", "Desc": "Open the currently focused node in the default web browser." },
+				"Refresh": { "Title": "Refresh Relations Graph", "Desc": "Reload the relationship tree from the server." },
+				"ZoomIn": { "Title": "Zoom In Graph", "Desc": "Zoom into the relations graph canvas." },
+				"ZoomOut": { "Title": "Zoom Out Graph", "Desc": "Zoom out of the relations graph canvas." }
+			}
 		}
 	},
 	"Settings": {
@@ -370,6 +701,47 @@
 			"ImportConfirmTitle": "Confirm import",
 			"ImportConfirmMessage": "Import the selected sections now? Changes take effect immediately.{0}",
 			"ImportCompleteTitle": "Import complete"
+		},
+		"PackageDialog": {
+			"ExportTitle": "Export Settings Package",
+			"ImportTitle": "Import Settings Package",
+			"ExportSubtitle": "Choose which settings and data sections to bundle into a portable JSON file.",
+			"ImportSubtitle": "Choose which sections to import. Changes are saved immediately.",
+			"ImportSubtitleWithFile": "Choose which sections to import from {file}. Changes are saved immediately.",
+			"ShortcutsOnly": "Shortcuts Only",
+			"GeneralTitle": "General Settings",
+			"GeneralDesc": "Appearance, browsing, download folder & naming, cache, proxy host (passwords excluded)",
+			"ShortcutsTitle": "Keyboard & Mouse Shortcuts",
+			"ShortcutsDesc": "All primary & secondary bindings (new actions keep defaults on import)",
+			"VideoTitle": "Video Preferences",
+			"VideoDesc": "Volume, mute, loop, control bar, scrubber bar, and time format",
+			"BookmarksTitle": "Tab Bookmarks",
+			"BookmarksDesc": "Saved bookmark folders and tagged pages across sites",
+			"TagListsTitle": "Tag Rules (Blacklist, Highlights & Tag Bookmarks)",
+			"TagListsDesc": "Local block groups, highlight rules, and saved tag trees",
+			"QuickPresetsTitle": "Quick Search Presets",
+			"QuickPresetsDesc": "Custom quick-search chips in the search popup",
+			"ListModeHeading": "LIST DATA STRATEGY (BOOKMARKS / TAG RULES / PRESETS)",
+			"MergeOption": "Merge & deduplicate (keep existing items and add new ones)",
+			"ReplaceOption": "Replace existing data in selected list modules",
+			"PrivacyFooter": "Site login credentials are always excluded."
+		},
+		"PackageSummary": {
+			"GeneralSettings": "General settings",
+			"Shortcuts": "{count, plural, one {Shortcuts (# action)} other {Shortcuts (# actions)}}",
+			"VideoControls": "Video preferences",
+			"ModeMerged": "merged",
+			"ModeReplaced": "replaced",
+			"Bookmarks": "Bookmarks ({mode})",
+			"TagLists": "Tag rules & highlights ({mode})",
+			"QuickSearchPresets": "Quick search presets ({mode})",
+			"Empty": "No sections were imported.",
+			"SuccessHeader": "Imported successfully:\n• {items}",
+			"ItemSeparator": "\n• ",
+			"ErrorEmptyFile": "The selected file is empty.",
+			"ErrorParse": "Could not parse the settings package.",
+			"ErrorInvalidFormat": "This file is not a valid YiffBrowser settings package.",
+			"ErrorNoSections": "This settings package contains no importable sections."
 		},
 		"SaveError": "Saving settings error"
 	}

@@ -8,7 +8,9 @@
 	xmlns:e="clr-namespace:YiffBrowser.BaseFramework.Extensions"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization"
 	xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:sw="clr-namespace:System.Windows;assembly=PresentationFramework"
 	xmlns:sys="clr-namespace:System;assembly=mscorlib"
 	xmlns:system="clr-namespace:System;assembly=mscorlib"
@@ -635,7 +637,7 @@
 							<Button x:Name="PART_ButtonEdit"
 								Style="{StaticResource ButtonDefault}"
 								Grid.Column="1"
-								ToolTip="Edit"
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_BrowseFolder}}"
 								Visibility="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=IsReadonly, Converter={StaticResource Boolean2VisibilityReConverter}}">
 								<icons:IconView Icon="Edit_Regular"/>
 							</Button>
@@ -643,7 +645,7 @@
 							<Button x:Name="PART_ButtonShow"
 								Style="{StaticResource ButtonDefault}"
 								Grid.Column="2"
-								ToolTip="Show">
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_OpenInExplorer}}">
 								<icons:IconView Icon="FolderOpen_Regular"/>
 							</Button>
 

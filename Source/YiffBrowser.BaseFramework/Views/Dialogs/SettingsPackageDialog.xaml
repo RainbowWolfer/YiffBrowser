@@ -4,7 +4,9 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:c="clr-namespace:YiffBrowser.BaseFramework.Controls"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	Width="530"
 	SizeToContent="Height"
 	ResizeMode="NoResize"
@@ -37,9 +39,9 @@
 
 		<!-- Quick selection chips -->
 		<StackPanel Grid.Row="1" Margin="0,0,0,8" Orientation="Horizontal">
-			<Button Style="{StaticResource ButtonDefault}" Height="24" MinHeight="0" Padding="8,0" FontSize="12" Content="Select All" Click="SelectAll_Click"/>
-			<Button Style="{StaticResource ButtonDefault}" Height="24" MinHeight="0" Margin="6,0,0,0" Padding="8,0" FontSize="12" Content="Shortcuts Only" Click="SelectShortcutsOnly_Click"/>
-			<Button Style="{StaticResource ButtonDefault}" Height="24" MinHeight="0" Margin="6,0,0,0" Padding="8,0" FontSize="12" Content="Clear All" Click="ClearAll_Click"/>
+			<Button Style="{StaticResource ButtonDefault}" Height="24" MinHeight="0" Padding="8,0" FontSize="12" Content="{loc:Tr Key={x:Static str:LocKeys.Common_SelectAll}}" Click="SelectAll_Click"/>
+			<Button Style="{StaticResource ButtonDefault}" Height="24" MinHeight="0" Margin="6,0,0,0" Padding="8,0" FontSize="12" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_ShortcutsOnly}}" Click="SelectShortcutsOnly_Click"/>
+			<Button Style="{StaticResource ButtonDefault}" Height="24" MinHeight="0" Margin="6,0,0,0" Padding="8,0" FontSize="12" Content="{loc:Tr Key={x:Static str:LocKeys.Common_ClearAll}}" Click="ClearAll_Click"/>
 		</StackPanel>
 
 		<!-- Section Checkboxes -->
@@ -53,22 +55,22 @@
 			<StackPanel>
 				<CheckBox x:Name="CbGeneral" Margin="0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
 					<StackPanel>
-						<TextBlock FontSize="14" FontWeight="Medium" Text="General Settings"/>
-						<TextBlock FontSize="12" Opacity="0.62" Text="Appearance, browsing, download folder &amp; naming, cache, proxy host (passwords excluded)" TextWrapping="Wrap"/>
+						<TextBlock FontSize="14" FontWeight="Medium" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_GeneralTitle}}"/>
+						<TextBlock FontSize="12" Opacity="0.62" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_GeneralDesc}}" TextWrapping="Wrap"/>
 					</StackPanel>
 				</CheckBox>
 
 				<CheckBox x:Name="CbShortcuts" Margin="0,8,0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
 					<StackPanel>
-						<TextBlock FontSize="14" FontWeight="Medium" Text="Keyboard &amp; Mouse Shortcuts"/>
-						<TextBlock FontSize="12" Opacity="0.62" Text="All primary &amp; secondary bindings (new actions keep defaults on import)" TextWrapping="Wrap"/>
+						<TextBlock FontSize="14" FontWeight="Medium" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_ShortcutsTitle}}"/>
+						<TextBlock FontSize="12" Opacity="0.62" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_ShortcutsDesc}}" TextWrapping="Wrap"/>
 					</StackPanel>
 				</CheckBox>
 
 				<CheckBox x:Name="CbVideo" Margin="0,8,0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
 					<StackPanel>
-						<TextBlock FontSize="14" FontWeight="Medium" Text="Video Preferences"/>
-						<TextBlock FontSize="12" Opacity="0.62" Text="Volume, mute, loop, control bar, scrubber bar, and time format" TextWrapping="Wrap"/>
+						<TextBlock FontSize="14" FontWeight="Medium" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_VideoTitle}}"/>
+						<TextBlock FontSize="12" Opacity="0.62" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_VideoDesc}}" TextWrapping="Wrap"/>
 					</StackPanel>
 				</CheckBox>
 
@@ -76,22 +78,22 @@
 
 				<CheckBox x:Name="CbBookmarks" Margin="0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
 					<StackPanel>
-						<TextBlock FontSize="14" FontWeight="Medium" Text="Tab Bookmarks"/>
-						<TextBlock FontSize="12" Opacity="0.62" Text="Saved bookmark folders and tagged pages across sites" TextWrapping="Wrap"/>
+						<TextBlock FontSize="14" FontWeight="Medium" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_BookmarksTitle}}"/>
+						<TextBlock FontSize="12" Opacity="0.62" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_BookmarksDesc}}" TextWrapping="Wrap"/>
 					</StackPanel>
 				</CheckBox>
 
 				<CheckBox x:Name="CbTagLists" Margin="0,8,0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
 					<StackPanel>
-						<TextBlock FontSize="14" FontWeight="Medium" Text="Tag Rules (Blacklist, Highlights &amp; Tag Bookmarks)"/>
-						<TextBlock FontSize="12" Opacity="0.62" Text="Local block groups, highlight rules, and saved tag trees" TextWrapping="Wrap"/>
+						<TextBlock FontSize="14" FontWeight="Medium" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_TagListsTitle}}"/>
+						<TextBlock FontSize="12" Opacity="0.62" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_TagListsDesc}}" TextWrapping="Wrap"/>
 					</StackPanel>
 				</CheckBox>
 
 				<CheckBox x:Name="CbQuickPresets" Margin="0,8,0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
 					<StackPanel>
-						<TextBlock FontSize="14" FontWeight="Medium" Text="Quick Search Presets"/>
-						<TextBlock FontSize="12" Opacity="0.62" Text="Custom quick-search chips in the search popup" TextWrapping="Wrap"/>
+						<TextBlock FontSize="14" FontWeight="Medium" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_QuickPresetsTitle}}"/>
+						<TextBlock FontSize="12" Opacity="0.62" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_QuickPresetsDesc}}" TextWrapping="Wrap"/>
 					</StackPanel>
 				</CheckBox>
 			</StackPanel>
@@ -109,9 +111,9 @@
 			CornerRadius="8"
 			Visibility="Collapsed">
 			<StackPanel>
-				<TextBlock FontSize="12" FontWeight="SemiBold" Opacity="0.8" Text="LIST DATA STRATEGY (BOOKMARKS / TAG RULES / PRESETS)"/>
-				<RadioButton x:Name="RbMerge" Margin="0,8,0,4" IsChecked="True" Content="Merge &amp; deduplicate (keep existing items and add new ones)"/>
-				<RadioButton x:Name="RbReplace" Content="Replace existing data in selected list modules"/>
+				<TextBlock FontSize="12" FontWeight="SemiBold" Opacity="0.8" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_ListModeHeading}}"/>
+				<RadioButton x:Name="RbMerge" Margin="0,8,0,4" IsChecked="True" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_MergeOption}}"/>
+				<RadioButton x:Name="RbReplace" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_ReplaceOption}}"/>
 			</StackPanel>
 		</Border>
 
@@ -122,9 +124,9 @@
 				DockPanel.Dock="Left"
 				FontSize="12"
 				Opacity="0.58"
-				Text="Site login credentials are always excluded."/>
+				Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_PrivacyFooter}}"/>
 			<StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-				<Button Style="{StaticResource ButtonDefault}" MinWidth="84" Padding="12,0" Content="Cancel" IsCancel="True"/>
+				<Button Style="{StaticResource ButtonDefault}" MinWidth="84" Padding="12,0" Content="{loc:Tr Key={x:Static str:LocKeys.Common_Cancel}}" IsCancel="True"/>
 				<Button x:Name="ConfirmButton" Style="{StaticResource ButtonPrimary}" MinWidth="92" Margin="8,0,0,0" Padding="14,0" IsDefault="True" Click="ConfirmButton_Click"/>
 			</StackPanel>
 		</DockPanel>

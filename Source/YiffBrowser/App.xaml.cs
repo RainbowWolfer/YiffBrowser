@@ -17,6 +17,7 @@ using System.Windows.Threading;
 using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Interfaces;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModelServices;
@@ -25,6 +26,7 @@ using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.Views;
 using YiffBrowser.Services;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser;
 
@@ -476,7 +478,7 @@ public partial class App : ApplicationBase {
 	public IEnumerable<Window> GetMainWindows() => [.. Windows.OfType<IMainWindow>().Cast<Window>()];
 
 	public bool AskExit() {
-		if (new MessageBoxServiceEx().ShowOkCancelQuestion("Are you sure to quit Yiff Browser?")) {
+		if (new MessageBoxServiceEx().ShowOkCancelQuestion(LocalizationService.Instance.GetString(LocKeys.Dialog_Exit_Message))) {
 			TotalShutdown();
 			return true;
 		} else {

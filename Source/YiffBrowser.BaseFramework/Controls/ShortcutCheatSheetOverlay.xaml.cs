@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Shortcuts;
 
 namespace YiffBrowser.BaseFramework.Controls;
@@ -25,6 +26,7 @@ public partial class ShortcutCheatSheetOverlay : UserControl {
 		if (ShortcutService.Instance is { } svc) {
 			svc.ShortcutsChanged += OnShortcutsChanged;
 		}
+		LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
 		RebuildGroups();
 	}
 
@@ -32,11 +34,22 @@ public partial class ShortcutCheatSheetOverlay : UserControl {
 		if (ShortcutService.Instance is { } svc) {
 			svc.ShortcutsChanged -= OnShortcutsChanged;
 		}
+		LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
+	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
+		if (!Dispatcher.CheckAccess()) {
+			_ = Dispatcher.BeginInvoke(RebuildGroups);
+			return;
+		}
+		if (IsVisible) {
+			RebuildGroups();
+		}
 	}
 
 	private void OnShortcutsChanged(object? sender, EventArgs e) {
 		if (!Dispatcher.CheckAccess()) {
-			Dispatcher.BeginInvoke(RebuildGroups);
+			_ = Dispatcher.BeginInvoke(RebuildGroups);
 			return;
 		}
 		if (IsVisible) {
@@ -58,17 +71,23 @@ public partial class ShortcutCheatSheetOverlay : UserControl {
 
 		List<CheatSheetGroup> groups = [];
 		foreach (ShortcutScope scope in order) {
+			string localizedScope = ShortcutRegistry.GetLocalizedScopeDisplayName(scope);
+			string englishScope = ShortcutRegistry.GetScopeDisplayName(scope);
 			List<CheatSheetEntry> entries = [];
 			foreach (ShortcutActionDefinition def in ShortcutRegistry.All.Where(d => d.Scope == scope)) {
 				ShortcutBindingPair pair = ShortcutService.Instance?.GetBinding(def.Id) ?? def.CreateDefaultPair();
 				string primary = pair.Primary is { IsEmpty: false } ? pair.Primary.ToDisplayString() : string.Empty;
 				string secondary = pair.Secondary is { IsEmpty: false } ? pair.Secondary.ToDisplayString() : string.Empty;
+				string localizedTitle = def.GetLocalizedTitle();
+				string localizedDescription = def.GetLocalizedDescription();
 
 				if (query.Length > 0) {
-					string scopeName = ShortcutRegistry.GetScopeDisplayName(scope);
-					bool match = def.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
+					bool match = localizedTitle.Contains(query, StringComparison.OrdinalIgnoreCase)
+						|| def.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
+						|| localizedDescription.Contains(query, StringComparison.OrdinalIgnoreCase)
 						|| def.Description.Contains(query, StringComparison.OrdinalIgnoreCase)
-						|| scopeName.Contains(query, StringComparison.OrdinalIgnoreCase)
+						|| localizedScope.Contains(query, StringComparison.OrdinalIgnoreCase)
+						|| englishScope.Contains(query, StringComparison.OrdinalIgnoreCase)
 						|| primary.Contains(query, StringComparison.OrdinalIgnoreCase)
 						|| secondary.Contains(query, StringComparison.OrdinalIgnoreCase);
 					if (!match) {
@@ -76,11 +95,11 @@ public partial class ShortcutCheatSheetOverlay : UserControl {
 					}
 				}
 
-				entries.Add(new CheatSheetEntry(def.Title, def.Description, primary, secondary));
+				entries.Add(new CheatSheetEntry(localizedTitle, localizedDescription, primary, secondary));
 			}
 
 			if (entries.Count > 0) {
-				groups.Add(new CheatSheetGroup(ShortcutRegistry.GetScopeDisplayName(scope).ToUpperInvariant(), entries));
+				groups.Add(new CheatSheetGroup(localizedScope.ToUpper(LocalizationService.Instance.CurrentUiCulture), entries));
 			}
 		}
 

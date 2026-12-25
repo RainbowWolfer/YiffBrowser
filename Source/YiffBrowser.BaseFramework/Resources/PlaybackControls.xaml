@@ -4,6 +4,8 @@
 	xmlns:c="clr-namespace:YiffBrowser.BaseFramework.Controls"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:wpf="RW.Common.WPF">
 
 	<ControlTemplate x:Key="SliderThumb.Playback" TargetType="Thumb">
@@ -118,14 +120,14 @@
 							<Border x:Name="PlayTimeBorder"
 								Background="Transparent"
 								Cursor="Hand"
-								ToolTip="Click to cycle time display format"
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.Playback_CycleTimeFormatToolTip}}"
 								Visibility="{Binding VideoControlsParameters.ShowTimeDisplay, Converter={StaticResource Boolean2VisibilityConverter}}">
 								<Border.ContextMenu>
 									<ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-										<MenuItem Header="Elapsed / Total" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Time_Total, Mode=TwoWay}"/>
-										<MenuItem Header="Elapsed / Remaining" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Time_Ramaining, Mode=TwoWay}"/>
-										<MenuItem Header="Frame / Total" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Frame_Total, Mode=TwoWay}"/>
-										<MenuItem Header="Frame / Remaining" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Frame_Ramaining, Mode=TwoWay}"/>
+										<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.Playback_TimeTotal}}" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Time_Total, Mode=TwoWay}"/>
+										<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.Playback_TimeRemaining}}" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Time_Ramaining, Mode=TwoWay}"/>
+										<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.Playback_FrameTotal}}" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Frame_Total, Mode=TwoWay}"/>
+										<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.Playback_FrameRemaining}}" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.TimeProgressFormat, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Frame_Ramaining, Mode=TwoWay}"/>
 									</ContextMenu>
 								</Border.ContextMenu>
 								<TextBlock x:Name="PlayTimeText"
@@ -144,7 +146,7 @@
 										Padding="0"
 										BorderThickness="0"
 										hc:BorderElement.CornerRadius="0"
-										ToolTip="Toggle Play\Pause">
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.Playback_PlayPauseToolTip}}">
 										<c:BoolContent Bool="{Binding IsPlaying}">
 
 											<c:BoolContent.TrueContent>
@@ -165,7 +167,7 @@
 										BorderThickness="0"
 										hc:BorderElement.CornerRadius="0"
 										Command="{Binding Player.Commands.ShowFramePrev}"
-										ToolTip="Previous Frame"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.Playback_PreviousFrameToolTip}}"
 										Visibility="{Binding VideoControlsParameters.NextPreviousFrameButton, Converter={StaticResource Boolean2VisibilityConverter}}">
 										<icons:IconView Icon="Previous_Regular"/>
 									</RepeatButton>
@@ -177,7 +179,7 @@
 										BorderThickness="0"
 										hc:BorderElement.CornerRadius="0"
 										Command="{Binding Player.Commands.ShowFrameNext}"
-										ToolTip="Next Frame"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.Playback_NextFrameToolTip}}"
 										Visibility="{Binding VideoControlsParameters.NextPreviousFrameButton, Converter={StaticResource Boolean2VisibilityConverter}}">
 										<icons:IconView Icon="Next_Regular"/>
 									</RepeatButton>
@@ -190,7 +192,7 @@
 										BorderThickness="0"
 										hc:BorderElement.CornerRadius="0"
 										IsChecked="{Binding Player.LoopPlayback, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-										ToolTip="Loop"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.Playback_LoopToolTip}}"
 										Visibility="{Binding VideoControlsParameters.LoopButton, Converter={StaticResource Boolean2VisibilityConverter}}">
 										<icons:IconView Icon="ArrowClockwise_Regular"/>
 									</ToggleButton>
@@ -203,7 +205,7 @@
 										BorderThickness="0"
 										hc:BorderElement.CornerRadius="0"
 										IsChecked="{Binding Player.ReversePlayback, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-										ToolTip="Reverse Playback"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.Playback_ReverseToolTip}}"
 										Visibility="{Binding VideoControlsParameters.ReversePlaybackButton, Converter={StaticResource Boolean2VisibilityConverter}}">
 										<icons:IconView Icon="ArrowUndo_Regular"/>
 									</ToggleButton>
@@ -215,7 +217,7 @@
 										BorderThickness="0"
 										hc:BorderElement.CornerRadius="0"
 										IsEnabled="{Binding Player.Audio.IsOpened}"
-										ToolTip="Volumn"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.Playback_VolumeToolTip}}"
 										Visibility="{Binding VideoControlsParameters.VolumeButton, Converter={StaticResource Boolean2VisibilityConverter}}">
 										<c:BoolContent Bool="{Binding Player.Audio.Mute}">
 											<c:BoolContent.TrueContent>

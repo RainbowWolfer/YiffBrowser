@@ -6,7 +6,9 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	SnapsToDevicePixels="True"
 	UseLayoutRounding="True"
 	mc:Ignorable="d">
@@ -47,7 +49,7 @@
 							Height="28"
 							MinHeight="0"
 							Padding="10,0"
-							Content="Customize..."
+							Content="{loc:Tr Key={x:Static str:LocKeys.Common_Customize}}"
 							Click="OpenSettings_Click"/>
 						<Button
 							Style="{StaticResource Button.Custom.Icon}"
@@ -55,15 +57,15 @@
 							Height="28"
 							Margin="6,0,0,0"
 							Padding="0"
-							ToolTip="Close (Esc / F1)"
+							ToolTip="{loc:Tr Key={x:Static str:LocKeys.Shortcut_CheatSheet_CloseToolTip}}"
 							Click="Close_Click">
 							<icons:IconView FontSize="12" Icon="Dismiss_Regular"/>
 						</Button>
 					</StackPanel>
 
 					<StackPanel VerticalAlignment="Center">
-						<TextBlock FontSize="18" FontWeight="SemiBold" Text="Keyboard &amp; Mouse Shortcuts"/>
-						<TextBlock Margin="0,2,0,0" FontSize="12" Opacity="0.65" Text="Full left-hand control reference — updates live when you rebind shortcuts."/>
+						<TextBlock FontSize="18" FontWeight="SemiBold" Text="{loc:Tr Key={x:Static str:LocKeys.Shortcut_CheatSheet_Title}}"/>
+						<TextBlock Margin="0,2,0,0" FontSize="12" Opacity="0.65" Text="{loc:Tr Key={x:Static str:LocKeys.Shortcut_CheatSheet_Subtitle}}"/>
 					</StackPanel>
 				</DockPanel>
 
@@ -73,7 +75,7 @@
 					Style="{StaticResource TextBoxExtend}"
 					Grid.Row="1"
 					Margin="0,0,0,12"
-					hc:InfoElement.Placeholder="Filter shortcuts by action, scope, or key..."
+					hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.Shortcut_CheatSheet_SearchPlaceholder}}"
 					TextChanged="SearchBox_TextChanged"/>
 
 				<!-- Grouped List -->
@@ -131,7 +133,7 @@
 																FontSize="12"
 																FontStyle="Italic"
 																Opacity="0.45"
-																Text="Unbound"
+																Text="{loc:Tr Key={x:Static str:LocKeys.Common_Unbound}}"
 																Visibility="{Binding IsUnbound, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 														</StackPanel>
 

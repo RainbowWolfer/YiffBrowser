@@ -156,6 +156,7 @@ public class AppSettingsDialogViewModel(
 			item.RefreshLocalization();
 		}
 		RecomputeShortcutConflicts();
+		RefreshFileNameTemplateState();
 		if (PlaygroundHint != null && appIconTapCount > 0) {
 			int remaining = Math.Max(1, 5 - appIconTapCount);
 			PlaygroundHint = localizationService.FormatNamed(LocKeys.Settings_About_PlaygroundHint, ("count", remaining));
@@ -545,7 +546,7 @@ public class AppSettingsDialogViewModel(
 				conflictedRows++;
 				IEnumerable<string> descriptions = list.Select(c => {
 					ShortcutActionDefinition? other = ShortcutRegistry.Find(c.ConflictingActionId);
-					string otherTitle = other?.Title ?? c.ConflictingActionId;
+					string otherTitle = other?.GetLocalizedTitle() ?? c.ConflictingActionId;
 					return localizationService.FormatNamed(
 						LocKeys.Settings_Shortcuts_ConflictItem,
 						("gesture", c.Gesture.ToDisplayString()),

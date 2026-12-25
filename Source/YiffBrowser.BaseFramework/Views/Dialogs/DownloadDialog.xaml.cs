@@ -6,8 +6,10 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModels;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.BaseFramework.Views.Dialogs;
 
@@ -85,7 +87,12 @@ internal class DownloadDialogViewModel(IDownloadService downloadService) : Dialo
 
 	protected override void OnInitialized() {
 		base.OnInitialized();
-		DialogTitle = $"{AppConfig.DisplayAppName} - Downloads";
+		DialogTitle = LocalizationService.Instance.Format(LocKeys.Download_DialogTitle, AppConfig.DisplayAppName);
+
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 
 		DownloadService.DownloadItems.CollectionChanged += OnDownloadItemsChanged;
 		foreach (DownloadItem item in DownloadService.DownloadItems) {
@@ -93,6 +100,11 @@ internal class DownloadDialogViewModel(IDownloadService downloadService) : Dialo
 		}
 
 		RefreshViews();
+		UpdateSummary();
+	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
+		DialogTitle = LocalizationService.Instance.Format(LocKeys.Download_DialogTitle, AppConfig.DisplayAppName);
 		UpdateSummary();
 	}
 
@@ -161,9 +173,9 @@ internal class DownloadDialogViewModel(IDownloadService downloadService) : Dialo
 		HasFailedItems = failed > 0;
 		HasPausableItems = pausable > 0;
 		HasResumableItems = resumable > 0;
-		ActiveTabHeader = $"Downloading ({active})";
-		CompletedTabHeader = $"Completed ({completed})";
-		FailedTabHeader = $"Failed ({failed})";
+		ActiveTabHeader = LocalizationService.Instance.Format(LocKeys.Download_Tabs_Active, active);
+		CompletedTabHeader = LocalizationService.Instance.Format(LocKeys.Download_Tabs_Completed, completed);
+		FailedTabHeader = LocalizationService.Instance.Format(LocKeys.Download_Tabs_Failed, failed);
 
 		ClearCompletedCommand.RaiseCanExecuteChanged();
 		ClearFailedCommand.RaiseCanExecuteChanged();

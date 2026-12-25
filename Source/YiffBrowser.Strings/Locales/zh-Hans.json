@@ -31,6 +31,13 @@
 		"Swap": "互换",
 		"CommonPresets": "常用预设",
 		"ResetToDefault": "恢复默认",
+		"BrowseFolder": "浏览",
+		"OpenInExplorer": "打开位置",
+		"SelectAll": "全选",
+		"ClearAll": "清空选择",
+		"ImportAction": "导入",
+		"Remove": "移除",
+		"Customize": "自定义...",
 		"JsonFileFilter": "JSON 文件 (*.json)|*.json|所有文件 (*.*)|*.*",
 		"ZipFileFilter": "ZIP 压缩包|*.zip",
 		"ImageFileFilter": "图片文件|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tiff;*.ico",
@@ -105,6 +112,193 @@
 		"VisualWrapping": {
 			"NoWrap": "不换行",
 			"Wrap": "自动换行"
+		},
+		"DownloadMode": {
+			"None": "无",
+			"DownloadSelected": "下载所选帖子",
+			"DownloadCurrentPage": "下载当前页",
+			"CustomDownload": "自定义下载"
+		},
+		"E621FileType": {
+			"Unknown": "未知",
+			"PNG": "PNG",
+			"JPG": "JPG",
+			"GIF": "GIF",
+			"WEBM": "WEBM",
+			"SWF": "SWF",
+			"MP4": "MP4",
+			"WEBP": "WEBP"
+		},
+		"ModuleType": {
+			"E621": "E621",
+			"E6AI": "E6AI",
+			"E926": "E926",
+			"Floofgens": "Floofgens",
+			"BlepArt": "Blep.art"
+		},
+		"PostTabKind": {
+			"Search": "搜索",
+			"Pool": "图集 (Pool)",
+			"Relations": "关系",
+			"Set": "合集 (Set)",
+			"Collection": "收藏夹"
+		},
+		"RelationGraphOrientation": {
+			"TopDown": "自上而下",
+			"LeftRight": "自左向右"
+		},
+		"RelationNodeRole": {
+			"Current": "当前",
+			"CurrentRoot": "当前（根）",
+			"Root": "根节点",
+			"Parent": "父级",
+			"Ancestor": "祖先",
+			"Sibling": "同级",
+			"Child": "子级",
+			"Descendant": "后代",
+			"Related": "关联"
+		},
+		"SearchRating": {
+			"All": "分级：全部 (All)",
+			"Safe": "分级：安全 (Safe)",
+			"Questionable": "分级：存疑 (Questionable)",
+			"Explicit": "分级：露骨 (Explicit)"
+		},
+		"MetaCompare": {
+			"None": "任意",
+			"Equal": "=",
+			"Greater": ">",
+			"GreaterOrEqual": "≥",
+			"Less": "<",
+			"LessOrEqual": "≤",
+			"Range": "[ ... ]"
+		},
+		"SortBy": {
+			"Default": "排序：默认",
+			"New": "排序：最新",
+			"Score": "排序：评分 (Score)",
+			"FavCount": "排序：收藏数 (Favs)",
+			"Rank": "排序：热门 (Rank)",
+			"Random": "排序：随机"
+		},
+		"SoundWarningType": {
+			"None": "无",
+			"NoSound": "无声音",
+			"Sound": "有声音",
+			"SoundWarning": "音量警告"
+		}
+	},
+	"Tray": {
+		"ShowWindow": "显示窗口",
+		"DisableTrayIcon": "隐藏托盘图标",
+		"Exit": "退出"
+	},
+	"Dialog": {
+		"Exit": {
+			"Message": "确定要退出 Yiff Browser 吗？"
+		}
+	},
+	"Playback": {
+		"CycleTimeFormatToolTip": "点击切换时间显示格式",
+		"TimeTotal": "已播 / 总时长",
+		"TimeRemaining": "已播 / 剩余时长",
+		"FrameTotal": "当前帧 / 总帧数",
+		"FrameRemaining": "当前帧 / 剩余帧数",
+		"PlayPauseToolTip": "播放 / 暂停",
+		"PreviousFrameToolTip": "上一帧",
+		"NextFrameToolTip": "下一帧",
+		"LoopToolTip": "循环播放",
+		"ReverseToolTip": "倒放",
+		"VolumeToolTip": "音量"
+	},
+	"NameTemplate": {
+		"Empty": "文件名模板不能为空。",
+		"UnexpectedClosing": "位置 {pos} 出现多余的 '>'。",
+		"NestedOpening": "位置 {pos} 存在嵌套或连续的 '<'（例如不允许 <<id>>）。",
+		"MissingClosing": "缺少闭合的 '>'。",
+		"UnsupportedFlag": "不支持的占位符：{flag}",
+		"MissingPrimaryId": "模板必须至少包含 <id> 或 <md5> 以防止文件覆盖。",
+		"InvalidChar": "模板包含非法文件名字符：'{ch}'"
+	},
+	"Download": {
+		"DialogTitle": "{0} - 下载管理",
+		"Tabs": {
+			"Active": "下载中 ({0})",
+			"Completed": "已完成 ({0})",
+			"Failed": "失败 ({0})"
+		},
+		"Actions": {
+			"PauseAll": "全部暂停",
+			"ResumeAll": "全部继续",
+			"CancelAll": "全部取消",
+			"ClearCompleted": "清空已完成",
+			"RetryAll": "全部重试",
+			"ClearFailed": "清空失败项",
+			"Pause": "暂停",
+			"Resume": "继续",
+			"Retry": "重试",
+			"Cancel": "取消",
+			"OpenFolder": "打开文件夹",
+			"CopyUrl": "复制下载链接",
+			"CopyFilePath": "复制文件路径",
+			"CopyFileName": "复制文件名",
+			"RemoveFromList": "从列表中移除"
+		},
+		"Confirm": {
+			"CancelAll": "取消所有进行中的下载？",
+			"ClearCompleted": "清空所有已完成的记录？",
+			"RetryFailed": "重试所有失败的下载？",
+			"ClearFailed": "清空所有失败的记录？"
+		},
+		"ToolTips": {
+			"Speed": "速度",
+			"TimeRemaining": "预计剩余时间",
+			"OverallSpeed": "总速度",
+			"OverallTimeRemaining": "预计总剩余时间",
+			"StatusStart": "开始下载\n开始时间：{start}",
+			"StatusDone": "{info}\n开始时间：{start}\n结束时间：{end}",
+			"StatusError": "{detail}\n开始时间：{start}\n结束时间：{end}",
+			"StatusErrorGeneric": "下载出错",
+			"StatusProgress": "下载中\n开始时间：{start}\n已用时间：{elapsed}\n速度：{speed}\n预计剩余：{eta}"
+		},
+		"Empty": {
+			"ActiveTitle": "暂无进行中的下载",
+			"ActiveHint": "排队中与下载中的任务会显示在这里。",
+			"CompletedTitle": "暂无已完成的下载",
+			"CompletedHint": "成功下载完成的文件会显示在这里。",
+			"FailedTitle": "暂无失败的下载",
+			"FailedHint": "下载失败或已取消的任务会显示在这里。"
+		},
+		"Status": {
+			"Initializing": "正在初始化",
+			"StartingBatch": "正在启动批量下载",
+			"NoActive": "暂无进行中的下载",
+			"PendingInQueue": "队列等待中",
+			"WaitingForSlot": "等待可用下载通道",
+			"Downloading": "下载中",
+			"Resuming": "正在续传",
+			"Paused": "已暂停",
+			"Canceled": "已取消",
+			"Downloaded": "已下载",
+			"DownloadedResumed": "已下载（续传完成）",
+			"DownloadedBytes": "已下载 {size}",
+			"Skipped": "已跳过",
+			"SkippedAlreadyComplete": "已跳过：本地文件已完整",
+			"SkippedSameSize": "已跳过：已存在相同大小的文件",
+			"SkippedExists": "已跳过：文件已存在"
+		},
+		"Overall": {
+			"FinishedActive": "已完成 {finished} / {total} · 进行中 {active}",
+			"SummaryParts": "{finished} / {total} · {parts}",
+			"PartDownloading": "{count} 下载中",
+			"PartPending": "{count} 等待中",
+			"PartPaused": "{count} 已暂停",
+			"Separator": " · "
+		},
+		"Eta": {
+			"HoursMinutes": "剩余 {hours} 小时 {minutes:D2} 分",
+			"Minutes": "剩余 {minutes} 分钟",
+			"Seconds": "剩余 {seconds} 秒"
 		}
 	},
 	"Shortcut": {
@@ -117,6 +311,143 @@
 			"ImageViewer": "图片查看器",
 			"VideoPlayer": "视频播放器",
 			"RelationsGraph": "关系图谱"
+		},
+		"CheatSheet": {
+			"Title": "键盘与鼠标快捷键",
+			"Subtitle": "完整左手单手操作参考 — 重新绑定后会实时同步更新。",
+			"CloseToolTip": "关闭 (Esc / F1)",
+			"SearchPlaceholder": "按动作、作用域或按键筛选快捷键（支持中英文）..."
+		},
+		"Action": {
+			"Nav": {
+				"Up": { "Title": "上移 / 向上滚动", "Desc": "在网格、列表和菜单中上移光标，或在可滚动面板中向上滚动。" },
+				"Down": { "Title": "下移 / 向下滚动", "Desc": "在网格、列表和菜单中下移光标，或在可滚动面板中向下滚动。" },
+				"Left": { "Title": "左移 / 折叠", "Desc": "光标左移、关闭子菜单或向左滚动。" },
+				"Right": { "Title": "右移 / 展开", "Desc": "光标右移、打开子菜单或向右滚动。" },
+				"Confirm": { "Title": "确认 / 打开", "Desc": "打开当前聚焦的帖子、执行菜单项或激活控件。" },
+				"Back": { "Title": "返回", "Desc": "返回上一级：关闭右键菜单、退出详情页、退出标签概览或将焦点退回主内容区。" },
+				"Cancel": { "Title": "取消 / 关闭", "Desc": "关闭菜单、弹窗、浮层，清除选择、退出输入焦点或离开当前视图。" },
+				"Forward": { "Title": "前进（重开上次帖子）", "Desc": "在浏览帖子网格时重新打开最近查看过的帖子。" },
+				"ContextMenu": { "Title": "打开右键菜单", "Desc": "为当前聚焦的帖子、标签或查看器打开上下文菜单。" },
+				"ScrollUp": { "Title": "向上滚动", "Desc": "在不改变选中项的情况下向上滚动当前容器。" },
+				"ScrollDown": { "Title": "向下滚动", "Desc": "在不改变选中项的情况下向下滚动当前容器。" },
+				"ScrollLeft": { "Title": "向左滚动", "Desc": "在不改变选中项的情况下向左滚动当前容器。" },
+				"ScrollRight": { "Title": "向右滚动", "Desc": "在不改变选中项的情况下向右滚动当前容器。" },
+				"ScrollTop": { "Title": "滚至顶部", "Desc": "跳转到当前滚动容器顶部。" },
+				"ScrollBottom": { "Title": "滚至底部", "Desc": "跳转到当前滚动容器底部。" },
+				"NextRegion": { "Title": "下一焦点区域", "Desc": "按视觉顺序在主内容、左侧标签、右侧详情和底部停靠栏间切换焦点。" },
+				"PreviousRegion": { "Title": "上一焦点区域", "Desc": "按反方向在不同界面区域间循环切换键盘焦点。" }
+			},
+			"Global": {
+				"BossKey": { "Title": "快速模糊 / 老板键", "Desc": "立即模糊并隐藏当前窗口。" },
+				"ToggleFullscreen": { "Title": "切换全屏", "Desc": "进入或退出当前窗口的无边框全屏模式。" },
+				"CheatSheet": { "Title": "快捷键速查表", "Desc": "显示或隐藏实时键盘快捷键参考浮层。" },
+				"Search": { "Title": "打开搜索", "Desc": "打开并聚焦标签搜索弹窗。" },
+				"NewTab": { "Title": "新建标签页", "Desc": "打开一个新的浏览标签页。" },
+				"CloseTab": { "Title": "关闭当前标签页", "Desc": "关闭当前处于激活状态的标签页。" },
+				"ReopenClosedTab": { "Title": "重开已关闭标签页", "Desc": "恢复最近关闭的一组标签页。" },
+				"NextTab": { "Title": "下一个标签页", "Desc": "立即切换到标签栏上的下一个标签页。" },
+				"PreviousTab": { "Title": "上一个标签页", "Desc": "立即切换到标签栏上的上一个标签页。" },
+				"TabSwitcherNext": { "Title": "最近标签切换（下一项）", "Desc": "打开 MRU 最近访问切换面板并步进到下一项（松开 Ctrl 完成切换）。" },
+				"TabSwitcherPrevious": { "Title": "最近标签切换（上一项）", "Desc": "打开 MRU 最近访问切换面板并反向步进。" },
+				"SwitchToTab1": { "Title": "切换至标签 1", "Desc": "直接跳转到第 1 个标签页。" },
+				"SwitchToTab2": { "Title": "切换至标签 2", "Desc": "直接跳转到第 2 个标签页。" },
+				"SwitchToTab3": { "Title": "切换至标签 3", "Desc": "直接跳转到第 3 个标签页。" },
+				"SwitchToTab4": { "Title": "切换至标签 4", "Desc": "直接跳转到第 4 个标签页。" },
+				"SwitchToTab5": { "Title": "切换至标签 5", "Desc": "直接跳转到第 5 个标签页。" },
+				"SwitchToTab6": { "Title": "切换至标签 6", "Desc": "直接跳转到第 6 个标签页。" },
+				"SwitchToTab7": { "Title": "切换至标签 7", "Desc": "直接跳转到第 7 个标签页。" },
+				"SwitchToTab8": { "Title": "切换至标签 8", "Desc": "直接跳转到第 8 个标签页。" },
+				"SwitchToLastTab": { "Title": "切换至最后一个标签", "Desc": "直接跳转到最后一个打开的标签页。" },
+				"TabOverview": { "Title": "切换标签概览", "Desc": "在当前标签页与标签概览 (Tab Overview) 之间切换。" },
+				"OpenDownloads": { "Title": "打开下载管理", "Desc": "打开下载管理器窗口。" },
+				"OpenSettings": { "Title": "打开设置", "Desc": "打开应用设置对话框。" },
+				"SwitchTheme": { "Title": "切换主题", "Desc": "在深色与浅色主题之间切换。" },
+				"OpenTagsPanel": { "Title": "标签管理面板", "Desc": "打开并聚焦底部停靠的标签管理面板。" },
+				"OpenPoolsPanel": { "Title": "图集与合集面板 (Pools & Sets)", "Desc": "打开并聚焦图集与合集停靠面板。" },
+				"OpenSearchHistoryPanel": { "Title": "搜索历史面板", "Desc": "打开并聚焦搜索历史停靠面板。" },
+				"OpenClosedTabsPanel": { "Title": "已关闭标签面板", "Desc": "打开并聚焦已关闭标签停靠面板。" },
+				"OpenCollectionsPanel": { "Title": "本地收藏夹面板", "Desc": "打开并聚焦本地收藏夹停靠面板。" },
+				"ToggleDockCollapse": { "Title": "折叠 / 展开底部停靠栏", "Desc": "切换底部停靠区域的折叠状态。" }
+			},
+			"Posts": {
+				"ToggleSelectCard": { "Title": "切换卡片选中状态", "Desc": "勾选或取消当前聚焦的帖子卡片（会自动进入多选模式）。" },
+				"ToggleMultiSelect": { "Title": "切换多选模式", "Desc": "在帖子网格中进入或退出多选模式。" },
+				"SelectAll": { "Title": "全选帖子", "Desc": "选中当前页的所有帖子。" },
+				"InvertSelection": { "Title": "反选", "Desc": "反转当前页的多选状态。" },
+				"ClearSelection": { "Title": "清除选择", "Desc": "取消选中当前页的所有帖子。" },
+				"PreviousPage": { "Title": "上一页", "Desc": "跳转到上一页搜索结果。" },
+				"NextPage": { "Title": "下一页", "Desc": "跳转到下一页搜索结果。" },
+				"JumpPage": { "Title": "跳转页码", "Desc": "打开页码跳转弹窗。" },
+				"Refresh": { "Title": "刷新帖子", "Desc": "重新加载当前页的帖子列表。" },
+				"Download": { "Title": "下载聚焦 / 已选帖子", "Desc": "下载所有已选中的帖子，未选择时下载当前聚焦帖子。" },
+				"LocateLastViewed": { "Title": "定位上次查看的帖子", "Desc": "滚动并聚焦到网格中最近浏览过的帖子。" },
+				"CopyLink": { "Title": "复制聚焦帖子链接", "Desc": "复制当前聚焦帖子的 URL。" },
+				"CopyImage": { "Title": "复制聚焦帖子图片", "Desc": "将当前聚焦帖子的完整图片（或视频预览）复制到剪贴板。" },
+				"OpenInBrowser": { "Title": "在浏览器中打开聚焦帖子", "Desc": "使用默认浏览器打开当前聚焦的帖子。" }
+			},
+			"Detail": {
+				"PreviousPost": { "Title": "上一篇帖子", "Desc": "切换到当前列表中的上一篇帖子。" },
+				"NextPost": { "Title": "下一篇帖子", "Desc": "切换到当前列表中的下一篇帖子。" },
+				"ToggleLeftPanel": { "Title": "切换左侧栏（标签 / 书签）", "Desc": "显示或隐藏左侧标签面板（标签概览下为书签面板）。" },
+				"ToggleRightPanel": { "Title": "切换右侧栏（详情）", "Desc": "显示或隐藏描述、评论与关系面板。" },
+				"RightTabDescription": { "Title": "右侧栏：描述 (Description)", "Desc": "打开右侧栏并切换到描述页签。" },
+				"RightTabComments": { "Title": "右侧栏：评论 (Comments)", "Desc": "打开右侧栏并切换到评论页签。" },
+				"RightTabRelations": { "Title": "右侧栏：关系 (Relations)", "Desc": "打开右侧栏并切换到关系页签。" },
+				"PreviousRightTab": { "Title": "右侧栏：上一页签", "Desc": "打开右侧栏并切换到上一个详情页签。" },
+				"NextRightTab": { "Title": "右侧栏：下一页签", "Desc": "打开右侧栏并切换到下一个详情页签。" },
+				"ToggleSlidePanel": { "Title": "切换缩略图胶片栏", "Desc": "显示或隐藏顶部的帖子缩略图导航条。" },
+				"ToggleSlideshow": { "Title": "切换幻灯片播放", "Desc": "开始或停止自动幻灯片轮播。" },
+				"ToggleNotes": { "Title": "切换图片注释 (Notes)", "Desc": "显示或隐藏图片上的翻译注释框。" },
+				"ToggleFavorite": { "Title": "切换收藏", "Desc": "收藏或取消收藏当前帖子。" },
+				"VoteUp": { "Title": "点赞", "Desc": "对当前帖子投赞成票。" },
+				"VoteDown": { "Title": "点踩", "Desc": "对当前帖子投反对票。" },
+				"Download": { "Title": "快捷下载当前帖子", "Desc": "立即下载当前正在查看的帖子。" },
+				"ToggleSelect": { "Title": "切换帖子选中状态", "Desc": "在多选列表中标记或取消标记当前帖子。" },
+				"CopyUrl": { "Title": "复制帖子链接", "Desc": "将当前帖子 URL 复制到剪贴板。" },
+				"OpenInBrowser": { "Title": "在浏览器中打开帖子", "Desc": "使用默认浏览器打开当前帖子。" },
+				"Reload": { "Title": "重新加载媒体", "Desc": "重新加载当前图片或视频。" }
+			},
+			"Image": {
+				"ZoomIn": { "Title": "放大", "Desc": "放大当前图片。" },
+				"ZoomOut": { "Title": "缩小", "Desc": "缩小当前图片。" },
+				"PanUp": { "Title": "向上平移", "Desc": "图片放大时向上拖动视野。" },
+				"PanDown": { "Title": "向下平移", "Desc": "图片放大时向下拖动视野。" },
+				"PanLeft": { "Title": "向左平移", "Desc": "图片放大时向左拖动视野。" },
+				"PanRight": { "Title": "向右平移", "Desc": "图片放大时向右拖动视野。" },
+				"ToggleFitActual": { "Title": "切换适应窗口 / 原始大小", "Desc": "在适应窗口和 100% 原始像素大小间切换。" },
+				"FitToWindow": { "Title": "适应窗口", "Desc": "重置缩放并将图片居中以适应视口。" },
+				"ActualSize": { "Title": "原始大小 (100%)", "Desc": "将图片缩放到 1:1 原始像素尺寸。" },
+				"RotateLeft": { "Title": "向左旋转 90°", "Desc": "将图片逆时针旋转 90 度。" },
+				"RotateRight": { "Title": "向右旋转 90°", "Desc": "将图片顺时针旋转 90 度。" },
+				"CopyImage": { "Title": "复制图片", "Desc": "将当前图片位图复制到剪贴板。" }
+			},
+			"Video": {
+				"PlayPause": { "Title": "播放 / 暂停", "Desc": "切换视频播放或暂停状态。" },
+				"SeekBackward": { "Title": "快退 5 秒", "Desc": "向后跳转 5 秒。" },
+				"SeekForward": { "Title": "快进 5 秒", "Desc": "向前跳转 5 秒。" },
+				"PreviousFrame": { "Title": "上一帧", "Desc": "视频向后逐帧步进。" },
+				"NextFrame": { "Title": "下一帧", "Desc": "视频向前逐帧步进。" },
+				"VolumeUp": { "Title": "增大音量", "Desc": "将播放音量提高 5%。" },
+				"VolumeDown": { "Title": "降低音量", "Desc": "将播放音量降低 5%。" },
+				"ToggleMute": { "Title": "切换静音", "Desc": "静音或取消静音视频音频。" },
+				"ToggleLoop": { "Title": "切换循环播放", "Desc": "启用或禁用视频循环播放。" },
+				"ToggleReverse": { "Title": "切换倒放", "Desc": "在正向播放与倒放之间切换。" },
+				"ToggleControls": { "Title": "切换播放控制栏", "Desc": "显示或隐藏视频播放控制条。" },
+				"CopyFrame": { "Title": "复制当前视频帧", "Desc": "将当前视频画面帧（或封面预览）复制到剪贴板。" }
+			},
+			"Relations": {
+				"FitView": { "Title": "适应关系图视野", "Desc": "居中并将整张关系图谱缩放至完整可见。" },
+				"ResetZoom": { "Title": "重置图谱缩放", "Desc": "将关系图谱缩放比例重置为 100%。" },
+				"ToggleLayout": { "Title": "切换图谱布局方向", "Desc": "在自上而下与自左向右布局之间切换。" },
+				"DownloadFocused": { "Title": "下载聚焦节点", "Desc": "下载关系图谱中当前聚焦的帖子节点。" },
+				"CopyLink": { "Title": "复制聚焦节点链接", "Desc": "复制当前聚焦节点的帖子 URL。" },
+				"CopyImage": { "Title": "复制聚焦节点图片", "Desc": "将当前聚焦节点的图片复制到剪贴板。" },
+				"OpenInBrowser": { "Title": "在浏览器中打开聚焦节点", "Desc": "使用默认浏览器打开当前聚焦的节点。" },
+				"Refresh": { "Title": "刷新关系图谱", "Desc": "从服务器重新加载帖子关系树。" },
+				"ZoomIn": { "Title": "放大图谱", "Desc": "放大关系图谱画布。" },
+				"ZoomOut": { "Title": "缩小图谱", "Desc": "缩小关系图谱画布。" }
+			}
 		}
 	},
 	"Settings": {
@@ -370,6 +701,47 @@
 			"ImportConfirmTitle": "确认导入",
 			"ImportConfirmMessage": "确定立即导入所选配置吗？更改将立即生效。{0}",
 			"ImportCompleteTitle": "导入完成"
+		},
+		"PackageDialog": {
+			"ExportTitle": "导出设置包",
+			"ImportTitle": "导入设置包",
+			"ExportSubtitle": "选择要打包至便携 JSON 文件中的设置与数据模块。",
+			"ImportSubtitle": "选择要导入的模块，更改会立即保存并生效。",
+			"ImportSubtitleWithFile": "选择要从 {file} 导入的模块，更改会立即保存并生效。",
+			"ShortcutsOnly": "仅选快捷键",
+			"GeneralTitle": "常规设置",
+			"GeneralDesc": "外观、浏览、下载路径与命名规则、缓存及代理地址（不包含密码）",
+			"ShortcutsTitle": "键盘与鼠标快捷键",
+			"ShortcutsDesc": "全部主/副键位绑定（导入时新增动作将保持默认值）",
+			"VideoTitle": "视频偏好",
+			"VideoDesc": "音量、静音、循环、控制栏、进度条及时间显示格式",
+			"BookmarksTitle": "标签页书签",
+			"BookmarksDesc": "跨站点保存的书签文件夹与标签页",
+			"TagListsTitle": "标签规则（黑名单、高亮与标签书签）",
+			"TagListsDesc": "本地屏蔽分组、高亮徽章规则与标签收藏树",
+			"QuickPresetsTitle": "快捷搜索预设",
+			"QuickPresetsDesc": "搜索弹窗中的自定义快捷搜索标签",
+			"ListModeHeading": "列表导入策略（书签 / 标签规则 / 快捷预设）",
+			"MergeOption": "合并去重（保留现有条目并追加新条目）",
+			"ReplaceOption": "覆盖替换所选列表模块的现有数据",
+			"PrivacyFooter": "站点登录凭据始终不会包含在内。"
+		},
+		"PackageSummary": {
+			"GeneralSettings": "常规设置",
+			"Shortcuts": "快捷键（{count} 个动作）",
+			"VideoControls": "视频偏好",
+			"ModeMerged": "已合并",
+			"ModeReplaced": "已替换",
+			"Bookmarks": "书签（{mode}）",
+			"TagLists": "标签规则与高亮（{mode}）",
+			"QuickSearchPresets": "快捷搜索预设（{mode}）",
+			"Empty": "未导入任何模块。",
+			"SuccessHeader": "导入成功：\n• {items}",
+			"ItemSeparator": "\n• ",
+			"ErrorEmptyFile": "所选文件为空。",
+			"ErrorParse": "无法解析该设置包文件。",
+			"ErrorInvalidFormat": "该文件不是有效的 YiffBrowser 设置包。",
+			"ErrorNoSections": "该设置包不包含任何可导入的模块。"
 		},
 		"SaveError": "保存设置失败"
 	}

@@ -5,8 +5,10 @@
 	xmlns:b="RW.Base.WPF"
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.Controls"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:wpf="RW.Common.WPF"
 	d:DesignHeight="450"
 	d:DesignWidth="800"
@@ -16,15 +18,15 @@
 	<MenuItem x:Name="ShowWindow"
 		bf:IconExtension.Icon="Bookmark_Regular"
 		Click="ShowWindow_Click"
-		Header="Show Window"/>
+		Header="{loc:Tr Key={x:Static str:LocKeys.Tray_ShowWindow}}"/>
 	<MenuItem x:Name="DisableTrayIcon"
 		bf:IconExtension.Icon="Empty"
 		Click="DisableTrayIcon_Click"
-		Header="Disable Tray Icon"/>
+		Header="{loc:Tr Key={x:Static str:LocKeys.Tray_DisableTrayIcon}}"/>
 	<Separator/>
 	<MenuItem x:Name="Exit"
 		bf:IconExtension.Icon="Dismiss_Regular"
 		Click="Exit_Click"
-		Header="Exit"/>
+		Header="{loc:Tr Key={x:Static str:LocKeys.Tray_Exit}}"/>
 
 </ContextMenu>

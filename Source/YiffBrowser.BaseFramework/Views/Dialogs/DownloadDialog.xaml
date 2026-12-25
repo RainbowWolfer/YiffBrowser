@@ -12,8 +12,10 @@
 	xmlns:ex="clr-namespace:YiffBrowser.BaseFramework.Extensions"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization"
 	xmlns:local="clr-namespace:YiffBrowser.BaseFramework.Views.Dialogs"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:tools="clr-namespace:HandyControl.Tools;assembly=HandyControl"
 	xmlns:vm="clr-namespace:YiffBrowser.BaseFramework.ViewModels"
 	xmlns:wpf="RW.Common.WPF"
@@ -78,7 +80,7 @@
 											Padding="0"
 											Command="{Binding PauseAllCommand}"
 											IsEnabled="{Binding HasPausableItems}"
-											ToolTip="Pause All">
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_PauseAll}}">
 											<Button.Style>
 												<Style TargetType="Button" BasedOn="{StaticResource Button.Custom.Icon}">
 													<Setter Property="Visibility" Value="Collapsed"/>
@@ -98,7 +100,7 @@
 											Padding="0"
 											Command="{Binding ResumeAllCommand}"
 											IsEnabled="{Binding HasResumableItems}"
-											ToolTip="Resume All">
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_ResumeAll}}">
 											<Button.Style>
 												<Style TargetType="Button" BasedOn="{StaticResource Button.Custom.Icon}">
 													<Setter Property="Visibility" Value="Collapsed"/>
@@ -117,7 +119,7 @@
 											Height="28"
 											Padding="0"
 											IsEnabled="{Binding HasActiveItems}"
-											ToolTip="Cancel All">
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_CancelAll}}">
 											<Button.Style>
 												<Style TargetType="Button" BasedOn="{StaticResource Button.Custom.Icon}">
 													<Setter Property="Visibility" Value="Collapsed"/>
@@ -136,7 +138,7 @@
 											Height="28"
 											Padding="0"
 											IsEnabled="{Binding HasCompletedItems}"
-											ToolTip="Clear Completed">
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_ClearCompleted}}">
 											<Button.Style>
 												<Style TargetType="Button" BasedOn="{StaticResource Button.Custom.Icon}">
 													<Setter Property="Visibility" Value="Collapsed"/>
@@ -155,7 +157,7 @@
 											Height="28"
 											Padding="0"
 											IsEnabled="{Binding HasFailedItems}"
-											ToolTip="Retry All">
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_RetryAll}}">
 											<Button.Style>
 												<Style TargetType="Button" BasedOn="{StaticResource Button.Custom.Icon}">
 													<Setter Property="Visibility" Value="Collapsed"/>
@@ -174,7 +176,7 @@
 											Height="28"
 											Padding="0"
 											IsEnabled="{Binding HasFailedItems}"
-											ToolTip="Clear Failed">
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_ClearFailed}}">
 											<Button.Style>
 												<Style TargetType="Button" BasedOn="{StaticResource Button.Custom.Icon}">
 													<Setter Property="Visibility" Value="Collapsed"/>
@@ -196,13 +198,13 @@
 										VerticalOffset="6">
 										<Border Style="{StaticResource ButtonPopupBorder}">
 											<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-												<TextBlock Foreground="{DynamicResource PrimaryTextBrush}" Text="Cancel all active downloads?"/>
+												<TextBlock Foreground="{DynamicResource PrimaryTextBrush}" Text="{loc:Tr Key={x:Static str:LocKeys.Download_Confirm_CancelAll}}"/>
 												<Button
 													Padding="8,2"
 													HorizontalAlignment="Right"
 													ex:ButtonPopupExtension.CloseOnClick="True"
 													Command="{Binding CancelActiveCommand}"
-													Content="Confirm"/>
+													Content="{loc:Tr Key={x:Static str:LocKeys.Common_Confirm}}"/>
 											</wpf:SpacingStackPanel>
 										</Border>
 									</wpf:ButtonPopup>
@@ -214,13 +216,13 @@
 										VerticalOffset="6">
 										<Border Style="{StaticResource ButtonPopupBorder}">
 											<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-												<TextBlock Foreground="{DynamicResource PrimaryTextBrush}" Text="Clear all completed downloads?"/>
+												<TextBlock Foreground="{DynamicResource PrimaryTextBrush}" Text="{loc:Tr Key={x:Static str:LocKeys.Download_Confirm_ClearCompleted}}"/>
 												<Button
 													Padding="8,2"
 													HorizontalAlignment="Right"
 													ex:ButtonPopupExtension.CloseOnClick="True"
 													Command="{Binding ClearCompletedCommand}"
-													Content="Confirm"/>
+													Content="{loc:Tr Key={x:Static str:LocKeys.Common_Confirm}}"/>
 											</wpf:SpacingStackPanel>
 										</Border>
 									</wpf:ButtonPopup>
@@ -232,13 +234,13 @@
 										VerticalOffset="6">
 										<Border Style="{StaticResource ButtonPopupBorder}">
 											<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-												<TextBlock Foreground="{DynamicResource PrimaryTextBrush}" Text="Retry all failed downloads?"/>
+												<TextBlock Foreground="{DynamicResource PrimaryTextBrush}" Text="{loc:Tr Key={x:Static str:LocKeys.Download_Confirm_RetryFailed}}"/>
 												<Button
 													Padding="8,2"
 													HorizontalAlignment="Right"
 													ex:ButtonPopupExtension.CloseOnClick="True"
 													Command="{Binding RetryFailedCommand}"
-													Content="Confirm"/>
+													Content="{loc:Tr Key={x:Static str:LocKeys.Common_Confirm}}"/>
 											</wpf:SpacingStackPanel>
 										</Border>
 									</wpf:ButtonPopup>
@@ -250,13 +252,13 @@
 										VerticalOffset="6">
 										<Border Style="{StaticResource ButtonPopupBorder}">
 											<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-												<TextBlock Foreground="{DynamicResource PrimaryTextBrush}" Text="Clear all failed downloads?"/>
+												<TextBlock Foreground="{DynamicResource PrimaryTextBrush}" Text="{loc:Tr Key={x:Static str:LocKeys.Download_Confirm_ClearFailed}}"/>
 												<Button
 													Padding="8,2"
 													HorizontalAlignment="Right"
 													ex:ButtonPopupExtension.CloseOnClick="True"
 													Command="{Binding ClearFailedCommand}"
-													Content="Confirm"/>
+													Content="{loc:Tr Key={x:Static str:LocKeys.Common_Confirm}}"/>
 											</wpf:SpacingStackPanel>
 										</Border>
 									</wpf:ButtonPopup>
@@ -457,17 +459,17 @@
 		</Style>
 
 		<ContextMenu x:Key="DownloadItemContextMenu" x:Shared="False">
-			<MenuItem Command="{Binding CopyUrlCommand}" Header="Copy Download URL"/>
-			<MenuItem Command="{Binding CopyFilePathCommand}" Header="Copy File Path"/>
-			<MenuItem Command="{Binding CopyFileNameCommand}" Header="Copy File Name"/>
+			<MenuItem Command="{Binding CopyUrlCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_CopyUrl}}"/>
+			<MenuItem Command="{Binding CopyFilePathCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_CopyFilePath}}"/>
+			<MenuItem Command="{Binding CopyFileNameCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_CopyFileName}}"/>
 			<Separator/>
-			<MenuItem Command="{Binding OpenFolderCommand}" Header="Open Folder"/>
-			<MenuItem Command="{Binding PauseCommand}" Header="Pause"/>
-			<MenuItem Command="{Binding ResumeCommand}" Header="Resume"/>
-			<MenuItem Command="{Binding RetryCommand}" Header="Retry"/>
-			<MenuItem Command="{Binding CancelCommand}" Header="Cancel"/>
+			<MenuItem Command="{Binding OpenFolderCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_OpenFolder}}"/>
+			<MenuItem Command="{Binding PauseCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_Pause}}"/>
+			<MenuItem Command="{Binding ResumeCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_Resume}}"/>
+			<MenuItem Command="{Binding RetryCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_Retry}}"/>
+			<MenuItem Command="{Binding CancelCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_Cancel}}"/>
 			<Separator/>
-			<MenuItem Command="{Binding RemoveFromListCommand}" Header="Remove from List"/>
+			<MenuItem Command="{Binding RemoveFromListCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_RemoveFromList}}"/>
 		</ContextMenu>
 
 		<DataTemplate x:Key="ActiveDownloadItemTemplate" DataType="{x:Type vm:DownloadItem}">
@@ -544,7 +546,7 @@
 							MinWidth="80"
 							Margin="10,0,0,0"
 							Text="{Binding Status.SpeedText}"
-							ToolTip="Speed"/>
+							ToolTip="{loc:Tr Key={x:Static str:LocKeys.Download_ToolTips_Speed}}"/>
 
 						<TextBlock
 							d:Text="12s left"
@@ -553,14 +555,14 @@
 							MinWidth="90"
 							Margin="10,0,0,0"
 							Text="{Binding Status.EtaText}"
-							ToolTip="Time remaining"/>
+							ToolTip="{loc:Tr Key={x:Static str:LocKeys.Download_ToolTips_TimeRemaining}}"/>
 
 						<Border
 							Style="{StaticResource DownloadStateBadge}"
 							Grid.Column="4"
 							Margin="10,0,0,0"
 							ToolTip="{Binding StateBadgeToolTip}">
-							<TextBlock d:Text="Downloading" Style="{StaticResource DownloadStateText}" Text="{Binding State, Converter={StaticResource EnumDisplayConverter}}"/>
+							<TextBlock d:Text="Downloading" Style="{StaticResource DownloadStateText}" Text="{loc:EnumText Path=State}"/>
 						</Border>
 
 						<wpf:SpacingStackPanel
@@ -568,7 +570,7 @@
 							Grid.Column="5"
 							Margin="6,0,0,0"
 							VerticalAlignment="Center">
-							<Button Command="{Binding PauseCommand}" ToolTip="Pause">
+							<Button Command="{Binding PauseCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_Pause}}">
 								<Button.Style>
 									<Style TargetType="Button" BasedOn="{StaticResource DownloadRowButton}">
 										<Style.Triggers>
@@ -583,7 +585,7 @@
 								</Button.Style>
 								<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="Pause_Regular"/>
 							</Button>
-							<Button Command="{Binding ResumeCommand}" ToolTip="Resume">
+							<Button Command="{Binding ResumeCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_Resume}}">
 								<Button.Style>
 									<Style TargetType="Button" BasedOn="{StaticResource DownloadRowButton}">
 										<Style.Triggers>
@@ -595,7 +597,7 @@
 								</Button.Style>
 								<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="Play_Regular"/>
 							</Button>
-							<Button Command="{Binding CancelCommand}" ToolTip="Cancel">
+							<Button Command="{Binding CancelCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_Cancel}}">
 								<Button.Style>
 									<Style TargetType="Button" BasedOn="{StaticResource DownloadRowButton}">
 										<Setter Property="Visibility" Value="Visible"/>
@@ -731,7 +733,7 @@
 						Grid.Column="3"
 						Margin="8,0,0,0"
 						ToolTip="{Binding StateBadgeToolTip}">
-						<TextBlock d:Text="Error" Style="{StaticResource DownloadStateText}" Text="{Binding State, Converter={StaticResource EnumDisplayConverter}}"/>
+						<TextBlock d:Text="Error" Style="{StaticResource DownloadStateText}" Text="{loc:EnumText Path=State}"/>
 					</Border>
 
 					<wpf:SpacingStackPanel
@@ -739,7 +741,7 @@
 						Grid.Column="4"
 						Margin="6,0,0,0"
 						VerticalAlignment="Center">
-						<Button Command="{Binding RetryCommand}" ToolTip="Retry">
+						<Button Command="{Binding RetryCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_Retry}}">
 							<Button.Style>
 								<Style TargetType="Button" BasedOn="{StaticResource DownloadRowButton}">
 									<Style.Triggers>
@@ -754,7 +756,7 @@
 							</Button.Style>
 							<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="ArrowClockwise_Regular"/>
 						</Button>
-						<Button Command="{Binding OpenFolderCommand}" ToolTip="Open Folder">
+						<Button Command="{Binding OpenFolderCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_OpenFolder}}">
 							<Button.Style>
 								<Style TargetType="Button" BasedOn="{StaticResource DownloadRowButton}">
 									<Style.Triggers>
@@ -766,7 +768,7 @@
 							</Button.Style>
 							<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="FolderOpen_Regular"/>
 						</Button>
-						<Button Command="{Binding RemoveFromListCommand}" ToolTip="Remove">
+						<Button Command="{Binding RemoveFromListCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_Remove}}">
 							<Button.Style>
 								<Style TargetType="Button" BasedOn="{StaticResource DownloadRowButton}">
 									<Setter Property="Visibility" Value="Visible"/>
@@ -827,7 +829,7 @@
 						Foreground="{DynamicResource PrimaryTextBrush}"
 						Opacity="0.75"
 						Text="{Binding OverallStatus.SpeedText}"
-						ToolTip="Overall speed"/>
+						ToolTip="{loc:Tr Key={x:Static str:LocKeys.Download_ToolTips_OverallSpeed}}"/>
 
 					<TextBlock
 						d:Text="2m left"
@@ -838,7 +840,7 @@
 						Foreground="{DynamicResource PrimaryTextBrush}"
 						Opacity="0.75"
 						Text="{Binding OverallStatus.EtaText}"
-						ToolTip="Overall time remaining"/>
+						ToolTip="{loc:Tr Key={x:Static str:LocKeys.Download_ToolTips_OverallTimeRemaining}}"/>
 
 					<ProgressBar
 						d:IsIndeterminate="False"
@@ -890,7 +892,7 @@
 								HorizontalAlignment="Center"
 								Foreground="{DynamicResource PrimaryTextBrush}"
 								Opacity="0.55"
-								Text="No active downloads"
+								Text="{loc:Tr Key={x:Static str:LocKeys.Download_Empty_ActiveTitle}}"
 								TextAlignment="Center"/>
 							<TextBlock
 								Margin="0,4,0,0"
@@ -898,7 +900,7 @@
 								FontSize="12"
 								Foreground="{DynamicResource PrimaryTextBrush}"
 								Opacity="0.45"
-								Text="Queued and in-progress downloads appear here."
+								Text="{loc:Tr Key={x:Static str:LocKeys.Download_Empty_ActiveHint}}"
 								TextAlignment="Center"/>
 						</StackPanel>
 					</Grid>
@@ -929,7 +931,7 @@
 								HorizontalAlignment="Center"
 								Foreground="{DynamicResource PrimaryTextBrush}"
 								Opacity="0.55"
-								Text="No completed downloads"
+								Text="{loc:Tr Key={x:Static str:LocKeys.Download_Empty_CompletedTitle}}"
 								TextAlignment="Center"/>
 							<TextBlock
 								Margin="0,4,0,0"
@@ -937,7 +939,7 @@
 								FontSize="12"
 								Foreground="{DynamicResource PrimaryTextBrush}"
 								Opacity="0.45"
-								Text="Successfully finished downloads appear here."
+								Text="{loc:Tr Key={x:Static str:LocKeys.Download_Empty_CompletedHint}}"
 								TextAlignment="Center"/>
 						</StackPanel>
 					</Grid>
@@ -968,7 +970,7 @@
 								HorizontalAlignment="Center"
 								Foreground="{DynamicResource PrimaryTextBrush}"
 								Opacity="0.55"
-								Text="No failed downloads"
+								Text="{loc:Tr Key={x:Static str:LocKeys.Download_Empty_FailedTitle}}"
 								TextAlignment="Center"/>
 							<TextBlock
 								Margin="0,4,0,0"
@@ -976,7 +978,7 @@
 								FontSize="12"
 								Foreground="{DynamicResource PrimaryTextBrush}"
 								Opacity="0.45"
-								Text="Failed and canceled downloads appear here."
+								Text="{loc:Tr Key={x:Static str:LocKeys.Download_Empty_FailedHint}}"
 								TextAlignment="Center"/>
 						</StackPanel>
 					</Grid>

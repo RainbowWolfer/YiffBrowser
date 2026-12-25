@@ -2,6 +2,8 @@
 using System.IO;
 using System.Text.RegularExpressions;
 using YiffBrowser.BaseFramework.Interfaces;
+using YiffBrowser.BaseFramework.Localization;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.BaseFramework.Utilities;
 
@@ -45,8 +47,9 @@ public static partial class NameTemplateHandler {
 	/// 检查用户输入的模板是否合法
 	/// </summary>
 	public static bool ValidateTemplate(string template, out string errorMessage) {
+		LocalizationService loc = LocalizationService.Instance;
 		if (string.IsNullOrWhiteSpace(template)) {
-			errorMessage = "File name template cannot be empty.";
+			errorMessage = loc.GetString(LocKeys.NameTemplate_Empty);
 			return false;
 		}
 
@@ -61,16 +64,16 @@ public static partial class NameTemplateHandler {
 			}
 
 			if (depth < 0) {
-				errorMessage = $"Unexpected '>' at position {i}.";
+				errorMessage = loc.FormatNamed(LocKeys.NameTemplate_UnexpectedClosing, ("pos", i));
 				return false;
 			}
 			if (depth > 1) {
-				errorMessage = $"Nested or consecutive '<' found at position {i} (e.g., <<id>> is not allowed).";
+				errorMessage = loc.FormatNamed(LocKeys.NameTemplate_NestedOpening, ("pos", i));
 				return false;
 			}
 		}
 		if (depth != 0) {
-			errorMessage = "Missing closing '>'.";
+			errorMessage = loc.GetString(LocKeys.NameTemplate_MissingClosing);
 			return false;
 		}
 
@@ -83,7 +86,7 @@ public static partial class NameTemplateHandler {
 			bool isValidDateTag = CaseSensitiveTags.Contains(innerTag, StringComparer.Ordinal);
 
 			if (!isValidEntityTag && !isValidDateTag) {
-				errorMessage = $"Unsupported flag: <{innerTag}>";
+				errorMessage = loc.FormatNamed(LocKeys.NameTemplate_UnsupportedFlag, ("flag", $"<{innerTag}>"));
 				return false;
 			}
 		}
@@ -91,7 +94,7 @@ public static partial class NameTemplateHandler {
 		// 3. 必须包含防覆盖的主键
 		string lowerTemplate = template.ToLower();
 		if (!lowerTemplate.Contains("<id>") && !lowerTemplate.Contains("<md5>")) {
-			errorMessage = "Template must contain at least <id> or <md5> to prevent file overwriting.";
+			errorMessage = loc.GetString(LocKeys.NameTemplate_MissingPrimaryId);
 			return false;
 		}
 
@@ -102,7 +105,7 @@ public static partial class NameTemplateHandler {
 		char[] invalidChars = Path.GetInvalidFileNameChars();
 		int invalidIndex = rawResult.IndexOfAny(invalidChars);
 		if (invalidIndex >= 0) {
-			errorMessage = $"Template contains invalid file name character: '{rawResult[invalidIndex]}'";
+			errorMessage = loc.FormatNamed(LocKeys.NameTemplate_InvalidChar, ("ch", rawResult[invalidIndex]));
 			return false;
 		}
 

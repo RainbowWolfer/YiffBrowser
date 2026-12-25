@@ -11,8 +11,10 @@ using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Interfaces;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.ViewModels;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.BaseFramework.Services;
 
@@ -48,6 +50,8 @@ internal class DownloadService(
 	private bool persistenceLoaded;
 
 	async Task IAppInitializeAsync.AppInitializeAsync(IStatusReport statusReport) {
+		TranslationSource.Instance.PropertyChanged += OnTranslationSourcePropertyChanged;
+
 		Dispatcher? dispatcher = Application.Current?.Dispatcher;
 		if (dispatcher != null) {
 			_ = dispatcher.BeginInvoke(RestoreFromPersistence, DispatcherPriority.Background);
@@ -56,6 +60,16 @@ internal class DownloadService(
 		}
 
 		await Task.CompletedTask;
+	}
+
+	private void OnTranslationSourcePropertyChanged(object? sender, PropertyChangedEventArgs e) {
+		if (e.PropertyName != nameof(TranslationSource.Version)) {
+			return;
+		}
+		foreach (DownloadItem item in DownloadItems) {
+			item.RefreshLocalization();
+		}
+		UpdateOverallStatus();
 	}
 
 	private static HttpClient CreateHttpClient(AppSettingsModel model) {
@@ -213,7 +227,7 @@ internal class DownloadService(
 			Directory.CreateDirectory(destinationFolder);
 		}
 
-		OverallStatus.Initialize("Starting Batch Download");
+		OverallStatus.Initialize(LocalizationService.Instance.GetString(LocKeys.Download_Status_StartingBatch));
 		RaiseDownloadsQueued(list.Count);
 		_ = ProcessBatchInternalAsync(list, destinationFolder);
 	}
@@ -409,7 +423,7 @@ internal class DownloadService(
 
 		if (activeCount == 0) {
 			OverallStatus.ShowLoading = false;
-			OverallStatus.DownloadInfo = "No active downloads";
+			OverallStatus.DownloadInfo = LocalizationService.Instance.GetString(LocKeys.Download_Status_NoActive);
 			OverallStatus.SpeedText = "—";
 			OverallStatus.EtaText = "—";
 			OverallStatus.BytesPerSecond = 0;
@@ -446,19 +460,28 @@ internal class DownloadService(
 		string speedText = FormatSpeed(totalBps);
 		string etaText = LoadingStatus.FormatEtaText(totalRemaining, totalBps);
 
-		string info = $"{sessionFinished} / {sessionTotal} finished · {activeCount} active";
+		string info = LocalizationService.Instance.FormatNamed(
+			LocKeys.Download_Overall_FinishedActive,
+			("finished", sessionFinished),
+			("total", sessionTotal),
+			("active", activeCount));
 		List<string> parts = [];
 		if (downloadingCount > 0) {
-			parts.Add($"{downloadingCount} downloading");
+			parts.Add(LocalizationService.Instance.FormatNamed(LocKeys.Download_Overall_PartDownloading, ("count", downloadingCount)));
 		}
 		if (pendingCount > 0) {
-			parts.Add($"{pendingCount} pending");
+			parts.Add(LocalizationService.Instance.FormatNamed(LocKeys.Download_Overall_PartPending, ("count", pendingCount)));
 		}
 		if (pausedCount > 0) {
-			parts.Add($"{pausedCount} paused");
+			parts.Add(LocalizationService.Instance.FormatNamed(LocKeys.Download_Overall_PartPaused, ("count", pausedCount)));
 		}
 		if (parts.Count > 0) {
-			info = $"{sessionFinished} / {sessionTotal} · {string.Join(" · ", parts)}";
+			string sep = LocalizationService.Instance.GetString(LocKeys.Download_Overall_Separator);
+			info = LocalizationService.Instance.FormatNamed(
+				LocKeys.Download_Overall_SummaryParts,
+				("finished", sessionFinished),
+				("total", sessionTotal),
+				("parts", string.Join(sep, parts)));
 		}
 
 		OverallStatus.SetProgress(globalProgress, info, speedText, etaText, totalBps, totalRemaining);

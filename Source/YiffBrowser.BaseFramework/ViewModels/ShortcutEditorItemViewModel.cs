@@ -38,8 +38,8 @@ public sealed class ShortcutEditorItemViewModel : BindableBase {
 	public string Id => Definition.Id;
 	public ShortcutScope Scope => Definition.Scope;
 	public string ScopeName => ShortcutScopeFilterOption.ResolveDisplayName(Definition.Scope);
-	public string Title => Definition.Title;
-	public string Description => Definition.Description;
+	public string Title => Definition.GetLocalizedTitle();
+	public string Description => Definition.GetLocalizedDescription();
 
 	public void RefreshLocalization() {
 		RaisePropertyChanged(nameof(ScopeName));

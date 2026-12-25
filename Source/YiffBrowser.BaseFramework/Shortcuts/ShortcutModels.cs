@@ -1,6 +1,7 @@
 using Newtonsoft.Json;
 using System.Windows;
 using System.Windows.Input;
+using YiffBrowser.BaseFramework.Localization;
 
 namespace YiffBrowser.BaseFramework.Shortcuts;
 
@@ -344,6 +345,19 @@ public sealed record ShortcutActionDefinition(
 	ShortcutGesture? DefaultSecondary = null,
 	bool SupportsRepeat = false
 ) {
+	public string TitleKey => $"Shortcut.Action.{Id}.Title";
+	public string DescriptionKey => $"Shortcut.Action.{Id}.Desc";
+
+	public string GetLocalizedTitle() {
+		string value = LocalizationService.Instance.GetString(TitleKey);
+		return string.Equals(value, TitleKey, StringComparison.Ordinal) ? Title : value;
+	}
+
+	public string GetLocalizedDescription() {
+		string value = LocalizationService.Instance.GetString(DescriptionKey);
+		return string.Equals(value, DescriptionKey, StringComparison.Ordinal) ? Description : value;
+	}
+
 	public ShortcutBindingPair CreateDefaultPair() => new(DefaultPrimary, DefaultSecondary);
 }
 

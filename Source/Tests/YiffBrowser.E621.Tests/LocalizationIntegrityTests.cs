@@ -10,6 +10,9 @@ using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Shortcuts;
+using YiffBrowser.BaseFramework.Utilities;
+using YiffBrowser.BaseFramework.ViewModels;
+using YiffBrowser.E621.Enums;
 using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Tests;
@@ -92,7 +95,7 @@ public sealed class LocalizationIntegrityTests {
 		ParsedLocalePack en = LoadBuiltInPack(AppLanguageCodes.English);
 		ParsedLocalePack zh = LoadBuiltInPack(AppLanguageCodes.ChineseSimplified);
 
-		Type[] baseEnums = [
+		Type[] allUiEnums = [
 			typeof(AppThemeMode),
 			typeof(BlacklistDisplayMode),
 			typeof(DownloadItemState),
@@ -105,9 +108,19 @@ public sealed class LocalizationIntegrityTests {
 			typeof(TimeProgressFormat),
 			typeof(VerticalPlacement),
 			typeof(VisualWrapping),
+			typeof(DownloadMode),
+			typeof(E621FileType),
+			typeof(ModuleType),
+			typeof(PostTabKind),
+			typeof(RelationGraphOrientation),
+			typeof(RelationNodeRole),
+			typeof(SearchRating),
+			typeof(MetaCompare),
+			typeof(SortBy),
+			typeof(SoundWarningType),
 		];
 
-		foreach (Type enumType in baseEnums) {
+		foreach (Type enumType in allUiEnums) {
 			foreach (string member in Enum.GetNames(enumType)) {
 				string key = $"Enum.{enumType.Name}.{member}";
 				Assert.True(en.Entries.ContainsKey(key), $"Missing '{key}' in en.json");
@@ -122,6 +135,133 @@ public sealed class LocalizationIntegrityTests {
 		}
 		Assert.True(en.Entries.ContainsKey(LocKeys.Shortcut_Scope_All));
 		Assert.True(zh.Entries.ContainsKey(LocKeys.Shortcut_Scope_All));
+	}
+
+	[Fact]
+	public void AllShortcutActions_HaveEnAndZhEntries_MatchingRegistryBaseline() {
+		ParsedLocalePack en = LoadBuiltInPack(AppLanguageCodes.English);
+		ParsedLocalePack zh = LoadBuiltInPack(AppLanguageCodes.ChineseSimplified);
+		List<string> errors = [];
+
+		foreach (ShortcutActionDefinition def in ShortcutRegistry.All) {
+			if (!en.Entries.TryGetValue(def.TitleKey, out string? enTitle)) {
+				errors.Add($"Missing en.json '{def.TitleKey}'");
+			} else if (!string.Equals(enTitle, def.Title, StringComparison.Ordinal)) {
+				errors.Add($"Mismatch en.json '{def.TitleKey}': expected '{def.Title}' got '{enTitle}'");
+			}
+
+			if (!en.Entries.TryGetValue(def.DescriptionKey, out string? enDesc)) {
+				errors.Add($"Missing en.json '{def.DescriptionKey}'");
+			} else if (!string.Equals(enDesc, def.Description, StringComparison.Ordinal)) {
+				errors.Add($"Mismatch en.json '{def.DescriptionKey}': expected '{def.Description}' got '{enDesc}'");
+			}
+
+			if (!zh.Entries.ContainsKey(def.TitleKey)) {
+				errors.Add($"Missing zh-Hans.json '{def.TitleKey}'");
+			}
+			if (!zh.Entries.ContainsKey(def.DescriptionKey)) {
+				errors.Add($"Missing zh-Hans.json '{def.DescriptionKey}'");
+			}
+		}
+
+		Assert.True(errors.Count == 0, string.Join("\n", errors));
+	}
+
+	[Fact]
+	public void ShortcutLocalization_AndNameTemplateValidation_RespondToLanguageSwitch() {
+		WpfTestApplicationHost.Run(() => {
+			LocalizationService loc = LocalizationService.Instance;
+			string original = loc.RequestedLanguageCode;
+			try {
+				ShortcutActionDefinition bossKey = ShortcutRegistry.Find(ShortcutActions.GlobalBossKey)!;
+				ShortcutEditorItemViewModel item = new(bossKey, bossKey.CreateDefaultPair(), (_, _, _) => { }, _ => { }, _ => { });
+
+				loc.ApplyLanguage(AppLanguageCodes.English, persist: false);
+				Assert.Equal("Quick Blur / Boss Key", item.Title);
+				Assert.False(NameTemplateHandler.ValidateTemplate("   ", out string enEmptyErr));
+				Assert.Equal("File name template cannot be empty.", enEmptyErr);
+				Assert.False(NameTemplateHandler.ValidateTemplate("<id>_<foo>", out string enFlagErr));
+				Assert.Contains("<foo>", enFlagErr);
+
+				loc.ApplyLanguage(AppLanguageCodes.ChineseSimplified, persist: false);
+				item.RefreshLocalization();
+				Assert.Contains("老板键", item.Title);
+				Assert.Contains("Boss", item.Definition.Title, StringComparison.OrdinalIgnoreCase);
+				Assert.False(NameTemplateHandler.ValidateTemplate("   ", out string zhEmptyErr));
+				Assert.Equal("文件名模板不能为空。", zhEmptyErr);
+				Assert.False(NameTemplateHandler.ValidateTemplate("<id>_<foo>", out string zhFlagErr));
+				Assert.Contains("<foo>", zhFlagErr);
+				Assert.Contains("不支持", zhFlagErr);
+
+				loc.ApplyLanguage(AppLanguageCodes.Furry, persist: false);
+				item.RefreshLocalization();
+				Assert.Contains("Hides Under Tail", item.Title);
+			} finally {
+				loc.ApplyLanguage(original, persist: false);
+			}
+		});
+	}
+
+	[Fact]
+	public void EnumTextExtension_PathForm_HotSwitchesInsideDataTemplate() {
+		WpfTestApplicationHost.Run(() => {
+			LocalizationService loc = LocalizationService.Instance;
+			string original = loc.RequestedLanguageCode;
+			try {
+				loc.ApplyLanguage(AppLanguageCodes.English, persist: false);
+
+				const string xaml = """
+					<ContentControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+					                xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+					                xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework">
+						<ContentControl.ContentTemplate>
+							<DataTemplate>
+								<TextBlock x:Name="StateText" Text="{loc:EnumText Path=State}"/>
+							</DataTemplate>
+						</ContentControl.ContentTemplate>
+					</ContentControl>
+					""";
+
+				ContentControl host = (ContentControl)XamlReader.Parse(xaml);
+				host.Content = new DummyStateModel();
+				host.Measure(new Size(200, 50));
+				host.Arrange(new Rect(0, 0, 200, 50));
+				host.UpdateLayout();
+
+				TextBlock? stateText = FindDescendant<TextBlock>(host);
+				Assert.NotNull(stateText);
+				Assert.Equal("Downloading", stateText!.Text);
+
+				loc.ApplyLanguage(AppLanguageCodes.ChineseSimplified, persist: false);
+				host.UpdateLayout();
+				Assert.Equal("下载中", stateText.Text);
+
+				loc.ApplyLanguage(AppLanguageCodes.Pseudo, persist: false);
+				host.UpdateLayout();
+				Assert.StartsWith("[!! ", stateText.Text);
+			} finally {
+				loc.ApplyLanguage(original, persist: false);
+			}
+		});
+	}
+
+	private static T? FindDescendant<T>(DependencyObject root) where T : DependencyObject {
+		int count = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+		for (int i = 0; i < count; i++) {
+			DependencyObject child = System.Windows.Media.VisualTreeHelper.GetChild(root, i);
+			if (child is T match) {
+				return match;
+			}
+			T? nested = FindDescendant<T>(child);
+			if (nested != null) {
+				return nested;
+			}
+		}
+		return null;
+	}
+
+	public sealed class DummyStateModel {
+		public DownloadItemState State { get; set; } = DownloadItemState.Downloading;
 	}
 
 	[Fact]

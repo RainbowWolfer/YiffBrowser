@@ -5,6 +5,7 @@ using System.IO;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Shortcuts;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.BaseFramework.Services;
 
@@ -90,30 +91,36 @@ public sealed record SettingsImportSummary(
 	ListImportMode ListMode
 ) {
 	public string ToDisplayMessage() {
+		LocalizationService loc = LocalizationService.Instance;
 		List<string> items = [];
 		if (ImportedSections.HasFlag(SettingsPackageSections.GeneralSettings)) {
-			items.Add("General settings");
+			items.Add(loc.GetString(LocKeys.Settings_PackageSummary_GeneralSettings));
 		}
 		if (ImportedSections.HasFlag(SettingsPackageSections.Shortcuts)) {
-			items.Add($"Shortcuts ({ShortcutActionsUpdated} action(s))");
+			items.Add(loc.FormatNamed(LocKeys.Settings_PackageSummary_Shortcuts, ("count", ShortcutActionsUpdated)));
 		}
 		if (ImportedSections.HasFlag(SettingsPackageSections.VideoControls)) {
-			items.Add("Video preferences");
+			items.Add(loc.GetString(LocKeys.Settings_PackageSummary_VideoControls));
 		}
-		string modeText = ListMode == ListImportMode.MergeDeduplicate ? "merged" : "replaced";
+		string modeText = loc.GetString(
+			ListMode == ListImportMode.MergeDeduplicate
+				? LocKeys.Settings_PackageSummary_ModeMerged
+				: LocKeys.Settings_PackageSummary_ModeReplaced);
 		if (ImportedSections.HasFlag(SettingsPackageSections.Bookmarks)) {
-			items.Add($"Bookmarks ({modeText})");
+			items.Add(loc.FormatNamed(LocKeys.Settings_PackageSummary_Bookmarks, ("mode", modeText)));
 		}
 		if (ImportedSections.HasFlag(SettingsPackageSections.TagLists)) {
-			items.Add($"Tag rules & highlights ({modeText})");
+			items.Add(loc.FormatNamed(LocKeys.Settings_PackageSummary_TagLists, ("mode", modeText)));
 		}
 		if (ImportedSections.HasFlag(SettingsPackageSections.QuickSearchPresets)) {
-			items.Add($"Quick search presets ({modeText})");
+			items.Add(loc.FormatNamed(LocKeys.Settings_PackageSummary_QuickSearchPresets, ("mode", modeText)));
 		}
 
-		return items.Count == 0
-			? "No sections were imported."
-			: $"Imported successfully:\n• {string.Join("\n• ", items)}";
+		if (items.Count == 0) {
+			return loc.GetString(LocKeys.Settings_PackageSummary_Empty);
+		}
+		string separator = loc.GetString(LocKeys.Settings_PackageSummary_ItemSeparator);
+		return loc.FormatNamed(LocKeys.Settings_PackageSummary_SuccessHeader, ("items", string.Join(separator, items)));
 	}
 }
 
@@ -194,19 +201,20 @@ public sealed class SettingsPackageService(
 		JsonConvert.SerializeObject(package, SerializerSettings);
 
 	public SettingsPackageModel DeserializePackage(string json) {
+		LocalizationService loc = LocalizationService.Instance;
 		if (string.IsNullOrWhiteSpace(json)) {
-			throw new InvalidDataException("The selected file is empty.");
+			throw new InvalidDataException(loc.GetString(LocKeys.Settings_PackageSummary_ErrorEmptyFile));
 		}
 
 		SettingsPackageModel? package = JsonConvert.DeserializeObject<SettingsPackageModel>(json);
 		if (package == null) {
-			throw new InvalidDataException("Could not parse the settings package.");
+			throw new InvalidDataException(loc.GetString(LocKeys.Settings_PackageSummary_ErrorParse));
 		}
 		if (!string.Equals(package.Format, SettingsPackageModel.ExpectedFormat, StringComparison.Ordinal)) {
-			throw new InvalidDataException("This file is not a valid YiffBrowser settings package.");
+			throw new InvalidDataException(loc.GetString(LocKeys.Settings_PackageSummary_ErrorInvalidFormat));
 		}
 		if (package.GetAvailableSections() == SettingsPackageSections.None) {
-			throw new InvalidDataException("This settings package contains no importable sections.");
+			throw new InvalidDataException(loc.GetString(LocKeys.Settings_PackageSummary_ErrorNoSections));
 		}
 		return package;
 	}

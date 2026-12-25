@@ -2,14 +2,17 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using YiffBrowser.BaseFramework.Controls;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModels;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.BaseFramework.Views.Dialogs;
 
 public partial class SettingsPackageDialog : WindowBase {
 	private readonly bool isImport;
 	private readonly SettingsPackageSections availableSections;
+	private readonly string? sourceFileName;
 
 	public SettingsPackageSections SelectedSections { get; private set; }
 	public ListImportMode SelectedListMode => RbReplace.IsChecked == true ? ListImportMode.Replace : ListImportMode.MergeDeduplicate;
@@ -19,14 +22,11 @@ public partial class SettingsPackageDialog : WindowBase {
 
 		this.isImport = isImport;
 		this.availableSections = availableSections;
+		this.sourceFileName = sourceFileName;
 		CaptionButtons = DialogCaptionButtons.HideMinimizeAndMaximize;
 
-		Title = isImport ? "Import Settings Package" : "Export Settings Package";
-		HeaderTitle.Text = isImport ? "Import Settings Package" : "Export Settings Package";
-		HeaderSubtitle.Text = isImport
-			? $"Choose which sections to import{(string.IsNullOrWhiteSpace(sourceFileName) ? string.Empty : $" from {sourceFileName}")}. Changes are saved immediately."
-			: "Choose which settings and data sections to bundle into a portable JSON file.";
-		ConfirmButton.Content = isImport ? "Import" : "Export...";
+		ApplyLocalizedHeader();
+		LocalizationService.Instance.LanguageChanged += OnLanguageChanged;
 
 		ConfigureCheckBox(CbGeneral, SettingsPackageSections.GeneralSettings, initialSelection);
 		ConfigureCheckBox(CbShortcuts, SettingsPackageSections.Shortcuts, initialSelection);
@@ -36,6 +36,27 @@ public partial class SettingsPackageDialog : WindowBase {
 		ConfigureCheckBox(CbQuickPresets, SettingsPackageSections.QuickSearchPresets, initialSelection);
 
 		UpdateUiState();
+	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) => ApplyLocalizedHeader();
+
+	private void ApplyLocalizedHeader() {
+		string title = LocalizationService.Instance.GetString(
+			isImport ? LocKeys.Settings_PackageDialog_ImportTitle : LocKeys.Settings_PackageDialog_ExportTitle);
+		Title = title;
+		HeaderTitle.Text = title;
+		HeaderSubtitle.Text = isImport
+			? (string.IsNullOrWhiteSpace(sourceFileName)
+				? LocalizationService.Instance.GetString(LocKeys.Settings_PackageDialog_ImportSubtitle)
+				: LocalizationService.Instance.FormatNamed(LocKeys.Settings_PackageDialog_ImportSubtitleWithFile, ("file", sourceFileName)))
+			: LocalizationService.Instance.GetString(LocKeys.Settings_PackageDialog_ExportSubtitle);
+		ConfirmButton.Content = LocalizationService.Instance.GetString(
+			isImport ? LocKeys.Common_ImportAction : LocKeys.Common_Export);
+	}
+
+	protected override void OnClosed(EventArgs e) {
+		LocalizationService.Instance.LanguageChanged -= OnLanguageChanged;
+		base.OnClosed(e);
 	}
 
 	private void ConfigureCheckBox(CheckBox cb, SettingsPackageSections flag, SettingsPackageSections initialSelection) {

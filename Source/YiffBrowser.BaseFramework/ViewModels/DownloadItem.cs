@@ -9,9 +9,11 @@ using System.Net.Http.Headers;
 using System.Windows;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.BaseFramework.ViewModels;
 
@@ -27,6 +29,9 @@ public class DownloadItem : BindableBase {
 	private bool isCanceling = false;
 	// Tracks whether this DownloadItem created or wrote to DestinationPath so Cancel never deletes pre-existing untouched files.
 	private bool hasWrittenToDestination = false;
+	private string? statusKey;
+	private string? completionReasonKey;
+	private bool isSkippedCompletion;
 
 	private HttpClient CurrentHttpClient => httpClientProvider();
 
@@ -91,7 +96,7 @@ public class DownloadItem : BindableBase {
 	/// <summary>Tooltip for the colored state badge: status + finished time.</summary>
 	public string StateBadgeToolTip {
 		get {
-			string label = State.ToString();
+			string label = State.GetEnumDisplay();
 			if (FinishedAt is DateTime finishedAt) {
 				return $"{label}\n{finishedAt:yyyy-MM-dd HH:mm:ss}";
 			}
@@ -101,6 +106,24 @@ public class DownloadItem : BindableBase {
 			}
 
 			return label;
+		}
+	}
+
+	public void RefreshLocalization() {
+		RaisePropertyChanged(() => StateBadgeToolTip);
+
+		if (State == DownloadItemState.Completed) {
+			CompletionSummary = LocalizationService.Instance.GetString(
+				isSkippedCompletion ? LocKeys.Download_Status_Skipped : LocKeys.Download_Status_Downloaded);
+			if (completionReasonKey != null) {
+				CompletionReason = LocalizationService.Instance.GetString(completionReasonKey);
+				Status.DownloadInfo = CompletionReason;
+			}
+		} else if (statusKey != null) {
+			Status.DownloadInfo = LocalizationService.Instance.GetString(statusKey);
+			if (State == DownloadItemState.Canceled) {
+				Status.ErrorMessage = Status.DownloadInfo;
+			}
 		}
 	}
 
@@ -166,9 +189,26 @@ public class DownloadItem : BindableBase {
 		CollisionBehavior = collisionBehavior;
 
 		State = DownloadItemState.Pending;
-		Status.Initialize("Pending in Queue");
+		statusKey = LocKeys.Download_Status_PendingInQueue;
+		Status.Initialize(LocalizationService.Instance.GetString(statusKey));
 		Status.Progress = 0;
 	}
+
+	private static string? TryMapKnownStatusKey(string? text) => text switch {
+		"Pending in Queue" => LocKeys.Download_Status_PendingInQueue,
+		"Waiting for available slot" => LocKeys.Download_Status_WaitingForSlot,
+		"Downloading" => LocKeys.Download_Status_Downloading,
+		"Resuming" => LocKeys.Download_Status_Resuming,
+		"Paused" => LocKeys.Download_Status_Paused,
+		"Canceled" => LocKeys.Download_Status_Canceled,
+		"Downloaded" => LocKeys.Download_Status_Downloaded,
+		"Downloaded (resumed)" => LocKeys.Download_Status_DownloadedResumed,
+		"Skipped" => LocKeys.Download_Status_Skipped,
+		"Skipped: local file already complete" => LocKeys.Download_Status_SkippedAlreadyComplete,
+		"Skipped: file already exists with the same size" => LocKeys.Download_Status_SkippedSameSize,
+		"Skipped: file already exists" => LocKeys.Download_Status_SkippedExists,
+		_ => null,
+	};
 
 	public void SetIndexInfo(string? indexRootFolder, string? indexSite, string? indexItemId, string? indexMd5) {
 		IndexRootFolder = indexRootFolder;
@@ -196,10 +236,21 @@ public class DownloadItem : BindableBase {
 			case DownloadItemState.Paused:
 				Status.ShowLoading = false;
 				Status.Progress = snapshot.Progress ?? 0;
-				Status.DownloadInfo = string.IsNullOrWhiteSpace(snapshot.DownloadInfo)
-					|| snapshot.DownloadInfo is "Downloading" or "Resuming" or "Waiting for available slot" or "Pending in Queue"
-					? "Paused"
-					: snapshot.DownloadInfo;
+				string? mappedInfoKey = TryMapKnownStatusKey(snapshot.DownloadInfo);
+				if (string.IsNullOrWhiteSpace(snapshot.DownloadInfo)
+					|| mappedInfoKey is LocKeys.Download_Status_Downloading
+						or LocKeys.Download_Status_Resuming
+						or LocKeys.Download_Status_WaitingForSlot
+						or LocKeys.Download_Status_PendingInQueue
+						or LocKeys.Download_Status_Paused) {
+					statusKey = LocKeys.Download_Status_Paused;
+					Status.DownloadInfo = LocalizationService.Instance.GetString(statusKey);
+				} else {
+					statusKey = mappedInfoKey;
+					Status.DownloadInfo = mappedInfoKey != null
+						? LocalizationService.Instance.GetString(mappedInfoKey)
+						: snapshot.DownloadInfo;
+				}
 				Status.SpeedText = "—";
 				Status.EtaText = "—";
 				Status.BytesPerSecond = 0;
@@ -208,7 +259,12 @@ public class DownloadItem : BindableBase {
 				break;
 
 			case DownloadItemState.Completed:
-				Status.Done(snapshot.CompletionReason.IsNotBlank() ? snapshot.CompletionReason! : (snapshot.DownloadInfo ?? "Downloaded"));
+				completionReasonKey = TryMapKnownStatusKey(snapshot.CompletionReason)
+					?? TryMapKnownStatusKey(snapshot.DownloadInfo);
+				string doneText = completionReasonKey != null
+					? LocalizationService.Instance.GetString(completionReasonKey)
+					: (snapshot.CompletionReason.IsNotBlank() ? snapshot.CompletionReason! : (snapshot.DownloadInfo ?? LocalizationService.Instance.GetString(LocKeys.Download_Status_Downloaded)));
+				Status.Done(doneText);
 				Status.Progress = snapshot.Progress ?? 100;
 				if (FinishedAt is DateTime finishedAt) {
 					Status.EndDateTime = finishedAt;
@@ -220,18 +276,32 @@ public class DownloadItem : BindableBase {
 					RefreshFileSizeText();
 				}
 
-				if (CompletionSummary.IsBlank()) {
-					CompletionSummary = CompletionReason.StartsWith("Skipped", StringComparison.OrdinalIgnoreCase)
-						? "Skipped"
-						: "Downloaded";
+				isSkippedCompletion = (CompletionReason?.StartsWith("Skipped", StringComparison.OrdinalIgnoreCase) ?? false)
+					|| string.Equals(CompletionSummary, "Skipped", StringComparison.OrdinalIgnoreCase)
+					|| completionReasonKey is LocKeys.Download_Status_Skipped
+						or LocKeys.Download_Status_SkippedAlreadyComplete
+						or LocKeys.Download_Status_SkippedSameSize
+						or LocKeys.Download_Status_SkippedExists;
+				if (CompletionSummary.IsBlank() || isSkippedCompletion || string.Equals(CompletionSummary, "Downloaded", StringComparison.OrdinalIgnoreCase)) {
+					CompletionSummary = LocalizationService.Instance.GetString(
+						isSkippedCompletion ? LocKeys.Download_Status_Skipped : LocKeys.Download_Status_Downloaded);
+				}
+				if (completionReasonKey != null) {
+					CompletionReason = doneText;
 				}
 				break;
 
 			case DownloadItemState.Error:
 			case DownloadItemState.Canceled:
-				Status.ErrorClose(
-					snapshot.ErrorMessage.IsNotBlank() ? snapshot.ErrorMessage! : (snapshot.DownloadInfo ?? restoredState.ToString()),
-					snapshot.ErrorMessage);
+				if (restoredState == DownloadItemState.Canceled) {
+					statusKey = LocKeys.Download_Status_Canceled;
+					string canceledText = LocalizationService.Instance.GetString(statusKey);
+					Status.ErrorClose(canceledText, canceledText);
+				} else {
+					Status.ErrorClose(
+						snapshot.ErrorMessage.IsNotBlank() ? snapshot.ErrorMessage! : (snapshot.DownloadInfo ?? restoredState.GetEnumDisplay()),
+						snapshot.ErrorMessage);
+				}
 				Status.Progress = snapshot.Progress;
 				if (FinishedAt is DateTime failedAt) {
 					Status.EndDateTime = failedAt;
@@ -283,7 +353,8 @@ public class DownloadItem : BindableBase {
 			// Stay Pending while queued for a slot; only flip to Downloading once transfer starts.
 			RunOnUi(() => {
 				State = DownloadItemState.Pending;
-				Status.Initialize("Waiting for available slot");
+				statusKey = LocKeys.Download_Status_WaitingForSlot;
+				Status.Initialize(LocalizationService.Instance.GetString(statusKey));
 				ApplyPreservedProgress(preservedProgress, preservedInfo, existingLength);
 			});
 
@@ -304,7 +375,10 @@ public class DownloadItem : BindableBase {
 
 			RunOnUi(() => {
 				State = DownloadItemState.Downloading;
-				Status.Initialize(isResume && existingLength > 0 ? "Resuming" : "Downloading");
+				statusKey = isResume && existingLength > 0
+					? LocKeys.Download_Status_Resuming
+					: LocKeys.Download_Status_Downloading;
+				Status.Initialize(LocalizationService.Instance.GetString(statusKey));
 				ApplyPreservedProgress(preservedProgress, preservedInfo, existingLength);
 			});
 			downloadStopwatch.Restart();
@@ -340,7 +414,7 @@ public class DownloadItem : BindableBase {
 			} else if (requestRange && response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable) {
 				// 416: only treat as complete when sizes match exactly; an oversized file is corrupt/mismatched.
 				if (response.Content.Headers.ContentRange?.Length is long completeLength && existingLength == completeLength) {
-					RunOnUi(() => MarkCompleted("Skipped: local file already complete"));
+					RunOnUi(() => MarkCompleted(LocKeys.Download_Status_SkippedAlreadyComplete, skipped: true));
 					return;
 				}
 
@@ -357,7 +431,7 @@ public class DownloadItem : BindableBase {
 					&& existingLength > 0
 					&& totalBytes is long remoteSize
 					&& existingLength == remoteSize) {
-					RunOnUi(() => MarkCompleted("Skipped: file already exists with the same size"));
+					RunOnUi(() => MarkCompleted(LocKeys.Download_Status_SkippedSameSize, skipped: true));
 					return;
 				}
 			}
@@ -389,16 +463,22 @@ public class DownloadItem : BindableBase {
 			}
 
 			hasWrittenToDestination = false;
-			RunOnUi(() => MarkCompleted(startOffset > 0 ? "Downloaded (resumed)" : "Downloaded"));
+			RunOnUi(() => MarkCompleted(
+				startOffset > 0 ? LocKeys.Download_Status_DownloadedResumed : LocKeys.Download_Status_Downloaded,
+				skipped: false));
 		} catch (OperationCanceledException) {
 			if (isCanceling) {
 				DeleteIncompleteFile();
 				RunOnUi(() => {
 					State = DownloadItemState.Canceled;
+					statusKey = LocKeys.Download_Status_Canceled;
+					completionReasonKey = null;
+					isSkippedCompletion = false;
 					CompletionSummary = string.Empty;
 					CompletionReason = string.Empty;
 					FinishedAt = DateTime.Now;
-					Status.ErrorClose("Canceled", "Canceled");
+					string canceledText = LocalizationService.Instance.GetString(statusKey);
+					Status.ErrorClose(canceledText, canceledText);
 				});
 			} else {
 				RunOnUi(() => {
@@ -409,8 +489,13 @@ public class DownloadItem : BindableBase {
 					Status.ShowLoading = false;
 					// Keep determinate progress (0 if nothing transferred yet) — never leave indeterminate after pause.
 					Status.Progress ??= 0;
-					if (string.IsNullOrWhiteSpace(Status.DownloadInfo) || Status.DownloadInfo is "Downloading" or "Resuming" or "Waiting for available slot" or "Pending in Queue") {
-						Status.DownloadInfo = "Paused";
+					if (string.IsNullOrWhiteSpace(Status.DownloadInfo)
+						|| statusKey is LocKeys.Download_Status_Downloading
+							or LocKeys.Download_Status_Resuming
+							or LocKeys.Download_Status_WaitingForSlot
+							or LocKeys.Download_Status_PendingInQueue) {
+						statusKey = LocKeys.Download_Status_Paused;
+						Status.DownloadInfo = LocalizationService.Instance.GetString(statusKey);
 					}
 				});
 			}
@@ -439,14 +524,14 @@ public class DownloadItem : BindableBase {
 
 		switch (CollisionBehavior) {
 			case FileCollisionBehaviorType.Skip:
-				RunOnUi(() => MarkCompleted("Skipped: file already exists"));
+				RunOnUi(() => MarkCompleted(LocKeys.Download_Status_SkippedExists, skipped: true));
 				return true;
 
 			case FileCollisionBehaviorType.SkipIfSameSize: {
 				long? remoteSize = await TryGetRemoteContentLengthAsync(token).ConfigureAwait(false);
 				if (remoteSize is long size) {
 					if (localLength == size) {
-						RunOnUi(() => MarkCompleted("Skipped: file already exists with the same size"));
+						RunOnUi(() => MarkCompleted(LocKeys.Download_Status_SkippedSameSize, skipped: true));
 						return true;
 					}
 
@@ -543,11 +628,14 @@ public class DownloadItem : BindableBase {
 		}
 	}
 
-	private void MarkCompleted(string reason) {
+	private void MarkCompleted(string reasonKey, bool skipped) {
 		State = DownloadItemState.Completed;
-		CompletionSummary = reason.StartsWith("Skipped", StringComparison.OrdinalIgnoreCase)
-			? "Skipped"
-			: "Downloaded";
+		isSkippedCompletion = skipped;
+		statusKey = null;
+		completionReasonKey = reasonKey;
+		string reason = LocalizationService.Instance.GetString(reasonKey);
+		CompletionSummary = LocalizationService.Instance.GetString(
+			skipped ? LocKeys.Download_Status_Skipped : LocKeys.Download_Status_Downloaded);
 		CompletionReason = reason;
 		FinishedAt = DateTime.Now;
 		RefreshFileSizeText();
@@ -569,7 +657,11 @@ public class DownloadItem : BindableBase {
 			Status.Progress = preservedProgress;
 			if (existingLength > 0
 				&& preservedInfo.IsNotBlank()
-				&& preservedInfo is not ("Waiting for available slot" or "Resuming" or "Downloading" or "Pending in Queue" or "Paused")) {
+				&& TryMapKnownStatusKey(preservedInfo) is not (LocKeys.Download_Status_WaitingForSlot
+					or LocKeys.Download_Status_Resuming
+					or LocKeys.Download_Status_Downloading
+					or LocKeys.Download_Status_PendingInQueue
+					or LocKeys.Download_Status_Paused)) {
 				Status.DownloadInfo = preservedInfo;
 			}
 		} else {
@@ -621,9 +713,11 @@ public class DownloadItem : BindableBase {
 			double progress = Math.Clamp((double)totalRead / totalBytes.Value * 100, 0, 100);
 			string info = $"{totalRead.FileSizeToKB()} / {totalBytes.Value.FileSizeToKB()}";
 			string etaText = LoadingStatus.FormatEtaText(remaining, bytesPerSecond);
+			statusKey = null;
 			PostToUi(() => Status.SetProgress(progress, info, speedText, etaText, bytesPerSecond, remaining));
 		} else {
-			string info = $"{totalRead.FileSizeToKB()} downloaded";
+			string info = LocalizationService.Instance.FormatNamed(LocKeys.Download_Status_DownloadedBytes, ("size", totalRead.FileSizeToKB()));
+			statusKey = null;
 			PostToUi(() => Status.SetProgress(null, info, speedText, "—", bytesPerSecond, 0));
 		}
 	}
@@ -655,10 +749,14 @@ public class DownloadItem : BindableBase {
 			cts?.Cancel();
 		} else {
 			State = DownloadItemState.Canceled;
+			statusKey = LocKeys.Download_Status_Canceled;
+			completionReasonKey = null;
+			isSkippedCompletion = false;
 			CompletionSummary = string.Empty;
 			CompletionReason = string.Empty;
 			FinishedAt = DateTime.Now;
-			Status.ErrorClose("Canceled", "Canceled");
+			string canceledText = LocalizationService.Instance.GetString(statusKey);
+			Status.ErrorClose(canceledText, canceledText);
 			DeleteIncompleteFile();
 		}
 	}
