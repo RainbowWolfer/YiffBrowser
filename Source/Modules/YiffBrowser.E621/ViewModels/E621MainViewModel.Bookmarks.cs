@@ -4,7 +4,9 @@ using RW.Common.Helpers;
 using RW.Icons;
 using System.Collections.ObjectModel;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.ViewModels;
 
@@ -20,7 +22,7 @@ internal partial class E621MainViewModel {
 		}
 
 		ObservableCollection<BookmarkNode> siblings = parent?.Children ?? BookmarkRoots;
-		string name = NextUniqueName(siblings, "New Folder");
+		string name = NextUniqueName(siblings, LocalizationService.Instance.GetString(LocKeys.E621_Bookmarks_NewFolder));
 		BookmarkNode folder = BookmarkNode.CreateFolder(name, parent);
 		siblings.Add(folder);
 		SelectedBookmark = folder;
@@ -122,7 +124,7 @@ internal partial class E621MainViewModel {
 			.Split([' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 		node.Tags = tags;
 		node.Page = Math.Max(1, node.DraftPage);
-		node.Name = tags.Length > 0 ? string.Join(" ", tags) : "Bookmark";
+		node.Name = tags.Length > 0 ? string.Join(" ", tags) : LocalizationService.Instance.GetString(LocKeys.E621_Bookmarks_BookmarkFallback);
 		node.IsEditPopupOpen = false;
 		ScheduleBookmarksSave();
 	}
@@ -170,7 +172,7 @@ internal partial class E621MainViewModel {
 		BookmarkRoots.Add(bookmark);
 		SelectedBookmark = bookmark;
 		ScheduleBookmarksSave();
-		ShowToast($"Bookmarked: {string.Join(' ', clean)}");
+		ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Bookmarks_BookmarkedToast, string.Join(' ', clean)));
 	}
 
 	private List<PostTabItem>? pendingDropTabs;
@@ -216,12 +218,13 @@ internal partial class E621MainViewModel {
 
 		pendingDropTabs = items;
 		pendingDropTarget = target;
+		LocalizationService loc = LocalizationService.Instance;
 		BookmarkNode? folder = ResolveFolderTarget(target);
-		string destination = folder == null || string.IsNullOrWhiteSpace(folder.Name) ? "Bookmarks" : folder.Name;
+		string destination = folder == null || string.IsNullOrWhiteSpace(folder.Name) ? loc.GetString(LocKeys.E621_Bookmarks_Title) : folder.Name;
 		BookmarkDropChoiceIcon = folder == null ? IconNameEnum.Bookmark_Regular : IconNameEnum.Folder_Regular;
-		BookmarkDropChoiceTitle = $"Add to {destination}";
-		BookmarkDropChoiceDetail = items.Count == 1 ? items[0].Title : $"{items.Count} tabs";
-		BookmarkDropCloseLabel = items.Count == 1 ? "Add Here and Close Tab" : "Add Here and Close Tabs";
+		BookmarkDropChoiceTitle = loc.Format(LocKeys.E621_Bookmarks_AddToDestination, destination);
+		BookmarkDropChoiceDetail = items.Count == 1 ? items[0].Title : loc.Format(LocKeys.E621_Tabs_CountFormat, items.Count);
+		BookmarkDropCloseLabel = loc.GetString(items.Count == 1 ? LocKeys.E621_Bookmarks_AddHereAndCloseTab : LocKeys.E621_Bookmarks_AddHereAndCloseTabs);
 		addBookmarkDropCommand?.RaiseCanExecuteChanged();
 		addBookmarkDropAndCloseCommand?.RaiseCanExecuteChanged();
 		addBookmarkDropInNewFolderCommand?.RaiseCanExecuteChanged();
@@ -262,7 +265,7 @@ internal partial class E621MainViewModel {
 		if (newFolder) {
 			BookmarkNode? parent = ResolveFolderTarget(target);
 			ObservableCollection<BookmarkNode> siblings = parent?.Children ?? BookmarkRoots;
-			BookmarkNode folder = BookmarkNode.CreateFolder(NextUniqueName(siblings, "New Folder"), parent);
+			BookmarkNode folder = BookmarkNode.CreateFolder(NextUniqueName(siblings, LocalizationService.Instance.GetString(LocKeys.E621_Bookmarks_NewFolder)), parent);
 			siblings.Add(folder);
 			target = folder;
 		}

@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Attributes;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.Strings;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Interfaces;
@@ -49,13 +50,17 @@ internal class CollectionsPanelItem : DockPanelItemBase<CollectionsPanel> {
 	}
 }
 
-internal sealed class LocalCollectionRow(LocalCollection collection) {
+internal sealed class LocalCollectionRow(LocalCollection collection) : System.ComponentModel.INotifyPropertyChanged {
+	public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
 	public LocalCollection Collection { get; } = collection;
 	public string Id => Collection.Id;
 	public string Name => Collection.Name;
 	public int PostCount => Collection.PostCount;
-	public string CountLabel => PostCount == 1 ? "1 post" : $"{PostCount} posts";
+	public string CountLabel => LocalizationService.Instance.Format(LocKeys.E621_CollectionsPanel_PostCount, PostCount);
 	public DateTime UpdatedAt => Collection.UpdatedAt;
+
+	public void RefreshLocalization() => PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(CountLabel)));
 }
 
 internal class CollectionsPanelViewModel : DockPanelViewModelBase<CollectionsPanelItem> {
@@ -71,11 +76,7 @@ internal class CollectionsPanelViewModel : DockPanelViewModelBase<CollectionsPan
 
 	public bool HasCollections => Collections.Count > 0;
 
-	public string SummaryText => Collections.Count switch {
-		0 => "0 collections",
-		1 => "1 collection",
-		_ => $"{Collections.Count} collections",
-	};
+	public string SummaryText => LocalizationService.Instance.Format(LocKeys.E621_CollectionsPanel_Summary, Collections.Count);
 
 	private LocalCollectionService? service;
 	private bool isListening;
@@ -83,15 +84,30 @@ internal class CollectionsPanelViewModel : DockPanelViewModelBase<CollectionsPan
 	protected override void OnInitialized() {
 		base.OnInitialized();
 		EnsureListening();
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		Refresh();
 	}
 
 	public override void Dispose() {
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		if (isListening && service != null) {
 			service.Changed -= OnCollectionsChanged;
 			isListening = false;
 		}
 		base.Dispose();
+	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
+		foreach (LocalCollectionRow row in Collections) {
+			row.RefreshLocalization();
+		}
+		RaisePropertyChanged(() => SummaryText);
 	}
 
 	private void EnsureListening() {
@@ -139,7 +155,7 @@ internal class CollectionsPanelViewModel : DockPanelViewModelBase<CollectionsPan
 
 		LocalCollection created = service.Create(NewCollectionName);
 		NewCollectionName = string.Empty;
-		MainViewModel.ShowToast($"Created collection \"{created.Name}\"");
+		MainViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_CollectionsPanel_CreatedToast, created.Name));
 	}
 
 	private DelegateCommand<LocalCollectionRow?>? openCollectionCommand;
@@ -163,7 +179,7 @@ internal class CollectionsPanelViewModel : DockPanelViewModelBase<CollectionsPan
 		}
 
 		Window? owner = MainViewModel.UserControl?.Object is { } uc ? Window.GetWindow(uc) : Application.Current?.MainWindow;
-		string? updated = LocalCollectionDialogs.PromptName(owner, "Rename Collection", row.Name);
+		string? updated = LocalCollectionDialogs.PromptName(owner, LocalizationService.Instance.GetString(LocKeys.E621_CollectionsPanel_RenameTitle), row.Name);
 		if (!string.IsNullOrWhiteSpace(updated)) {
 			RenameCollection(row, updated);
 		}
@@ -172,7 +188,7 @@ internal class CollectionsPanelViewModel : DockPanelViewModelBase<CollectionsPan
 	internal void RenameCollection(LocalCollectionRow row, string newName) {
 		EnsureListening();
 		if (service != null && service.Rename(row.Id, newName)) {
-			MainViewModel.ShowToast($"Renamed collection to \"{newName.Trim()}\"");
+			MainViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_CollectionsPanel_RenamedToast, newName.Trim()));
 		}
 	}
 
@@ -181,7 +197,7 @@ internal class CollectionsPanelViewModel : DockPanelViewModelBase<CollectionsPan
 	private void DeleteCollection(LocalCollectionRow? row) {
 		EnsureListening();
 		if (row != null && service != null && service.Delete(row.Id)) {
-			MainViewModel.ShowToast($"Deleted collection \"{row.Name}\"");
+			MainViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_CollectionsPanel_DeletedToast, row.Name));
 		}
 	}
 

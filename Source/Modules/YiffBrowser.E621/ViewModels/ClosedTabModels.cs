@@ -111,15 +111,21 @@ internal sealed class ClosedTabBatch {
 }
 
 /// <summary>One closed tab shown inside a batch row. A batch of one uses the same shape.</summary>
-internal sealed class ClosedTabLink(ClosedTabBatch batch, ClosedTabRecord record, bool hasPrefix) {
+internal sealed class ClosedTabLink(ClosedTabBatch batch, ClosedTabRecord record, bool hasPrefix) : System.ComponentModel.INotifyPropertyChanged {
+	public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
 	public ClosedTabBatch Batch { get; } = batch;
 	public ClosedTabRecord Record { get; } = record;
 	public string Text => Record.DisplayText;
 	public string Prefix => hasPrefix ? ", " : "";
+
+	public void RefreshLocalization() => PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Text)));
 }
 
 /// <summary>One row per close action on the View All Closed Tabs page.</summary>
-internal sealed class ClosedTabGridRow {
+internal sealed class ClosedTabGridRow : System.ComponentModel.INotifyPropertyChanged {
+	public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
 	public ClosedTabGridRow(ClosedTabBatch batch) {
 		Batch = batch;
 		Links = batch.Tabs.Select((record, index) => new ClosedTabLink(batch, record, index > 0)).ToList();
@@ -131,6 +137,14 @@ internal sealed class ClosedTabGridRow {
 	public int Count => Batch.Tabs.Count;
 	public string CountLabel => LocalizationService.Instance.Format(LocKeys.E621_Tabs_CountFormat, Count);
 	public string Summary => string.Join(", ", Batch.Tabs.Select(tab => tab.DisplayText));
+
+	public void RefreshLocalization() {
+		PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(CountLabel)));
+		PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Summary)));
+		foreach (ClosedTabLink link in Links) {
+			link.RefreshLocalization();
+		}
+	}
 }
 
 /// <summary>Menu-bindable entry for hierarchical Recent Closed Tabs menus.</summary>

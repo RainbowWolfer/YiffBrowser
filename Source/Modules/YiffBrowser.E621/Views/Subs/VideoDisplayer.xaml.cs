@@ -16,6 +16,7 @@ using System.Windows.Threading;
 using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Shortcuts;
@@ -26,6 +27,7 @@ using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Views.Subs;
 
@@ -1500,7 +1502,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 
 			videoCacheItem = VideoCacheService.Get(url, post.File.Size, E621MediaCacheKeys.For(post, E621MediaCacheKeys.File, url));
 			if (videoCacheItem.IsNull) {
-				LoadingStatus.ErrorClose("Invalid media URL");
+				LoadingStatus.ErrorClose(LocalizationService.Instance.GetString(LocKeys.E621_Media_InvalidMediaUrl));
 				return;
 			}
 			openedVideos.Add(videoCacheItem);
@@ -1516,7 +1518,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				SetFileReady(true);
 			}
 		} else {
-			LoadingStatus.ErrorClose("No video URL available");
+			LoadingStatus.ErrorClose(LocalizationService.Instance.GetString(LocKeys.E621_Media_NoVideoUrl));
 		}
 	}
 
@@ -1539,7 +1541,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			OpenCached(sender);
 			SetFileReady(true);
 		} else if (args.HasError) {
-			LoadingStatus.Error($"Loading Error : {args.Exception?.Message}");
+			LoadingStatus.Error(LocalizationService.Instance.Format(LocKeys.E621_Media_LoadingErrorFormat, args.Exception?.Message ?? string.Empty));
 		} else {
 			double progress = args.Progress / 100d;
 			long downloaded = (long)(fileSize * (args.Progress / 100d));
@@ -1671,7 +1673,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		bool copied = PostImageClipboardHelper.CopyBitmapToClipboard(frame);
 		if (copied) {
 			(DataContext as PostDetailViewModel)?.ParentViewModel?.TabItem.ParentViewModel.ShowToast(
-				fromVideoFrame ? "Copied video frame to clipboard" : "Copied video preview to clipboard");
+				LocalizationService.Instance.GetString(fromVideoFrame ? LocKeys.E621_Media_CopiedVideoFrame : LocKeys.E621_Clipboard_CopiedVideoPreview));
 		}
 		return copied;
 	}

@@ -7,8 +7,10 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:wpf="RW.Common.WPF"
 	d:DataContext="{d:DesignInstance Type=local:ClosedTabsPanelViewModel}"
 	d:DesignHeight="300"
@@ -54,7 +56,7 @@
 		<Border Grid.Row="0">
 			<DockPanel>
 				<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}" Margin="4">
-					<Button Command="{Binding RefreshCommand}" ToolTip="Refresh">
+					<Button Command="{Binding RefreshCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_Refresh}}">
 						<icons:IconView Icon="ArrowClockwise_Regular"/>
 					</Button>
 				</wpf:SpacingStackPanel>
@@ -91,12 +93,12 @@
 										bf:IconExtension.Icon="ArrowUndo_Regular"
 										Command="{StaticResource OpenAllClosedTabsCommand}"
 										CommandParameter="{Binding Batch}"
-										Header="Open All"/>
+										Header="{loc:Tr Key={x:Static str:LocKeys.E621_ClosedTabsPanel_OpenAll}}"/>
 									<MenuItem
 										bf:IconExtension.Icon="Copy_Regular"
 										Command="{StaticResource CopyAllClosedTabsCommand}"
 										CommandParameter="{Binding Batch}"
-										Header="Copy All"/>
+										Header="{loc:Tr Key={x:Static str:LocKeys.E621_ClosedTabsPanel_CopyAll}}"/>
 								</ContextMenu>
 							</Setter.Value>
 						</Setter>
@@ -104,9 +106,9 @@
 				</DataGrid.RowStyle>
 
 				<DataGrid.Columns>
-					<DataGridTextColumn Width="160" Binding="{Binding ClosedAt, StringFormat=G}" Header="Closed At"/>
-					<DataGridTextColumn Width="80" Binding="{Binding CountLabel}" Header="Tabs"/>
-					<DataGridTemplateColumn Width="*" Header="Closed Tabs">
+					<DataGridTextColumn Width="Auto" MinWidth="180" Binding="{Binding ClosedAt, StringFormat=G}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_ClosedTabsPanel_ColClosedAt}}"/>
+					<DataGridTextColumn Width="Auto" MinWidth="90" Binding="{Binding CountLabel}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_ClosedTabsPanel_ColTabs}}"/>
+					<DataGridTemplateColumn Width="*" Header="{loc:Tr Key={x:Static str:LocKeys.E621_ClosedTabsPanel_ColClosedTabs}}">
 						<DataGridTemplateColumn.CellTemplate>
 							<DataTemplate>
 								<Grid ClipToBounds="True" ToolTip="{Binding Summary}">
@@ -134,23 +136,23 @@
 																	bf:IconExtension.Icon="Open_Regular"
 																	Command="{StaticResource OpenClosedTabCommand}"
 																	CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-																	Header="Open"/>
+																	Header="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
 																<MenuItem
 																	bf:IconExtension.Icon="Copy_Regular"
 																	Command="{StaticResource CopyClosedTabCommand}"
 																	CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-																	Header="Copy"/>
+																	Header="{loc:Tr Key={x:Static str:LocKeys.Common_Copy}}"/>
 																<Separator/>
 																<MenuItem
 																	bf:IconExtension.Icon="ArrowUndo_Regular"
 																	Command="{StaticResource OpenAllClosedTabsCommand}"
 																	CommandParameter="{Binding PlacementTarget.DataContext.Batch, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-																	Header="Open All"/>
+																	Header="{loc:Tr Key={x:Static str:LocKeys.E621_ClosedTabsPanel_OpenAll}}"/>
 																<MenuItem
 																	bf:IconExtension.Icon="Copy_Regular"
 																	Command="{StaticResource CopyAllClosedTabsCommand}"
 																	CommandParameter="{Binding PlacementTarget.DataContext.Batch, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-																	Header="Copy All"/>
+																	Header="{loc:Tr Key={x:Static str:LocKeys.E621_ClosedTabsPanel_CopyAll}}"/>
 															</ContextMenu>
 														</Button.ContextMenu>
 													</Button>
@@ -162,11 +164,12 @@
 							</DataTemplate>
 						</DataGridTemplateColumn.CellTemplate>
 					</DataGridTemplateColumn>
-					<DataGridTemplateColumn Width="120" Header="Action">
+					<DataGridTemplateColumn Width="Auto" MinWidth="120" Header="{loc:Tr Key={x:Static str:LocKeys.E621_ClosedTabsPanel_ColAction}}">
 						<DataGridTemplateColumn.CellTemplate>
 							<DataTemplate>
 								<Button
 									Height="23"
+									Margin="0,0,6,0"
 									Padding="2,0"
 									HorizontalAlignment="Left"
 									VerticalAlignment="Center"
@@ -175,7 +178,7 @@
 									Background="Transparent"
 									Command="{StaticResource RestoreBatchCommand}"
 									CommandParameter="{Binding}">
-									<bf:HorizontalIconText IconName="ArrowSync_Regular" Text="Restore"/>
+									<bf:HorizontalIconText IconName="ArrowSync_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_ClosedTabsPanel_Restore}}"/>
 								</Button>
 							</DataTemplate>
 						</DataGridTemplateColumn.CellTemplate>

@@ -1,7 +1,9 @@
 using System.Windows;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.DText;
 
@@ -45,11 +47,11 @@ public sealed record DTextLinkTarget(
 	}
 
 	public string GetToolTip(ModuleType moduleType) => Kind switch {
-		DTextLinkKind.Post when TargetId > 0 => $"Post #{TargetId} (click to open in new tab, Ctrl+click for background)",
-		DTextLinkKind.Pool when TargetId > 0 => $"Pool #{TargetId} (click to open in new tab, Ctrl+click for background)",
-		DTextLinkKind.Set when TargetId > 0 => $"Set #{TargetId} (click to open in new tab, Ctrl+click for background)",
-		DTextLinkKind.Wiki when Tags is { Count: > 0 } => $"Search tag: {string.Join(' ', Tags)} (Ctrl+click for background)",
-		DTextLinkKind.TagSearch when Tags is { Count: > 0 } => $"Search: {string.Join(' ', Tags)} (Ctrl+click for background)",
+		DTextLinkKind.Post when TargetId > 0 => LocalizationService.Instance.Format(LocKeys.E621_DText_LinkPostToolTip, TargetId),
+		DTextLinkKind.Pool when TargetId > 0 => LocalizationService.Instance.Format(LocKeys.E621_DText_LinkPoolToolTip, TargetId),
+		DTextLinkKind.Set when TargetId > 0 => LocalizationService.Instance.Format(LocKeys.E621_DText_LinkSetToolTip, TargetId),
+		DTextLinkKind.Wiki when Tags is { Count: > 0 } => LocalizationService.Instance.Format(LocKeys.E621_DText_LinkWikiToolTip, string.Join(' ', Tags)),
+		DTextLinkKind.TagSearch when Tags is { Count: > 0 } => LocalizationService.Instance.Format(LocKeys.E621_DText_LinkTagSearchToolTip, string.Join(' ', Tags)),
 		_ => ResolveWebUrl(moduleType),
 	};
 }

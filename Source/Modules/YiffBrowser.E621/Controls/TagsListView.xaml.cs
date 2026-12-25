@@ -14,6 +14,7 @@ using System.Windows.Media;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models;
@@ -21,6 +22,7 @@ using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
 using YiffBrowser.E621.Views;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Controls;
 
@@ -120,11 +122,19 @@ public partial class TagsListView : UserControl {
 
 	private void TagsListView_Loaded(object sender, RoutedEventArgs e) {
 		subscriptionToken ??= IoC.EventAggregator.GetEvent<ThemeChangedEvent>().Subscribe(OnThemeChanged);
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		SubscribeTagLists();
 		ApplyTagListAppearance();
 	}
 
 	private void TagsListView_Unloaded(object sender, RoutedEventArgs e) {
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		if (wikiCts is { } oldCts) {
 			wikiCts = null;
 			oldCts.Cancel();
@@ -136,6 +146,8 @@ public partial class TagsListView : UserControl {
 		}
 		UnsubscribeTagLists();
 	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) => ApplyTagListAppearance();
 
 	private void SubscribeTagLists() {
 		TagListsService service = TagListsService.Get(GetModuleType());
@@ -689,16 +701,17 @@ public partial class TagsListView : UserControl {
 		bool isHighlighted = service.ContainsHighlightTag(item.Text);
 		bool isFollowed = service.ContainsFollowTag(item.Text);
 
+		LocalizationService loc = LocalizationService.Instance;
 		foreach (MenuItem menuItem in menu.Items.OfType<MenuItem>()) {
 			switch (menuItem.Tag as string) {
 				case "Block":
-					menuItem.Header = isBlocked ? "Remove from Block" : "Add to Block";
+					menuItem.Header = loc.GetString(isBlocked ? LocKeys.E621_TagsList_RemoveFromBlock : LocKeys.E621_TagsList_AddToBlock);
 					break;
 				case "Highlight":
-					menuItem.Header = isHighlighted ? "Remove Highlight" : "Add Highlight Rule";
+					menuItem.Header = loc.GetString(isHighlighted ? LocKeys.E621_TagsList_RemoveHighlight : LocKeys.E621_TagsList_AddHighlightRule);
 					break;
 				case "Follow":
-					menuItem.Header = isFollowed ? "Unfollow Tag" : "Follow Tag";
+					menuItem.Header = loc.GetString(isFollowed ? LocKeys.E621_TagsList_UnfollowTag : LocKeys.E621_TagsList_FollowTag);
 					break;
 			}
 		}
@@ -707,12 +720,13 @@ public partial class TagsListView : UserControl {
 	private void BlockTag_Click(object sender, RoutedEventArgs e) {
 		if (GetContextTag(sender) is TagListItem item) {
 			TagListsService service = TagListsService.Get(GetModuleType());
+			LocalizationService loc = LocalizationService.Instance;
 			if (service.ContainsBlockTag(item.Text)) {
 				service.RemoveBlockTag(item.Text);
-				GetMainViewModel()?.ShowToast($"Unblocked: {item.Text}");
+				GetMainViewModel()?.ShowToast(loc.Format(LocKeys.E621_TagsList_UnblockedToast, item.Text));
 			} else {
 				service.AddBlockTag(item.Text);
-				GetMainViewModel()?.ShowToast($"Blocked: {item.Text}");
+				GetMainViewModel()?.ShowToast(loc.Format(LocKeys.E621_TagsList_BlockedToast, item.Text));
 			}
 		}
 	}
@@ -720,12 +734,13 @@ public partial class TagsListView : UserControl {
 	private void HighlightTag_Click(object sender, RoutedEventArgs e) {
 		if (GetContextTag(sender) is TagListItem item) {
 			TagListsService service = TagListsService.Get(GetModuleType());
+			LocalizationService loc = LocalizationService.Instance;
 			if (service.ContainsHighlightTag(item.Text)) {
 				service.RemoveHighlightTag(item.Text);
-				GetMainViewModel()?.ShowToast($"Removed highlight: {item.Text}");
+				GetMainViewModel()?.ShowToast(loc.Format(LocKeys.E621_TagsList_RemovedHighlightToast, item.Text));
 			} else {
 				service.AddHighlightTag(item.Text);
-				GetMainViewModel()?.ShowToast($"Highlighted: {item.Text}");
+				GetMainViewModel()?.ShowToast(loc.Format(LocKeys.E621_TagsList_HighlightedToast, item.Text));
 			}
 		}
 	}
@@ -739,12 +754,13 @@ public partial class TagsListView : UserControl {
 	private void FollowTag_Click(object sender, RoutedEventArgs e) {
 		if (GetContextTag(sender) is TagListItem item) {
 			TagListsService service = TagListsService.Get(GetModuleType());
+			LocalizationService loc = LocalizationService.Instance;
 			if (service.ContainsFollowTag(item.Text)) {
 				service.RemoveFollowTag(item.Text);
-				GetMainViewModel()?.ShowToast($"Unfollowed: {item.Text}");
+				GetMainViewModel()?.ShowToast(loc.Format(LocKeys.E621_TagsList_UnfollowedToast, item.Text));
 			} else {
 				service.AddFollowTag(item.Text);
-				GetMainViewModel()?.ShowToast($"Followed: {item.Text}");
+				GetMainViewModel()?.ShowToast(loc.Format(LocKeys.E621_TagsList_FollowedToast, item.Text));
 			}
 		}
 	}
@@ -774,9 +790,9 @@ public partial class TagsListView : UserControl {
 				return;
 			}
 
-			WikiPopup.Meta = tag != null ? $"{tag.PostCount:N0} posts" : string.Empty;
+			WikiPopup.Meta = tag != null ? LocalizationService.Instance.Format(LocKeys.E621_TagsList_WikiPostCount, tag.PostCount) : string.Empty;
 			string? body = wiki?.Body.NotBlankCheck();
-			WikiPopup.Body = body ?? "No wiki page for this tag.";
+			WikiPopup.Body = body ?? LocalizationService.Instance.GetString(LocKeys.E621_TagsList_WikiNotFound);
 		} catch (OperationCanceledException) {
 		} catch (Exception ex) {
 			if (!cts.IsCancellationRequested) {
@@ -940,7 +956,7 @@ public class TagListItem(E621TagCategory category, string text) : BindableBase {
 
 		if (blockLines is { Count: > 0 }) {
 			IsBlocked = true;
-			BlockHint = $"Blocked by: {string.Join(" · ", blockLines)}";
+			BlockHint = LocalizationService.Instance.Format(LocKeys.E621_TagsList_BlockedByFormat, string.Join(" · ", blockLines));
 		} else {
 			IsBlocked = false;
 			BlockHint = string.Empty;

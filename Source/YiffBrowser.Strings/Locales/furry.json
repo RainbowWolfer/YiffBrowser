@@ -168,6 +168,66 @@
 		"Blacklist": {
 			"Title": "Hidden by Scent Rules",
 			"ClickToShow": "Boop to peek anyway"
+		},
+		"Detail": {
+			"BackToList": "Hop Back to Pile",
+			"Slideshow": "Zoomie Reel",
+			"Highlights": "Shiny Badges",
+			"ManageHighlights": "Manage Shiny Badges",
+			"NoHighlightsMatched": "No shinies sparked here~"
+		},
+		"DockView": {
+			"Description": "Lore & Story",
+			"NoDescription": "*tilts head* No story here",
+			"ColorPalette": "Fur Swatches",
+			"Comments": "Barks & Meows",
+			"NoCommentsYet": "No barks yet! Be first~",
+			"CommentPlaceholder": "Bark a comment... (Ctrl+Enter to send)",
+			"PostComment": "Bark!",
+			"Relations": "Pack Tree",
+			"OpenRelationsGraph": "Peek Pack Tree",
+			"NoParentChildren": "Lone wolf! No pack links"
+		},
+		"Comment": {
+			"QuoteInReply": "Quote Bark",
+			"PinnedComment": "Pinned bark!"
+		},
+		"TagsList": {
+			"SearchPlaceholder": "Sniff scents...",
+			"WikiNotFound": "No scroll for this scent yet~"
+		},
+		"RelationsGraph": {
+			"NoRelatedPosts": "*sniffs* Lone wolf artie!",
+			"RoleCurrentRoot": "Here · Den Root",
+			"RoleCurrent": "Here!",
+			"RoleParent": "Pack Parent",
+			"RoleChild": "Pup",
+			"RoleSibling": "Littermate"
+		},
+		"TagsManagement": {
+			"TabBlock": "No-No Scents",
+			"TabHighlight": "Shiny Rules",
+			"TabHiddenPosts": "Tucked Arties",
+			"Pulling": "Sniffing cloud...",
+			"Pushing": "Marking cloud...",
+			"HiddenEmpty": "No arties tucked away yet~"
+		},
+		"PoolsPanel": {
+			"SearchName": "Sniff name...",
+			"Pools": "Pool Piles",
+			"Sets": "Bundle Sets"
+		},
+		"Bookmarks": {
+			"Title": "Secret Stash",
+			"NewFolder": "New Den Folder",
+			"AddHere": "Stash Here!"
+		},
+		"ClosedTabsPanel": {
+			"Restore": "Dig Back Up"
+		},
+		"CollectionsPanel": {
+			"Create": "Stash New",
+			"EmptyTitle": "No secret stashes yet OwO"
 		}
 	},
 	"Tray": {

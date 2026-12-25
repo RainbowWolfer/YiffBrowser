@@ -11,9 +11,11 @@
 	xmlns:ex="clr-namespace:YiffBrowser.E621.Extensions"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:models="clr-namespace:YiffBrowser.E621.Models"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:subs="clr-namespace:YiffBrowser.E621.Views.Subs"
 	xmlns:system="clr-namespace:System;assembly=mscorlib"
 	xmlns:wpf="RW.Common.WPF"
@@ -43,12 +45,12 @@
 		</DataTemplate>
 		<DataTemplate x:Key="PostDisplayNotSupportedTemplate">
 			<Border>
-				<TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="Not Supported"/>
+				<TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_NotSupported}}"/>
 			</Border>
 		</DataTemplate>
 		<DataTemplate x:Key="PostDisplayUnknownTemplate">
 			<Border>
-				<TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="Unknown"/>
+				<TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Unknown}}"/>
 			</Border>
 		</DataTemplate>
 	</Control.Resources>
@@ -91,7 +93,7 @@
 								Height="30"
 								Padding="0"
 								bf:ShortcutUI.ToolTipActionId="Detail.ToggleSlidePanel"
-								bf:ShortcutUI.ToolTipPrefix="Toggle Slide Panel"
+								bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_ToggleSlidePanel}}"
 								IsChecked="{Binding ShowSlidePanel}">
 								<icons:IconView Icon="TableStackAbove_Regular"/>
 							</ToggleButton>
@@ -101,7 +103,7 @@
 								Height="30"
 								Padding="0"
 								bf:ShortcutUI.ToolTipActionId="Detail.ToggleRightPanel"
-								bf:ShortcutUI.ToolTipPrefix="Toggle details side panel"
+								bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_ToggleRightPanel}}"
 								IsChecked="{Binding RightSideGrid.IsExpanded, Mode=TwoWay}">
 								<bf:BoolContent Bool="{Binding RightSideGrid.IsExpanded}">
 									<bf:BoolContent.TrueContent>
@@ -123,7 +125,7 @@
 							Height="30"
 							Padding="0"
 							bf:ShortcutUI.ToolTipActionId="Detail.ToggleLeftPanel"
-							bf:ShortcutUI.ToolTipPrefix="Toggle tags side panel"
+							bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_ToggleLeftPanel}}"
 							IsChecked="{Binding LeftSideGrid.IsExpanded, Mode=TwoWay}">
 							<bf:BoolContent Bool="{Binding LeftSideGrid.IsExpanded}">
 								<bf:BoolContent.TrueContent>
@@ -137,8 +139,8 @@
 
 						<Border Style="{StaticResource HorizontalSeparator}"/>
 
-						<Button Width="70" Height="30" bf:ShortcutUI.ToolTipActionId="Nav.Back" bf:ShortcutUI.ToolTipPrefix="Back to List" Command="{Binding ParentViewModel.QuitPostDetailViewCommand}">
-							<bf:HorizontalIconText IconName="ChevronLeft_Regular" Text="Back"/>
+						<Button MinWidth="70" Height="30" Padding="8,0" bf:ShortcutUI.ToolTipActionId="Nav.Back" bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_BackToList}}" Command="{Binding ParentViewModel.QuitPostDetailViewCommand}">
+							<bf:HorizontalIconText IconName="ChevronLeft_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Back}}"/>
 						</Button>
 
 						<Button
@@ -146,7 +148,7 @@
 							Width="30"
 							Height="30"
 							bf:ShortcutUI.ToolTipActionId="Detail.PreviousPost"
-							bf:ShortcutUI.ToolTipPrefix="Previous Post"
+							bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_PreviousPost}}"
 							Command="{Binding ParentViewModel.PreviousPostCommand}">
 							<!--<bf:HorizontalIconText IconName="ArrowLeft_Regular"/>-->
 							<icons:IconView Icon="ArrowLeft_Regular"/>
@@ -157,7 +159,7 @@
 							Width="30"
 							Height="30"
 							bf:ShortcutUI.ToolTipActionId="Detail.NextPost"
-							bf:ShortcutUI.ToolTipPrefix="Next Post"
+							bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_NextPost}}"
 							Command="{Binding ParentViewModel.NextPostCommand}">
 							<!--<bf:HorizontalIconText IconName="ArrowRight_Regular"/>-->
 							<icons:IconView Icon="ArrowRight_Regular"/>
@@ -176,7 +178,7 @@
 										</bf:BoolContent.FalseContent>
 									</bf:BoolContent>
 								</ToggleButton>
-								<Button x:Name="SlideshowSettingsButton" Style="{StaticResource Button.Split.Right}" ToolTip="Slideshow settings">
+								<Button x:Name="SlideshowSettingsButton" Style="{StaticResource Button.Split.Right}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_SlideshowSettings}}">
 									<icons:IconView FontSize="12" Icon="ChevronDown_Regular"/>
 								</Button>
 							</StackPanel>
@@ -196,7 +198,7 @@
 												FontWeight="SemiBold"
 												IconName="Clock_Regular"
 												Spacing="6"
-												Text="Slideshow"/>
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Slideshow}}"/>
 										</DockPanel>
 
 										<UniformGrid Columns="5">
@@ -242,11 +244,11 @@
 												Margin="0,0,8,0"
 												VerticalAlignment="Center"
 												FontSize="12"
-												Text="Interval (sec)"/>
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_SlideshowIntervalSec}}"/>
 											<hc:NumericUpDown Minimum="1" Maximum="60" Value="{Binding SlideshowIntervalSeconds, Mode=TwoWay}"/>
 										</DockPanel>
 
-										<CheckBox Content="Shuffle order" IsChecked="{Binding SlideshowShuffle, Mode=TwoWay}"/>
+										<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_SlideshowShuffle}}" IsChecked="{Binding SlideshowShuffle, Mode=TwoWay}"/>
 									</wpf:SpacingStackPanel>
 								</Border>
 							</wpf:ButtonPopup>
@@ -261,10 +263,10 @@
 						<Button Width="30" Height="30" Command="{Binding DownloadPostCommand}">
 							<Button.Style>
 								<Style TargetType="Button" BasedOn="{StaticResource Button.Custom.Icon}">
-									<Setter Property="ToolTip" Value="Quick Download"/>
+									<Setter Property="ToolTip" Value="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickDownload}}"/>
 									<Style.Triggers>
 										<DataTrigger Binding="{Binding IsCurrentPostDownloaded}" Value="True">
-											<Setter Property="ToolTip" Value="Already Downloaded"/>
+											<Setter Property="ToolTip" Value="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_AlreadyDownloaded}}"/>
 										</DataTrigger>
 									</Style.Triggers>
 								</Style>
@@ -285,7 +287,7 @@
 							Height="30"
 							Padding="0"
 							IsChecked="{Binding IsCurrentPostSelected, Mode=TwoWay}"
-							ToolTip="Toggle Select">
+							ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_ToggleSelect}}">
 							<icons:IconView Icon="SelectAllOn_Regular"/>
 						</ToggleButton>
 
@@ -294,10 +296,10 @@
 						<Button Width="30" Height="30" Command="{Binding ToggleFavoriteCommand}">
 							<Button.Style>
 								<Style TargetType="Button" BasedOn="{StaticResource Button.Custom.Icon}">
-									<Setter Property="ToolTip" Value="Favorite"/>
+									<Setter Property="ToolTip" Value="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_FavoriteToolTip}}"/>
 									<Style.Triggers>
 										<Trigger Property="IsEnabled" Value="False">
-											<Setter Property="ToolTip" Value="Log in to favorite"/>
+											<Setter Property="ToolTip" Value="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_LoginToFavoriteToolTip}}"/>
 										</Trigger>
 									</Style.Triggers>
 								</Style>
@@ -364,7 +366,7 @@
 									Height="30"
 									Padding="0"
 									Command="{Binding VoteUpCommand}"
-									ToolTip="Upvote">
+									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Upvote}}">
 									<icons:IconView Icon="ChevronUp_Regular" RenderTransformOrigin="0.5,0.5">
 										<icons:IconView.RenderTransform>
 											<TransformGroup>
@@ -411,7 +413,7 @@
 									Height="30"
 									MinWidth="50"
 									Padding="8,0"
-									ToolTip="Score details">
+									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_ScoreDetails}}">
 									<TextBlock VerticalAlignment="Center" FontWeight="Bold" TextAlignment="Center">
 										<TextBlock.Style>
 											<Style TargetType="TextBlock">
@@ -434,7 +436,7 @@
 									Height="30"
 									Padding="0"
 									Command="{Binding VoteDownCommand}"
-									ToolTip="Downvote">
+									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Downvote}}">
 									<icons:IconView Icon="ChevronDown_Regular" RenderTransformOrigin="0.5,0.5">
 										<icons:IconView.RenderTransform>
 											<TransformGroup>
@@ -484,53 +486,53 @@
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}">
 											<Grid>
-												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="ChevronUp_Regular" Text="Upvotes"/>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="ChevronUp_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Upvotes}}"/>
 												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Foreground="{DynamicResource SuccessBrush}" Text="{Binding Post.Score.Up, TargetNullValue=0, FallbackValue=0}"/>
 											</Grid>
 										</Border>
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}">
 											<Grid>
-												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="ChevronDown_Regular" Text="Downvotes"/>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="ChevronDown_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Downvotes}}"/>
 												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Foreground="{DynamicResource DangerBrush}" Text="{Binding Post.Score.DownAbs, TargetNullValue=0, FallbackValue=0}"/>
 											</Grid>
 										</Border>
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}">
 											<Grid>
-												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="CaretSolidUp" Text="Score"/>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="CaretSolidUp" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Score}}"/>
 												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Post.Score.Total, TargetNullValue=0}"/>
 											</Grid>
 										</Border>
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}">
 											<Grid>
-												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Heart_Filled" Text="Favorites"/>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Heart_Filled" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Favorites}}"/>
 												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Post.FavCount, TargetNullValue=0}"/>
 											</Grid>
 										</Border>
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}">
 											<Grid>
-												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Comment_Regular" Text="Comments"/>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Comment_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Comments}}"/>
 												<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Post.CommentCount, TargetNullValue=0}"/>
 											</Grid>
 										</Border>
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}">
 											<Grid>
-												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Person_Regular" Text="Your vote"/>
+												<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Person_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_YourVote}}"/>
 												<TextBlock>
 													<TextBlock.Style>
 														<Style TargetType="TextBlock" BasedOn="{StaticResource ScoreDetailRowValue}">
-															<Setter Property="Text" Value="None"/>
+															<Setter Property="Text" Value="{loc:Tr Key={x:Static str:LocKeys.Common_None}}"/>
 															<Style.Triggers>
 																<DataTrigger Binding="{Binding Post.HasVotedUp}" Value="True">
-																	<Setter Property="Text" Value="Upvoted"/>
+																	<Setter Property="Text" Value="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_VoteUpvoted}}"/>
 																	<Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
 																</DataTrigger>
 																<DataTrigger Binding="{Binding Post.HasVotedDown}" Value="True">
-																	<Setter Property="Text" Value="Downvoted"/>
+																	<Setter Property="Text" Value="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_VoteDownvoted}}"/>
 																	<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
 																</DataTrigger>
 															</Style.Triggers>
@@ -599,7 +601,7 @@
 												FontWeight="SemiBold"
 												IconName="Highlight_Regular"
 												Spacing="6"
-												Text="Highlights"/>
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Highlights}}"/>
 										</DockPanel>
 
 										<hc:ScrollViewer
@@ -626,7 +628,7 @@
 																		Background="Transparent"
 																		Command="{StaticResource SearchHighlightRuleCommand}"
 																		CommandParameter="{Binding}"
-																		ToolTip="Search rule tags"
+																		ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_SearchRuleTags}}"
 																		Visibility="{Binding HasSearchableTags, Converter={StaticResource Boolean2VisibilityConverter}}">
 																		<icons:IconView Icon="Search_Regular"/>
 																	</Button>
@@ -638,7 +640,7 @@
 																		Background="Transparent"
 																		Command="{StaticResource EditHighlightRuleCommand}"
 																		CommandParameter="{Binding}"
-																		ToolTip="Edit rule">
+																		ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_EditRule}}">
 																		<icons:IconView Icon="Edit_Regular"/>
 																	</Button>
 																</StackPanel>
@@ -682,11 +684,11 @@
 												HorizontalAlignment="Center"
 												FontSize="12"
 												Opacity="0.6"
-												Text="No highlights matched"/>
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_NoHighlightsMatched}}"/>
 										</Border>
 
 										<Button Height="28" bf:ButtonPopupExtension.CloseOnClick="True" Command="{Binding OpenHighlightManagementCommand}">
-											<bf:HorizontalIconText IconName="Manage" Spacing="6" Text="Manage Highlights"/>
+											<bf:HorizontalIconText IconName="Manage" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_ManageHighlights}}"/>
 										</Button>
 									</wpf:SpacingStackPanel>
 								</Border>

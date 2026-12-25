@@ -5,10 +5,12 @@ using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Models.E621;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Services;
 
@@ -106,7 +108,11 @@ internal sealed class TagListsService {
 
 	public bool HasPendingFollowUpload => State.FollowPendingUpload;
 
-	public string AccountSyncStatusText => IsAccountPulling ? "Pulling..." : IsAccountUploading ? "Pushing..." : string.Empty;
+	public string AccountSyncStatusText => IsAccountPulling
+		? LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_Pulling)
+		: IsAccountUploading
+			? LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_Pushing)
+			: string.Empty;
 
 	public bool IsFollowPulling { get; private set; }
 
@@ -114,7 +120,11 @@ internal sealed class TagListsService {
 
 	public bool IsFollowSyncing => IsFollowPulling || IsFollowUploading;
 
-	public string FollowSyncStatusText => IsFollowPulling ? "Pulling..." : IsFollowUploading ? "Pushing..." : string.Empty;
+	public string FollowSyncStatusText => IsFollowPulling
+		? LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_Pulling)
+		: IsFollowUploading
+			? LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_Pushing)
+			: string.Empty;
 
 	public bool CanUndoAccountPull => accountPullUndoStack.Count > 0;
 
@@ -459,14 +469,14 @@ internal sealed class TagListsService {
 		await accountSyncGate.WaitAsync();
 		try {
 			if (userService.LoggedInUser is null) {
-				blacklistSyncError = "Sign in to sync the account blacklist.";
+				blacklistSyncError = LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_SyncSignInBlacklist);
 				RaiseSyncStateChanged();
 				return;
 			}
 
 			(string? username, string? apiKey) = IoC.GetService<IE621ProfileService>().GetUser(ModuleType);
 			if (username.IsBlank() || apiKey.IsBlank()) {
-				blacklistSyncError = "Missing login credentials.";
+				blacklistSyncError = LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_SyncMissingCredentials);
 				RaiseSyncStateChanged();
 				return;
 			}
@@ -479,7 +489,7 @@ internal sealed class TagListsService {
 			try {
 				E621User? user = await userService.Api.GetUserAsync(username, apiKey);
 				if (user == null) {
-					blacklistSyncError = "Unable to load account blacklist.";
+					blacklistSyncError = LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_SyncUnableLoadBlacklist);
 					return;
 				}
 
@@ -527,14 +537,14 @@ internal sealed class TagListsService {
 		await followSyncGate.WaitAsync();
 		try {
 			if (userService.LoggedInUser is null) {
-				followSyncError = "Sign in to sync followed tags.";
+				followSyncError = LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_SyncSignInFollow);
 				RaiseSyncStateChanged();
 				return;
 			}
 
 			(string? username, string? apiKey) = IoC.GetService<IE621ProfileService>().GetUser(ModuleType);
 			if (username.IsBlank() || apiKey.IsBlank()) {
-				followSyncError = "Missing login credentials.";
+				followSyncError = LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_SyncMissingCredentials);
 				RaiseSyncStateChanged();
 				return;
 			}
@@ -547,7 +557,7 @@ internal sealed class TagListsService {
 			try {
 				E621User? user = await userService.Api.GetUserAsync(username, apiKey);
 				if (user == null) {
-					followSyncError = "Unable to load followed tags.";
+					followSyncError = LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_SyncUnableLoadFollow);
 					return;
 				}
 
@@ -616,7 +626,7 @@ internal sealed class TagListsService {
 			try {
 				string[] lines = [.. AccountGroup().Rules];
 				bool ok = await userService.Api.UploadBlacklistTags(username, lines);
-				blacklistSyncError = ok ? null : "Failed to upload account blacklist.";
+				blacklistSyncError = ok ? null : LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_SyncFailedUploadBlacklist);
 				if (ok) {
 					MarkUploaded(username, version == accountEditVersion, follow: false);
 				}
@@ -645,7 +655,7 @@ internal sealed class TagListsService {
 			RaiseSyncStateChanged();
 			try {
 				bool ok = await userService.Api.UploadFavoriteTags(username, FollowedTags());
-				followSyncError = ok ? null : "Failed to upload followed tags.";
+				followSyncError = ok ? null : LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_SyncFailedUploadFollow);
 				if (ok) {
 					MarkUploaded(username, version == followEditVersion, follow: true);
 				}

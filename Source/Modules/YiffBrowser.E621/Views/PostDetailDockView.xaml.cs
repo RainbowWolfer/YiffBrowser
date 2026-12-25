@@ -14,6 +14,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Extensions;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.ViewModels;
@@ -23,6 +24,7 @@ using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Views;
 
@@ -169,7 +171,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		}
 	}
 
-	public string Description => Post?.Description.NotBlankCheck() ?? "No Description";
+	public string Description => Post?.Description.NotBlankCheck() ?? LocalizationService.Instance.GetString(LocKeys.E621_DockView_NoDescription);
 	public string RawDescription => Post?.Description ?? string.Empty;
 	public bool HasDescription => Post?.Description.IsNotBlank() == true;
 	public bool ShowDescriptionRawToggle => SelectedTabIndex == 0 && HasDescription;
@@ -188,12 +190,13 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 	public string SourceTitle {
 		get {
+			LocalizationService loc = LocalizationService.Instance;
 			if (SourceURLs.IsEmpty()) {
-				return "No Source";
+				return loc.GetString(LocKeys.E621_DockView_NoSource);
 			} else if (SourceURLs.Length == 1) {
-				return "Source";
+				return loc.GetString(LocKeys.E621_DockView_Source);
 			} else {
-				return "Sources";
+				return loc.GetString(LocKeys.E621_DockView_Sources);
 			}
 		}
 	}
@@ -230,7 +233,8 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	public bool HasMoreComments { get; private set; }
 	public bool IsLoadingMoreComments => isLoadingMoreComments;
 	public bool IsNotLoadingMoreComments => !isLoadingMoreComments;
-	public string LoadMoreCommentsText => isLoadingMoreComments ? "Loading more comments..." : "Load more comments";
+	public string LoadMoreCommentsText => LocalizationService.Instance.GetString(
+		isLoadingMoreComments ? LocKeys.E621_DockView_LoadingMoreComments : LocKeys.E621_DockView_LoadMoreComments);
 	public bool CanPostComment => IsLoggedIn && DraftComment.IsNotBlank() && !isPostingComment;
 
 	private string draftComment = string.Empty;
@@ -472,7 +476,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				if (replace) {
 					LoadingStatus.ErrorClose(ex);
 				} else {
-					GetMainViewModel()?.ShowToast("Failed to load more comments");
+					GetMainViewModel()?.ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_DockView_LoadMoreFailedToast));
 				}
 				Log.Error(ex, "Failed to load comments");
 				RaiseCommentUi();
@@ -501,7 +505,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				.PostCommentAsync(targetPost.ID, body);
 			if (created == null) {
 				if (ReferenceEquals(Post, targetPost)) {
-					CommentPostError = "Failed to post comment.";
+					CommentPostError = LocalizationService.Instance.GetString(LocKeys.E621_DockView_PostCommentFailed);
 				}
 				return;
 			}
@@ -582,11 +586,11 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				.ToDictionary(g => g.Key, g => g.First());
 
 			if (parentId is int resolvedParent && map.TryGetValue(resolvedParent, out E621Post? parentPost)) {
-				ParentItems.Add(new RelationNeighborItem(parentPost, "Parent"));
+				ParentItems.Add(new RelationNeighborItem(parentPost, RelationNodeRole.Parent));
 			}
 			foreach (int cid in childIds) {
 				if (map.TryGetValue(cid, out E621Post? childPost)) {
-					ChildItems.Add(new RelationNeighborItem(childPost, "Child"));
+					ChildItems.Add(new RelationNeighborItem(childPost, RelationNodeRole.Child));
 				}
 			}
 
@@ -677,8 +681,8 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	private void PaletteSwatch_Click(object sender, RoutedEventArgs e) {
 		if (sender is FrameworkElement { DataContext: PaletteSwatch swatch }) {
 			swatch.Hex.CopyToClipboard();
-			ShowPaletteCopiedHint($"Copied {swatch.Hex}");
-			GetMainViewModel()?.ShowToast($"Copied color {swatch.Hex}");
+			ShowPaletteCopiedHint(LocalizationService.Instance.Format(LocKeys.E621_DockView_CopiedColorHint, swatch.Hex));
+			GetMainViewModel()?.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_DockView_CopiedColorToast, swatch.Hex));
 		}
 	}
 
@@ -688,8 +692,8 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		}
 		string all = string.Join(", ", PaletteSwatches.Select(s => s.Hex));
 		all.CopyToClipboard();
-		ShowPaletteCopiedHint("Copied all");
-		GetMainViewModel()?.ShowToast($"Copied {PaletteSwatches.Count} colors");
+		ShowPaletteCopiedHint(LocalizationService.Instance.GetString(LocKeys.E621_DockView_CopiedAllHint));
+		GetMainViewModel()?.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_DockView_CopiedColorsCountToast, PaletteSwatches.Count));
 	}
 
 	private void ShowPaletteCopiedHint(string text) {
@@ -713,10 +717,18 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		InitializeComponent();
 		Loaded += (_, _) => {
 			SubscribeUserService();
+			WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+				LocalizationService.Instance,
+				nameof(ILocalizationService.LanguageChanged),
+				OnLanguageChanged);
 			RaiseCommentUi();
 			TrySelectCommentsTab();
 		};
 		Unloaded += (_, _) => {
+			WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
+				LocalizationService.Instance,
+				nameof(ILocalizationService.LanguageChanged),
+				OnLanguageChanged);
 			UnsubscribeUserService();
 			ClearComments();
 			CancelAndDisposeCts(ref relations_cts);
@@ -733,6 +745,24 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				TrySelectCommentsTab();
 			}
 		};
+	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
+		Raise(nameof(Description));
+		Raise(nameof(SourceTitle));
+		Raise(nameof(LoadMoreCommentsText));
+		foreach (E621CommentViewModel comment in Comments) {
+			comment.RefreshLocalization();
+		}
+		foreach (RelationNeighborItem item in ParentItems) {
+			item.RefreshLocalization();
+		}
+		foreach (RelationNeighborItem item in ChildItems) {
+			item.RefreshLocalization();
+		}
+		foreach (PoolChipItem chip in PoolItems) {
+			chip.RefreshLocalization();
+		}
 	}
 
 	#region Single-Handed Keyboard Navigation (Description / Comments / Relations)
@@ -1359,11 +1389,12 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	}
 
 	private void OpenCommentContextMenu(E621CommentViewModel commentVm, FrameworkElement? anchor) {
+		LocalizationService loc = LocalizationService.Instance;
 		ContextMenu menu = new();
 
 		if (commentVm.QuoteReplyCommand.CanExecute(null)) {
 			MenuItem quoteItem = new() {
-				Header = "Quote in Reply",
+				Header = loc.GetString(LocKeys.E621_Comment_QuoteInReply),
 				Command = commentVm.QuoteReplyCommand,
 			};
 			IconExtension.SetIcon(quoteItem, IconNameEnum.ArrowReply_Regular);
@@ -1371,13 +1402,15 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		}
 
 		MenuItem copyItem = new() {
-			Header = "Copy Comment",
+			Header = loc.GetString(LocKeys.E621_Comment_CopyComment),
 			Command = commentVm.CopyCommentCommand,
 		};
 		IconExtension.SetIcon(copyItem, IconNameEnum.Copy_Regular);
 		menu.Items.Add(copyItem);
 
-		MenuItem toggleRawItem = new() { Header = commentVm.IsRawMode ? "Show Formatted" : "Show Raw Text" };
+		MenuItem toggleRawItem = new() {
+			Header = loc.GetString(commentVm.IsRawMode ? LocKeys.E621_DText_ShowFormatted : LocKeys.E621_DText_ShowRawText),
+		};
 		IconExtension.SetIcon(toggleRawItem, IconNameEnum.TextFont_Regular);
 		toggleRawItem.Click += (_, _) => commentVm.IsRawMode = !commentVm.IsRawMode;
 		menu.Items.Add(toggleRawItem);
@@ -1385,18 +1418,18 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		if (commentVm.HasValidCreatorId || commentVm.UserUploadsSearchTag != null) {
 			menu.Items.Add(new Separator());
 
-			MenuItem userMenu = new() { Header = $"User · {commentVm.CreatorDisplayName}" };
+			MenuItem userMenu = new() { Header = loc.Format(LocKeys.E621_Comment_UserMenuHeader, commentVm.CreatorDisplayName) };
 			IconExtension.SetIcon(userMenu, IconNameEnum.Person_Regular);
 
 			MenuItem uploadsItem = new() {
-				Header = "Search Uploads",
+				Header = loc.GetString(LocKeys.E621_Comment_SearchUploads),
 				Command = commentVm.SearchUserUploadsCommand,
 			};
 			IconExtension.SetIcon(uploadsItem, IconNameEnum.ArrowUpload_Regular);
 			userMenu.Items.Add(uploadsItem);
 
 			MenuItem favsItem = new() {
-				Header = "Search Favorites",
+				Header = loc.GetString(LocKeys.E621_Comment_SearchFavorites),
 				Command = commentVm.SearchUserFavoritesCommand,
 			};
 			IconExtension.SetIcon(favsItem, IconNameEnum.Heart_Regular);
@@ -1404,7 +1437,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 			if (commentVm.HasAvatarPost) {
 				MenuItem avatarPostItem = new() {
-					Header = $"Open Avatar Post ({commentVm.AvatarPostIdLabel})",
+					Header = loc.Format(LocKeys.E621_Comment_OpenAvatarPost, commentVm.AvatarPostIdLabel),
 					Command = commentVm.OpenAvatarPostCommand,
 				};
 				IconExtension.SetIcon(avatarPostItem, IconNameEnum.Image_Regular);
@@ -1414,7 +1447,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			userMenu.Items.Add(new Separator());
 
 			MenuItem copyNameItem = new() {
-				Header = "Copy Username",
+				Header = loc.GetString(LocKeys.E621_Comment_CopyUsernameMenu),
 				Command = commentVm.CopyUsernameCommand,
 			};
 			IconExtension.SetIcon(copyNameItem, IconNameEnum.Copy_Regular);
@@ -1422,14 +1455,14 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 			if (commentVm.HasValidCreatorId) {
 				MenuItem copyIdItem = new() {
-					Header = "Copy User ID",
+					Header = loc.GetString(LocKeys.E621_Comment_CopyUserIdMenu),
 					Command = commentVm.CopyUserIdCommand,
 				};
 				IconExtension.SetIcon(copyIdItem, IconNameEnum.Copy_Regular);
 				userMenu.Items.Add(copyIdItem);
 
 				MenuItem openProfileItem = new() {
-					Header = "Open Profile in Browser",
+					Header = loc.GetString(LocKeys.E621_Comment_OpenProfileBrowser),
 					Command = commentVm.OpenUserProfileInBrowserCommand,
 				};
 				IconExtension.SetIcon(openProfileItem, IconNameEnum.Globe_Regular);
@@ -1443,14 +1476,14 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			menu.Items.Add(new Separator());
 
 			MenuItem upvoteItem = new() {
-				Header = commentVm.HasVotedUp ? "Remove Upvote" : "Upvote Comment",
+				Header = loc.GetString(commentVm.HasVotedUp ? LocKeys.E621_Comment_RemoveUpvote : LocKeys.E621_Comment_UpvoteComment),
 				Command = commentVm.VoteUpCommand,
 			};
 			IconExtension.SetIcon(upvoteItem, IconNameEnum.ChevronUp_Regular);
 			menu.Items.Add(upvoteItem);
 
 			MenuItem downvoteItem = new() {
-				Header = commentVm.HasVotedDown ? "Remove Downvote" : "Downvote Comment",
+				Header = loc.GetString(commentVm.HasVotedDown ? LocKeys.E621_Comment_RemoveDownvote : LocKeys.E621_Comment_DownvoteComment),
 				Command = commentVm.VoteDownCommand,
 			};
 			IconExtension.SetIcon(downvoteItem, IconNameEnum.ChevronDown_Regular);
@@ -1584,18 +1617,27 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	#endregion
 }
 
-public sealed class RelationNeighborItem(E621Post post, string role) {
+public sealed class RelationNeighborItem(E621Post post, RelationNodeRole roleKind) : INotifyPropertyChanged {
+	public event PropertyChangedEventHandler? PropertyChanged;
+
 	public E621Post Post { get; } = post;
-	public string Role { get; } = role;
+	public RelationNodeRole RoleKind { get; } = roleKind;
+	public string Role => LocalizationService.Instance.GetEnumDisplay(RoleKind);
 	public string Title => $"#{Post.ID}";
 	public string? PreviewUrl => Post.Preview?.URL;
+
+	public void RefreshLocalization() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Role)));
 }
 
 public sealed class CommentLoadMoreFooterItem;
 
-public sealed class PoolChipItem {
+public sealed class PoolChipItem : INotifyPropertyChanged {
+	public event PropertyChangedEventHandler? PropertyChanged;
+
 	public int PoolId { get; }
-	public string Label => $"Pool #{PoolId}";
+	public string Label => LocalizationService.Instance.Format(LocKeys.E621_Tabs_TitlePoolId, PoolId);
 
 	public PoolChipItem(int poolId) => PoolId = poolId;
+
+	public void RefreshLocalization() => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Label)));
 }

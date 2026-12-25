@@ -1,5 +1,6 @@
 using RW.Icons;
 using System.Windows.Media;
+using YiffBrowser.BaseFramework.Localization;
 
 namespace YiffBrowser.E621.Models;
 
@@ -78,6 +79,13 @@ public sealed class HighlightBadge {
 public sealed class HighlightGlyphOption(string glyph, string name) {
 	public string Glyph { get; } = glyph;
 	public string Name { get; } = name;
+	public string DisplayName {
+		get {
+			string key = $"E621.TagsManagement.Glyph.{Name}";
+			string localized = LocalizationService.Instance.GetString(key);
+			return string.Equals(localized, key, StringComparison.Ordinal) ? Name : localized;
+		}
+	}
 }
 
 public static class TagListDefaults {

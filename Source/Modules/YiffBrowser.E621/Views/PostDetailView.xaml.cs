@@ -10,6 +10,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.ViewModels;
@@ -18,6 +19,7 @@ using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.Views.Subs;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Views;
 
@@ -160,11 +162,13 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 
 	public string SlideshowToolTip {
 		get {
+			LocalizationService loc = LocalizationService.Instance;
 			string key = ShortcutUI.FormatPrimary(ShortcutActions.DetailToggleSlideshow);
 			string keySuffix = string.IsNullOrEmpty(key) ? string.Empty : $" · {key}";
-			return IsSlideshowRunning
-				? $"Pause slideshow ({SlideshowIntervalSeconds:0}s{(SlideshowShuffle ? ", shuffle" : "")}){keySuffix}"
-				: $"Start slideshow ({SlideshowIntervalSeconds:0}s{(SlideshowShuffle ? ", shuffle" : "")}){keySuffix}";
+			string templateKey = IsSlideshowRunning
+				? (SlideshowShuffle ? LocKeys.E621_Detail_SlideshowPauseShuffle : LocKeys.E621_Detail_SlideshowPause)
+				: (SlideshowShuffle ? LocKeys.E621_Detail_SlideshowStartShuffle : LocKeys.E621_Detail_SlideshowStart);
+			return $"{loc.Format(templateKey, SlideshowIntervalSeconds.ToString("0", CultureInfo.InvariantCulture))}{keySuffix}";
 		}
 	}
 
@@ -174,8 +178,8 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 	public int MatchedHighlightCount => MatchedHighlights.Count;
 	public bool HasMatchedHighlights => MatchedHighlights.Count > 0;
 	public string HighlightButtonToolTip => HasMatchedHighlights
-		? $"{MatchedHighlightCount} highlight{(MatchedHighlightCount == 1 ? "" : "s")} matched"
-		: "Highlights (none matched)";
+		? LocalizationService.Instance.Format(LocKeys.E621_Detail_HighlightsMatchedToolTip, MatchedHighlightCount)
+		: LocalizationService.Instance.GetString(LocKeys.E621_Detail_HighlightsNoneToolTip);
 
 	public IDispatcherServiceEx DispatcherService => GetService<IDispatcherServiceEx>();
 	public IUIObjectService<UserControl> UserControlService => GetService<ITypedUIObjectService>(nameof(UserControlService)).As<UserControl>();
@@ -261,7 +265,8 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		}
 	}
 
-	public string NotesToggleToolTip => IsLoadingNotes ? "Loading notes…" : "Show or hide notes";
+	public string NotesToggleToolTip => LocalizationService.Instance.GetString(
+		IsLoadingNotes ? LocKeys.E621_Detail_NotesLoading : LocKeys.E621_Detail_NotesToggleShowHide);
 
 	public bool ShowNotes {
 		get => AppSettingsService.Instance.Model.ShowImageNotes;
@@ -286,6 +291,17 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		base.OnInitializeInRuntime();
 		ApplyLayoutState(appProfileService.Model.PostDetailLayout);
 		AttachLayoutListeners();
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
+	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
+		RaisePropertyChanged(() => SlideshowToolTip);
+		RaisePropertyChanged(() => HighlightButtonToolTip);
+		RaisePropertyChanged(() => NotesToggleToolTip);
+		RaisePropertyChanged(() => HidePostMenuHeader);
 	}
 
 	private void AttachLayoutListeners() {
@@ -457,6 +473,10 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 	private void OnShowNotesPreferenceChanged() => RaisePropertyChanged(() => ShowNotes);
 
 	public void Dispose() {
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		StopSlideshow();
 		pulseResetTimer?.Stop();
 		if (ParentViewModel is not null) {
@@ -503,7 +523,8 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 	}
 
 	public bool IsCurrentPostHidden => Post != null && ParentViewModel != null && HiddenPostsService.Get(ParentViewModel.ModuleType).IsHidden(Post.ID);
-	public string HidePostMenuHeader => IsCurrentPostHidden ? "Unhide Post" : "Hide Post";
+	public string HidePostMenuHeader => LocalizationService.Instance.GetString(
+		IsCurrentPostHidden ? LocKeys.E621_Posts_UnhidePost : LocKeys.E621_Posts_HidePost);
 
 	private DelegateCommand? toggleHidePostCommand;
 	public IDelegateCommand ToggleHidePostCommand => toggleHidePostCommand ??= new(ToggleHidePost, () => Post != null && ParentViewModel != null);
@@ -778,7 +799,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		RaiseInteractionCommands();
 		try {
 			if (!await PostInteractionService.ToggleFavoriteAsync(Post!, ParentViewModel!.ModuleType)) {
-				ParentViewModel.TabItem.ParentViewModel.ShowToast("Favorite failed");
+				ParentViewModel.TabItem.ParentViewModel.ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_PostCard_FavoriteFailedToast));
 			}
 		} finally {
 			interactionBusy = false;
@@ -801,7 +822,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		RaiseInteractionCommands();
 		try {
 			if (!await PostInteractionService.VotePostAsync(Post!, ParentViewModel!.ModuleType, score)) {
-				ParentViewModel.TabItem.ParentViewModel.ShowToast("Vote failed");
+				ParentViewModel.TabItem.ParentViewModel.ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_PostCard_VoteFailedToast));
 			}
 		} finally {
 			interactionBusy = false;

@@ -9,8 +9,10 @@
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:wpf="RW.Common.WPF"
 	d:DataContext="{d:DesignInstance Type=local:SearchHistoryPanelViewModel}"
 	d:DesignHeight="300"
@@ -34,18 +36,18 @@
 		<Border Grid.Row="0">
 			<DockPanel>
 				<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}" Margin="4">
-					<Button Command="{Binding GotoSearchPanelCommand}" ToolTip="Goto Search Panel">
-						<bf:HorizontalIconText IconName="Search_Regular" Text="Search Panel"/>
+					<Button Command="{Binding GotoSearchPanelCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_SearchHistory_GotoSearchPanel}}">
+						<bf:HorizontalIconText IconName="Search_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_SearchHistory_SearchPanel}}"/>
 					</Button>
 
-					<Button Command="{Binding RefreshCommand}" ToolTip="Refresh">
+					<Button Command="{Binding RefreshCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_Refresh}}">
 						<icons:IconView Icon="ArrowClockwise_Regular"/>
 					</Button>
 
 					<hc:SearchBar
 						Style="{StaticResource SearchBarPlus}"
-						Width="250"
-						hc:InfoElement.Placeholder="Search Content"
+						Width="280"
+						hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_SearchHistory_SearchContent}}"
 						hc:InfoElement.ShowClearButton="True"
 						Command="{Binding SearchCommand}"
 						Text="{Binding SearchCondition, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"/>
@@ -80,13 +82,13 @@
 					d:ItemsSource="{d:SampleData ItemCount=8}">
 
 					<DataGrid.Columns>
-						<DataGridTextColumn Width="180" Binding="{Binding DateTime}" Header="Date Time"/>
-						<DataGridTextColumn Width="*" Binding="{Binding Tags, Converter={StaticResource TagsDisplayConverter}}" Header="Content"/>
-						<DataGridTemplateColumn Width="200" Header="Action">
+						<DataGridTextColumn Width="Auto" MinWidth="185" Binding="{Binding DateTime}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_SearchHistory_ColDateTime}}"/>
+						<DataGridTextColumn Width="*" Binding="{Binding Tags, Converter={StaticResource TagsDisplayConverter}}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_SearchHistory_ColContent}}"/>
+						<DataGridTemplateColumn Width="Auto" MinWidth="200" Header="{loc:Tr Key={x:Static str:LocKeys.E621_SearchHistory_ColAction}}">
 							<DataGridTemplateColumn.CellTemplate>
 								<DataTemplate>
 									<Grid>
-										<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
+										<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}" Margin="0,0,6,0">
 
 											<Button
 												Padding="2,0"
@@ -95,7 +97,7 @@
 												Background="Transparent"
 												Command="{StaticResource SearchRecordCommand}"
 												CommandParameter="{Binding}">
-												<bf:HorizontalIconText IconName="Search_Regular" Text="Search"/>
+												<bf:HorizontalIconText IconName="Search_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_SearchHistory_Search}}"/>
 											</Button>
 
 											<Button
@@ -105,7 +107,7 @@
 												Background="Transparent"
 												Command="{StaticResource CopyRecordCommand}"
 												CommandParameter="{Binding}">
-												<bf:HorizontalIconText IconName="Copy_Regular" Text="Copy"/>
+												<bf:HorizontalIconText IconName="Copy_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Copy}}"/>
 											</Button>
 
 											<!--<Button Name="DeleteButton"
@@ -146,14 +148,14 @@
 											bf:IconExtension.Icon="Copy_Regular"
 											Command="{StaticResource CopyRecordCommand}"
 											CommandParameter="{Binding}"
-											Header="Copy"/>
+											Header="{loc:Tr Key={x:Static str:LocKeys.Common_Copy}}"/>
 										<MenuItem
 											bf:IconExtension.Icon="Search_Regular"
 											Command="{StaticResource SearchRecordCommand}"
 											CommandParameter="{Binding}"
-											Header="Search"/>
+											Header="{loc:Tr Key={x:Static str:LocKeys.E621_SearchHistory_Search}}"/>
 										<Separator/>
-										<MenuItem bf:IconExtension.Icon="Delete_Regular" Command="{StaticResource DeleteSelectedCommand}" Header="Delete Selected"/>
+										<MenuItem bf:IconExtension.Icon="Delete_Regular" Command="{StaticResource DeleteSelectedCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_SearchHistory_DeleteSelected}}"/>
 									</ContextMenu>
 								</Setter.Value>
 							</Setter>
@@ -184,9 +186,9 @@
 
 					<Border Style="{DynamicResource ButtonPopupBorder}">
 						<StackPanel Margin="4">
-							<TextBlock Text="{Binding RecordListToBeDeleted.Count, StringFormat='{}Delete {0} selected records?'}"/>
+							<TextBlock Text="{loc:TrFmt Key={x:Static str:LocKeys.E621_SearchHistory_DeleteConfirm}, Arg0={Binding RecordListToBeDeleted.Count}}"/>
 							<Button Margin="0,8,0,0" HorizontalAlignment="Stretch" Command="{StaticResource ConfirmDeleteCommand}">
-								<TextBlock Foreground="{DynamicResource DangerBrush}" Text="Confirm"/>
+								<TextBlock Foreground="{DynamicResource DangerBrush}" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Confirm}}"/>
 							</Button>
 						</StackPanel>
 					</Border>

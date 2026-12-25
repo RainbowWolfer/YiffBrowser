@@ -7,8 +7,10 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:wpf="RW.Common.WPF"
 	d:DataContext="{d:DesignInstance Type=local:PoolsPanelViewModel}"
 	d:DesignHeight="300"
@@ -30,13 +32,13 @@
 		<Border Grid.Row="0">
 			<DockPanel>
 				<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}" Margin="4">
-					<Button Command="{Binding RefreshCommand}" ToolTip="Refresh">
+					<Button Command="{Binding RefreshCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_Refresh}}">
 						<icons:IconView Icon="ArrowClockwise_Regular"/>
 					</Button>
 					<hc:SearchBar
 						Style="{StaticResource SearchBarPlus}"
-						Width="250"
-						hc:InfoElement.Placeholder="Search name"
+						Width="280"
+						hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_SearchName}}"
 						hc:InfoElement.ShowClearButton="True"
 						Command="{Binding SearchCommand}"
 						Text="{Binding SearchCondition, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"/>
@@ -56,7 +58,7 @@
 		<Border Grid.Row="1">
 			<Grid>
 				<TabControl SelectedIndex="{Binding SelectedCatalog, Mode=TwoWay}">
-					<TabItem Header="Pools">
+					<TabItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_Pools}}">
 						<DataGrid
 							Style="{StaticResource DataGrid.Custom}"
 							Margin="4"
@@ -75,21 +77,22 @@
 								</Style>
 							</DataGrid.RowStyle>
 							<DataGrid.Columns>
-								<DataGridTextColumn Width="*" Binding="{Binding DisplayName}" Header="Name"/>
-								<DataGridTextColumn Width="80" Binding="{Binding PostCount}" Header="Posts"/>
-								<DataGridTextColumn Width="140" Binding="{Binding CreatorName}" Header="Creator"/>
-								<DataGridTextColumn Width="160" Binding="{Binding UpdatedAt, StringFormat=G}" Header="Updated"/>
-								<DataGridTemplateColumn Width="90" Header="Action">
+								<DataGridTextColumn Width="*" Binding="{Binding DisplayName}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColName}}"/>
+								<DataGridTextColumn Width="Auto" MinWidth="80" Binding="{Binding PostCount}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColPosts}}"/>
+								<DataGridTextColumn Width="Auto" MinWidth="140" Binding="{Binding CreatorName}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColCreator}}"/>
+								<DataGridTextColumn Width="Auto" MinWidth="175" Binding="{Binding UpdatedAt, StringFormat=G}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColUpdated}}"/>
+								<DataGridTemplateColumn Width="Auto" MinWidth="90" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColAction}}">
 									<DataGridTemplateColumn.CellTemplate>
 										<DataTemplate>
 											<Button
+												Margin="0,0,6,0"
 												Padding="2,0"
 												BorderThickness="0"
 												bf:ButtonExtension.SetPreviewClick="True"
 												Background="Transparent"
 												Command="{StaticResource OpenPoolCommand}"
 												CommandParameter="{Binding}">
-												<bf:HorizontalIconText IconName="Open_Regular" Text="Open"/>
+												<bf:HorizontalIconText IconName="Open_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
 											</Button>
 										</DataTemplate>
 									</DataGridTemplateColumn.CellTemplate>
@@ -97,7 +100,7 @@
 							</DataGrid.Columns>
 						</DataGrid>
 					</TabItem>
-					<TabItem Header="Sets">
+					<TabItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_Sets}}">
 						<DataGrid
 							Style="{StaticResource DataGrid.Custom}"
 							Margin="4"
@@ -116,21 +119,22 @@
 								</Style>
 							</DataGrid.RowStyle>
 							<DataGrid.Columns>
-								<DataGridTextColumn Width="*" Binding="{Binding DisplayName}" Header="Name"/>
-								<DataGridTextColumn Width="160" Binding="{Binding ShortName}" Header="Shortname"/>
-								<DataGridTextColumn Width="80" Binding="{Binding PostCount}" Header="Posts"/>
-								<DataGridTextColumn Width="140" Binding="{Binding CreatorName}" Header="Creator"/>
-								<DataGridTemplateColumn Width="90" Header="Action">
+								<DataGridTextColumn Width="*" Binding="{Binding DisplayName}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColName}}"/>
+								<DataGridTextColumn Width="Auto" MinWidth="160" Binding="{Binding ShortName}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColShortname}}"/>
+								<DataGridTextColumn Width="Auto" MinWidth="80" Binding="{Binding PostCount}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColPosts}}"/>
+								<DataGridTextColumn Width="Auto" MinWidth="140" Binding="{Binding CreatorName}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColCreator}}"/>
+								<DataGridTemplateColumn Width="Auto" MinWidth="90" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColAction}}">
 									<DataGridTemplateColumn.CellTemplate>
 										<DataTemplate>
 											<Button
+												Margin="0,0,6,0"
 												Padding="2,0"
 												BorderThickness="0"
 												bf:ButtonExtension.SetPreviewClick="True"
 												Background="Transparent"
 												Command="{StaticResource OpenSetCommand}"
 												CommandParameter="{Binding}">
-												<bf:HorizontalIconText IconName="Open_Regular" Text="Open"/>
+												<bf:HorizontalIconText IconName="Open_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
 											</Button>
 										</DataTemplate>
 									</DataGridTemplateColumn.CellTemplate>

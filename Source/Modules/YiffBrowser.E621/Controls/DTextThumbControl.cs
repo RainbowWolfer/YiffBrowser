@@ -9,6 +9,7 @@ using System.Windows.Media;
 using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Extensions;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.DText;
@@ -16,6 +17,7 @@ using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.ViewModels;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Controls;
 
@@ -326,7 +328,8 @@ public class DTextThumbControl : Control {
 			menu.Style = menuStyle;
 		}
 
-		MenuItem openItem = new() { Header = "Open in New Tab" };
+		LocalizationService loc = LocalizationService.Instance;
+		MenuItem openItem = new() { Header = loc.GetString(LocKeys.E621_Posts_OpenInNewTab) };
 		IconExtension.SetIcon(openItem, IconNameEnum.Open_Regular);
 		openItem.Click += (_, _) => {
 			if (DTextLinkNavigator.Navigate(target, ModuleType, this, MainViewModel, openInBackground: false)) {
@@ -335,7 +338,7 @@ public class DTextThumbControl : Control {
 		};
 		menu.Items.Add(openItem);
 
-		MenuItem openBgItem = new() { Header = "Open in Background Tab" };
+		MenuItem openBgItem = new() { Header = loc.GetString(LocKeys.E621_Posts_OpenInBackgroundTab) };
 		IconExtension.SetIcon(openBgItem, IconNameEnum.TabAdd_Regular);
 		openBgItem.Click += (_, _) => {
 			if (DTextLinkNavigator.Navigate(target, ModuleType, this, MainViewModel, openInBackground: true)) {
@@ -344,17 +347,17 @@ public class DTextThumbControl : Control {
 		};
 		menu.Items.Add(openBgItem);
 
-		MenuItem browserItem = new() { Header = "Open in External Browser" };
+		MenuItem browserItem = new() { Header = loc.GetString(LocKeys.E621_DText_OpenExternalBrowser) };
 		IconExtension.SetIcon(browserItem, IconNameEnum.Globe_Regular);
 		browserItem.Click += (_, _) => target.ResolveWebUrl(ModuleType).OpenInBrowser();
 		menu.Items.Add(browserItem);
 
-		MenuItem copyItem = new() { Header = "Copy Link" };
+		MenuItem copyItem = new() { Header = loc.GetString(LocKeys.E621_DText_CopyLink) };
 		IconExtension.SetIcon(copyItem, IconNameEnum.Link_Regular);
 		copyItem.Click += (_, _) => {
 			string url = target.ResolveWebUrl(ModuleType);
 			url.CopyToClipboard();
-			(MainViewModel ?? DTextLinkNavigator.ResolveMainViewModel(this))?.ShowToast("Copied link");
+			(MainViewModel ?? DTextLinkNavigator.ResolveMainViewModel(this))?.ShowToast(loc.GetString(LocKeys.E621_DText_CopiedLinkToast));
 		};
 		menu.Items.Add(copyItem);
 

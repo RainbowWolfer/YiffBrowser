@@ -2089,7 +2089,7 @@
 													VerticalAlignment="Center"
 													Background="{DynamicResource PrimaryBrush}"
 													CornerRadius="4"
-													ToolTip="Post Uploader"
+													ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_PostUploader}}"
 													Visibility="{Binding Comment.IsPostUploader, Converter={StaticResource Boolean2VisibilityConverter}}">
 													<TextBlock
 														FontSize="10"
@@ -2257,7 +2257,7 @@
 																Command="{Binding Comment.CopyUsernameCommand}"
 																DockPanel.Dock="Right"
 																Focusable="False"
-																ToolTip="Copy username">
+																ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_CopyUsername}}">
 																<icons:IconView FontSize="12" Icon="Copy_Regular"/>
 															</Button>
 															<TextBlock
@@ -2279,7 +2279,7 @@
 																Focusable="False"
 																FontFamily="Cascadia Mono, Consolas"
 																FontSize="12"
-																ToolTip="Click to copy User ID"/>
+																ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_CopyUserIdToolTip}}"/>
 
 															<Border
 																Margin="4,0,0,0"
@@ -2328,7 +2328,7 @@
 																VerticalAlignment="Center"
 																Background="{DynamicResource PrimaryBrush}"
 																CornerRadius="4"
-																ToolTip="Post Uploader"
+																ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_PostUploader}}"
 																Visibility="{Binding Comment.IsPostUploader, Converter={StaticResource Boolean2VisibilityConverter}}">
 																<TextBlock
 																	FontSize="10"
@@ -2357,8 +2357,8 @@
 													ToolTip="{Binding Comment.JoinedToolTip}"
 													Visibility="{Binding Comment.HasJoinedDate, Converter={StaticResource Boolean2VisibilityConverter}}">
 													<Grid>
-														<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="CalendarLtr_Regular" Text="Joined"/>
-														<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.JoinedSummaryText}"/>
+														<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="CalendarLtr_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_Joined}}"/>
+														<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI" Text="{Binding Comment.JoinedSummaryText}"/>
 													</Grid>
 												</Border>
 
@@ -2375,28 +2375,28 @@
 
 													<Border Style="{StaticResource ScoreDetailRowBorder}" Grid.Row="0" Grid.Column="0" Margin="0,0,2,2">
 														<Grid>
-															<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="ArrowUpload_Regular" Text="Uploads"/>
+															<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="ArrowUpload_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_Uploads}}"/>
 															<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.UploadCountText}"/>
 														</Grid>
 													</Border>
 
 													<Border Style="{StaticResource ScoreDetailRowBorder}" Grid.Row="0" Grid.Column="1" Margin="2,0,0,2">
 														<Grid>
-															<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Heart_Regular" Text="Favorites"/>
+															<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Heart_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Favorites}}"/>
 															<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.FavoriteCountText}"/>
 														</Grid>
 													</Border>
 
 													<Border Style="{StaticResource ScoreDetailRowBorder}" Grid.Row="1" Grid.Column="0" Margin="0,2,2,0">
 														<Grid>
-															<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Comment_Regular" Text="Comments"/>
+															<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Comment_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Comments}}"/>
 															<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.CommentCountText}"/>
 														</Grid>
 													</Border>
 
 													<Border Style="{StaticResource ScoreDetailRowBorder}" Grid.Row="1" Grid.Column="1" Margin="2,2,0,0">
 														<Grid>
-															<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Edit_Regular" Text="Edits"/>
+															<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Edit_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_Edits}}"/>
 															<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.PostUpdateCountText}"/>
 														</Grid>
 													</Border>
@@ -2405,7 +2405,7 @@
 												<!-- Avatar Post Row -->
 												<Border Style="{StaticResource ScoreDetailRowBorder}" Visibility="{Binding Comment.HasAvatarPost, Converter={StaticResource Boolean2VisibilityConverter}}">
 													<Grid>
-														<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Image_Regular" Text="Avatar"/>
+														<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Image_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_Avatar}}"/>
 														<Button
 															Style="{StaticResource DetailPopupPillButton}"
 															HorizontalAlignment="Right"
@@ -2424,7 +2424,7 @@
 												<!-- Feedback Row -->
 												<Border Style="{StaticResource ScoreDetailRowBorder}" Visibility="{Binding Comment.HasUserFeedback, Converter={StaticResource Boolean2VisibilityConverter}}">
 													<Grid>
-														<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Info_Regular" Text="Feedback"/>
+														<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Info_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_Feedback}}"/>
 														<TextBlock Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas" Text="{Binding Comment.UserFeedbackText}"/>
 													</Grid>
 												</Border>
@@ -2448,7 +2448,7 @@
 														bf:ButtonPopupExtension.CloseOnClick="True"
 														Command="{Binding Comment.SearchUserUploadsCommand}"
 														ToolTip="{Binding Comment.SearchUploadsToolTip}">
-														<bf:HorizontalIconText FontSize="12" IconName="ArrowUpload_Regular" IconSize="14" Spacing="5" Text="Uploads"/>
+														<bf:HorizontalIconText FontSize="12" IconName="ArrowUpload_Regular" IconSize="14" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_Uploads}}"/>
 													</Button>
 
 													<Button
@@ -2459,7 +2459,7 @@
 														bf:ButtonPopupExtension.CloseOnClick="True"
 														Command="{Binding Comment.SearchUserFavoritesCommand}"
 														ToolTip="{Binding Comment.SearchFavoritesToolTip}">
-														<bf:HorizontalIconText FontSize="12" IconName="Heart_Regular" IconSize="14" Spacing="5" Text="Favorites"/>
+														<bf:HorizontalIconText FontSize="12" IconName="Heart_Regular" IconSize="14" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Favorites}}"/>
 													</Button>
 
 													<Button
@@ -2469,8 +2469,8 @@
 														Margin="0,2,2,0"
 														bf:ButtonPopupExtension.CloseOnClick="True"
 														Command="{Binding Comment.CopyUserProfileUrlCommand}"
-														ToolTip="Copy user profile web link">
-														<bf:HorizontalIconText FontSize="12" IconName="Link_Regular" IconSize="14" Spacing="5" Text="Copy Link"/>
+														ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_CopyProfileLinkToolTip}}">
+														<bf:HorizontalIconText FontSize="12" IconName="Link_Regular" IconSize="14" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Header_CopyLink}}"/>
 													</Button>
 
 													<Button
@@ -2480,8 +2480,8 @@
 														Margin="2,2,0,0"
 														bf:ButtonPopupExtension.CloseOnClick="True"
 														Command="{Binding Comment.OpenUserProfileInBrowserCommand}"
-														ToolTip="Open user profile in browser">
-														<bf:HorizontalIconText FontSize="12" IconName="Globe_Regular" IconSize="14" Spacing="5" Text="In Browser"/>
+														ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_OpenProfileToolTip}}">
+														<bf:HorizontalIconText FontSize="12" IconName="Globe_Regular" IconSize="14" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_InBrowser}}"/>
 													</Button>
 												</Grid>
 
@@ -2502,7 +2502,7 @@
 										VerticalAlignment="Center"
 										Foreground="{DynamicResource PrimaryBrush}"
 										Icon="Pin_Regular"
-										ToolTip="Pinned comment"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_PinnedComment}}"
 										Visibility="{Binding Comment.IsSticky, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 									<StackPanel Orientation="Horizontal" ToolTip="{Binding Comment.FullTimestampToolTip}">
@@ -2517,7 +2517,7 @@
 											FontStyle="Italic"
 											Foreground="{DynamicResource SecondaryTextBrush}"
 											Opacity="0.65"
-											Text="(edited)"
+											Text="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_Edited}}"
 											Visibility="{Binding Comment.IsEdited, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 									</StackPanel>
 								</StackPanel>
@@ -2543,7 +2543,7 @@
 											Command="{Binding Comment.VoteUpCommand}"
 											Focusable="False"
 											FocusVisualStyle="{x:Null}"
-											ToolTip="Upvote">
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Upvote}}">
 											<icons:IconView Icon="ChevronUp_Regular">
 												<icons:IconView.Style>
 													<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
@@ -2564,7 +2564,7 @@
 											Padding="6,0"
 											Focusable="False"
 											FocusVisualStyle="{x:Null}"
-											ToolTip="Score details">
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_ScoreDetails}}">
 											<TextBlock
 												VerticalAlignment="Center"
 												FontSize="12"
@@ -2593,7 +2593,7 @@
 											Command="{Binding Comment.VoteDownCommand}"
 											Focusable="False"
 											FocusVisualStyle="{x:Null}"
-											ToolTip="Downvote">
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Downvote}}">
 											<icons:IconView Icon="ChevronDown_Regular">
 												<icons:IconView.Style>
 													<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
@@ -2614,24 +2614,24 @@
 											<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
 												<Border Style="{StaticResource ScoreDetailRowBorder}">
 													<Grid>
-														<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="CaretSolidUp" Text="Score"/>
+														<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="CaretSolidUp" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Score}}"/>
 														<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Comment.Score, TargetNullValue=0, FallbackValue=0}"/>
 													</Grid>
 												</Border>
 												<Border Style="{StaticResource ScoreDetailRowBorder}">
 													<Grid>
-														<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Person_Regular" Text="Your vote"/>
+														<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Person_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_YourVote}}"/>
 														<TextBlock>
 															<TextBlock.Style>
 																<Style TargetType="TextBlock" BasedOn="{StaticResource ScoreDetailRowValue}">
-																	<Setter Property="Text" Value="None"/>
+																	<Setter Property="Text" Value="{loc:Tr Key={x:Static str:LocKeys.Common_None}}"/>
 																	<Style.Triggers>
 																		<DataTrigger Binding="{Binding Comment.HasVotedUp}" Value="True">
-																			<Setter Property="Text" Value="Upvoted"/>
+																			<Setter Property="Text" Value="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_VoteUpvoted}}"/>
 																			<Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
 																		</DataTrigger>
 																		<DataTrigger Binding="{Binding Comment.HasVotedDown}" Value="True">
-																			<Setter Property="Text" Value="Downvoted"/>
+																			<Setter Property="Text" Value="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_VoteDownvoted}}"/>
 																			<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
 																		</DataTrigger>
 																	</Style.Triggers>
@@ -2642,7 +2642,7 @@
 												</Border>
 												<Border Style="{StaticResource ScoreDetailRowBorder}">
 													<Grid>
-														<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Comment_Regular" Text="Comment"/>
+														<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Comment_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_CommentLabel}}"/>
 														<TextBlock Style="{StaticResource ScoreDetailRowValue}" Text="{Binding Comment.Comment.Id, StringFormat=#{0}}"/>
 													</Grid>
 												</Border>
@@ -2659,7 +2659,7 @@
 										Style="{StaticResource CommentActionIconButtonStyle}"
 										Margin="0,0,2,0"
 										Command="{Binding Comment.QuoteReplyCommand}"
-										ToolTip="Quote in reply"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_QuoteInReply}}"
 										Visibility="{Binding Comment.IsLoggedIn, Converter={StaticResource Boolean2VisibilityConverter}}">
 										<icons:IconView Width="13" Height="13" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Icon="ArrowReply_Regular"/>
 									</Button>
@@ -2667,13 +2667,13 @@
 										Style="{StaticResource CommentActionIconButtonStyle}"
 										Margin="0,0,2,0"
 										IsChecked="{Binding Comment.IsRawMode, Mode=TwoWay}"
-										ToolTip="Toggle Raw DText">
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_ToggleRawDText}}">
 										<icons:IconView Width="13" Height="13" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Icon="TextFont_Regular"/>
 									</ToggleButton>
 									<Button
 										Style="{StaticResource CommentActionIconButtonStyle}"
 										Command="{Binding Comment.CopyCommentCommand}"
-										ToolTip="Copy comment">
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Comment_CopyComment}}">
 										<icons:IconView Width="13" Height="13" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Icon="Copy_Regular"/>
 									</Button>
 								</StackPanel>
@@ -2789,7 +2789,7 @@
 		<Setter Property="Focusable" Value="False"/>
 		<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 		<Setter Property="Opacity" Value="0.78"/>
-		<Setter Property="ToolTip" Value="Show Raw Text"/>
+		<Setter Property="ToolTip" Value="{loc:Tr Key={x:Static str:LocKeys.E621_DText_ShowRawText}}"/>
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="ToggleButton">
@@ -2813,14 +2813,14 @@
 								FontSize="12"
 								FontWeight="SemiBold"
 								Foreground="{TemplateBinding Foreground}"
-								Text="Raw"/>
+								Text="{loc:Tr Key={x:Static str:LocKeys.E621_DText_RawBadge}}"/>
 						</StackPanel>
 					</Border>
 					<ControlTemplate.Triggers>
 						<Trigger Property="IsChecked" Value="True">
 							<Setter Property="Opacity" Value="1"/>
 							<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
-							<Setter Property="ToolTip" Value="Show Formatted"/>
+							<Setter Property="ToolTip" Value="{loc:Tr Key={x:Static str:LocKeys.E621_DText_ShowFormatted}}"/>
 							<Setter TargetName="Bg" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
 						</Trigger>
 						<Trigger Property="IsMouseOver" Value="True">
@@ -2888,7 +2888,7 @@
 								<TextBlock
 									FontSize="12"
 									Foreground="{DynamicResource PrimaryBrush}"
-									Text="{Binding PostId, StringFormat='{}Post #{0}'}"/>
+									Text="{loc:TrFmt Key={x:Static str:LocKeys.E621_DText_ThumbLabel}, Arg0={Binding PostId}}"/>
 							</StackPanel>
 						</Border>
 
@@ -2900,7 +2900,7 @@
 							BorderBrush="{DynamicResource BorderBrush}"
 							BorderThickness="1"
 							CornerRadius="6"
-							ToolTip="{Binding PostId, StringFormat='{}Post #{0} (click to open, Ctrl+click for background)'}">
+							ToolTip="{loc:TrFmt Key={x:Static str:LocKeys.E621_DText_ThumbToolTip}, Arg0={Binding PostId}}">
 							<Grid>
 								<Grid.RowDefinitions>
 									<RowDefinition Height="*"/>

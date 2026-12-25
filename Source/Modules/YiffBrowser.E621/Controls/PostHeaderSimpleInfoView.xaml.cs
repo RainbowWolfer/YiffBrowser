@@ -8,11 +8,13 @@ using System.Windows.Input;
 using System.Windows.Media;
 using YiffBrowser.BaseFramework.Converters;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.E621.DText;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.ViewModels;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Controls;
 
@@ -46,8 +48,23 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 
 	public PostHeaderSimpleInfoView() {
 		InitializeComponent();
+		Loaded += (_, _) => {
+			WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+				LocalizationService.Instance,
+				nameof(ILocalizationService.LanguageChanged),
+				OnLanguageChanged);
+			Update();
+		};
+		Unloaded += (_, _) => {
+			WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
+				LocalizationService.Instance,
+				nameof(ILocalizationService.LanguageChanged),
+				OnLanguageChanged);
+		};
 		Update();
 	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) => Update();
 
 	private void Update() {
 		E621Post? post = Post;
@@ -92,7 +109,7 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 		PopupRatingBadge.BorderBrush = ratingBorder;
 		PopupRatingIcon.Icon = ratingIcon;
 		PopupRatingIcon.Foreground = ratingFg;
-		PopupRatingText.Text = post.Rating.ToString();
+		PopupRatingText.Text = LocalizationService.Instance.GetEnumDisplay(post.Rating);
 		PopupRatingText.Foreground = ratingFg;
 
 		// Media type, extension, duration & sound warning
@@ -112,23 +129,24 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 		DurationText.Visibility = hasDuration.ToVisibility();
 
 		SoundWarningType soundType = post.GetSoundWarningType();
+		LocalizationService loc = LocalizationService.Instance;
 		switch (soundType) {
 			case SoundWarningType.NoSound:
 				SoundStatusIcon.Icon = IconNameEnum.SpeakerOff_Regular;
 				SoundStatusIcon.SetResourceReference(ForegroundProperty, "SecondaryTextBrush");
-				SoundStatusIcon.ToolTip = "This post has 'no_sound' tag";
+				SoundStatusIcon.ToolTip = loc.GetString(LocKeys.E621_Header_NoSoundTag);
 				SoundStatusIcon.Visibility = Visibility.Visible;
 				break;
 			case SoundWarningType.Sound:
 				SoundStatusIcon.Icon = IconNameEnum.Speaker2_Regular;
 				SoundStatusIcon.SetResourceReference(ForegroundProperty, "WarningBrush");
-				SoundStatusIcon.ToolTip = "This post has 'sound' tag";
+				SoundStatusIcon.ToolTip = loc.GetString(LocKeys.E621_Header_SoundTag);
 				SoundStatusIcon.Visibility = Visibility.Visible;
 				break;
 			case SoundWarningType.SoundWarning:
 				SoundStatusIcon.Icon = IconNameEnum.Speaker2_Regular;
 				SoundStatusIcon.SetResourceReference(ForegroundProperty, "DangerBrush");
-				SoundStatusIcon.ToolTip = "This post has 'sound_warning' tag";
+				SoundStatusIcon.ToolTip = loc.GetString(LocKeys.E621_Header_SoundWarningTag);
 				SoundStatusIcon.Visibility = Visibility.Visible;
 				break;
 			default:
@@ -166,8 +184,8 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 		if (uploaderDisplay.Length > 0) {
 			UploaderText.Text = uploaderDisplay;
 			UploaderSearchButton.ToolTip = uploaderTag != null
-				? $"Click to search {uploaderTag} · Right-click to copy"
-				: "Uploader";
+				? loc.Format(LocKeys.E621_Header_ClickToSearchRightCopy, uploaderTag)
+				: loc.GetString(LocKeys.E621_Header_Uploader);
 		}
 
 		// Approver row (collapsed when unapproved)
@@ -181,8 +199,8 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 			string? approverTag = PostHeaderInfoFormatter.BuildApproverSearchTag(approverRaw);
 			ApproverIdText.Text = approverDisplay;
 			ApproverSearchButton.ToolTip = approverTag != null
-				? $"Click to search {approverTag} · Right-click to copy"
-				: "Approver";
+				? loc.Format(LocKeys.E621_Header_ClickToSearchRightCopy, approverTag)
+				: loc.GetString(LocKeys.E621_Header_Approver);
 		}
 
 		// MD5 row
@@ -215,14 +233,15 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 	}
 
 	private static string BuildToolbarToolTip(E621Post post, string extBadge, SoundWarningType soundType) {
-		string mediaPart = extBadge.Length > 0 ? extBadge : post.GetFileType().ToString();
+		LocalizationService loc = LocalizationService.Instance;
+		string mediaPart = extBadge.Length > 0 ? extBadge : loc.GetEnumDisplay(post.GetFileType());
 		string soundPart = soundType switch {
-			SoundWarningType.SoundWarning => " · Sound warning",
-			SoundWarningType.Sound => " · Has sound",
-			SoundWarningType.NoSound => " · No sound",
+			SoundWarningType.SoundWarning => loc.GetString(LocKeys.E621_Header_SoundWarningPart),
+			SoundWarningType.Sound => loc.GetString(LocKeys.E621_Header_HasSoundPart),
+			SoundWarningType.NoSound => loc.GetString(LocKeys.E621_Header_NoSoundPart),
 			_ => string.Empty,
 		};
-		return $"Post #{post.ID} · {post.Rating} · {mediaPart}{soundPart}\nClick for details · Right-click to copy ID";
+		return loc.Format(LocKeys.E621_Header_ToolbarToolTip, post.ID, loc.GetEnumDisplay(post.Rating), mediaPart, soundPart);
 	}
 
 	private E621MainViewModel? ResolveMainViewModel() => DTextLinkNavigator.ResolveMainViewModel(this);
@@ -235,7 +254,7 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 		}
 
 		post.ID.ToString(CultureInfo.InvariantCulture).CopyToClipboard();
-		ShowToast($"Copied Post ID #{post.ID}");
+		ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Header_CopiedPostIdToast, post.ID));
 		e.Handled = true;
 	}
 
@@ -245,7 +264,7 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 		}
 
 		post.ID.ToString(CultureInfo.InvariantCulture).CopyToClipboard();
-		ShowToast($"Copied Post ID #{post.ID}");
+		ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Header_CopiedPostIdToast, post.ID));
 	}
 
 	private void CopyMd5Button_Click(object sender, RoutedEventArgs e) {
@@ -254,7 +273,7 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 		}
 
 		md5.Trim().CopyToClipboard();
-		ShowToast("Copied MD5");
+		ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_Header_CopiedMd5Toast));
 	}
 
 	private void UploaderSearchButton_Click(object sender, RoutedEventArgs e) {
@@ -274,7 +293,7 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 			? Post.UploaderName!.Trim()
 			: Post!.UploaderId.ToString(CultureInfo.InvariantCulture);
 		toCopy.CopyToClipboard();
-		ShowToast($"Copied uploader {display}");
+		ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Header_CopiedUploaderToast, display));
 		e.Handled = true;
 	}
 
@@ -292,7 +311,7 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 		}
 
 		raw.CopyToClipboard();
-		ShowToast($"Copied approver #{raw}");
+		ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Header_CopiedApproverToast, raw));
 		e.Handled = true;
 	}
 
@@ -302,7 +321,7 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 		}
 
 		post.GetPostLink(ModuleType).CopyToClipboard();
-		ShowToast("Copied post URL");
+		ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_Header_CopiedPostUrlToast));
 	}
 
 	private void CopyFileUrlButton_Click(object sender, RoutedEventArgs e) {
@@ -312,7 +331,7 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 		}
 
 		url!.CopyToClipboard();
-		ShowToast("Copied direct file URL");
+		ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_Header_CopiedFileUrlToast));
 	}
 
 	private void OpenBrowserButton_Click(object sender, RoutedEventArgs e) =>

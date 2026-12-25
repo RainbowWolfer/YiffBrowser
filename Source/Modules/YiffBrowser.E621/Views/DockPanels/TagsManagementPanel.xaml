@@ -9,8 +9,10 @@
 	xmlns:dd="urn:gong-wpf-dragdrop"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:vm="clr-namespace:YiffBrowser.E621.ViewModels"
 	xmlns:wpf="RW.Common.WPF"
 	d:DataContext="{d:DesignInstance Type=local:TagsManagementPanelViewModel}"
@@ -192,7 +194,7 @@
 		<TabItem>
 			<TabItem.Header>
 				<StackPanel Orientation="Horizontal">
-					<bf:HorizontalIconText IconName="Block" Spacing="6" Text="Block"/>
+					<bf:HorizontalIconText IconName="Block" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_TabBlock}}"/>
 					<TextBlock
 						Margin="5,0,0,0"
 						VerticalAlignment="Center"
@@ -220,7 +222,7 @@
 								Style="{StaticResource CompactIconButton}"
 								Command="{Binding AddBlockGroupCommand}"
 								DockPanel.Dock="Right"
-								ToolTip="New block group">
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_NewBlockGroup}}">
 								<icons:IconView Icon="Add_Regular"/>
 							</Button>
 							<TextBlock
@@ -228,7 +230,7 @@
 								FontSize="12"
 								FontWeight="SemiBold"
 								Opacity="0.8"
-								Text="Groups"/>
+								Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_Groups}}"/>
 						</DockPanel>
 					</Border>
 
@@ -262,12 +264,12 @@
 												bf:IconExtension.Icon="Copy_Regular"
 												Command="{StaticResource DuplicateBlockGroupCommand}"
 												CommandParameter="{Binding}"
-												Header="Duplicate"/>
+												Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_Duplicate}}"/>
 											<MenuItem
 												bf:IconExtension.Icon="Delete_Regular"
 												Command="{StaticResource DeleteBlockGroupCommand}"
 												CommandParameter="{Binding}"
-												Header="Delete"
+												Header="{loc:Tr Key={x:Static str:LocKeys.Common_Delete}}"
 												Visibility="{Binding CanDelete, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 										</ContextMenu>
 									</DockPanel.ContextMenu>
@@ -286,7 +288,7 @@
 										DockPanel.Dock="Left"
 										Focusable="False"
 										IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-										ToolTip="Enable group"/>
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_EnableGroup}}"/>
 
 									<icons:IconView
 										Margin="0,0,6,0"
@@ -323,14 +325,14 @@
 										x:Name="BlockListModeRadioButton"
 										Height="26"
 										Padding="8,0"
-										Content="List"
+										Content="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_ListMode}}"
 										IsChecked="{Binding IsBlockListMode, Mode=TwoWay}"
 										Loaded="BlockModeRadioButton_Loaded"/>
 									<RadioButton
 										x:Name="BlockTextModeRadioButton"
 										Height="26"
 										Padding="8,0"
-										Content="Text"
+										Content="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_TextMode}}"
 										IsChecked="{Binding IsBlockTextMode, Mode=TwoWay}"
 										Loaded="BlockModeRadioButton_Loaded"/>
 								</hc:ButtonGroup>
@@ -361,7 +363,7 @@
 											Style="{StaticResource CompactIconButton}"
 											Margin="0,0,4,0"
 											IsEnabled="{Binding CanSyncAccount}"
-											ToolTip="Pull blacklist from cloud">
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_PullAccountToolTip}}">
 											<icons:IconView Icon="ArrowDownload_Regular"/>
 										</Button>
 										<Button
@@ -401,11 +403,11 @@
 												<TextBlock
 													FontWeight="SemiBold"
 													Foreground="{DynamicResource PrimaryTextBrush}"
-													Text="Pull blacklist from cloud?"/>
+													Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_PullAccountTitle}}"/>
 												<TextBlock
 													FontSize="12"
 													Foreground="{DynamicResource SecondaryTextBrush}"
-													Text="This will replace local Account rules with your cloud blacklist. You can undo right after."
+													Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_PullAccountDesc}}"
 													TextWrapping="Wrap"/>
 												<Button
 													Style="{StaticResource ButtonPrimary}"
@@ -413,7 +415,7 @@
 													HorizontalAlignment="Right"
 													bf:ButtonPopupExtension.CloseOnClick="True"
 													Command="{Binding PullAccountCommand}"
-													Content="Pull"/>
+													Content="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_PullAction}}"/>
 											</wpf:SpacingStackPanel>
 										</Border>
 									</wpf:ButtonPopup>
@@ -428,11 +430,11 @@
 												<TextBlock
 													FontWeight="SemiBold"
 													Foreground="{DynamicResource PrimaryTextBrush}"
-													Text="Push blacklist to cloud?"/>
+													Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_PushAccountTitle}}"/>
 												<TextBlock
 													FontSize="12"
 													Foreground="{DynamicResource SecondaryTextBrush}"
-													Text="This will overwrite your cloud account blacklist with the local Account rules."
+													Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_PushAccountDesc}}"
 													TextWrapping="Wrap"/>
 												<Button
 													Style="{StaticResource ButtonPrimary}"
@@ -440,7 +442,7 @@
 													HorizontalAlignment="Right"
 													bf:ButtonPopupExtension.CloseOnClick="True"
 													Command="{Binding PushAccountCommand}"
-													Content="Push"/>
+													Content="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_PushAction}}"/>
 											</wpf:SpacingStackPanel>
 										</Border>
 									</wpf:ButtonPopup>
@@ -456,7 +458,7 @@
 									Margin="0,0,6,0"
 									Padding="6,0"
 									hc:InfoElement.MinContentHeight="0"
-									hc:InfoElement.Placeholder="Group name"
+									hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_GroupNamePlaceholder}}"
 									DockPanel.Dock="Left"
 									IsReadOnly="{Binding SelectedBlockGroup.IsAccount}"
 									Text="{Binding SelectedBlockGroup.DisplayName, UpdateSourceTrigger=PropertyChanged}"/>
@@ -468,7 +470,7 @@
 										Margin="4,0,0,0"
 										Command="{Binding AddBlockRuleCommand}"
 										DockPanel.Dock="Right"
-										ToolTip="Add rule">
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_AddRule}}">
 										<icons:IconView Icon="Add_Regular"/>
 									</Button>
 									<Grid>
@@ -477,7 +479,7 @@
 											MinHeight="0"
 											Padding="6,0"
 											hc:InfoElement.MinContentHeight="0"
-											hc:InfoElement.Placeholder="Add rule (Enter), e.g. (tag1 | tag2) -exclude rating:e"
+											hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_AddBlockRulePlaceholder}}"
 											GotKeyboardFocus="NewBlockRuleBox_GotKeyboardFocus"
 											IsEnabled="{Binding CanEditSelectedBlockGroup}"
 											KeyDown="NewBlockRuleBox_KeyDown"
@@ -573,18 +575,18 @@
 															bf:IconExtension.Icon="Edit_Regular"
 															Command="{StaticResource BeginEditBlockRuleCommand}"
 															CommandParameter="{Binding}"
-															Header="Edit"/>
+															Header="{loc:Tr Key={x:Static str:LocKeys.Common_Edit}}"/>
 														<MenuItem
 															bf:IconExtension.Icon="Copy_Regular"
 															Command="{StaticResource CopyBlockRuleCommand}"
 															CommandParameter="{Binding}"
-															Header="Copy"/>
+															Header="{loc:Tr Key={x:Static str:LocKeys.Common_Copy}}"/>
 														<Separator/>
 														<MenuItem
 															bf:IconExtension.Icon="Delete_Regular"
 															Command="{StaticResource RemoveBlockRuleCommand}"
 															CommandParameter="{Binding}"
-															Header="Delete"/>
+															Header="{loc:Tr Key={x:Static str:LocKeys.Common_Delete}}"/>
 													</ContextMenu>
 												</DockPanel.ContextMenu>
 
@@ -596,14 +598,14 @@
 														Style="{StaticResource RowActionButton}"
 														Command="{StaticResource BeginEditBlockRuleCommand}"
 														CommandParameter="{Binding}"
-														ToolTip="Edit">
+														ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_Edit}}">
 														<icons:IconView Icon="Edit_Regular"/>
 													</Button>
 													<Button
 														Style="{StaticResource RowActionButton}"
 														Command="{StaticResource RemoveBlockRuleCommand}"
 														CommandParameter="{Binding}"
-														ToolTip="Delete">
+														ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_Delete}}">
 														<icons:IconView Icon="Dismiss_Regular"/>
 													</Button>
 												</StackPanel>
@@ -641,7 +643,7 @@
 									HorizontalAlignment="Center"
 									VerticalAlignment="Center"
 									Opacity="0.45"
-									Text="No rules"
+									Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_NoRules}}"
 									Visibility="{Binding SelectedBlockGroup.HasRules, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 							</Grid>
 
@@ -671,7 +673,7 @@
 		<TabItem>
 			<TabItem.Header>
 				<StackPanel Orientation="Horizontal">
-					<bf:HorizontalIconText IconName="Highlight_Regular" Spacing="6" Text="Highlight"/>
+					<bf:HorizontalIconText IconName="Highlight_Regular" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_TabHighlight}}"/>
 					<TextBlock
 						Margin="5,0,0,0"
 						VerticalAlignment="Center"
@@ -700,7 +702,7 @@
 								Style="{StaticResource CompactIconButton}"
 								Command="{Binding AddHighlightGroupCommand}"
 								DockPanel.Dock="Right"
-								ToolTip="New highlight group">
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_NewHighlightGroup}}">
 								<icons:IconView Icon="Add_Regular"/>
 							</Button>
 							<TextBlock
@@ -708,7 +710,7 @@
 								FontSize="12"
 								FontWeight="SemiBold"
 								Opacity="0.8"
-								Text="Groups"/>
+								Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_Groups}}"/>
 						</DockPanel>
 					</Border>
 
@@ -742,7 +744,7 @@
 												bf:IconExtension.Icon="Delete_Regular"
 												Command="{StaticResource DeleteHighlightGroupCommand}"
 												CommandParameter="{Binding}"
-												Header="Delete"
+												Header="{loc:Tr Key={x:Static str:LocKeys.Common_Delete}}"
 												Visibility="{Binding CanDelete, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 										</ContextMenu>
 									</DockPanel.ContextMenu>
@@ -761,7 +763,7 @@
 										DockPanel.Dock="Left"
 										Focusable="False"
 										IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-										ToolTip="Enable group"/>
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_EnableGroup}}"/>
 
 									<icons:IconView
 										Margin="0,0,6,0"
@@ -796,7 +798,7 @@
 									Margin="4,0,0,0"
 									Command="{Binding AddHighlightRuleCommand}"
 									DockPanel.Dock="Right"
-									ToolTip="Add highlight rule">
+									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_AddHighlightRule}}">
 									<icons:IconView Icon="Add_Regular"/>
 								</Button>
 
@@ -826,7 +828,7 @@
 											Style="{StaticResource CompactIconButton}"
 											Margin="0,0,4,0"
 											IsEnabled="{Binding CanSyncFollow}"
-											ToolTip="Pull followed tags from cloud">
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_PullFollowToolTip}}">
 											<icons:IconView Icon="ArrowDownload_Regular"/>
 										</Button>
 										<Button
@@ -866,11 +868,11 @@
 												<TextBlock
 													FontWeight="SemiBold"
 													Foreground="{DynamicResource PrimaryTextBrush}"
-													Text="Pull followed tags from cloud?"/>
+													Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_PullFollowTitle}}"/>
 												<TextBlock
 													FontSize="12"
 													Foreground="{DynamicResource SecondaryTextBrush}"
-													Text="This will replace local Followed rules with your cloud favorite tags. You can undo right after."
+													Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_PullFollowDesc}}"
 													TextWrapping="Wrap"/>
 												<Button
 													Style="{StaticResource ButtonPrimary}"
@@ -878,7 +880,7 @@
 													HorizontalAlignment="Right"
 													bf:ButtonPopupExtension.CloseOnClick="True"
 													Command="{Binding PullFollowCommand}"
-													Content="Pull"/>
+													Content="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_PullAction}}"/>
 											</wpf:SpacingStackPanel>
 										</Border>
 									</wpf:ButtonPopup>
@@ -893,11 +895,11 @@
 												<TextBlock
 													FontWeight="SemiBold"
 													Foreground="{DynamicResource PrimaryTextBrush}"
-													Text="Push followed tags to cloud?"/>
+													Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_PushFollowTitle}}"/>
 												<TextBlock
 													FontSize="12"
 													Foreground="{DynamicResource SecondaryTextBrush}"
-													Text="This will overwrite your cloud favorite tags with the local Followed rules."
+													Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_PushFollowDesc}}"
 													TextWrapping="Wrap"/>
 												<Button
 													Style="{StaticResource ButtonPrimary}"
@@ -905,7 +907,7 @@
 													HorizontalAlignment="Right"
 													bf:ButtonPopupExtension.CloseOnClick="True"
 													Command="{Binding PushFollowCommand}"
-													Content="Push"/>
+													Content="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_PushAction}}"/>
 											</wpf:SpacingStackPanel>
 										</Border>
 									</wpf:ButtonPopup>
@@ -916,7 +918,7 @@
 									MinHeight="0"
 									Padding="6,0"
 									hc:InfoElement.MinContentHeight="0"
-									hc:InfoElement.Placeholder="Group name"
+									hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_GroupNamePlaceholder}}"
 									IsReadOnly="{Binding SelectedHighlightGroup.IsFollow}"
 									Text="{Binding SelectedHighlightGroup.DisplayName, UpdateSourceTrigger=PropertyChanged}"/>
 							</DockPanel>
@@ -961,12 +963,12 @@
 														bf:IconExtension.Icon="Copy_Regular"
 														Command="{StaticResource DuplicateHighlightRuleCommand}"
 														CommandParameter="{Binding}"
-														Header="Duplicate"/>
+														Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_Duplicate}}"/>
 													<MenuItem
 														bf:IconExtension.Icon="Delete_Regular"
 														Command="{StaticResource DeleteHighlightRuleCommand}"
 														CommandParameter="{Binding}"
-														Header="Delete"/>
+														Header="{loc:Tr Key={x:Static str:LocKeys.Common_Delete}}"/>
 												</ContextMenu>
 											</DockPanel.ContextMenu>
 
@@ -976,7 +978,7 @@
 												CommandParameter="{Binding}"
 												DockPanel.Dock="Right"
 												Opacity="0"
-												ToolTip="Delete rule">
+												ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_DeleteRule}}">
 												<icons:IconView Icon="Dismiss_Regular"/>
 											</Button>
 
@@ -1012,7 +1014,7 @@
 								VerticalAlignment="Center"
 								Command="{Binding AddHighlightRuleCommand}"
 								Visibility="{Binding SelectedHighlightGroup.HasRules, Converter={StaticResource Boolean2VisibilityReConverter}}">
-								<bf:HorizontalIconText IconName="Add_Regular" Text="Add rule"/>
+								<bf:HorizontalIconText IconName="Add_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_AddRule}}"/>
 							</Button>
 						</Grid>
 					</DockPanel>
@@ -1045,19 +1047,19 @@
 										CornerRadius="8"
 										Foreground="{Binding SelectedHighlightRule.ForegroundBrush}"
 										Icon="{Binding SelectedHighlightRule.Icon}"
-										ToolTip="Badge preview"/>
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_BadgePreview}}"/>
 
 									<StackPanel Grid.Column="1">
 										<TextBlock
 											Margin="0,0,0,3"
 											FontSize="12"
 											Opacity="0.65"
-											Text="Name"/>
+											Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_NameLabel}}"/>
 										<hc:TextBox
 											Height="28"
 											MinHeight="0"
 											Padding="6,0"
-											hc:InfoElement.Placeholder="Display name"
+											hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_DisplayNamePlaceholder}}"
 											Text="{Binding SelectedHighlightRule.Name, UpdateSourceTrigger=PropertyChanged}"/>
 									</StackPanel>
 
@@ -1071,7 +1073,7 @@
 											<TextBlock
 												FontSize="12"
 												Opacity="0.65"
-												Text="Tags"/>
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_TagsLabel}}"/>
 										</DockPanel>
 										<Grid>
 											<hc:TextBox x:Name="HighlightTagsBox"
@@ -1147,13 +1149,13 @@
 								<!-- Row 1: Color Swatches -->
 								<DockPanel Margin="0,12,0,0">
 									<TextBlock
-										Width="42"
-										Margin="0,4,0,0"
+										MinWidth="42"
+										Margin="0,4,6,0"
 										VerticalAlignment="Top"
 										DockPanel.Dock="Left"
 										FontSize="12"
 										Opacity="0.65"
-										Text="Color"/>
+										Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_ColorLabel}}"/>
 									<ItemsControl ItemsSource="{Binding ColorSwatches}">
 										<ItemsControl.ItemsPanel>
 											<ItemsPanelTemplate>
@@ -1182,13 +1184,13 @@
 								<!-- Row 2: Icon Picker -->
 								<DockPanel Margin="0,8,0,0">
 									<TextBlock
-										Width="42"
-										Margin="0,5,0,0"
+										MinWidth="42"
+										Margin="0,5,6,0"
 										VerticalAlignment="Top"
 										DockPanel.Dock="Left"
 										FontSize="12"
 										Opacity="0.65"
-										Text="Icon"/>
+										Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_IconLabel}}"/>
 									<ItemsControl ItemsSource="{Binding GlyphChoices}">
 										<ItemsControl.ItemsPanel>
 											<ItemsPanelTemplate>
@@ -1201,7 +1203,7 @@
 													Style="{StaticResource GlyphChoiceButton}"
 													Command="{Binding Data.SetHighlightGlyphCommand, Source={StaticResource ViewModel}}"
 													CommandParameter="{Binding Glyph}"
-													ToolTip="{Binding Name}">
+													ToolTip="{Binding DisplayName}">
 													<icons:IconView Icon="{Binding Icon}"/>
 												</Button>
 											</DataTemplate>
@@ -1215,7 +1217,7 @@
 							HorizontalAlignment="Center"
 							VerticalAlignment="Center"
 							Opacity="0.45"
-							Text="No rule selected"
+							Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_NoRuleSelected}}"
 							Visibility="{Binding HasSelectedHighlightRule, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 					</Grid>
 				</Border>
@@ -1226,7 +1228,7 @@
 		<TabItem>
 			<TabItem.Header>
 				<StackPanel Orientation="Horizontal">
-					<bf:HorizontalIconText IconName="Block" Spacing="6" Text="Hidden Posts"/>
+					<bf:HorizontalIconText IconName="Block" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_TabHiddenPosts}}"/>
 					<TextBlock
 						Margin="5,0,0,0"
 						VerticalAlignment="Center"
@@ -1252,14 +1254,14 @@
 							<Button
 								Style="{StaticResource CompactIconButton}"
 								Command="{Binding SelectAllHiddenPostsCommand}"
-								ToolTip="Select all visible hidden posts">
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenSelectAllToolTip}}">
 								<icons:IconView Icon="SelectAllOn_Regular"/>
 							</Button>
 							<Button
 								Style="{StaticResource CompactIconButton}"
 								Margin="4,0,0,0"
 								Command="{Binding DeselectAllHiddenPostsCommand}"
-								ToolTip="Clear selection">
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenClearSelectionToolTip}}">
 								<icons:IconView Icon="SelectAllOff_Regular"/>
 							</Button>
 							<Button
@@ -1268,7 +1270,7 @@
 								Margin="8,0,0,0"
 								Padding="8,0"
 								Command="{Binding UnhideSelectedPostsCommand}"
-								ToolTip="Unhide selected posts">
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenUnhideSelectedToolTip}}">
 								<bf:HorizontalIconText IconName="EyeOpen" Spacing="5" Text="{Binding UnhideSelectedHeader}"/>
 							</Button>
 							<Grid Margin="6,0,0,0">
@@ -1277,8 +1279,8 @@
 									MinHeight="0"
 									Padding="8,0"
 									Command="{Binding RequestClearAllHiddenPostsCommand}"
-									ToolTip="Unhide all hidden posts">
-									<bf:HorizontalIconText IconName="Delete_Regular" Spacing="5" Text="Clear All"/>
+									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenClearAllToolTip}}">
+									<bf:HorizontalIconText IconName="Delete_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.Common_ClearAll}}"/>
 								</Button>
 								<Popup
 									AllowsTransparency="True"
@@ -1295,12 +1297,12 @@
 										<StackPanel>
 											<TextBlock
 												FontWeight="SemiBold"
-												Text="Unhide all hidden posts?"/>
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenClearAllConfirmTitle}}"/>
 											<TextBlock
 												Margin="0,4,0,10"
 												FontSize="12"
 												Opacity="0.7"
-												Text="{Binding TotalHiddenPostsCount, StringFormat='{}All {0} hidden post(s) for this site will be restored.'}"
+												Text="{loc:TrFmt Key={x:Static str:LocKeys.E621_TagsManagement_HiddenClearAllConfirmDesc}, Arg0={Binding TotalHiddenPostsCount}}"
 												TextWrapping="Wrap"/>
 											<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
 												<Button
@@ -1308,7 +1310,7 @@
 													MinHeight="0"
 													Padding="10,0"
 													Command="{Binding CancelClearAllHiddenPostsCommand}"
-													Content="Cancel"/>
+													Content="{loc:Tr Key={x:Static str:LocKeys.Common_Cancel}}"/>
 												<Button
 													Style="{StaticResource ButtonDanger}"
 													Height="26"
@@ -1316,7 +1318,7 @@
 													Margin="6,0,0,0"
 													Padding="10,0"
 													Command="{Binding ConfirmClearAllHiddenPostsCommand}"
-													Content="Clear All"/>
+													Content="{loc:Tr Key={x:Static str:LocKeys.Common_ClearAll}}"/>
 											</StackPanel>
 										</StackPanel>
 									</Border>
@@ -1327,29 +1329,29 @@
 						<!-- Left: Filter & Quick Hide by ID -->
 						<StackPanel Orientation="Horizontal">
 							<hc:TextBox
-								Width="220"
+								Width="280"
 								Height="26"
 								MinHeight="0"
 								Padding="6,0"
 								hc:InfoElement.MinContentHeight="0"
-								hc:InfoElement.Placeholder="Filter by Post ID or note..."
+								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenFilterPlaceholder}}"
 								hc:InfoElement.ShowClearButton="True"
 								Text="{Binding HiddenPostsFilterText, UpdateSourceTrigger=PropertyChanged}"/>
 							<hc:TextBox
-								Width="130"
+								Width="180"
 								Height="26"
 								MinHeight="0"
 								Margin="8,0,0,0"
 								Padding="6,0"
 								hc:InfoElement.MinContentHeight="0"
-								hc:InfoElement.Placeholder="Hide #ID (Enter)"
+								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenAddIdPlaceholder}}"
 								KeyDown="AddHiddenPostIdBox_KeyDown"
 								Text="{Binding AddHiddenPostIdText, UpdateSourceTrigger=PropertyChanged}"/>
 							<Button
 								Style="{StaticResource CompactIconButton}"
 								Margin="4,0,0,0"
 								Command="{Binding HidePostByIdInputCommand}"
-								ToolTip="Hide post by ID">
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenAddIdToolTip}}">
 								<icons:IconView Icon="Add_Regular"/>
 							</Button>
 						</StackPanel>
@@ -1384,18 +1386,18 @@
 												bf:IconExtension.Icon="EyeOpen"
 												Command="{StaticResource OpenHiddenPostCommand}"
 												CommandParameter="{Binding}"
-												Header="Open Post"/>
+												Header="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
 											<MenuItem
 												bf:IconExtension.Icon="Copy_Regular"
 												Command="{StaticResource CopyHiddenPostIdCommand}"
 												CommandParameter="{Binding}"
-												Header="Copy Post ID"/>
+												Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_CopyPostId}}"/>
 											<Separator/>
 											<MenuItem
 												bf:IconExtension.Icon="Dismiss_Regular"
 												Command="{StaticResource UnhidePostCommand}"
 												CommandParameter="{Binding}"
-												Header="Unhide Post"/>
+												Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_UnhidePost}}"/>
 										</ContextMenu>
 									</DockPanel.ContextMenu>
 
@@ -1440,15 +1442,15 @@
 											Padding="8,0"
 											Command="{StaticResource OpenHiddenPostCommand}"
 											CommandParameter="{Binding}"
-											ToolTip="Open post in a new tab">
-											<bf:HorizontalIconText IconName="EyeOpen" Spacing="4" Text="Open"/>
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenOpenToolTip}}">
+											<bf:HorizontalIconText IconName="EyeOpen" Spacing="4" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
 										</Button>
 										<Button
 											Style="{StaticResource CompactIconButton}"
 											Margin="4,0,0,0"
 											Command="{StaticResource CopyHiddenPostIdCommand}"
 											CommandParameter="{Binding}"
-											ToolTip="Copy Post ID">
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_CopyPostId}}">
 											<icons:IconView Icon="Copy_Regular"/>
 										</Button>
 										<Button
@@ -1458,8 +1460,8 @@
 											Padding="8,0"
 											Command="{StaticResource UnhidePostCommand}"
 											CommandParameter="{Binding}"
-											ToolTip="Unhide this post">
-											<bf:HorizontalIconText IconName="Dismiss_Regular" Spacing="4" Text="Unhide"/>
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenUnhideToolTip}}">
+											<bf:HorizontalIconText IconName="Dismiss_Regular" Spacing="4" Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenUnhide}}"/>
 										</Button>
 									</StackPanel>
 
@@ -1488,7 +1490,7 @@
 											Padding="6,0"
 											VerticalAlignment="Center"
 											hc:InfoElement.MinContentHeight="0"
-											hc:InfoElement.Placeholder="Add note..."
+											hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenNotePlaceholder}}"
 											KeyDown="HiddenPostNoteBox_KeyDown"
 											LostFocus="HiddenPostNoteBox_LostFocus"
 											Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>

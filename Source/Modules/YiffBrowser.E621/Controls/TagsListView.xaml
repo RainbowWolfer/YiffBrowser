@@ -6,9 +6,11 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Controls"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:models="clr-namespace:YiffBrowser.E621.Models"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:wpf="RW.Common.WPF"
 	d:Background="White"
 	d:DesignHeight="450"
@@ -127,7 +129,7 @@
 				bf:TextBoxExtension.EscapeToClearFocus="True"
 				bf:TextBoxExtension.FocusUponClearFocus="{Binding ElementName=TagsListBox}"
 				hc:BorderElement.CornerRadius="0"
-				hc:InfoElement.Placeholder="Search Tags"
+				hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_SearchPlaceholder}}"
 				hc:InfoElement.ShowClearButton="True"/>
 		</Border>
 
@@ -143,37 +145,37 @@
 
 			<ListBox.Resources>
 				<ContextMenu x:Key="TagItemContextMenu" Opened="TagItemContextMenu_Opened">
-					<MenuItem bf:IconExtension.Icon="Copy_Regular" Click="CopyTag_Click" Header="Copy Tag"/>
-					<MenuItem bf:IconExtension.Icon="Copy_Regular" Click="CopyAllTags_Click" Header="Copy All Tags"/>
+					<MenuItem bf:IconExtension.Icon="Copy_Regular" Click="CopyTag_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_CopyTag}}"/>
+					<MenuItem bf:IconExtension.Icon="Copy_Regular" Click="CopyAllTags_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_CopyAllTags}}"/>
 					<Separator/>
-					<MenuItem bf:IconExtension.Icon="AddCircle_Regular" Header="Search With Tag">
-						<MenuItem Click="SearchWithTagIncludeCurrent_Click" Header="Include Current Tags"/>
-						<MenuItem Click="SearchWithTagNew_Click" Header="New Search"/>
+					<MenuItem bf:IconExtension.Icon="AddCircle_Regular" Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_SearchWithTag}}">
+						<MenuItem Click="SearchWithTagIncludeCurrent_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_IncludeCurrentTags}}"/>
+						<MenuItem Click="SearchWithTagNew_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_NewSearch}}"/>
 					</MenuItem>
-					<MenuItem bf:IconExtension.Icon="SubtractCircle_Regular" Header="Search Without Tag">
-						<MenuItem Click="SearchWithoutTagIncludeCurrent_Click" Header="Include Current Tags"/>
-						<MenuItem Click="SearchWithoutTagNew_Click" Header="New Search"/>
+					<MenuItem bf:IconExtension.Icon="SubtractCircle_Regular" Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_SearchWithoutTag}}">
+						<MenuItem Click="SearchWithoutTagIncludeCurrent_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_IncludeCurrentTags}}"/>
+						<MenuItem Click="SearchWithoutTagNew_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_NewSearch}}"/>
 					</MenuItem>
 					<Separator/>
-					<MenuItem bf:IconExtension.Icon="Globe_Regular" Click="OpenTagInBrowser_Click" Header="Open in Browser"/>
-					<MenuItem bf:IconExtension.Icon="Info_Regular" Click="ShowWiki_Click" Header="Wiki"/>
+					<MenuItem bf:IconExtension.Icon="Globe_Regular" Click="OpenTagInBrowser_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenInBrowser}}"/>
+					<MenuItem bf:IconExtension.Icon="Info_Regular" Click="ShowWiki_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_Wiki}}"/>
 					<Separator/>
 					<MenuItem
 						bf:IconExtension.Icon="Block"
 						Click="BlockTag_Click"
-						Header="Add to Block"
+						Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_AddToBlock}}"
 						Tag="Block"/>
 					<MenuItem
 						bf:IconExtension.Icon="Highlight_Regular"
 						Click="HighlightTag_Click"
-						Header="Add Highlight Rule"
+						Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_AddHighlightRule}}"
 						Tag="Highlight"/>
 					<MenuItem
 						bf:IconExtension.Icon="Heart_Regular"
 						Click="FollowTag_Click"
-						Header="Follow Tag"
+						Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_FollowTag}}"
 						Tag="Follow"/>
-					<MenuItem bf:IconExtension.Icon="Bookmark_Regular" Click="BookmarkTag_Click" Header="Add to Bookmarks"/>
+					<MenuItem bf:IconExtension.Icon="Bookmark_Regular" Click="BookmarkTag_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_AddToBookmarks}}"/>
 				</ContextMenu>
 			</ListBox.Resources>
 
@@ -194,13 +196,13 @@
 										<Expander Style="{StaticResource TagsGroupExpander}" IsExpanded="True">
 											<Expander.ContextMenu>
 												<ContextMenu>
-													<MenuItem bf:IconExtension.Icon="Copy_Regular" Click="CopyCategoryTags_Click" Header="Copy Category Tags"/>
-													<MenuItem bf:IconExtension.Icon="Search_Regular" Click="SearchCategoryTags_Click" Header="Search Category Tags"/>
+													<MenuItem bf:IconExtension.Icon="Copy_Regular" Click="CopyCategoryTags_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_CopyCategoryTags}}"/>
+													<MenuItem bf:IconExtension.Icon="Search_Regular" Click="SearchCategoryTags_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_SearchCategoryTags}}"/>
 												</ContextMenu>
 											</Expander.ContextMenu>
 											<Expander.Header>
 												<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel}">
-													<TextBlock FontWeight="Bold" Text="{Binding Name}"/>
+													<TextBlock FontWeight="Bold" Text="{loc:EnumText Path=Name}"/>
 													<TextBlock FontWeight="Bold" Text="{Binding Items.Count, StringFormat='{}({0})'}"/>
 												</wpf:SpacingStackPanel>
 											</Expander.Header>

@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using YiffBrowser.BaseFramework.Attributes;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.Strings;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.ViewModels;
@@ -66,16 +67,30 @@ internal class ClosedTabsPanelViewModel : DockPanelViewModelBase<ClosedTabsPanel
 	protected override void OnInitialized() {
 		base.OnInitialized();
 		EnsureListening();
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		PageIndex = 1;
 	}
 
 	public override void Dispose() {
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		if (isListening) {
 			MainViewModel.RecentClosedTabsChanged -= MainViewModel_RecentClosedTabsChanged;
 			isListening = false;
 		}
 
 		base.Dispose();
+	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
+		foreach (ClosedTabGridRow row in RecordList) {
+			row.RefreshLocalization();
+		}
 	}
 
 	private void EnsureListening() {

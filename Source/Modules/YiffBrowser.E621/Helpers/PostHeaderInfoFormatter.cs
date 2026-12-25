@@ -1,8 +1,10 @@
 using RW.Common.Helpers;
 using System.Globalization;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.E621;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Helpers;
 
@@ -24,7 +26,7 @@ public static class PostHeaderInfoFormatter {
 	public static string FormatFileSummary(E621Post? post) {
 		File? file = post?.File;
 		if (file == null) {
-			return "Unknown";
+			return LocalizationService.Instance.GetString(LocKeys.E621_Header_Unknown);
 		}
 
 		string dims = file.Width > 0 && file.Height > 0 ? $"{file.Width} × {file.Height}" : string.Empty;
@@ -38,39 +40,40 @@ public static class PostHeaderInfoFormatter {
 			return dims;
 		}
 
-		return size.Length > 0 ? size : "Unknown";
+		return size.Length > 0 ? size : LocalizationService.Instance.GetString(LocKeys.E621_Header_Unknown);
 	}
 
 	public static string FormatFileToolTip(E621Post? post) {
+		LocalizationService loc = LocalizationService.Instance;
 		File? file = post?.File;
 		if (file == null) {
-			return "File info unavailable";
+			return loc.GetString(LocKeys.E621_Header_FileUnavailable);
 		}
 
 		List<string> lines = [];
 		string ext = FormatExtensionBadge(post);
 		if (ext.Length > 0) {
-			lines.Add($"Format: {ext}");
+			lines.Add(loc.Format(LocKeys.E621_Header_FileFormatLine, ext));
 		}
 
 		if (file.Width > 0 && file.Height > 0) {
 			int divisor = GreatestCommonDivisor(file.Width, file.Height);
 			string ratio = divisor > 0 ? $"{file.Width / divisor}:{file.Height / divisor}" : string.Empty;
 			lines.Add(ratio.Length > 0
-				? $"Dimensions: {file.Width} × {file.Height} ({ratio})"
-				: $"Dimensions: {file.Width} × {file.Height}");
+				? loc.Format(LocKeys.E621_Header_FileDimensionsRatioLine, file.Width, file.Height, ratio)
+				: loc.Format(LocKeys.E621_Header_FileDimensionsLine, file.Width, file.Height));
 		}
 
 		if (file.Size > 0) {
-			lines.Add($"Size: {NetworkTrafficService.FormatBytes(file.Size)} ({file.Size:N0} bytes)");
+			lines.Add(loc.Format(LocKeys.E621_Header_FileSizeLine, NetworkTrafficService.FormatBytes(file.Size), file.Size));
 		}
 
-		return lines.Count > 0 ? string.Join(Environment.NewLine, lines) : "File info unavailable";
+		return lines.Count > 0 ? string.Join(Environment.NewLine, lines) : loc.GetString(LocKeys.E621_Header_FileUnavailable);
 	}
 
 	public static string FormatTimestamp(DateTime? value) {
 		if (!value.HasValue) {
-			return "Unknown";
+			return LocalizationService.Instance.GetString(LocKeys.E621_Header_Unknown);
 		}
 
 		DateTime local = ToDisplayLocalTime(value.Value);
@@ -79,7 +82,7 @@ public static class PostHeaderInfoFormatter {
 
 	public static string FormatTimestampToolTip(DateTime? value, DateTime nowLocal) {
 		if (!value.HasValue) {
-			return "Timestamp unavailable";
+			return LocalizationService.Instance.GetString(LocKeys.E621_Header_TimestampUnavailable);
 		}
 
 		DateTime local = ToDisplayLocalTime(value.Value);
@@ -166,27 +169,28 @@ public static class PostHeaderInfoFormatter {
 			return string.Empty;
 		}
 
+		LocalizationService loc = LocalizationService.Instance;
 		if (elapsed.TotalSeconds < 60) {
-			return "just now";
+			return loc.GetString(LocKeys.E621_Header_JustNow);
 		}
 
 		if (elapsed.TotalMinutes < 60) {
-			return $"{(int)elapsed.TotalMinutes}m ago";
+			return loc.Format(LocKeys.E621_Header_MinutesAgo, (int)elapsed.TotalMinutes);
 		}
 
 		if (elapsed.TotalHours < 24) {
-			return $"{(int)elapsed.TotalHours}h ago";
+			return loc.Format(LocKeys.E621_Header_HoursAgo, (int)elapsed.TotalHours);
 		}
 
 		if (elapsed.TotalDays < 30) {
-			return $"{(int)elapsed.TotalDays}d ago";
+			return loc.Format(LocKeys.E621_Header_DaysAgo, (int)elapsed.TotalDays);
 		}
 
 		if (elapsed.TotalDays < 365) {
-			return $"{(int)(elapsed.TotalDays / 30)}mo ago";
+			return loc.Format(LocKeys.E621_Header_MonthsAgo, (int)(elapsed.TotalDays / 30));
 		}
 
-		return $"{(int)(elapsed.TotalDays / 365)}y ago";
+		return loc.Format(LocKeys.E621_Header_YearsAgo, (int)(elapsed.TotalDays / 365));
 	}
 
 	private static int GreatestCommonDivisor(int a, int b) {

@@ -3,9 +3,11 @@ using RW.Icons;
 using System.Collections.ObjectModel;
 using System.Windows.Media;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Services;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.ViewModels;
 
@@ -68,13 +70,15 @@ internal sealed class BlockGroupItem : BindableBase {
 	}
 
 	public string DisplayName {
-		get => IsAccount ? $"{Name} (Cloud)" : Name;
+		get => IsAccount ? LocalizationService.Instance.Format(LocKeys.E621_TagsManagement_AccountCloudSuffix, Name) : Name;
 		set {
 			if (!IsAccount) {
 				Name = value;
 			}
 		}
 	}
+
+	public void RefreshLocalization() => RaisePropertyChanged(() => DisplayName);
 
 	public bool IsEnabled {
 		get => State.IsEnabled;
@@ -273,8 +277,14 @@ internal sealed class HighlightRuleItem : BindableBase {
 			}
 
 			string tags = string.Join(" ", State.Tags);
-			return tags.Length > 0 ? tags : "Untitled";
+			return tags.Length > 0 ? tags : LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_UntitledRule);
 		}
+	}
+
+	public void RefreshLocalization() {
+		RaisePropertyChanged(() => DisplayName);
+		TagMatcher.ValidateExpression(tagsTextDraft, out string? error);
+		TagsValidationError = error;
 	}
 
 	public string TagsText {
@@ -391,11 +401,18 @@ internal sealed class HighlightGroupItem : BindableBase {
 	}
 
 	public string DisplayName {
-		get => IsFollow ? $"{Name} (cloud)" : Name;
+		get => IsFollow ? LocalizationService.Instance.Format(LocKeys.E621_TagsManagement_FollowedCloudSuffix, Name) : Name;
 		set {
 			if (!IsFollow) {
 				Name = value;
 			}
+		}
+	}
+
+	public void RefreshLocalization() {
+		RaisePropertyChanged(() => DisplayName);
+		foreach (HighlightRuleItem rule in Rules) {
+			rule.RefreshLocalization();
 		}
 	}
 
@@ -442,10 +459,13 @@ internal sealed class ColorSwatchItem(string hex) : BindableBase {
 internal sealed class GlyphChoiceItem(HighlightGlyphOption option) : BindableBase {
 	public string Glyph { get; } = option.Glyph;
 	public string Name { get; } = option.Name;
+	public string DisplayName => option.DisplayName;
 	public IconNameEnum Icon { get; } = FluentGlyphMap.FromGlyph(option.Glyph);
 
 	public bool IsSelected {
 		get => GetProperty(() => IsSelected);
 		set => SetProperty(() => IsSelected, value);
 	}
+
+	public void RefreshLocalization() => RaisePropertyChanged(() => DisplayName);
 }

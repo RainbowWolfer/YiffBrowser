@@ -9,8 +9,10 @@
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:vm="clr-namespace:YiffBrowser.E621.ViewModels"
 	xmlns:wpf="RW.Common.WPF"
 	d:DesignHeight="450"
@@ -36,10 +38,10 @@
 			<TabItem
 				x:Name="DescriptionTab"
 				bf:ShortcutUI.ToolTipActionId="Detail.RightTabDescription"
-				bf:ShortcutUI.ToolTipPrefix="Description"
+				bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_Description}}"
 				FocusVisualStyle="{x:Null}"
 				InputMethod.IsInputMethodEnabled="False"
-				Header="Description">
+				Header="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_Description}}">
 				<Grid>
 
 					<Grid.RowDefinitions>
@@ -56,7 +58,7 @@
 								x:Name="DescriptionDTextView"
 								Padding="4,0"
 								DText="{Binding RawDescription, Mode=OneWay}"
-								EmptyPlaceholder="No Description"
+								EmptyPlaceholder="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_NoDescription}}"
 								FontSize="14"
 								IsRawMode="{Binding IsDescriptionRawMode, Mode=TwoWay}"
 								ModuleType="{Binding EffectiveModuleType}"/>
@@ -84,7 +86,7 @@
 									Click="CopyAllPalette_Click"
 									Cursor="Hand"
 									DockPanel.Dock="Right"
-									ToolTip="Copy all palette colors">
+									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_CopyAllPalette}}">
 									<Button.Style>
 										<Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
 											<Setter Property="BorderThickness" Value="1"/>
@@ -102,7 +104,7 @@
 									Margin="0,0,6,0"
 									VerticalAlignment="Center"
 									DockPanel.Dock="Right"
-									FontFamily="Cascadia Mono, Consolas"
+									FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 									FontSize="12"
 									Foreground="{DynamicResource SuccessBrush}"
 									Text="{Binding PaletteCopiedHint}"
@@ -112,7 +114,7 @@
 									FontSize="12"
 									FontWeight="SemiBold"
 									Opacity="0.8"
-									Text="Color Palette"/>
+									Text="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_ColorPalette}}"/>
 							</DockPanel>
 							<ItemsControl x:Name="PaletteSwatchesControl" ItemsSource="{Binding PaletteSwatches}">
 								<ItemsControl.ItemsPanel>
@@ -231,12 +233,12 @@
 			<TabItem
 				x:Name="CommentsTab"
 				bf:ShortcutUI.ToolTipActionId="Detail.RightTabComments"
-				bf:ShortcutUI.ToolTipPrefix="Comments"
+				bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_Comments}}"
 				FocusVisualStyle="{x:Null}"
 				InputMethod.IsInputMethodEnabled="False">
 				<TabItem.Header>
 					<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-						<TextBlock VerticalAlignment="Center" Text="Comments"/>
+						<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_Comments}}"/>
 						<Border
 							Margin="5,0,0,0"
 							Padding="5,1"
@@ -278,7 +280,7 @@
 									HorizontalAlignment="Center"
 									FontSize="14"
 									Opacity="0.6"
-									Text="No comments yet"/>
+									Text="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_NoCommentsYet}}"/>
 							</StackPanel>
 
 							<Border Margin="10" VerticalAlignment="Top" Visibility="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
@@ -378,7 +380,7 @@
 										IconForeground="{DynamicResource DangerBrush}"
 										IconName="Warning_Regular"
 										IconSize="22"
-										Text="Error Loading"/>
+										Text="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_ErrorLoading}}"/>
 									<TextBlock
 										Margin="4,0"
 										FontSize="14"
@@ -404,7 +406,7 @@
 									IconSize="14"
 									Opacity="0.72"
 									Spacing="6"
-									Text="Sign in to post or vote on comments"/>
+									Text="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_SignInToComment}}"/>
 							</Border>
 
 							<!-- Logged-in comment composer -->
@@ -442,7 +444,7 @@
 													</Style.Triggers>
 												</Style>
 											</Button.Style>
-											<bf:HorizontalIconText IconName="Send_Regular" IconSize="14" Spacing="5" Text="Post"/>
+											<bf:HorizontalIconText IconName="Send_Regular" IconSize="14" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_PostComment}}"/>
 										</Button>
 										<TextBox
 											x:Name="DraftCommentTextBox"
@@ -450,7 +452,7 @@
 											MaxHeight="108"
 											Padding="8,6"
 											VerticalContentAlignment="Top"
-											hc:InfoElement.Placeholder="Write a comment... (Ctrl+Enter to post)"
+											hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_CommentPlaceholder}}"
 											AcceptsReturn="True"
 											PreviewKeyDown="DraftCommentTextBox_PreviewKeyDown"
 											Text="{Binding DraftComment, UpdateSourceTrigger=PropertyChanged}"
@@ -478,10 +480,10 @@
 			<TabItem
 				x:Name="RelationsTab"
 				bf:ShortcutUI.ToolTipActionId="Detail.RightTabRelations"
-				bf:ShortcutUI.ToolTipPrefix="Relations"
+				bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_Relations}}"
 				FocusVisualStyle="{x:Null}"
 				InputMethod.IsInputMethodEnabled="False"
-				Header="Relations">
+				Header="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_Relations}}">
 				<ScrollViewer x:Name="RelationsScrollViewer" Padding="8" VerticalScrollBarVisibility="Auto">
 					<StackPanel>
 						<Border Margin="0,0,0,8" Visibility="{Binding RelationsLoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
@@ -504,20 +506,20 @@
 									</Style.Triggers>
 								</Style>
 							</Button.Style>
-							<bf:HorizontalIconText IconName="Organization_Regular" Spacing="6" Text="Open relationship graph"/>
+							<bf:HorizontalIconText IconName="Organization_Regular" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_OpenRelationsGraph}}"/>
 						</Button>
 
 						<TextBlock
 							Margin="0,0,0,8"
 							FontSize="16"
 							Opacity="0.7"
-							Text="No parent / children"
+							Text="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_NoParentChildren}}"
 							Visibility="{Binding HasRelations, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 
 						<TextBlock
 							Margin="0,0,0,4"
 							FontWeight="Bold"
-							Text="Parent"
+							Text="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_Parent}}"
 							Visibility="{Binding ParentItems.Count, Converter={StaticResource IListToVisibilityConverter}}"/>
 						<ItemsControl x:Name="ParentItemsControl" Margin="0,0,0,12" ItemsSource="{Binding ParentItems}" d:ItemsSource="{d:SampleData ItemCount=2}">
 							<ItemsControl.ItemTemplate>
@@ -566,7 +568,7 @@
 						<TextBlock
 							Margin="0,0,0,4"
 							FontWeight="Bold"
-							Text="Children"
+							Text="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_Children}}"
 							Visibility="{Binding ChildItems.Count, Converter={StaticResource IListToVisibilityConverter}}"/>
 						<ItemsControl x:Name="ChildItemsControl" Margin="0,0,0,12" ItemsSource="{Binding ChildItems}" d:ItemsSource="{d:SampleData ItemCount=4}">
 							<ItemsControl.ItemTemplate>
@@ -615,7 +617,7 @@
 						<TextBlock
 							Margin="0,8,0,4"
 							FontWeight="Bold"
-							Text="Pools"
+							Text="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_Pools}}"
 							Visibility="{Binding HasPools, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 						<ItemsControl x:Name="PoolItemsControl" ItemsSource="{Binding PoolItems}" d:ItemsSource="{d:SampleData ItemCount=2}">
 							<ItemsControl.ItemTemplate>

@@ -22,6 +22,12 @@ using File = System.IO.File;
 
 namespace YiffBrowser.E621.Tests;
 
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class LocalizationStatefulTestCollection {
+	public const string Name = "LocalizationStateful";
+}
+
+[Collection(LocalizationStatefulTestCollection.Name)]
 public sealed class LocalizationIntegrityTests {
 	private static ParsedLocalePack LoadBuiltInPack(string code) {
 		foreach (string resourceName in LocaleResourceCatalog.EnumerateBuiltInLocales()) {
@@ -503,6 +509,154 @@ public sealed class LocalizationIntegrityTests {
 		public SortBy Sort { get; set; } = SortBy.Score;
 		public SearchRating Rating { get; set; } = SearchRating.Safe;
 		public E621FileType? FileType { get; set; } = null;
+	}
+
+	[Fact]
+	public void Phase4HotSwitching_LocalizesDataGridHeadersDetailHelpersAndDockModels() {
+		WpfTestApplicationHost.Run(() => {
+			LocalizationService loc = LocalizationService.Instance;
+			string original = loc.RequestedLanguageCode;
+			try {
+				loc.ApplyLanguage(AppLanguageCodes.English, persist: false);
+
+				const string xaml = """
+					<DataGrid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+					          xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+					          xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
+					          xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
+					          AutoGenerateColumns="False">
+						<DataGrid.Columns>
+							<DataGridTextColumn Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColName}}"/>
+							<DataGridTextColumn Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColPosts}}"/>
+						</DataGrid.Columns>
+					</DataGrid>
+					""";
+
+				DataGrid grid = (DataGrid)XamlReader.Parse(xaml);
+				grid.Measure(new Size(400, 120));
+				grid.Arrange(new Rect(0, 0, 400, 120));
+				grid.UpdateLayout();
+
+				Assert.Equal("Name", grid.Columns[0].Header);
+				Assert.Equal("Posts", grid.Columns[1].Header);
+
+				YiffBrowser.E621.Models.RelationTreeNode root = new() {
+					Post = new E621Post { ID = 10, Rating = E621Rating.Safe },
+					Depth = 0,
+					IsSeed = true,
+				};
+				YiffBrowser.E621.Models.RelationTreeNode child = new() {
+					Post = new E621Post { ID = 11, Rating = E621Rating.Safe },
+					Depth = 1,
+					IsSeed = false,
+				};
+				root.Children.Add(child);
+
+				BookmarkNode bookmark = BookmarkNode.CreateBookmark([], page: 3);
+				BlockGroupItem accountGroup = new(new TagBlockGroupState { Name = "Account", IsAccount = true }, _ => { });
+				HighlightGroupItem followGroup = new(new HighlightGroupState { Name = "Followed", IsFollow = true }, _ => { });
+				ClosedTabGridRow closedRow = new(new ClosedTabBatch {
+					Tabs = [new ClosedTabRecord { Tags = [], Page = 2 }],
+				});
+
+				Assert.Equal("Current · Root", RelationGraphLayoutEngine.ComputeRoles(root, 10)[10].BadgeText);
+				Assert.Equal("Unknown", PostHeaderInfoFormatter.FormatFileSummary(null));
+				Assert.Equal("just now", E621CommentViewModel.FormatRelativeTime(DateTime.UtcNow, DateTime.UtcNow));
+				Assert.Equal("Account (Cloud)", accountGroup.DisplayName);
+				Assert.Equal("Followed (cloud)", followGroup.DisplayName);
+				Assert.Equal("(empty) · p.3", bookmark.DisplayText);
+				Assert.Equal("1 tab", closedRow.CountLabel);
+				Assert.False(TagMatcher.ValidateExpression("(", out string? enTagErr));
+				Assert.Equal("Unexpected end of expression", enTagErr);
+
+				// DText quote MUST remain English even in zh-Hans (posted publicly to e621).
+				loc.ApplyLanguage(AppLanguageCodes.ChineseSimplified, persist: false);
+				grid.UpdateLayout();
+				accountGroup.RefreshLocalization();
+				followGroup.RefreshLocalization();
+				bookmark.RefreshLocalization();
+				closedRow.RefreshLocalization();
+
+				Assert.Equal("名称", grid.Columns[0].Header);
+				Assert.Equal("帖子数", grid.Columns[1].Header);
+				Assert.Equal("当前 · 根", RelationGraphLayoutEngine.ComputeRoles(root, 10)[10].BadgeText);
+				Assert.Equal("未知", PostHeaderInfoFormatter.FormatFileSummary(null));
+				Assert.Equal("刚刚", E621CommentViewModel.FormatRelativeTime(DateTime.UtcNow, DateTime.UtcNow));
+				Assert.Equal("Account（云端）", accountGroup.DisplayName);
+				Assert.Equal("Followed（云端）", followGroup.DisplayName);
+				Assert.Equal("(空白) · 第 3 页", bookmark.DisplayText);
+				Assert.Equal("1 个标签页", closedRow.CountLabel);
+				Assert.False(TagMatcher.ValidateExpression("(", out string? zhTagErr));
+				Assert.Equal("表达式意外结束", zhTagErr);
+				Assert.Equal("[quote]\"Wolf\":/users/42 said:\nhello\n[/quote]\n\n", E621CommentViewModel.FormatDTextQuote("Wolf", 42, "hello"));
+
+				loc.ApplyLanguage(AppLanguageCodes.Furry, persist: false);
+				grid.UpdateLayout();
+				Assert.Equal("Here · Den Root", RelationGraphLayoutEngine.ComputeRoles(root, 10)[10].BadgeText);
+
+				loc.ApplyLanguage(AppLanguageCodes.Pseudo, persist: false);
+				grid.UpdateLayout();
+				Assert.StartsWith("[!! ", (string)grid.Columns[0].Header);
+			} finally {
+				loc.ApplyLanguage(original, persist: false);
+			}
+		});
+	}
+
+	[Fact]
+	public void DataGridLocalization_ResetAutoColumnWidths_ClearsCachedAutoSizesAndPreservesFixedColumns() {
+		WpfTestApplicationHost.Run(() => {
+			DataGrid grid = new() { AutoGenerateColumns = false };
+			DataGridTextColumn autoCol = new() {
+				Header = "Posts",
+				Width = new DataGridLength(1.0, DataGridLengthUnitType.Auto, 172.0, 172.0),
+			};
+			DataGridTextColumn cellsCol = new() {
+				Header = "Updated",
+				Width = new DataGridLength(1.0, DataGridLengthUnitType.SizeToCells, 210.0, 210.0),
+			};
+			DataGridTextColumn headerCol = new() {
+				Header = "Action",
+				Width = new DataGridLength(1.0, DataGridLengthUnitType.SizeToHeader, 188.0, 188.0),
+			};
+			DataGridTextColumn starCol = new() {
+				Header = "Name",
+				Width = new DataGridLength(1.0, DataGridLengthUnitType.Star),
+			};
+			DataGridTextColumn pixelCol = new() {
+				Header = "Id",
+				Width = new DataGridLength(140.0, DataGridLengthUnitType.Pixel),
+			};
+
+			grid.Columns.Add(autoCol);
+			grid.Columns.Add(cellsCol);
+			grid.Columns.Add(headerCol);
+			grid.Columns.Add(starCol);
+			grid.Columns.Add(pixelCol);
+
+			Assert.Equal(172.0, autoCol.Width.DesiredValue);
+			Assert.Equal(210.0, cellsCol.Width.DesiredValue);
+			Assert.Equal(188.0, headerCol.Width.DesiredValue);
+
+			DataGridLocalization.ResetAutoColumnWidths(grid);
+
+			Assert.Equal(DataGridLengthUnitType.Auto, autoCol.Width.UnitType);
+			Assert.Equal(0.0, autoCol.Width.DesiredValue);
+			Assert.True(autoCol.Width.DisplayValue < 172.0);
+
+			Assert.Equal(DataGridLengthUnitType.SizeToCells, cellsCol.Width.UnitType);
+			Assert.Equal(0.0, cellsCol.Width.DesiredValue);
+			Assert.True(cellsCol.Width.DisplayValue < 210.0);
+
+			Assert.Equal(DataGridLengthUnitType.SizeToHeader, headerCol.Width.UnitType);
+			Assert.Equal(0.0, headerCol.Width.DesiredValue);
+			Assert.True(headerCol.Width.DisplayValue < 188.0);
+
+			Assert.True(starCol.Width.IsStar);
+			Assert.Equal(1.0, starCol.Width.Value);
+			Assert.True(pixelCol.Width.IsAbsolute);
+			Assert.Equal(140.0, pixelCol.Width.Value);
+		});
 	}
 
 	[Fact]

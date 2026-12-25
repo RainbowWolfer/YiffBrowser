@@ -5,7 +5,9 @@
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:wpf="RW.Common.WPF"
 	d:Background="{DynamicResource RegionBrush}"
 	d:DesignHeight="40"
@@ -108,7 +110,7 @@
 								Visibility="Collapsed">
 								<StackPanel Orientation="Horizontal">
 									<icons:IconView VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource DangerBrush}" Icon="Delete_Regular"/>
-									<TextBlock Margin="3,0,0,0" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}" Text="Deleted"/>
+									<TextBlock Margin="3,0,0,0" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Header_Deleted}}"/>
 								</StackPanel>
 							</Border>
 
@@ -121,7 +123,7 @@
 								Visibility="Collapsed">
 								<StackPanel Orientation="Horizontal">
 									<icons:IconView VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource DangerBrush}" Icon="Flag_Regular"/>
-									<TextBlock Margin="3,0,0,0" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}" Text="Flagged"/>
+									<TextBlock Margin="3,0,0,0" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource DangerBrush}" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Header_Flagged}}"/>
 								</StackPanel>
 							</Border>
 
@@ -134,7 +136,7 @@
 								Visibility="Collapsed">
 								<StackPanel Orientation="Horizontal">
 									<icons:IconView VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource WarningBrush}" Icon="Clock_Regular"/>
-									<TextBlock Margin="3,0,0,0" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}" Text="Pending"/>
+									<TextBlock Margin="3,0,0,0" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource WarningBrush}" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Header_Pending}}"/>
 								</StackPanel>
 							</Border>
 
@@ -184,7 +186,7 @@
 								Margin="6,0,0,0"
 								bf:ButtonPopupExtension.CloseOnClick="True"
 								Click="CopyIdButton_Click"
-								ToolTip="Copy Post ID">
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Header_CopyPostId}}">
 								<icons:IconView FontSize="12" Icon="Copy_Regular"/>
 							</Button>
 						</StackPanel>
@@ -195,28 +197,28 @@
 					<!-- Metadata Rows -->
 					<Border x:Name="FileRow" Style="{StaticResource ScoreDetailRowBorder}">
 						<Grid>
-							<bf:HorizontalIconText x:Name="FileRowLabel" Style="{StaticResource ScoreDetailRowLabel}" IconName="Image_Regular" Text="File"/>
-							<TextBlock x:Name="SizeInfoText" Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas"/>
+							<bf:HorizontalIconText x:Name="FileRowLabel" Style="{StaticResource ScoreDetailRowLabel}" IconName="Image_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Header_File}}"/>
+							<TextBlock x:Name="SizeInfoText" Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"/>
 						</Grid>
 					</Border>
 
 					<Border x:Name="CreatedRow" Style="{StaticResource ScoreDetailRowBorder}">
 						<Grid>
-							<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="CalendarLtr_Regular" Text="Created"/>
-							<TextBlock x:Name="CreatedDateText" Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas"/>
+							<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="CalendarLtr_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Header_Created}}"/>
+							<TextBlock x:Name="CreatedDateText" Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"/>
 						</Grid>
 					</Border>
 
 					<Border x:Name="UpdatedRow" Style="{StaticResource ScoreDetailRowBorder}">
 						<Grid>
-							<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="History_Regular" Text="Updated"/>
-							<TextBlock x:Name="UpdatedAtText" Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas"/>
+							<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="History_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Header_Updated}}"/>
+							<TextBlock x:Name="UpdatedAtText" Style="{StaticResource ScoreDetailRowValue}" FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"/>
 						</Grid>
 					</Border>
 
 					<Border x:Name="UploaderRow" Style="{StaticResource ScoreDetailRowBorder}">
 						<Grid>
-							<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Person_Regular" Text="Uploader"/>
+							<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="Person_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Header_Uploader}}"/>
 							<Button x:Name="UploaderSearchButton"
 								Style="{StaticResource DetailPopupPillButton}"
 								HorizontalAlignment="Right"
@@ -233,7 +235,7 @@
 
 					<Border x:Name="ApproverRow" Style="{StaticResource ScoreDetailRowBorder}" Visibility="Collapsed">
 						<Grid>
-							<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="CheckmarkStarburst_Regular" Text="Approver"/>
+							<bf:HorizontalIconText Style="{StaticResource ScoreDetailRowLabel}" IconName="CheckmarkStarburst_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Header_Approver}}"/>
 							<Button x:Name="ApproverSearchButton"
 								Style="{StaticResource DetailPopupPillButton}"
 								HorizontalAlignment="Right"
@@ -262,7 +264,7 @@
 									Margin="6,0,0,0"
 									bf:ButtonPopupExtension.CloseOnClick="True"
 									Click="CopyMd5Button_Click"
-									ToolTip="Copy full MD5">
+									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Header_CopyFullMd5}}">
 									<icons:IconView FontSize="12" Icon="Copy_Regular"/>
 								</Button>
 							</StackPanel>
@@ -283,8 +285,8 @@
 							Margin="0,0,2,0"
 							bf:ButtonPopupExtension.CloseOnClick="True"
 							Click="CopyUrlButton_Click"
-							ToolTip="Copy post web link">
-							<bf:HorizontalIconText FontSize="12" IconName="Link_Regular" IconSize="14" Spacing="5" Text="Copy Link"/>
+							ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Header_CopyPostLinkToolTip}}">
+							<bf:HorizontalIconText FontSize="12" IconName="Link_Regular" IconSize="14" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Header_CopyLink}}"/>
 						</Button>
 
 						<Button x:Name="CopyFileUrlButton"
@@ -293,8 +295,8 @@
 							Margin="2,0"
 							bf:ButtonPopupExtension.CloseOnClick="True"
 							Click="CopyFileUrlButton_Click"
-							ToolTip="Copy direct media file URL">
-							<bf:HorizontalIconText FontSize="12" IconName="Attach_Regular" IconSize="14" Spacing="5" Text="File URL"/>
+							ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Header_CopyFileUrlToolTip}}">
+							<bf:HorizontalIconText FontSize="12" IconName="Attach_Regular" IconSize="14" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Header_FileUrl}}"/>
 						</Button>
 
 						<Button x:Name="OpenBrowserButton"
@@ -303,8 +305,8 @@
 							Margin="2,0,0,0"
 							bf:ButtonPopupExtension.CloseOnClick="True"
 							Click="OpenBrowserButton_Click"
-							ToolTip="Open post in browser">
-							<bf:HorizontalIconText FontSize="12" IconName="Globe_Regular" IconSize="14" Spacing="5" Text="Browser"/>
+							ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Header_OpenBrowserToolTip}}">
+							<bf:HorizontalIconText FontSize="12" IconName="Globe_Regular" IconSize="14" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Header_Browser}}"/>
 						</Button>
 					</Grid>
 

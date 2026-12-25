@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.E621.Models.E621;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Services;
 
@@ -106,8 +108,23 @@ public static class TagMatcher {
 		}
 
 		ParsedExpression parsed = GetOrParse(expression);
-		error = parsed.Error;
+		error = parsed.Error == null ? null : FormatError(parsed.Error.Value);
 		return parsed.Error == null;
+	}
+
+	private static string FormatError(TagExpressionError err) {
+		LocalizationService loc = LocalizationService.Instance;
+		return err.Kind switch {
+			TagExpressionErrorKind.UnterminatedQuote => loc.GetString(LocKeys.E621_TagsManagement_TagError_UnterminatedQuote),
+			TagExpressionErrorKind.EmptyQuote => loc.GetString(LocKeys.E621_TagsManagement_TagError_EmptyQuote),
+			TagExpressionErrorKind.Unexpected => loc.Format(LocKeys.E621_TagsManagement_TagError_Unexpected, err.Arg ?? string.Empty),
+			TagExpressionErrorKind.TooDeep => loc.Format(LocKeys.E621_TagsManagement_TagError_TooDeep, MaxNestingDepth),
+			TagExpressionErrorKind.ExpectedAfterOp => loc.Format(LocKeys.E621_TagsManagement_TagError_ExpectedAfterOp, err.Arg ?? string.Empty),
+			TagExpressionErrorKind.UnexpectedEnd => loc.GetString(LocKeys.E621_TagsManagement_TagError_UnexpectedEnd),
+			TagExpressionErrorKind.EmptyGroup => loc.GetString(LocKeys.E621_TagsManagement_TagError_EmptyGroup),
+			TagExpressionErrorKind.MissingClosingParen => loc.GetString(LocKeys.E621_TagsManagement_TagError_MissingClosingParen),
+			_ => err.Arg ?? string.Empty,
+		};
 	}
 
 	public static IEnumerable<string> ExtractPositivePlainTags(IEnumerable<string>? tokens) {
@@ -290,7 +307,20 @@ public static class TagMatcher {
 
 	private readonly record struct ExprToken(TokenKind Kind, string Text, bool IsQuoted = false);
 
-	private sealed record ParsedExpression(ExprNode? Root, string? Error);
+	private enum TagExpressionErrorKind : byte {
+		UnterminatedQuote,
+		EmptyQuote,
+		Unexpected,
+		TooDeep,
+		ExpectedAfterOp,
+		UnexpectedEnd,
+		EmptyGroup,
+		MissingClosingParen,
+	}
+
+	private readonly record struct TagExpressionError(TagExpressionErrorKind Kind, string? Arg = null);
+
+	private sealed record ParsedExpression(ExprNode? Root, TagExpressionError? Error);
 
 	private abstract class ExprNode {
 		public abstract bool Evaluate(ISet<string> tags, E621Rating? rating, E621Post? post);
@@ -467,7 +497,7 @@ public static class TagMatcher {
 		}
 	}
 
-	private static List<ExprToken> Tokenize(string input, out string? lexError) {
+	private static List<ExprToken> Tokenize(string input, out TagExpressionError? lexError) {
 		lexError = null;
 		List<ExprToken> tokens = [];
 		int i = 0;
@@ -552,12 +582,12 @@ public static class TagMatcher {
 				}
 
 				if (!closed) {
-					lexError = "Unterminated quoted tag";
+					lexError = new TagExpressionError(TagExpressionErrorKind.UnterminatedQuote);
 					return tokens;
 				}
 
 				if (sb.Length == 0) {
-					lexError = "Empty quoted tag";
+					lexError = new TagExpressionError(TagExpressionErrorKind.EmptyQuote);
 					return tokens;
 				}
 
@@ -630,7 +660,7 @@ public static class TagMatcher {
 	}
 
 	private static ParsedExpression ParseExpression(string input) {
-		List<ExprToken> tokens = Tokenize(input, out string? lexError);
+		List<ExprToken> tokens = Tokenize(input, out TagExpressionError? lexError);
 		if (lexError != null) {
 			return new ParsedExpression(null, lexError);
 		}
@@ -647,7 +677,7 @@ public static class TagMatcher {
 
 		if (!parser.IsAtEnd) {
 			ExprToken extra = parser.Current;
-			return new ParsedExpression(null, $"Unexpected '{extra.Text}'");
+			return new ParsedExpression(null, new TagExpressionError(TagExpressionErrorKind.Unexpected, extra.Text));
 		}
 
 		return new ParsedExpression(root, null);
@@ -657,7 +687,7 @@ public static class TagMatcher {
 		private int index;
 		private int depth;
 
-		public string? Error { get; private set; }
+		public TagExpressionError? Error { get; private set; }
 		public bool IsAtEnd => index >= tokens.Count;
 		public ExprToken Current => tokens[index];
 
@@ -666,7 +696,7 @@ public static class TagMatcher {
 
 		private bool EnterDepth() {
 			if (++depth > MaxNestingDepth) {
-				Error = $"Expression nesting is too deep (max {MaxNestingDepth})";
+				Error = new TagExpressionError(TagExpressionErrorKind.TooDeep);
 				return false;
 			}
 
@@ -686,7 +716,7 @@ public static class TagMatcher {
 				string opText = Current.Text;
 				index++;
 				if (IsAtEnd || !CanStartItem(Current.Kind)) {
-					Error = $"Expected a tag or '(' after '{opText}'";
+					Error = new TagExpressionError(TagExpressionErrorKind.ExpectedAfterOp, opText);
 					return null;
 				}
 
@@ -721,7 +751,7 @@ public static class TagMatcher {
 					string opText = Current.Text;
 					index++;
 					if (IsAtEnd || !CanStartItem(Current.Kind)) {
-						Error = $"Expected a tag or '(' after '{opText}'";
+						Error = new TagExpressionError(TagExpressionErrorKind.ExpectedAfterOp, opText);
 						return null;
 					}
 				} else if (!CanStartItem(Current.Kind)) {
@@ -751,7 +781,7 @@ public static class TagMatcher {
 
 		private (ExprNode? Node, bool IsTilde) ParseAndItem() {
 			if (IsAtEnd) {
-				Error = "Unexpected end of expression";
+				Error = new TagExpressionError(TagExpressionErrorKind.UnexpectedEnd);
 				return (null, false);
 			}
 
@@ -761,7 +791,7 @@ public static class TagMatcher {
 				isTilde = true;
 				index++;
 				if (IsAtEnd || !CanStartItem(Current.Kind) || Current.Kind == TokenKind.Tilde) {
-					Error = $"Expected a tag or '(' after '{opText}'";
+					Error = new TagExpressionError(TagExpressionErrorKind.ExpectedAfterOp, opText);
 					return (null, false);
 				}
 			}
@@ -772,7 +802,7 @@ public static class TagMatcher {
 
 		private ExprNode? ParseUnary() {
 			if (IsAtEnd) {
-				Error = "Unexpected end of expression";
+				Error = new TagExpressionError(TagExpressionErrorKind.UnexpectedEnd);
 				return null;
 			}
 
@@ -780,7 +810,7 @@ public static class TagMatcher {
 				string opText = Current.Text;
 				index++;
 				if (IsAtEnd || (Current.Kind is not TokenKind.Tag and not TokenKind.LParen and not TokenKind.Not)) {
-					Error = $"Expected a tag or '(' after '{opText}'";
+					Error = new TagExpressionError(TagExpressionErrorKind.ExpectedAfterOp, opText);
 					return null;
 				}
 
@@ -805,7 +835,7 @@ public static class TagMatcher {
 
 		private ExprNode? ParsePrimary() {
 			if (IsAtEnd) {
-				Error = "Unexpected end of expression";
+				Error = new TagExpressionError(TagExpressionErrorKind.UnexpectedEnd);
 				return null;
 			}
 
@@ -818,7 +848,7 @@ public static class TagMatcher {
 			if (token.Kind == TokenKind.LParen) {
 				index++;
 				if (!IsAtEnd && Current.Kind == TokenKind.RParen) {
-					Error = "Empty group '()'";
+					Error = new TagExpressionError(TagExpressionErrorKind.EmptyGroup);
 					return null;
 				}
 
@@ -833,7 +863,7 @@ public static class TagMatcher {
 					}
 
 					if (IsAtEnd || Current.Kind != TokenKind.RParen) {
-						Error = "Missing closing ')'";
+						Error = new TagExpressionError(TagExpressionErrorKind.MissingClosingParen);
 						return null;
 					}
 
@@ -844,7 +874,7 @@ public static class TagMatcher {
 				}
 			}
 
-			Error = $"Unexpected '{token.Text}'";
+			Error = new TagExpressionError(TagExpressionErrorKind.Unexpected, token.Text);
 			return null;
 		}
 	}

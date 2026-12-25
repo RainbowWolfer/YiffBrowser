@@ -14,6 +14,7 @@ using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Interfaces;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Shortcuts;
@@ -23,6 +24,7 @@ using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.Views;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.ViewModels;
 
@@ -45,7 +47,9 @@ internal sealed class RelationsGraphViewModel(
 	private RelationTreeNode? loadedRoot;
 	private int loadedSeedId;
 	private IReadOnlyList<RelationNodeLayoutSlot> currentSlots = [];
-	private int? lastDetailPostId;
+	private int lastDetailPostIdValue;
+	private int loadedMaxDepth;
+	private bool loadedHasResult;
 	private bool hasCompletedInitialLoad;
 	private bool disposed;
 
@@ -137,9 +141,10 @@ internal sealed class RelationsGraphViewModel(
 		? IconNameEnum.ArrowDown_Regular
 		: IconNameEnum.ArrowRight_Regular;
 
-	public string OrientationLabel => Orientation == RelationGraphOrientation.TopDown
-		? "Layout: Top-Down (click for Left-Right)"
-		: "Layout: Left-Right (click for Top-Down)";
+	public string OrientationLabel => LocalizationService.Instance.GetString(
+		Orientation == RelationGraphOrientation.TopDown
+			? LocKeys.E621_RelationsGraph_LayoutTopDown
+			: LocKeys.E621_RelationsGraph_LayoutLeftRight);
 
 	public string HintText => BuildHintText();
 
@@ -204,6 +209,10 @@ internal sealed class RelationsGraphViewModel(
 		if (ShortcutService.Instance is { } shortcutSvc) {
 			shortcutSvc.ShortcutsChanged += OnShortcutsChanged;
 		}
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 
 		RaisePropertyChanged(nameof(HintText));
 		RaisePropertyChanged(nameof(OrientationIcon));
@@ -230,6 +239,10 @@ internal sealed class RelationsGraphViewModel(
 		}
 		eventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
 		downloadIndexService.IndexChanged -= OnDownloadIndexChanged;
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		if (ShortcutService.Instance is { } shortcutSvc) {
 			shortcutSvc.ShortcutsChanged -= OnShortcutsChanged;
 		}
@@ -274,6 +287,39 @@ internal sealed class RelationsGraphViewModel(
 
 	private void OnShortcutsChanged(object? sender, EventArgs e) => RunOnUi(() => RaisePropertyChanged(nameof(HintText)));
 
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) => RunOnUi(() => {
+		if (TabItem != null) {
+			HeaderTitle = TabItem.Title;
+		}
+		RaisePropertyChanged(nameof(OrientationLabel));
+		RaisePropertyChanged(nameof(HintText));
+		if (loadedHasResult) {
+			if (loadedRoot != null && Nodes.Count > 0) {
+				Dictionary<int, RelationNodeRoleInfo> roles = RelationGraphLayoutEngine.ComputeRoles(loadedRoot, loadedSeedId);
+				foreach (RelationGraphNodeViewModel node in Nodes) {
+					if (roles.TryGetValue(node.Post.ID, out RelationNodeRoleInfo? info)) {
+						node.RefreshLocalization(info.BadgeText);
+					} else {
+						node.RefreshLocalization(node.RoleBadgeText);
+					}
+				}
+				UpdateLoadedStatusText(loadedMaxDepth);
+			} else {
+				StatusText = LocalizationService.Instance.GetString(LocKeys.E621_RelationsGraph_NoRelatedPosts);
+			}
+		}
+	});
+
+	private void UpdateLoadedStatusText(int maxDepth) {
+		LocalizationService loc = LocalizationService.Instance;
+		int deletedCount = Nodes.Count(n => n.IsDeleted);
+		string deletedSuffix = deletedCount > 0
+			? loc.Format(LocKeys.E621_RelationsGraph_StatusDeletedSuffix, deletedCount)
+			: string.Empty;
+		int levels = maxDepth + 1;
+		StatusText = loc.Format(LocKeys.E621_RelationsGraph_StatusSummary, Nodes.Count, deletedSuffix, levels);
+	}
+
 	private void RefreshDownloadedBadges() {
 		string site = E621API.GetHost(ModuleType);
 		foreach (RelationGraphNodeViewModel node in Nodes) {
@@ -291,7 +337,7 @@ internal sealed class RelationsGraphViewModel(
 	private void OnCurrentPostChanged(PostsViewModel sender, E621Post? args) {
 		bool hasPost = args != null;
 		if (hasPost) {
-			lastDetailPostId = args!.ID;
+			lastDetailPostIdValue = args!.ID;
 			DetailVisibility = Visibility.Visible;
 			GraphVisibility = Visibility.Collapsed;
 			return;
@@ -300,8 +346,8 @@ internal sealed class RelationsGraphViewModel(
 		DetailVisibility = Visibility.Collapsed;
 		GraphVisibility = Visibility.Visible;
 
-		RelationGraphNodeViewModel? matched = lastDetailPostId is int pid
-			? Nodes.FirstOrDefault(n => n.Post.ID == pid)
+		RelationGraphNodeViewModel? matched = lastDetailPostIdValue > 0
+			? Nodes.FirstOrDefault(n => n.Post.ID == lastDetailPostIdValue)
 			: FocusedNode;
 		if (matched != null) {
 			FocusedNode = matched;
@@ -315,7 +361,7 @@ internal sealed class RelationsGraphViewModel(
 		}
 		FocusedNode = node;
 		if (node.Post.HasNoValidURLs()) {
-			TabItem?.ParentViewModel.ShowToast($"Post #{node.Post.ID} was deleted or has no media file");
+			TabItem?.ParentViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_RelationsGraph_DeletedPostToast, node.Post.ID));
 			return;
 		}
 		PostsHost?.CurrentPost = node.Post;
@@ -333,7 +379,7 @@ internal sealed class RelationsGraphViewModel(
 			return;
 		}
 		if (post.HasNoValidURLs()) {
-			TabItem.ParentViewModel.ShowToast($"Post #{post.ID} was deleted or has no media file");
+			TabItem.ParentViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_RelationsGraph_DeletedPostToast, post.ID));
 			return;
 		}
 		TabItem.ParentViewModel.OpenSinglePostInNewTab(post, TabItem, activate);
@@ -348,14 +394,14 @@ internal sealed class RelationsGraphViewModel(
 	public void CopyPostId(E621Post? post) {
 		if (post != null) {
 			post.ID.ToString().CopyToClipboard();
-			TabItem?.ParentViewModel.ShowToast($"Copied ID #{post.ID}");
+			TabItem?.ParentViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_RelationsGraph_CopiedIdToast, post.ID));
 		}
 	}
 
 	public void CopyPostLink(E621Post? post) {
 		if (post != null) {
 			post.GetPostLink(ModuleType).CopyToClipboard();
-			TabItem?.ParentViewModel.ShowToast($"Copied link for #{post.ID}");
+			TabItem?.ParentViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_RelationsGraph_CopiedLinkToast, post.ID));
 		}
 	}
 
@@ -436,10 +482,10 @@ internal sealed class RelationsGraphViewModel(
 			.DistinctBy(p => p.ID)
 			.ToList();
 		if (posts.Count == 0) {
-			TabItem.ParentViewModel.ShowToast("No viewable posts in this relation tree");
+			TabItem.ParentViewModel.ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_RelationsGraph_NoViewablePosts));
 			return;
 		}
-		TabItem.ParentViewModel.OpenPinnedPostsInNewTab(posts, TabItem, activate: true, customTitle: $"Relations · #{loadedSeedId}");
+		TabItem.ParentViewModel.OpenPinnedPostsInNewTab(posts, TabItem, activate: true, customTitle: PostTabTitleHelper.ForRelations(loadedSeedId));
 	}
 
 	private bool CanDownloadAll() => Nodes.Any(n => n.CanDownload);
@@ -461,7 +507,7 @@ internal sealed class RelationsGraphViewModel(
 		}
 		string folder = appSettingsService.Model.DownloadFolderPath;
 		if (folder.IsBlank()) {
-			TabItem.ParentViewModel.ShowToast("Set a download folder in Settings");
+			TabItem.ParentViewModel.ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_Posts_SetDownloadFolderToast));
 			if (TabItem.ParentViewModel.ShowAppSettingsDialogCommand.CanExecute(null)) {
 				TabItem.ParentViewModel.ShowAppSettingsDialogCommand.Execute(null);
 			}
@@ -484,8 +530,8 @@ internal sealed class RelationsGraphViewModel(
 		downloadService.StartDownloads(items, folder);
 		TabItem.ParentViewModel.ShowToast(
 			items.Count == 1
-				? $"Queued #{posts[0].ID} for download"
-				: $"Queued {items.Count} posts for download");
+				? LocalizationService.Instance.Format(LocKeys.E621_RelationsGraph_QueuedSingleToast, posts[0].ID)
+				: LocalizationService.Instance.Format(LocKeys.E621_RelationsGraph_QueuedMultipleToast, items.Count));
 	}
 
 	private void RaiseActionCommandsCanExecuteChanged() {
@@ -495,7 +541,7 @@ internal sealed class RelationsGraphViewModel(
 
 	private async void Refresh() {
 		if (TabItem?.RelationsRootPostId is not int seedId || seedId <= 0) {
-			StatusText = "Missing relations root post id.";
+			StatusText = LocalizationService.Instance.GetString(LocKeys.E621_RelationsGraph_MissingRootId);
 			EmptyVisibility = Visibility.Visible;
 			return;
 		}
@@ -511,7 +557,8 @@ internal sealed class RelationsGraphViewModel(
 		TabItem.LoadingStatus.Initialize();
 		LoadingVisibility = Visibility.Visible;
 		EmptyVisibility = Visibility.Collapsed;
-		StatusText = "Loading relationship tree...";
+		loadedHasResult = false;
+		StatusText = LocalizationService.Instance.GetString(LocKeys.E621_RelationsGraph_LoadingTree);
 
 		bool firstLoad = !hasCompletedInitialLoad;
 		int? preserveFocusId = FocusedNode?.Post.ID;
@@ -542,15 +589,14 @@ internal sealed class RelationsGraphViewModel(
 
 			loadedRoot = result.Root;
 			int maxDepth = BuildLayout(result.Root, seedId, preserveFocusId);
+			loadedMaxDepth = maxDepth;
+			loadedHasResult = true;
 
 			if (Nodes.Count == 0) {
-				StatusText = "No related posts found.";
+				StatusText = LocalizationService.Instance.GetString(LocKeys.E621_RelationsGraph_NoRelatedPosts);
 				EmptyVisibility = Visibility.Visible;
 			} else {
-				int deletedCount = Nodes.Count(n => n.IsDeleted);
-				string deletedSuffix = deletedCount > 0 ? $" ({deletedCount} deleted)" : string.Empty;
-				int levels = maxDepth + 1;
-				StatusText = $"{Nodes.Count} related post{(Nodes.Count == 1 ? "" : "s")}{deletedSuffix} · {levels} level{(levels == 1 ? "" : "s")}";
+				UpdateLoadedStatusText(maxDepth);
 				LayoutReady?.Invoke();
 			}
 
@@ -626,6 +672,7 @@ internal sealed class RelationsGraphViewModel(
 	}
 
 	private static string BuildHintText() {
+		LocalizationService loc = LocalizationService.Instance;
 		List<string> parts = [];
 
 		string up = ShortcutUI.FormatPrimary(ShortcutActions.NavUp);
@@ -633,30 +680,30 @@ internal sealed class RelationsGraphViewModel(
 		string down = ShortcutUI.FormatPrimary(ShortcutActions.NavDown);
 		string right = ShortcutUI.FormatPrimary(ShortcutActions.NavRight);
 		if (!string.IsNullOrEmpty(up) && !string.IsNullOrEmpty(left) && !string.IsNullOrEmpty(down) && !string.IsNullOrEmpty(right)) {
-			parts.Add($"{up}{left}{down}{right}: navigate");
+			parts.Add(loc.Format(LocKeys.E621_RelationsGraph_HintNavigate, $"{up}{left}{down}{right}"));
 		}
 
 		string confirm = ShortcutUI.FormatPrimary(ShortcutActions.NavConfirm);
 		if (!string.IsNullOrEmpty(confirm)) {
-			parts.Add($"{confirm}: open");
+			parts.Add(loc.Format(LocKeys.E621_RelationsGraph_HintOpen, confirm));
 		}
 
 		string menu = ShortcutUI.FormatPrimary(ShortcutActions.NavContextMenu);
 		if (!string.IsNullOrEmpty(menu)) {
-			parts.Add($"{menu}: menu");
+			parts.Add(loc.Format(LocKeys.E621_RelationsGraph_HintMenu, menu));
 		}
 
-		parts.Add("Drag: pan");
-		parts.Add("Scroll: zoom");
+		parts.Add(loc.GetString(LocKeys.E621_RelationsGraph_HintDrag));
+		parts.Add(loc.GetString(LocKeys.E621_RelationsGraph_HintScroll));
 
 		string fit = ShortcutUI.FormatPrimary(ShortcutActions.RelationsFitView);
 		if (!string.IsNullOrEmpty(fit)) {
-			parts.Add($"{fit}: fit");
+			parts.Add(loc.Format(LocKeys.E621_RelationsGraph_HintFit, fit));
 		}
 
 		string layout = ShortcutUI.FormatPrimary(ShortcutActions.RelationsToggleLayout);
 		if (!string.IsNullOrEmpty(layout)) {
-			parts.Add($"{layout}: layout");
+			parts.Add(loc.Format(LocKeys.E621_RelationsGraph_HintLayout, layout));
 		}
 
 		return string.Join(" · ", parts);
@@ -783,7 +830,7 @@ internal sealed class RelationGraphNodeViewModel : INotifyPropertyChanged, IDisp
 	public bool IsSeed { get; }
 	public bool HasParent { get; }
 	public RelationNodeRole Role { get; }
-	public string RoleBadgeText { get; }
+	public string RoleBadgeText { get; private set; }
 	public bool IsOnSeedLineage { get; }
 	public double X { get; }
 	public double Y { get; }
@@ -791,7 +838,15 @@ internal sealed class RelationGraphNodeViewModel : INotifyPropertyChanged, IDisp
 	public bool IsDeleted { get; }
 	public bool ShowPlaceholder => IsDeleted || (Post.Preview?.URL.IsBlank() != false && PreviewImage == null);
 	public IconNameEnum PlaceholderIcon => IsDeleted ? IconNameEnum.Delete_Regular : IconNameEnum.Image_Regular;
-	public string PlaceholderText => IsDeleted ? "Deleted" : "No preview";
+	public string PlaceholderText => LocalizationService.Instance.GetString(
+		IsDeleted ? LocKeys.E621_RelationsGraph_Deleted : LocKeys.E621_RelationsGraph_NoPreview);
+
+	public void RefreshLocalization(string roleBadgeText) {
+		RoleBadgeText = roleBadgeText;
+		Raise(nameof(RoleBadgeText));
+		Raise(nameof(PlaceholderText));
+		Raise(nameof(ToolTipText));
+	}
 
 	public string RatingLetter => Post.Rating switch {
 		E621Rating.Safe => "S",
@@ -887,16 +942,17 @@ internal sealed class RelationGraphNodeViewModel : INotifyPropertyChanged, IDisp
 
 	public string ToolTipText {
 		get {
+			LocalizationService loc = LocalizationService.Instance;
 			List<string> lines = [
-				$"Post #{Post.ID} · {RoleBadgeText}",
-				$"Rating: {Post.Rating} · Score: {Post.Score?.Total ?? 0} · Favs: {Post.FavCount}",
+				loc.Format(LocKeys.E621_RelationsGraph_NodeToolTipTitle, Post.ID, RoleBadgeText),
+				loc.Format(LocKeys.E621_RelationsGraph_NodeToolTipStats, loc.GetEnumDisplay(Post.Rating), Post.Score?.Total ?? 0, Post.FavCount),
 			];
 			if (Post.File is { Width: > 0, Height: > 0 } file) {
 				string ext = string.IsNullOrWhiteSpace(file.Ext) ? string.Empty : $" ({file.Ext.ToUpperInvariant()})";
 				lines.Add($"{file.Width} × {file.Height}{ext}");
 			}
 			if (IsDeleted) {
-				lines.Add("[Deleted]");
+				lines.Add(loc.GetString(LocKeys.E621_RelationsGraph_NodeToolTipDeleted));
 			}
 			return string.Join("\n", lines);
 		}

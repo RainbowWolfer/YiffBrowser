@@ -1,8 +1,10 @@
 using System.Windows;
 using System.Windows.Media;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Helpers;
 
@@ -91,6 +93,7 @@ public static class RelationGraphLayoutEngine {
 		}
 
 		Dictionary<int, RelationNodeRoleInfo> roles = [];
+		LocalizationService loc = LocalizationService.Instance;
 		foreach ((int id, RelationTreeNode node) in nodeById) {
 			RelationNodeRole role;
 			string badge;
@@ -98,33 +101,37 @@ public static class RelationGraphLayoutEngine {
 			if (id == seedId) {
 				if (node.Depth == 0 && node.Children.Count > 0) {
 					role = RelationNodeRole.CurrentRoot;
-					badge = "Current · Root";
+					badge = loc.GetString(LocKeys.E621_RelationsGraph_RoleCurrentRoot);
 				} else {
 					role = RelationNodeRole.Current;
-					badge = "Current";
+					badge = loc.GetString(LocKeys.E621_RelationsGraph_RoleCurrent);
 				}
 			} else if (seedParentId == id) {
 				role = RelationNodeRole.Parent;
-				badge = node.Depth == 0 ? "Parent · Root" : "Parent";
+				badge = node.Depth == 0
+					? loc.GetString(LocKeys.E621_RelationsGraph_RoleParentRoot)
+					: loc.GetString(LocKeys.E621_RelationsGraph_RoleParent);
 			} else if (lineageIds.Contains(id)) {
 				role = RelationNodeRole.Ancestor;
 				int delta = seedDepth - node.Depth;
-				badge = node.Depth == 0 ? $"Root · -{seedDepth}" : $"Ancestor · -{delta}";
+				badge = node.Depth == 0
+					? loc.Format(LocKeys.E621_RelationsGraph_RoleRootDelta, seedDepth)
+					: loc.Format(LocKeys.E621_RelationsGraph_RoleAncestorDelta, delta);
 			} else if (node.Depth == 0) {
 				role = RelationNodeRole.Root;
-				badge = "Root";
+				badge = loc.GetString(LocKeys.E621_RelationsGraph_RoleRoot);
 			} else if (seedParentId != null && parentById.GetValueOrDefault(id) == seedParentId) {
 				role = RelationNodeRole.Sibling;
-				badge = "Sibling";
+				badge = loc.GetString(LocKeys.E621_RelationsGraph_RoleSibling);
 			} else if (seedChildIds.Contains(id)) {
 				role = RelationNodeRole.Child;
-				badge = "Child";
+				badge = loc.GetString(LocKeys.E621_RelationsGraph_RoleChild);
 			} else if (seedDescendantIds.Contains(id)) {
 				role = RelationNodeRole.Descendant;
-				badge = $"Descendant · +{node.Depth - seedDepth}";
+				badge = loc.Format(LocKeys.E621_RelationsGraph_RoleDescendantDelta, node.Depth - seedDepth);
 			} else {
 				role = RelationNodeRole.Related;
-				badge = $"Branch · d{node.Depth}";
+				badge = loc.Format(LocKeys.E621_RelationsGraph_RoleBranchDepth, node.Depth);
 			}
 
 			roles[id] = new RelationNodeRoleInfo(

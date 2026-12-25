@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Windows.Media.Imaging;
 using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModels;
@@ -12,6 +13,7 @@ using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.ViewModels;
 
@@ -53,7 +55,8 @@ public class E621CommentViewModel : BindableBase, IDisposable {
 
 	public bool IsDisposed { get; private set; }
 
-	public string CreatorDisplayName => Comment.CreatorName.NotBlankCheck() ?? (User?.Name.NotBlankCheck() ?? $"User #{Comment.CreatorId}");
+	public string CreatorDisplayName => Comment.CreatorName.NotBlankCheck()
+		?? (User?.Name.NotBlankCheck() ?? LocalizationService.Instance.Format(LocKeys.E621_Comment_UserFallback, Comment.CreatorId));
 
 	public bool IsPostUploader => postUploaderId > 0 && Comment.CreatorId > 0 && Comment.CreatorId == postUploaderId;
 
@@ -71,15 +74,36 @@ public class E621CommentViewModel : BindableBase, IDisposable {
 
 	public string AvatarPostIdLabel => ResolvedAvatarPostId is int id ? $"#{id}" : string.Empty;
 
-	public string AvatarToolTip => ResolvedAvatarPostId is int id ? $"Avatar Post #{id} — Click to open" : "No avatar post";
+	public string AvatarToolTip => ResolvedAvatarPostId is int id
+		? LocalizationService.Instance.Format(LocKeys.E621_Comment_AvatarPostToolTip, id)
+		: LocalizationService.Instance.GetString(LocKeys.E621_Comment_NoAvatarPost);
 
 	public bool HasValidCreatorId => Comment.CreatorId > 0;
 
-	public string CreatorIdLabel => Comment.CreatorId > 0 ? $"#{Comment.CreatorId}" : "Anonymous";
+	public string CreatorIdLabel => Comment.CreatorId > 0
+		? $"#{Comment.CreatorId}"
+		: LocalizationService.Instance.GetString(LocKeys.E621_Comment_Anonymous);
 
 	public bool IsUserBanned => User?.IsBanned == true;
 
-	public string DisplayLevelText => IsUserBanned ? "Banned" : (User?.LevelString.NotBlankCheck() ?? "Member");
+	public string DisplayLevelText => IsUserBanned
+		? LocalizationService.Instance.GetString(LocKeys.E621_Comment_Banned)
+		: LocalizeUserLevel(User?.LevelString.NotBlankCheck() ?? "Member");
+
+	private static string LocalizeUserLevel(string level) {
+		LocalizationService loc = LocalizationService.Instance;
+		return level.Trim().ToLowerInvariant() switch {
+			"member" => loc.GetString(LocKeys.E621_Comment_Member),
+			"moderator" => loc.GetString(LocKeys.E621_Comment_LevelModerator),
+			"admin" => loc.GetString(LocKeys.E621_Comment_LevelAdmin),
+			"janitor" => loc.GetString(LocKeys.E621_Comment_LevelJanitor),
+			"approver" => loc.GetString(LocKeys.E621_Comment_LevelApprover),
+			"contributor" => loc.GetString(LocKeys.E621_Comment_LevelContributor),
+			"privileged" => loc.GetString(LocKeys.E621_Comment_LevelPrivileged),
+			"former staff" => loc.GetString(LocKeys.E621_Comment_LevelFormerStaff),
+			_ => level,
+		};
+	}
 
 	public bool IsElevatedRole => !IsUserBanned && HasRoleBadge;
 
@@ -123,28 +147,38 @@ public class E621CommentViewModel : BindableBase, IDisposable {
 
 	public string? UserProfileUrl => Comment.CreatorId > 0 ? $"https://{E621API.GetHost(ModuleType)}/users/{Comment.CreatorId}" : null;
 
-	public string SearchUploadsToolTip => UserUploadsSearchTag is string tag ? $"Search uploaded posts ({tag})" : "User unavailable";
+	public string SearchUploadsToolTip => UserUploadsSearchTag is string tag
+		? LocalizationService.Instance.Format(LocKeys.E621_Comment_SearchUploadsToolTip, tag)
+		: LocalizationService.Instance.GetString(LocKeys.E621_Comment_UserUnavailable);
 
 	public string SearchFavoritesToolTip => UserFavoritesSearchTag is string tag
-		? (User?.EnablePrivacyMode == true ? $"Search favorited posts ({tag} · Favorites may be private)" : $"Search favorited posts ({tag})")
-		: "User unavailable";
+		? LocalizationService.Instance.Format(
+			User?.EnablePrivacyMode == true
+				? LocKeys.E621_Comment_SearchFavoritesPrivateToolTip
+				: LocKeys.E621_Comment_SearchFavoritesToolTip,
+			tag)
+		: LocalizationService.Instance.GetString(LocKeys.E621_Comment_UserUnavailable);
 
 	public string? RoleBadgeText {
 		get {
 			if (User?.IsBanned == true) {
-				return "Banned";
+				return LocalizationService.Instance.GetString(LocKeys.E621_Comment_Banned);
 			}
 			string? level = User?.LevelString?.Trim();
 			if (string.IsNullOrEmpty(level) || string.Equals(level, "Member", StringComparison.OrdinalIgnoreCase)) {
 				return null;
 			}
-			return level;
+			return LocalizeUserLevel(level);
 		}
 	}
 
 	public bool HasRoleBadge => !string.IsNullOrEmpty(RoleBadgeText);
 
-	public string AuthorToolTip => $"{CreatorDisplayName} · {User?.LevelString.NotBlankCheck() ?? "Member"} (#{Comment.CreatorId})";
+	public string AuthorToolTip => LocalizationService.Instance.Format(
+		LocKeys.E621_Comment_AuthorToolTip,
+		CreatorDisplayName,
+		LocalizeUserLevel(User?.LevelString.NotBlankCheck() ?? "Member"),
+		Comment.CreatorId);
 
 	public bool IsLoggedIn => PostInteractionService.IsLoggedIn(ModuleType);
 
@@ -162,30 +196,32 @@ public class E621CommentViewModel : BindableBase, IDisposable {
 				return created;
 			}
 			string updated = Comment.UpdatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-			return $"{created}\nEdited: {updated}";
+			return LocalizationService.Instance.Format(LocKeys.E621_Comment_EditedToolTip, created, updated);
 		}
 	}
 
 	internal static string FormatRelativeTime(DateTime createdAt, DateTime utcNow) {
+		LocalizationService loc = LocalizationService.Instance;
 		DateTime createdUtc = createdAt.Kind == DateTimeKind.Utc ? createdAt : createdAt.ToUniversalTime();
 		TimeSpan elapsed = utcNow - createdUtc;
 		if (elapsed.TotalSeconds < 60) {
-			return "just now";
+			return loc.GetString(LocKeys.E621_Header_JustNow);
 		}
 		if (elapsed.TotalMinutes < 60) {
-			return $"{(int)elapsed.TotalMinutes}m ago";
+			return loc.Format(LocKeys.E621_Header_MinutesAgo, (int)elapsed.TotalMinutes);
 		}
 		if (elapsed.TotalHours < 24) {
-			return $"{(int)elapsed.TotalHours}h ago";
+			return loc.Format(LocKeys.E621_Header_HoursAgo, (int)elapsed.TotalHours);
 		}
 		if (elapsed.TotalDays < 30) {
-			return $"{(int)elapsed.TotalDays}d ago";
+			return loc.Format(LocKeys.E621_Header_DaysAgo, (int)elapsed.TotalDays);
 		}
 		DateTime local = createdUtc.ToLocalTime();
 		DateTime nowLocal = utcNow.ToLocalTime();
-		return local.Year == nowLocal.Year
-			? local.ToString("MMM d", CultureInfo.InvariantCulture)
-			: local.ToString("MMM d, yyyy", CultureInfo.InvariantCulture);
+		string format = loc.GetString(local.Year == nowLocal.Year
+			? LocKeys.E621_Comment_DateSameYearFormat
+			: LocKeys.E621_Comment_DateOtherYearFormat);
+		return local.ToString(format, CultureInfo.InvariantCulture);
 	}
 
 	internal static string FormatJoinedSummary(DateTime? createdAt, DateTime utcNow) {
@@ -193,21 +229,22 @@ public class E621CommentViewModel : BindableBase, IDisposable {
 			return string.Empty;
 		}
 
+		LocalizationService loc = LocalizationService.Instance;
 		DateTime createdUtc = createdAt.Value.Kind == DateTimeKind.Utc ? createdAt.Value : createdAt.Value.ToUniversalTime();
 		DateTime local = createdUtc.ToLocalTime();
 		TimeSpan elapsed = utcNow - createdUtc;
 		string age;
 		if (elapsed.TotalDays < 1) {
-			age = "today";
+			age = loc.GetString(LocKeys.E621_Comment_Today);
 		} else if (elapsed.TotalDays < 30) {
-			age = $"{(int)elapsed.TotalDays}d ago";
+			age = loc.Format(LocKeys.E621_Header_DaysAgo, (int)elapsed.TotalDays);
 		} else if (elapsed.TotalDays < 365) {
-			age = $"{(int)(elapsed.TotalDays / 30)}mo ago";
+			age = loc.Format(LocKeys.E621_Header_MonthsAgo, (int)(elapsed.TotalDays / 30));
 		} else {
-			age = $"{(int)(elapsed.TotalDays / 365)}y ago";
+			age = loc.Format(LocKeys.E621_Header_YearsAgo, (int)(elapsed.TotalDays / 365));
 		}
 
-		return $"{local:yyyy-MM-dd} ({age})";
+		return loc.Format(LocKeys.E621_Comment_JoinedSummary, local.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), age);
 	}
 
 	internal static string FormatJoinedToolTip(DateTime? createdAt, DateTime nowLocal) {
@@ -217,7 +254,10 @@ public class E621CommentViewModel : BindableBase, IDisposable {
 
 		DateTime local = createdAt.Value.Kind == DateTimeKind.Utc ? createdAt.Value.ToLocalTime() : createdAt.Value;
 		int days = Math.Max(0, (int)(nowLocal.Date - local.Date).TotalDays);
-		return $"Joined on {local:yyyy-MM-dd} ({days:N0} days ago)";
+		return LocalizationService.Instance.Format(
+			LocKeys.E621_Comment_JoinedToolTip,
+			local.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+			days);
 	}
 
 	internal static string FormatDTextQuote(string authorName, int creatorId, string? body) {
@@ -336,7 +376,7 @@ public class E621CommentViewModel : BindableBase, IDisposable {
 		if (args.HasCompleted) {
 			ApplyAvatar(sender);
 		} else if (args.HasError) {
-			LoadingStatus.Error(args.Exception?.Message ?? "Loading Error");
+			LoadingStatus.Error(args.Exception?.Message ?? LocalizationService.Instance.GetString(LocKeys.E621_Comment_LoadingError));
 		}
 	}
 
@@ -368,7 +408,7 @@ public class E621CommentViewModel : BindableBase, IDisposable {
 		string body = Comment.Body ?? string.Empty;
 		if (body.IsNotBlank()) {
 			body.CopyToClipboard();
-			onToast?.Invoke("Copied comment");
+			onToast?.Invoke(LocalizationService.Instance.GetString(LocKeys.E621_Comment_CopiedCommentToast));
 		}
 	}
 
@@ -439,6 +479,13 @@ public class E621CommentViewModel : BindableBase, IDisposable {
 		if (!IsDisposed) {
 			IsUserDetailLoading = loading;
 		}
+	}
+
+	public void RefreshLocalization() {
+		RaisePropertyChanged(() => CreatorIdLabel);
+		RaisePropertyChanged(() => RelativeTimeText);
+		RaisePropertyChanged(() => FullTimestampToolTip);
+		RaiseUserCardProperties();
 	}
 
 	private void RaiseUserCardProperties() {
@@ -518,7 +565,7 @@ public class E621CommentViewModel : BindableBase, IDisposable {
 	private void CopyUsername() {
 		if (EffectiveCreatorName is string name) {
 			name.CopyToClipboard();
-			onToast?.Invoke($"Copied username {name}");
+			onToast?.Invoke(LocalizationService.Instance.Format(LocKeys.E621_Comment_CopiedUsernameToast, name));
 		}
 	}
 
@@ -528,7 +575,7 @@ public class E621CommentViewModel : BindableBase, IDisposable {
 	private void CopyUserId() {
 		if (Comment.CreatorId > 0) {
 			Comment.CreatorId.ToString(CultureInfo.InvariantCulture).CopyToClipboard();
-			onToast?.Invoke($"Copied user ID #{Comment.CreatorId}");
+			onToast?.Invoke(LocalizationService.Instance.Format(LocKeys.E621_Comment_CopiedUserIdToast, Comment.CreatorId));
 		}
 	}
 
@@ -538,7 +585,7 @@ public class E621CommentViewModel : BindableBase, IDisposable {
 	private void CopyUserProfileUrl() {
 		if (UserProfileUrl is string url) {
 			url.CopyToClipboard();
-			onToast?.Invoke("Copied user profile link");
+			onToast?.Invoke(LocalizationService.Instance.GetString(LocKeys.E621_Comment_CopiedProfileLinkToast));
 		}
 	}
 

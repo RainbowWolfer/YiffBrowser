@@ -9,6 +9,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using YiffBrowser.BaseFramework.Attributes;
 using YiffBrowser.BaseFramework.Controls;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.Strings;
 using YiffBrowser.E621.Controls;
@@ -792,9 +793,10 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	public bool CanSyncAccount => IsLoggedIn && !IsAccountSyncing;
 	public bool IsSelectedBlockGroupSyncing => SelectedBlockGroup?.IsAccount == true && IsAccountSyncing;
 	public bool CanEditSelectedBlockGroup => SelectedBlockGroup != null && !IsSelectedBlockGroupSyncing;
-	public string PushAccountToolTip => HasPendingAccountUpload
-		? "Push blacklist to cloud (unpushed local changes)"
-		: "Push blacklist to cloud";
+	public string PushAccountToolTip => LocalizationService.Instance.GetString(
+		HasPendingAccountUpload
+			? LocKeys.E621_TagsManagement_PushAccountPendingToolTip
+			: LocKeys.E621_TagsManagement_PushAccountToolTip);
 
 	public bool IsFollowSyncing => service?.IsFollowSyncing == true;
 	public bool HasPendingFollowUpload => service?.HasPendingFollowUpload == true;
@@ -802,20 +804,21 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	public bool CanSyncFollow => IsLoggedIn && !IsFollowSyncing;
 	public bool IsSelectedHighlightGroupSyncing => SelectedHighlightGroup?.IsFollow == true && IsFollowSyncing;
 	public bool CanEditSelectedHighlightGroup => SelectedHighlightGroup != null && !IsSelectedHighlightGroupSyncing;
-	public string PushFollowToolTip => HasPendingFollowUpload
-		? "Push followed tags to cloud (unpushed local changes)"
-		: "Push followed tags to cloud";
+	public string PushFollowToolTip => LocalizationService.Instance.GetString(
+		HasPendingFollowUpload
+			? LocKeys.E621_TagsManagement_PushFollowPendingToolTip
+			: LocKeys.E621_TagsManagement_PushFollowToolTip);
 
 	public string? BlacklistSyncError => service?.BlacklistSyncError;
 	public string? FollowSyncError => service?.FollowSyncError;
 	public bool CanUndoAccountPull => service?.CanUndoAccountPull == true && !IsAccountSyncing;
 	public bool CanUndoFollowPull => service?.CanUndoFollowPull == true && !IsFollowSyncing;
 	public string UndoAccountPullToolTip => service?.CanUndoAccountPull == true
-		? $"Undo last pull (restore {service.AccountUndoRuleCount} {(service.AccountUndoRuleCount == 1 ? "rule" : "rules")})"
-		: "Undo last pull";
+		? LocalizationService.Instance.Format(LocKeys.E621_TagsManagement_UndoLastPullCount, service.AccountUndoRuleCount)
+		: LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_UndoLastPull);
 	public string UndoFollowPullToolTip => service?.CanUndoFollowPull == true
-		? $"Undo last pull (restore {service.FollowUndoRuleCount} {(service.FollowUndoRuleCount == 1 ? "rule" : "rules")})"
-		: "Undo last pull";
+		? LocalizationService.Instance.Format(LocKeys.E621_TagsManagement_UndoLastPullCount, service.FollowUndoRuleCount)
+		: LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_UndoLastPull);
 	public int TotalBlockRuleCount => BlockGroups.Sum(g => g.RuleCount);
 	public int TotalHighlightRuleCount => HighlightGroups.Sum(g => g.RuleCount);
 
@@ -831,9 +834,10 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 
 	public bool HasHiddenPosts => TotalHiddenPostsCount > 0;
 	public bool HasFilteredHiddenPosts => FilteredHiddenPosts.Count > 0;
-	public string HiddenPostsEmptyMessage => TotalHiddenPostsCount == 0
-		? "No hidden posts yet. Right-click any post and choose Hide Post."
-		: "No hidden posts match your filter.";
+	public string HiddenPostsEmptyMessage => LocalizationService.Instance.GetString(
+		TotalHiddenPostsCount == 0
+			? LocKeys.E621_TagsManagement_HiddenEmpty
+			: LocKeys.E621_TagsManagement_HiddenEmptyFiltered);
 
 	public string HiddenPostsFilterText {
 		get => GetProperty(() => HiddenPostsFilterText);
@@ -856,8 +860,8 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	public int SelectedHiddenPostCount => selectedHiddenPostIds.Count;
 	public bool HasSelectedHiddenPosts => selectedHiddenPostIds.Count > 0;
 	public string UnhideSelectedHeader => SelectedHiddenPostCount > 0
-		? $"Unhide Selected ({SelectedHiddenPostCount})"
-		: "Unhide Selected";
+		? LocalizationService.Instance.Format(LocKeys.E621_TagsManagement_HiddenUnhideSelectedCount, SelectedHiddenPostCount)
+		: LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_HiddenUnhideSelected);
 
 	public bool IsClearAllHiddenConfirmOpen {
 		get => GetProperty(() => IsClearAllHiddenConfirmOpen);
@@ -895,6 +899,28 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		}
 
 		RebuildHiddenPosts();
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
+	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
+		foreach (BlockGroupItem group in BlockGroups) {
+			group.RefreshLocalization();
+		}
+		foreach (HighlightGroupItem group in HighlightGroups) {
+			group.RefreshLocalization();
+		}
+		foreach (GlyphChoiceItem glyph in GlyphChoices) {
+			glyph.RefreshLocalization();
+		}
+		RaiseSyncProperties();
+		RaiseHiddenPostsUiProperties();
 	}
 
 	public void FocusHighlightRule(string? groupId = null, string? ruleId = null) {
@@ -918,6 +944,10 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	}
 
 	public override void Dispose() {
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		FlushPendingHighlightEditNotify();
 		CloseAutocomplete();
 		if (service != null) {
@@ -1202,7 +1232,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		TagBlockGroupState group;
 		suppressServiceRebuild++;
 		try {
-			group = service.AddBlockGroup("Group");
+			group = service.AddBlockGroup(LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_DefaultGroupName));
 		} finally {
 			suppressServiceRebuild--;
 		}
@@ -1244,7 +1274,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		TagBlockGroupState copy;
 		suppressServiceRebuild++;
 		try {
-			copy = service.AddBlockGroup($"{source.Name} Copy");
+			copy = service.AddBlockGroup(LocalizationService.Instance.Format(LocKeys.E621_TagsManagement_GroupCopySuffix, source.Name));
 			copy.Rules = [.. source.State.Rules];
 			service.NotifyChanged();
 		} finally {
@@ -1378,7 +1408,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		HighlightGroupState group;
 		suppressServiceRebuild++;
 		try {
-			group = service.AddHighlightGroup("Group");
+			group = service.AddHighlightGroup(LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_DefaultGroupName));
 		} finally {
 			suppressServiceRebuild--;
 		}
@@ -1558,7 +1588,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		}
 
 		item.PostId.ToString().CopyToClipboard();
-		MainViewModel.ShowToast($"Copied Post ID #{item.PostId}");
+		MainViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Header_CopiedPostIdToast, item.PostId));
 	}
 
 	private DelegateCommand<HiddenPostRowItem?>? unhidePostCommand;
@@ -1569,7 +1599,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		}
 
 		if (hiddenPostsService.Unhide(item.PostId)) {
-			MainViewModel.ShowToast($"Unhid post #{item.PostId}");
+			MainViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_TagsManagement_HiddenUnhidSingleToast, item.PostId));
 		}
 	}
 
@@ -1604,7 +1634,9 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		selectedHiddenPostIds.Clear();
 		int removed = hiddenPostsService.UnhideMany(ids);
 		if (removed > 0) {
-			MainViewModel.ShowToast(removed == 1 ? $"Unhid post #{ids[0]}" : $"Unhid {removed} posts");
+			MainViewModel.ShowToast(removed == 1
+				? LocalizationService.Instance.Format(LocKeys.E621_TagsManagement_HiddenUnhidSingleToast, ids[0])
+				: LocalizationService.Instance.Format(LocKeys.E621_TagsManagement_HiddenUnhidMultipleToast, removed));
 		}
 	}
 
@@ -1628,7 +1660,9 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		selectedHiddenPostIds.Clear();
 		int removed = hiddenPostsService.ClearAll();
 		if (removed > 0) {
-			MainViewModel.ShowToast(removed == 1 ? "Unhid 1 post" : $"Unhid all {removed} posts");
+			MainViewModel.ShowToast(removed == 1
+				? LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_HiddenUnhidAllSingleToast)
+				: LocalizationService.Instance.Format(LocKeys.E621_TagsManagement_HiddenUnhidAllMultipleToast, removed));
 		}
 	}
 
@@ -1641,7 +1675,9 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 
 		bool added = hiddenPostsService.HideById(postId);
 		AddHiddenPostIdText = string.Empty;
-		MainViewModel.ShowToast(added ? $"Hidden post #{postId}" : $"Post #{postId} is already hidden");
+		MainViewModel.ShowToast(added
+			? LocalizationService.Instance.Format(LocKeys.E621_Posts_HiddenSingleToast, postId)
+			: LocalizationService.Instance.Format(LocKeys.E621_TagsManagement_HiddenAlreadyHiddenToast, postId));
 	}
 
 	internal static bool TryParsePostIdInput(string? raw, out int postId) {

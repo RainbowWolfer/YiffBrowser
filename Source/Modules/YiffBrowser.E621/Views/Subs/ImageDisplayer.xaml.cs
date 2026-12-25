@@ -11,6 +11,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Shortcuts;
@@ -20,6 +21,7 @@ using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.Views;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Views.Subs;
 
@@ -164,15 +166,15 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 			}
 
 			if (IsLoadingNotes) {
-				return "Loading notes…";
+				return LocalizationService.Instance.GetString(LocKeys.E621_Detail_NotesLoading);
 			}
 
 			if (NotesLoadFailed) {
-				return "Couldn't load notes — click to retry";
+				return LocalizationService.Instance.GetString(LocKeys.E621_Media_NotesLoadFailed);
 			}
 
 			if (noteSource.Length > 0 && Notes.Count == 0) {
-				return "Placing notes…";
+				return LocalizationService.Instance.GetString(LocKeys.E621_Media_NotesPlacing);
 			}
 
 			return null;
@@ -200,9 +202,17 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		InitializeComponent();
 		Loaded += (_, _) => {
 			HookShowNotesPreference(true);
+			WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+				LocalizationService.Instance,
+				nameof(ILocalizationService.LanguageChanged),
+				OnLanguageChanged);
 			RestoreAfterLoad();
 		};
 		Unloaded += (_, _) => {
+			WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
+				LocalizationService.Instance,
+				nameof(ILocalizationService.LanguageChanged),
+				OnLanguageChanged);
 			HookShowNotesPreference(false);
 			CleanupOnUnload();
 		};
@@ -214,6 +224,8 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		PreviewKeyDown += ImageDisplayer_PreviewKeyDown;
 		PreviewMouseLeftButtonDown += ImageDisplayer_PreviewMouseLeftButtonDown;
 	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) => RaiseNotesUi();
 
 	private void CleanupOnUnload() {
 		Unbind();
@@ -361,7 +373,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 			if (HasDecodedImage(sample) || HasDecodedImage(preview)) {
 				LoadingStatus.Done();
 			} else {
-				LoadingStatus.ErrorClose("No image URL available");
+				LoadingStatus.ErrorClose(LocalizationService.Instance.GetString(LocKeys.E621_Media_NoImageUrl));
 			}
 			return;
 		}
@@ -502,7 +514,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 				IsFileReady = true;
 			}
 		} else if (args.HasError) {
-			LoadingStatus.Error($"Loading Error : {args.Exception?.Message}");
+			LoadingStatus.Error(LocalizationService.Instance.Format(LocKeys.E621_Media_LoadingErrorFormat, args.Exception?.Message ?? string.Empty));
 		} else {
 			long totalBytes = args.TotalBytes > 0 ? args.TotalBytes : fileSize;
 			double? progress = args.Stage == CacheLoadingStage.Downloading && totalBytes > 0
@@ -557,7 +569,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		System.Windows.Media.Imaging.BitmapSource? bitmap = (System.Windows.Media.Imaging.BitmapSource?)ImageViewer.BitmapImage
 			?? ImageViewer.GifImage?.GetPreviewBitmap();
 		if (bitmap != null && PostImageClipboardHelper.CopyBitmapToClipboard(bitmap)) {
-			(DataContext as PostDetailViewModel)?.ParentViewModel?.TabItem.ParentViewModel.ShowToast("Copied image to clipboard");
+			(DataContext as PostDetailViewModel)?.ParentViewModel?.TabItem.ParentViewModel.ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_Clipboard_CopiedImage));
 		}
 	}
 	private bool CanCopyImage() => ImageViewer.BitmapImage != null || ImageViewer.GifImage != null;

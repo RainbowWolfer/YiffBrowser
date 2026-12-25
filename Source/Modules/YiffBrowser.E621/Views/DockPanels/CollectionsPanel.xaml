@@ -7,8 +7,10 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:wpf="RW.Common.WPF"
 	d:DataContext="{d:DesignInstance Type=local:CollectionsPanelViewModel}"
 	d:DesignHeight="300"
@@ -38,7 +40,7 @@
 					Height="28"
 					Margin="0,0,6,0"
 					VerticalContentAlignment="Center"
-					hc:InfoElement.Placeholder="New collection name..."
+					hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_NewNamePlaceholder}}"
 					KeyDown="NewCollectionNameBox_KeyDown"
 					Text="{Binding NewCollectionName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 				<Button
@@ -46,15 +48,15 @@
 					Height="28"
 					Padding="10,0"
 					Command="{Binding CreateCollectionCommand}"
-					ToolTip="Create a new local collection">
-					<bf:HorizontalIconText IconName="Add_Regular" Spacing="5" Text="Create"/>
+					ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_CreateToolTip}}">
+					<bf:HorizontalIconText IconName="Add_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_Create}}"/>
 				</Button>
 				<Button
 					Height="28"
 					Margin="6,0,0,0"
 					Padding="8,0"
 					Command="{Binding RefreshCommand}"
-					ToolTip="Refresh collections">
+					ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_RefreshToolTip}}">
 					<icons:IconView Icon="ArrowClockwise_Regular"/>
 				</Button>
 			</StackPanel>
@@ -91,23 +93,23 @@
 										bf:IconExtension.Icon="Open_Regular"
 										Command="{StaticResource OpenCollectionCommand}"
 										CommandParameter="{Binding}"
-										Header="Open in New Tab"/>
+										Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenInNewTab}}"/>
 									<MenuItem
 										bf:IconExtension.Icon="TabAdd_Regular"
 										Command="{StaticResource OpenCollectionInBackgroundCommand}"
 										CommandParameter="{Binding}"
-										Header="Open in Background Tab"/>
+										Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenInBackgroundTab}}"/>
 									<Separator/>
 									<MenuItem
 										bf:IconExtension.Icon="Edit_Regular"
 										Command="{StaticResource RenameCollectionCommand}"
 										CommandParameter="{Binding}"
-										Header="Rename..."/>
+										Header="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_RenameEllipsis}}"/>
 									<MenuItem
 										bf:IconExtension.Icon="Delete_Regular"
 										Command="{StaticResource DeleteCollectionCommand}"
 										CommandParameter="{Binding}"
-										Header="Delete"/>
+										Header="{loc:Tr Key={x:Static str:LocKeys.Common_Delete}}"/>
 								</ContextMenu>
 							</Setter.Value>
 						</Setter>
@@ -115,7 +117,7 @@
 				</DataGrid.RowStyle>
 
 				<DataGrid.Columns>
-					<DataGridTemplateColumn Width="*" Header="Collection">
+					<DataGridTemplateColumn Width="*" Header="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_ColCollection}}">
 						<DataGridTemplateColumn.CellTemplate>
 							<DataTemplate>
 								<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -136,12 +138,12 @@
 							</DataTemplate>
 						</DataGridTemplateColumn.CellTemplate>
 					</DataGridTemplateColumn>
-					<DataGridTextColumn Width="100" Binding="{Binding CountLabel}" Header="Posts"/>
-					<DataGridTextColumn Width="160" Binding="{Binding UpdatedAt, StringFormat=g}" Header="Updated"/>
-					<DataGridTemplateColumn Width="210" Header="Actions">
+					<DataGridTextColumn Width="Auto" MinWidth="100" Binding="{Binding CountLabel}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_ColPosts}}"/>
+					<DataGridTextColumn Width="Auto" MinWidth="160" Binding="{Binding UpdatedAt, StringFormat=g}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_ColUpdated}}"/>
+					<DataGridTemplateColumn Width="Auto" MinWidth="210" Header="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_ColActions}}">
 						<DataGridTemplateColumn.CellTemplate>
 							<DataTemplate>
-								<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+								<StackPanel Margin="0,0,6,0" Orientation="Horizontal" VerticalAlignment="Center">
 									<Button
 										Height="23"
 										Padding="6,0"
@@ -150,8 +152,8 @@
 										Background="Transparent"
 										Command="{StaticResource OpenCollectionCommand}"
 										CommandParameter="{Binding}"
-										ToolTip="Open collection in a tab">
-										<bf:HorizontalIconText IconName="Open_Regular" Spacing="4" Text="Open"/>
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_OpenToolTip}}">
+										<bf:HorizontalIconText IconName="Open_Regular" Spacing="4" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
 									</Button>
 									<Button
 										Height="23"
@@ -162,8 +164,8 @@
 										Background="Transparent"
 										Command="{StaticResource RenameCollectionCommand}"
 										CommandParameter="{Binding}"
-										ToolTip="Rename collection">
-										<bf:HorizontalIconText IconName="Edit_Regular" Spacing="4" Text="Rename"/>
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_RenameToolTip}}">
+										<bf:HorizontalIconText IconName="Edit_Regular" Spacing="4" Text="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_Rename}}"/>
 									</Button>
 									<Button
 										Height="23"
@@ -174,7 +176,7 @@
 										Background="Transparent"
 										Command="{StaticResource DeleteCollectionCommand}"
 										CommandParameter="{Binding}"
-										ToolTip="Delete collection">
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_DeleteToolTip}}">
 										<icons:IconView Foreground="{DynamicResource DangerBrush}" Icon="Delete_Regular"/>
 									</Button>
 								</StackPanel>
@@ -196,12 +198,12 @@
 					FontSize="14"
 					FontWeight="SemiBold"
 					Opacity="0.8"
-					Text="No local collections yet"/>
+					Text="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_EmptyTitle}}"/>
 				<TextBlock
 					HorizontalAlignment="Center"
 					FontSize="12"
 					Opacity="0.6"
-					Text="Create one above, or right-click any post card → Add to Collection."/>
+					Text="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_EmptyHint}}"/>
 			</StackPanel>
 		</Grid>
 	</Grid>

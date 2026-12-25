@@ -5,8 +5,10 @@
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Controls"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:wpf="RW.Common.WPF"
 	d:DesignHeight="50"
 	d:DesignWidth="200"
@@ -58,7 +60,7 @@
 					<MenuItem x:Name="CopyItem"
 						bf:IconExtension.Icon="Copy_Regular"
 						Click="CopyItem_Click"
-						Header="Copy"/>
+						Header="{loc:Tr Key={x:Static str:LocKeys.Common_Copy}}"/>
 				</ContextMenu>
 			</Button.ContextMenu>
 

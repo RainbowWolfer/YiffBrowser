@@ -805,6 +805,9 @@ internal partial class E621MainViewModel(
 		foreach (PostTabItem tab in Tabs) {
 			tab.RefreshLocalization();
 		}
+		foreach (BookmarkNode root in BookmarkRoots) {
+			root.RefreshLocalization();
+		}
 		RebuildRecentClosedMenu();
 		if (IsTabSwitcherVisible) {
 			PostTabItem? selected = SelectedTabSwitcherItem?.Tab;

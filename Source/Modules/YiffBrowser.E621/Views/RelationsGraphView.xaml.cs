@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Extensions;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.E621.Helpers;
@@ -17,6 +18,7 @@ using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
 using YiffBrowser.E621.Views.Subs;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Views;
 
@@ -611,49 +613,50 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 			menu.Style = customStyle;
 		}
 
-		MenuItem openItem = CreateMenuItem("Open", IconNameEnum.Open_Regular, ShortcutActions.NavConfirm);
+		LocalizationService loc = LocalizationService.Instance;
+		MenuItem openItem = CreateMenuItem(loc.GetString(LocKeys.Common_Open), IconNameEnum.Open_Regular, ShortcutActions.NavConfirm);
 		openItem.Click += (_, _) => viewModel.OpenNode(node);
 		menu.Items.Add(openItem);
 
-		MenuItem openNewTab = CreateMenuItem("Open in New Tab", IconNameEnum.TabAdd_Regular);
+		MenuItem openNewTab = CreateMenuItem(loc.GetString(LocKeys.E621_Posts_OpenInNewTab), IconNameEnum.TabAdd_Regular);
 		openNewTab.IsEnabled = !node.Post.HasNoValidURLs();
 		openNewTab.Click += (_, _) => viewModel.OpenNodeInNewTab(node.Post, activate: true);
 		menu.Items.Add(openNewTab);
 
-		MenuItem openBgTab = CreateMenuItem("Open in Background Tab", IconNameEnum.TabAdd_Regular);
+		MenuItem openBgTab = CreateMenuItem(loc.GetString(LocKeys.E621_Posts_OpenInBackgroundTab), IconNameEnum.TabAdd_Regular);
 		openBgTab.IsEnabled = !node.Post.HasNoValidURLs();
 		openBgTab.Click += (_, _) => viewModel.OpenNodeInNewTab(node.Post, activate: false);
 		menu.Items.Add(openBgTab);
 
-		MenuItem openBrowser = CreateMenuItem("Open in Browser", IconNameEnum.Globe_Regular, ShortcutActions.RelationsOpenInBrowser);
+		MenuItem openBrowser = CreateMenuItem(loc.GetString(LocKeys.E621_Posts_OpenInBrowser), IconNameEnum.Globe_Regular, ShortcutActions.RelationsOpenInBrowser);
 		openBrowser.Click += (_, _) => viewModel.OpenPostInBrowser(node.Post);
 		menu.Items.Add(openBrowser);
 
 		menu.Items.Add(new Separator());
 
-		MenuItem addToCollection = CreateMenuItem("Add to Collection", IconNameEnum.Bookmark_Regular);
+		MenuItem addToCollection = CreateMenuItem(loc.GetString(LocKeys.E621_Posts_AddToCollection), IconNameEnum.Bookmark_Regular);
 		PopulateAddToCollectionSubmenu(addToCollection, node.Post);
 		menu.Items.Add(addToCollection);
 
 		menu.Items.Add(new Separator());
 
-		MenuItem downloadItem = CreateMenuItem("Quick Download", IconNameEnum.ArrowDownload_Regular, ShortcutActions.RelationsDownloadFocused);
+		MenuItem downloadItem = CreateMenuItem(loc.GetString(LocKeys.E621_Posts_QuickDownload), IconNameEnum.ArrowDownload_Regular, ShortcutActions.RelationsDownloadFocused);
 		downloadItem.IsEnabled = node.CanDownload;
 		downloadItem.Click += (_, _) => viewModel.DownloadPost(node.Post);
 		menu.Items.Add(downloadItem);
 
 		menu.Items.Add(new Separator());
 
-		MenuItem copyImage = CreateMenuItem("Copy Image", IconNameEnum.Image_Regular, ShortcutActions.RelationsCopyImage);
+		MenuItem copyImage = CreateMenuItem(loc.GetString(LocKeys.E621_Posts_CopyImage), IconNameEnum.Image_Regular, ShortcutActions.RelationsCopyImage);
 		copyImage.IsEnabled = !node.Post.HasNoValidURLs();
 		copyImage.Click += async (_, _) => await viewModel.CopyPostImageAsync(node.Post);
 		menu.Items.Add(copyImage);
 
-		MenuItem copyId = CreateMenuItem("Copy Post ID", IconNameEnum.Copy_Regular);
+		MenuItem copyId = CreateMenuItem(loc.GetString(LocKeys.E621_Posts_CopyPostId), IconNameEnum.Copy_Regular);
 		copyId.Click += (_, _) => viewModel.CopyPostId(node.Post);
 		menu.Items.Add(copyId);
 
-		MenuItem copyLink = CreateMenuItem("Copy Post Link", IconNameEnum.Link_Regular, ShortcutActions.RelationsCopyLink);
+		MenuItem copyLink = CreateMenuItem(loc.GetString(LocKeys.E621_Posts_CopyPostLink), IconNameEnum.Link_Regular, ShortcutActions.RelationsCopyLink);
 		copyLink.Click += (_, _) => viewModel.CopyPostLink(node.Post);
 		menu.Items.Add(copyLink);
 
@@ -661,7 +664,7 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 			menu.Items.Add(new Separator());
 			bool revealed = node.IsBlacklistedRevealed;
 			MenuItem toggleReveal = CreateMenuItem(
-				revealed ? "Hide Blacklisted Preview" : "Reveal Blacklisted Preview",
+				loc.GetString(revealed ? LocKeys.E621_RelationsGraph_HideBlacklistedPreview : LocKeys.E621_RelationsGraph_RevealBlacklistedPreview),
 				revealed ? IconNameEnum.Block : IconNameEnum.EyeOpen
 			);
 			toggleReveal.Click += (_, _) => node.IsBlacklistedRevealed = !node.IsBlacklistedRevealed;
@@ -678,13 +681,14 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 	}
 
 	private void PopulateAddToCollectionSubmenu(MenuItem addMenu, E621Post post) {
+		LocalizationService loc = LocalizationService.Instance;
 		addMenu.Items.Clear();
 		LocalCollectionService service = LocalCollectionService.Get(viewModel.ModuleType);
 		IReadOnlyList<LocalCollection> collections = service.GetAll();
 
 		if (collections.Count == 0) {
 			addMenu.Items.Add(new MenuItem {
-				Header = "(No collections yet)",
+				Header = loc.GetString(LocKeys.E621_Posts_NoCollectionsYet),
 				IsEnabled = false,
 			});
 		} else {
@@ -701,9 +705,9 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 		}
 
 		addMenu.Items.Add(new Separator());
-		MenuItem createNew = CreateMenuItem("New Collection...", IconNameEnum.Add_Regular);
+		MenuItem createNew = CreateMenuItem(loc.GetString(LocKeys.E621_Posts_NewCollectionEllipsis), IconNameEnum.Add_Regular);
 		createNew.Click += (_, _) => {
-			string? name = LocalCollectionDialogs.PromptName(Window.GetWindow(this), "New Collection", string.Empty);
+			string? name = LocalCollectionDialogs.PromptName(Window.GetWindow(this), loc.GetString(LocKeys.E621_Collections_NewCollectionTitle), string.Empty);
 			if (!string.IsNullOrWhiteSpace(name)) {
 				viewModel.PostsHost?.CreateCollectionWithPosts([post], name);
 			}

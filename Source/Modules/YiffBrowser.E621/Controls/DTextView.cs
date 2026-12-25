@@ -13,11 +13,13 @@ using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Extensions;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.DText;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.ViewModels;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Controls;
 
@@ -154,17 +156,27 @@ public class DTextView : Control {
 		if (themeToken == null) {
 			themeToken = IoC.EventAggregator.GetEvent<ThemeChangedEvent>().Subscribe(_ => RebuildContent());
 		}
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		if (blocksHost != null && blocksHost.Children.Count == 0 && !string.IsNullOrWhiteSpace(DText) && !IsRawMode) {
 			RebuildContent();
 		}
 	}
 
 	private void OnUnloaded(object sender, RoutedEventArgs e) {
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		if (themeToken != null) {
 			IoC.EventAggregator.GetEvent<ThemeChangedEvent>().Unsubscribe(themeToken);
 			themeToken = null;
 		}
 	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) => RebuildContent();
 
 	public override void OnApplyTemplate() {
 		if (rawTextBox != null) {
@@ -374,7 +386,7 @@ public class DTextView : Control {
 				FontSize = SnapToEvenFontSize(FontSize * 0.88, 12.0),
 				FontWeight = FontWeights.SemiBold,
 			};
-			Run authorRun = new($"{quote.Author} wrote:");
+			Run authorRun = new(LocalizationService.Instance.Format(LocKeys.E621_DText_QuoteAuthorWrote, quote.Author));
 			authorRun.SetResourceReference(TextElement.ForegroundProperty, "SecondaryTextBrush");
 			authorPara.Inlines.Add(authorRun);
 			section.Blocks.Add(authorPara);
@@ -765,7 +777,7 @@ public class DTextView : Control {
 			HorizontalAlignment = HorizontalAlignment.Right,
 			VerticalAlignment = VerticalAlignment.Top,
 			Margin = new Thickness(0, -2, -2, 0),
-			ToolTip = "Copy code",
+			ToolTip = LocalizationService.Instance.GetString(LocKeys.E621_DText_CopyCode),
 			IsTabStop = false,
 			Cursor = Cursors.Hand,
 		};
@@ -776,7 +788,7 @@ public class DTextView : Control {
 		DispatcherTimer? resetTimer = null;
 		copyButton.Click += (_, _) => {
 			codeBlock.Code.CopyToClipboard();
-			(MainViewModel ?? DTextLinkNavigator.ResolveMainViewModel(this))?.ShowToast("Copied code");
+			(MainViewModel ?? DTextLinkNavigator.ResolveMainViewModel(this))?.ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_DText_CopiedCodeToast));
 			copyIcon.Icon = IconNameEnum.Checkmark_Regular;
 			copyIcon.SetResourceReference(Control.ForegroundProperty, "SuccessBrush");
 			resetTimer?.Stop();
@@ -820,9 +832,10 @@ public class DTextView : Control {
 			menu.Style = menuStyle;
 		}
 
+		LocalizationService loc = LocalizationService.Instance;
 		if (clickedLink != null) {
 			if (clickedLink.SupportsInAppTab) {
-				MenuItem openNewTab = new() { Header = "Open in New Tab" };
+				MenuItem openNewTab = new() { Header = loc.GetString(LocKeys.E621_Posts_OpenInNewTab) };
 				IconExtension.SetIcon(openNewTab, IconNameEnum.Open_Regular);
 				openNewTab.Click += (_, _) => {
 					if (DTextLinkNavigator.Navigate(clickedLink, ModuleType, this, MainViewModel, openInBackground: false)) {
@@ -831,7 +844,7 @@ public class DTextView : Control {
 				};
 				menu.Items.Add(openNewTab);
 
-				MenuItem openBgTab = new() { Header = "Open in Background Tab" };
+				MenuItem openBgTab = new() { Header = loc.GetString(LocKeys.E621_Posts_OpenInBackgroundTab) };
 				IconExtension.SetIcon(openBgTab, IconNameEnum.TabAdd_Regular);
 				openBgTab.Click += (_, _) => {
 					if (DTextLinkNavigator.Navigate(clickedLink, ModuleType, this, MainViewModel, openInBackground: true)) {
@@ -841,16 +854,16 @@ public class DTextView : Control {
 				menu.Items.Add(openBgTab);
 			}
 
-			MenuItem openBrowser = new() { Header = "Open in External Browser" };
+			MenuItem openBrowser = new() { Header = loc.GetString(LocKeys.E621_DText_OpenExternalBrowser) };
 			IconExtension.SetIcon(openBrowser, IconNameEnum.Globe_Regular);
 			openBrowser.Click += (_, _) => clickedLink.ResolveWebUrl(ModuleType).OpenInBrowser();
 			menu.Items.Add(openBrowser);
 
-			MenuItem copyLink = new() { Header = "Copy Link" };
+			MenuItem copyLink = new() { Header = loc.GetString(LocKeys.E621_DText_CopyLink) };
 			IconExtension.SetIcon(copyLink, IconNameEnum.Link_Regular);
 			copyLink.Click += (_, _) => {
 				clickedLink.ResolveWebUrl(ModuleType).CopyToClipboard();
-				(MainViewModel ?? DTextLinkNavigator.ResolveMainViewModel(this))?.ShowToast("Copied link");
+				(MainViewModel ?? DTextLinkNavigator.ResolveMainViewModel(this))?.ShowToast(loc.GetString(LocKeys.E621_DText_CopiedLinkToast));
 			};
 			menu.Items.Add(copyLink);
 			menu.Items.Add(new Separator());
@@ -858,22 +871,22 @@ public class DTextView : Control {
 
 		string? selectedText = GetActiveSelectedText();
 		if (!string.IsNullOrEmpty(selectedText)) {
-			MenuItem copySelection = new() { Header = "Copy Selection" };
+			MenuItem copySelection = new() { Header = loc.GetString(LocKeys.E621_DText_CopySelection) };
 			IconExtension.SetIcon(copySelection, IconNameEnum.Copy_Regular);
 			copySelection.Click += (_, _) => selectedText.CopyToClipboard();
 			menu.Items.Add(copySelection);
 		}
 
 		if (!string.IsNullOrEmpty(DText)) {
-			MenuItem copyAllRaw = new() { Header = "Copy All Raw Text" };
+			MenuItem copyAllRaw = new() { Header = loc.GetString(LocKeys.E621_DText_CopyAllRawText) };
 			IconExtension.SetIcon(copyAllRaw, IconNameEnum.Copy_Regular);
 			copyAllRaw.Click += (_, _) => {
 				DText.CopyToClipboard();
-				(MainViewModel ?? DTextLinkNavigator.ResolveMainViewModel(this))?.ShowToast("Copied raw text");
+				(MainViewModel ?? DTextLinkNavigator.ResolveMainViewModel(this))?.ShowToast(loc.GetString(LocKeys.E621_DText_CopiedRawTextToast));
 			};
 			menu.Items.Add(copyAllRaw);
 
-			MenuItem toggleRaw = new() { Header = IsRawMode ? "Show Formatted" : "Show Raw Text" };
+			MenuItem toggleRaw = new() { Header = loc.GetString(IsRawMode ? LocKeys.E621_DText_ShowFormatted : LocKeys.E621_DText_ShowRawText) };
 			IconExtension.SetIcon(toggleRaw, IconNameEnum.TextFont_Regular);
 			toggleRaw.Click += (_, _) => IsRawMode = !IsRawMode;
 			menu.Items.Add(toggleRaw);

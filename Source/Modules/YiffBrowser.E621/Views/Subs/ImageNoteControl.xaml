@@ -3,7 +3,9 @@
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	d:DesignHeight="80"
 	d:DesignWidth="160"
 	Cursor="Hand"
@@ -14,9 +16,9 @@
 
 	<UserControl.ContextMenu>
 		<ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-			<MenuItem Click="ReadText_Click" Header="Read text" Visibility="{Binding IsReading, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
-			<MenuItem Click="CloseReader_Click" Header="Close reader" Visibility="{Binding IsReading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
-			<MenuItem Click="Copy_Click" Header="Copy"/>
+			<MenuItem Click="ReadText_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Media_ReadText}}" Visibility="{Binding IsReading, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+			<MenuItem Click="CloseReader_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Media_CloseReader}}" Visibility="{Binding IsReading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+			<MenuItem Click="Copy_Click" Header="{loc:Tr Key={x:Static str:LocKeys.Common_Copy}}"/>
 		</ContextMenu>
 	</UserControl.ContextMenu>
 

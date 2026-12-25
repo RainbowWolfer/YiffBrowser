@@ -13,8 +13,10 @@
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:i="clr-namespace:YiffBrowser.E621.Interfaces"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:subs="clr-namespace:YiffBrowser.E621.Views.Subs"
 	xmlns:vm="clr-namespace:YiffBrowser.E621.ViewModels"
 	xmlns:wpf="RW.Common.WPF"
@@ -52,13 +54,13 @@
 				BorderBrush="{DynamicResource BorderBrush}"
 				DockPanel.Dock="Top">
 				<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel2}">
-					<Button Padding="4,2" Command="{Binding NewBookmarkFolderCommand}" ToolTip="New Folder">
+					<Button Padding="4,2" Command="{Binding NewBookmarkFolderCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_NewFolder}}">
 						<icons:IconView Icon="FolderAdd_Regular"/>
 					</Button>
-					<Button Padding="4,2" Command="{Binding DeleteBookmarkCommand}" ToolTip="Delete selected">
+					<Button Padding="4,2" Command="{Binding DeleteBookmarkCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_DeleteSelected}}">
 						<icons:IconView Icon="Delete_Regular"/>
 					</Button>
-					<Button Padding="4,2" Command="{Binding OpenBookmarkCommand}" ToolTip="Open selected bookmark as tab">
+					<Button Padding="4,2" Command="{Binding OpenBookmarkCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_OpenSelected}}">
 						<icons:IconView Icon="Bookmark_Regular"/>
 					</Button>
 				</wpf:SpacingStackPanel>
@@ -81,7 +83,7 @@
 					d:ItemsSource="{d:SampleData ItemCount=8}">
 					<TreeView.ContextMenu>
 						<ContextMenu>
-							<MenuItem Command="{StaticResource NewBookmarkFolderCommand}" Header="New Folder"/>
+							<MenuItem Command="{StaticResource NewBookmarkFolderCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_NewFolder}}"/>
 						</ContextMenu>
 					</TreeView.ContextMenu>
 					<TreeView.ItemTemplate>
@@ -92,21 +94,21 @@
 										<MenuItem
 											Command="{StaticResource OpenBookmarkCommand}"
 											CommandParameter="{Binding}"
-											Header="Open"
+											Header="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"
 											Visibility="{Binding IsBookmark, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 										<MenuItem
 											Command="{StaticResource BeginEditBookmarkCommand}"
 											CommandParameter="{Binding}"
-											Header="Edit"
+											Header="{loc:Tr Key={x:Static str:LocKeys.Common_Edit}}"
 											Visibility="{Binding IsBookmark, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 										<MenuItem
 											Command="{StaticResource BeginRenameBookmarkCommand}"
 											CommandParameter="{Binding}"
-											Header="Rename"
+											Header="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_Rename}}"
 											Visibility="{Binding IsFolder, Converter={StaticResource Boolean2VisibilityConverter}}"/>
-										<MenuItem Command="{StaticResource NewBookmarkFolderCommand}" CommandParameter="{Binding}" Header="New Folder"/>
+										<MenuItem Command="{StaticResource NewBookmarkFolderCommand}" CommandParameter="{Binding}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_NewFolder}}"/>
 										<Separator/>
-										<MenuItem Command="{StaticResource DeleteBookmarkCommand}" CommandParameter="{Binding}" Header="Delete"/>
+										<MenuItem Command="{StaticResource DeleteBookmarkCommand}" CommandParameter="{Binding}" Header="{loc:Tr Key={x:Static str:LocKeys.Common_Delete}}"/>
 									</ContextMenu>
 								</Border.ContextMenu>
 
@@ -136,7 +138,7 @@
 										StaysOpen="True">
 										<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="220">
 											<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-												<TextBlock Text="Rename Folder"/>
+												<TextBlock Text="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_RenameFolderTitle}}"/>
 												<TextBox Text="{Binding DraftName, UpdateSourceTrigger=PropertyChanged}"/>
 												<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}" HorizontalAlignment="Right">
 													<Button
@@ -144,13 +146,13 @@
 														bf:ButtonPopupExtension.CloseOnClick="True"
 														Command="{StaticResource CancelRenameBookmarkCommand}"
 														CommandParameter="{Binding}"
-														Content="Cancel"/>
+														Content="{loc:Tr Key={x:Static str:LocKeys.Common_Cancel}}"/>
 													<Button
 														Padding="8,2"
 														bf:ButtonPopupExtension.CloseOnClick="True"
 														Command="{StaticResource ConfirmRenameBookmarkCommand}"
 														CommandParameter="{Binding}"
-														Content="Confirm"/>
+														Content="{loc:Tr Key={x:Static str:LocKeys.Common_Confirm}}"/>
 												</wpf:SpacingStackPanel>
 											</wpf:SpacingStackPanel>
 										</Border>
@@ -165,10 +167,10 @@
 										StaysOpen="True">
 										<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="260">
 											<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-												<TextBlock Text="Edit Bookmark"/>
-												<TextBlock Opacity="0.75" Text="Tags"/>
+												<TextBlock Text="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_EditBookmarkTitle}}"/>
+												<TextBlock Opacity="0.75" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_Tags}}"/>
 												<TextBox AcceptsReturn="False" Text="{Binding DraftTagsText, UpdateSourceTrigger=PropertyChanged}"/>
-												<TextBlock Opacity="0.75" Text="Page"/>
+												<TextBlock Opacity="0.75" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_Page}}"/>
 												<hc:NumericUpDown Minimum="1" Value="{Binding DraftPage, UpdateSourceTrigger=PropertyChanged}"/>
 												<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}" HorizontalAlignment="Right">
 													<Button
@@ -176,13 +178,13 @@
 														bf:ButtonPopupExtension.CloseOnClick="True"
 														Command="{StaticResource CancelEditBookmarkCommand}"
 														CommandParameter="{Binding}"
-														Content="Cancel"/>
+														Content="{loc:Tr Key={x:Static str:LocKeys.Common_Cancel}}"/>
 													<Button
 														Padding="8,2"
 														bf:ButtonPopupExtension.CloseOnClick="True"
 														Command="{StaticResource ConfirmEditBookmarkCommand}"
 														CommandParameter="{Binding}"
-														Content="Confirm"/>
+														Content="{loc:Tr Key={x:Static str:LocKeys.Common_Confirm}}"/>
 												</wpf:SpacingStackPanel>
 											</wpf:SpacingStackPanel>
 										</Border>
@@ -227,7 +229,7 @@
 								Padding="8,4"
 								HorizontalContentAlignment="Left"
 								Command="{Binding AddBookmarkDropCommand}"
-								Content="Add Here"/>
+								Content="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_AddHere}}"/>
 							<Button
 								Padding="8,4"
 								HorizontalContentAlignment="Left"
@@ -237,13 +239,13 @@
 								Padding="8,4"
 								HorizontalContentAlignment="Left"
 								Command="{Binding AddBookmarkDropInNewFolderCommand}"
-								Content="New Folder and Add"/>
+								Content="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_NewFolderAndAdd}}"/>
 							<Border>
 								<Button
 									Padding="8,2"
 									HorizontalAlignment="Right"
 									Command="{Binding CancelBookmarkDropChoiceCommand}"
-									Content="Cancel"/>
+									Content="{loc:Tr Key={x:Static str:LocKeys.Common_Cancel}}"/>
 							</Border>
 						</wpf:SpacingStackPanel>
 					</Border>
