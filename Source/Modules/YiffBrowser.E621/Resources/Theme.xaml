@@ -10,10 +10,12 @@
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:models="clr-namespace:YiffBrowser.E621.Models"
 	xmlns:models_e621="clr-namespace:YiffBrowser.E621.Models.E621"
 	xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:sw="clr-namespace:System.Windows;assembly=PresentationFramework"
 	xmlns:sys="clr-namespace:System;assembly=mscorlib"
 	xmlns:wpf="RW.Common.WPF"
@@ -208,7 +210,7 @@
 
 									<DockPanel Height="26">
 										<icons:IconView Margin="0,0,4,0" VerticalAlignment="Center" Icon="Speaker2_Regular"/>
-										<TextBlock VerticalAlignment="Center" FontSize="16" Text="Sound"/>
+										<TextBlock VerticalAlignment="Center" FontSize="16" Text="{loc:Tr Key={x:Static str:LocKeys.Enum_SoundWarningType_Sound}}"/>
 									</DockPanel>
 
 								</Border>
@@ -232,7 +234,7 @@
 
 									<DockPanel Height="26">
 										<icons:IconView Margin="0,0,4,0" VerticalAlignment="Center" Icon="Speaker2_Regular"/>
-										<TextBlock VerticalAlignment="Center" FontSize="16" Text="Sound Warning"/>
+										<TextBlock VerticalAlignment="Center" FontSize="16" Text="{loc:Tr Key={x:Static str:LocKeys.Enum_SoundWarningType_SoundWarning}}"/>
 									</DockPanel>
 
 								</Border>
@@ -389,7 +391,7 @@
 										Background="{DynamicResource SecondaryRegionBrush}"
 										CornerRadius="10"
 										DockPanel.Dock="Right"
-										ToolTip="{Binding Rating}">
+										ToolTip="{loc:EnumText Path=Rating}">
 										<bf:HorizontalIconText
 											FontSize="12"
 											FontWeight="Bold"
@@ -406,10 +408,10 @@
 										<Button x:Name="ScoreStatButton" Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=VoteUpCommand}">
 											<Button.Style>
 												<Style TargetType="Button" BasedOn="{StaticResource PostCardStatButton}">
-													<Setter Property="ToolTip" Value="Left: upvote · Right: downvote"/>
+													<Setter Property="ToolTip" Value="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_VoteToolTip}}"/>
 													<Style.Triggers>
 														<Trigger Property="IsEnabled" Value="False">
-															<Setter Property="ToolTip" Value="Log in to vote"/>
+															<Setter Property="ToolTip" Value="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_LoginToVoteToolTip}}"/>
 														</Trigger>
 													</Style.Triggers>
 												</Style>
@@ -435,10 +437,10 @@
 										<Button Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=ToggleFavoriteCommand}">
 											<Button.Style>
 												<Style TargetType="Button" BasedOn="{StaticResource PostCardStatButton}">
-													<Setter Property="ToolTip" Value="Favorite"/>
+													<Setter Property="ToolTip" Value="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_FavoriteToolTip}}"/>
 													<Style.Triggers>
 														<Trigger Property="IsEnabled" Value="False">
-															<Setter Property="ToolTip" Value="Log in to favorite"/>
+															<Setter Property="ToolTip" Value="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_LoginToFavoriteToolTip}}"/>
 														</Trigger>
 													</Style.Triggers>
 												</Style>
@@ -457,7 +459,7 @@
 											</bf:HorizontalIconText>
 										</Button>
 
-										<Button Style="{StaticResource PostCardStatButton}" Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=OpenCommentsCommand}" ToolTip="Comments">
+										<Button Style="{StaticResource PostCardStatButton}" Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=OpenCommentsCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_CommentsToolTip}}">
 											<bf:HorizontalIconText Style="{StaticResource PostCardStatIcon}" IconName="Comment_Regular" Text="{Binding CommentCount}"/>
 										</Button>
 
@@ -558,7 +560,7 @@
 									VerticalAlignment="Bottom"
 									Background="{DynamicResource SuccessBrush}"
 									CornerRadius="8"
-									ToolTip="Downloaded"
+									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_DownloadedToolTip}}"
 									Visibility="{TemplateBinding IsDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}">
 									<icons:IconView
 										Margin="0,0,1,0"
@@ -590,7 +592,7 @@
 											IsHitTestVisible="False"
 											Visibility="Collapsed">
 											<TextBlock
-												FontFamily="Cascadia Mono, Consolas, Segoe UI"
+												FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 												FontSize="10"
 												Foreground="#F2FFFFFF"
 												Text="{TemplateBinding LoadingStageText}"
@@ -623,7 +625,7 @@
 												</ControlTemplate>
 											</Button.Template>
 											<TextBlock
-												FontFamily="Cascadia Mono, Consolas, Segoe UI"
+												FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 												FontSize="10"
 												Foreground="White"
 												Text="{TemplateBinding LoadingStageText}"/>
@@ -1309,7 +1311,7 @@
 												Command="{TemplateBinding TabsManageCommand}">
 												<DockPanel Background="Transparent">
 													<icons:IconView Icon="MoreHorizontal_Regular"/>
-													<TextBlock Text="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Items.Count, StringFormat='{}{0} Tabs'}" TextAlignment="Right"/>
+													<TextBlock Text="{loc:TrFmt Key={x:Static str:LocKeys.E621_Tabs_SideCountFormat}, Arg0={Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Items.Count}}" TextAlignment="Right"/>
 												</DockPanel>
 											</Button>
 										</Border>
@@ -1710,7 +1712,7 @@
 									Height="20"
 									Padding="0"
 									BorderThickness="0"
-									ToolTip="Reload">
+									ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_Reload}}">
 									<icons:IconView FontSize="10" Icon="ArrowClockwise_Regular"/>
 								</Button>
 							</Border>
@@ -3197,7 +3199,7 @@
 							VerticalAlignment="Bottom"
 							Background="{DynamicResource SuccessBrush}"
 							CornerRadius="9"
-							ToolTip="Downloaded"
+							ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_DownloadedToolTip}}"
 							Visibility="{TemplateBinding IsDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}">
 							<icons:IconView
 								HorizontalAlignment="Center"

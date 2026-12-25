@@ -13,8 +13,10 @@
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:i="clr-namespace:YiffBrowser.E621.Interfaces"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:subs="clr-namespace:YiffBrowser.E621.Views.Subs"
 	xmlns:vm="clr-namespace:YiffBrowser.E621.ViewModels"
 	xmlns:wpf="RW.Common.WPF"
@@ -67,14 +69,14 @@
 						<Setter Property="ContextMenu">
 							<Setter.Value>
 								<ContextMenu>
-									<MenuItem bf:IconExtension.Icon="ChevronDown_Regular" Command="{StaticResource CollapseDockPanelCommand}" Header="Collapse Panel"/>
-									<MenuItem bf:IconExtension.Icon="ChevronUp_Regular" Command="{StaticResource ExpandDockPanelCommand}" Header="Expand Panel"/>
+									<MenuItem bf:IconExtension.Icon="ChevronDown_Regular" Command="{StaticResource CollapseDockPanelCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Dock_CollapsePanel}}"/>
+									<MenuItem bf:IconExtension.Icon="ChevronUp_Regular" Command="{StaticResource ExpandDockPanelCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Dock_ExpandPanel}}"/>
 									<Separator/>
 									<MenuItem
 										bf:IconExtension.Icon="Dismiss_Regular"
 										Command="{StaticResource CloseDockPanelCommand}"
 										CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-										Header="Close Panel"/>
+										Header="{loc:Tr Key={x:Static str:LocKeys.E621_Dock_ClosePanel}}"/>
 								</ContextMenu>
 							</Setter.Value>
 						</Setter>
@@ -109,7 +111,8 @@
 												Padding="0"
 												BorderThickness="1,0,0,0"
 												hc:BorderElement.CornerRadius="0"
-												Command="{StaticResource CollapseDockPanelCommand}">
+												Command="{StaticResource CollapseDockPanelCommand}"
+												ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Dock_CollapsePanel}}">
 												<icons:IconView FontSize="10" Icon="ChevronDown_Regular"/>
 											</Button>
 
@@ -121,6 +124,7 @@
 												hc:BorderElement.CornerRadius="0"
 												Command="{StaticResource CloseDockPanelCommand}"
 												CommandParameter="{Binding}"
+												ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Dock_ClosePanel}}"
 												Visibility="Collapsed">
 												<icons:IconView FontSize="10" Icon="Dismiss_Regular"/>
 											</Button>
@@ -143,7 +147,8 @@
 					Padding="0"
 					BorderThickness="1,0,0,0"
 					hc:BorderElement.CornerRadius="0"
-					Command="{Binding CloseAllDockPanelsCommand}">
+					Command="{Binding CloseAllDockPanelsCommand}"
+					ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Dock_CloseAllPanels}}">
 					<icons:IconView FontSize="12" Foreground="{DynamicResource DangerBrush}" Icon="Dismiss_Regular"/>
 				</Button>
 			</StackPanel>

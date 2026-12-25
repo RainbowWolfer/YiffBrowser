@@ -9,8 +9,10 @@
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.Subs"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:wpf="RW.Common.WPF"
 	d:Background="White"
 	d:DataContext="{d:DesignInstance Type=local:SearchViewModel}"
@@ -96,7 +98,7 @@
 					Style="{StaticResource PresetIconActionButton}"
 					Command="{Binding CancelEditTabCommand}"
 					DockPanel.Dock="Right"
-					ToolTip="Cancel (Esc)">
+					ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Search_CancelEscToolTip}}">
 					<icons:IconView FontSize="12" Icon="Dismiss_Regular"/>
 				</Button>
 				<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
@@ -110,7 +112,7 @@
 						FontSize="12"
 						FontWeight="SemiBold"
 						Foreground="{DynamicResource PrimaryBrush}"
-						Text="Edit Tab Tags"/>
+						Text="{loc:Tr Key={x:Static str:LocKeys.E621_Search_EditTabTagsTitle}}"/>
 					<TextBlock
 						MaxWidth="210"
 						Margin="6,0,0,0"
@@ -160,7 +162,7 @@
 						Width="30"
 						Padding="0"
 						Command="{Binding FeelingLuckyCommand}"
-						ToolTip="I'm Feeling Lucky (order:random)">
+						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Search_FeelingLuckyToolTip}}">
 						<Viewbox Width="15" Height="15">
 							<Canvas Width="24" Height="24">
 								<Path
@@ -181,7 +183,7 @@
 						Height="30"
 						Padding="0"
 						IsChecked="{Binding IsQuickPresetsOpen, Mode=TwoWay}"
-						ToolTip="Quick Search Presets">
+						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Search_QuickPresetsToolTip}}">
 						<icons:IconView Icon="ChevronDown_Regular" RenderTransformOrigin="0.5,0.5">
 							<icons:IconView.Style>
 								<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
@@ -207,7 +209,7 @@
 						Padding="0"
 						Command="{Binding OpenSearchPanelCommand}"
 						DockPanel.Dock="Right"
-						ToolTip="Open Search Panel">
+						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Search_OpenSearchPanelToolTip}}">
 						<icons:IconView Icon="Open_Regular"/>
 					</Button>
 
@@ -217,7 +219,7 @@
 						Padding="0"
 						Command="{Binding OpenSearchHistoryPanelCommand}"
 						DockPanel.Dock="Right"
-						ToolTip="Open Search History Panel">
+						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_SearchHistoryPanel}}">
 						<icons:IconView Icon="History_Regular"/>
 					</Button>
 
@@ -247,17 +249,17 @@
 									Margin="0,0,4,0"
 									Padding="6,0"
 									Command="{Binding SaveCurrentPresetCommand}"
-									ToolTip="Save current input as preset"
+									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Search_SaveCurrentPresetToolTip}}"
 									Visibility="{Binding IsBrowsingPresets, Converter={StaticResource Boolean2VisibilityConverter}}">
-									<bf:HorizontalIconText FontSize="12" IconName="Add_Regular" IconSize="12" Spacing="4" Text="Save"/>
+									<bf:HorizontalIconText FontSize="12" IconName="Add_Regular" IconSize="12" Spacing="4" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Save}}"/>
 								</Button>
 								<ToggleButton
 									Height="24"
 									MinHeight="0"
 									Padding="7,0"
 									IsChecked="{Binding IsManagingPresets, Mode=TwoWay}"
-									ToolTip="Manage quick search presets">
-									<bf:HorizontalIconText FontSize="12" IconName="Edit_Regular" IconSize="12" Spacing="4" Text="Edit"/>
+									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Search_ManagePresetsToolTip}}">
+									<bf:HorizontalIconText FontSize="12" IconName="Edit_Regular" IconSize="12" Spacing="4" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Edit}}"/>
 								</ToggleButton>
 							</StackPanel>
 							<TextBlock
@@ -265,7 +267,7 @@
 								FontSize="12"
 								FontWeight="SemiBold"
 								Opacity="0.7"
-								Text="Quick Presets"/>
+								Text="{loc:Tr Key={x:Static str:LocKeys.E621_Search_QuickPresetsHeader}}"/>
 						</DockPanel>
 					</Border>
 
@@ -286,7 +288,7 @@
 												Padding="8,5,32,5"
 												Command="{StaticResource QuickTagsCommand}"
 												CommandParameter="{Binding}"
-												ToolTip="Click to append to search box">
+												ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Search_AppendPresetToolTip}}">
 												<DockPanel>
 													<TextBlock
 														Margin="8,0,0,0"
@@ -314,7 +316,7 @@
 												Command="{StaticResource QuickSearchNowCommand}"
 												CommandParameter="{Binding}"
 												Opacity="0"
-												ToolTip="Search immediately">
+												ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Search_SearchNowToolTip}}">
 												<icons:IconView Icon="Search_Regular"/>
 											</Button>
 										</Grid>
@@ -332,8 +334,8 @@
 							Margin="12"
 							HorizontalAlignment="Center"
 							Visibility="{Binding HasQuickTags, Converter={StaticResource Boolean2VisibilityReConverter}}">
-							<TextBlock HorizontalAlignment="Center" FontSize="12" Opacity="0.55" Text="No presets"/>
-							<Button Margin="0,6,0,0" Padding="8,2" Command="{Binding ResetQuickPresetsCommand}" Content="Reset defaults"/>
+							<TextBlock HorizontalAlignment="Center" FontSize="12" Opacity="0.55" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Search_NoPresets}}"/>
+							<Button Margin="0,6,0,0" Padding="8,2" Command="{Binding ResetQuickPresetsCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.E621_Search_ResetDefaults}}"/>
 						</StackPanel>
 					</Grid>
 
@@ -353,7 +355,7 @@
 								Height="26"
 								MinHeight="0"
 								Padding="5,0"
-								hc:InfoElement.Placeholder="Label"
+								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Search_PresetLabelPlaceholder}}"
 								KeyDown="NewPresetBox_KeyDown"
 								Text="{Binding NewPresetName, UpdateSourceTrigger=PropertyChanged}"/>
 							<hc:TextBox
@@ -362,7 +364,7 @@
 								MinHeight="0"
 								Padding="5,0"
 								FontFamily="Cascadia Mono, Consolas"
-								hc:InfoElement.Placeholder="Tags (e.g. order:score)"
+								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Search_PresetTagsExamplePlaceholder}}"
 								KeyDown="NewPresetBox_KeyDown"
 								Text="{Binding NewPresetTags, UpdateSourceTrigger=PropertyChanged}"/>
 							<Button
@@ -372,7 +374,7 @@
 								MinHeight="0"
 								Padding="0"
 								Command="{Binding AddQuickPresetCommand}"
-								ToolTip="Add preset">
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Search_AddPresetToolTip}}">
 								<icons:IconView Icon="Add_Regular"/>
 							</Button>
 						</Grid>
@@ -389,7 +391,7 @@
 									MinHeight="0"
 									Padding="10,0"
 									Command="{Binding FinishManagingPresetsCommand}"
-									Content="Done"
+									Content="{loc:Tr Key={x:Static str:LocKeys.Common_Done}}"
 									DockPanel.Dock="Right"/>
 								<Button
 									Height="24"
@@ -397,7 +399,7 @@
 									Padding="8,0"
 									HorizontalAlignment="Left"
 									Command="{Binding ResetQuickPresetsCommand}"
-									Content="Reset defaults"/>
+									Content="{loc:Tr Key={x:Static str:LocKeys.E621_Search_ResetDefaults}}"/>
 							</DockPanel>
 						</Border>
 
@@ -424,7 +426,7 @@
 												MinHeight="0"
 												Padding="5,0"
 												FontSize="12"
-												hc:InfoElement.Placeholder="Label"
+												hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Search_PresetLabelPlaceholder}}"
 												Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
 											<hc:TextBox
 												Grid.Column="2"
@@ -433,28 +435,28 @@
 												Padding="5,0"
 												FontFamily="Cascadia Mono, Consolas"
 												FontSize="12"
-												hc:InfoElement.Placeholder="Tags"
+												hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Search_PresetTagsPlaceholder}}"
 												Text="{Binding Tags, UpdateSourceTrigger=PropertyChanged}"/>
 											<StackPanel Grid.Column="4" VerticalAlignment="Center" Orientation="Horizontal">
 												<Button
 													Style="{StaticResource PresetIconActionButton}"
 													Command="{StaticResource MoveQuickPresetUpCommand}"
 													CommandParameter="{Binding}"
-													ToolTip="Move up">
+													ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_MoveUp}}">
 													<icons:IconView Icon="ChevronUp_Regular"/>
 												</Button>
 												<Button
 													Style="{StaticResource PresetIconActionButton}"
 													Command="{StaticResource MoveQuickPresetDownCommand}"
 													CommandParameter="{Binding}"
-													ToolTip="Move down">
+													ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_MoveDown}}">
 													<icons:IconView Icon="ChevronDown_Regular"/>
 												</Button>
 												<Button
 													Style="{StaticResource PresetIconActionButton}"
 													Command="{StaticResource DeleteQuickPresetCommand}"
 													CommandParameter="{Binding}"
-													ToolTip="Delete">
+													ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_Delete}}">
 													<icons:IconView Icon="Dismiss_Regular"/>
 												</Button>
 											</StackPanel>

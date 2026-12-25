@@ -7,7 +7,9 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Extensions;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.E621.ViewModels;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Views;
 
@@ -142,9 +144,10 @@ public partial class TabOverviewView : UserControl {
 		List<PostTabItem> targets = vm.ResolveOverviewOrBarTargets(tab);
 		int insertIndex = Math.Min(2, menu.Items.Count); // Right after "Open" + first Separator
 
+		LocalizationService loc = LocalizationService.Instance;
 		string newGroupHeader = targets.Count > 1
-			? $"Add {targets.Count} Tabs to New Group..."
-			: "Add Tab to New Group...";
+			? loc.Format(LocKeys.E621_TabGroups_AddMultipleToNewGroup, targets.Count)
+			: loc.GetString(LocKeys.E621_TabGroups_AddSingleToNewGroup);
 		MenuItem newGroupItem = new() {
 			Header = newGroupHeader,
 			Tag = DynamicGroupMenuTag,
@@ -155,7 +158,7 @@ public partial class TabOverviewView : UserControl {
 
 		if (vm.TabGroups.Count > 0) {
 			MenuItem addToGroupMenu = new() {
-				Header = "Add to Group",
+				Header = loc.GetString(LocKeys.E621_TabGroups_AddToGroup),
 				Tag = DynamicGroupMenuTag,
 			};
 			IconExtension.SetIcon(addToGroupMenu, IconNameEnum.Folder_Regular);
@@ -182,7 +185,7 @@ public partial class TabOverviewView : UserControl {
 
 		if (targets.Any(t => t.Group != null)) {
 			MenuItem removeItem = new() {
-				Header = targets.Count > 1 ? "Remove Tabs from Group" : "Remove from Group",
+				Header = loc.GetString(targets.Count > 1 ? LocKeys.E621_TabGroups_RemoveMultipleFromGroup : LocKeys.E621_TabGroups_RemoveSingleFromGroup),
 				Tag = DynamicGroupMenuTag,
 			};
 			IconExtension.SetIcon(removeItem, IconNameEnum.SubtractCircle_Regular);

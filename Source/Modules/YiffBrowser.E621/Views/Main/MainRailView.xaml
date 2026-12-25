@@ -13,8 +13,10 @@
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:i="clr-namespace:YiffBrowser.E621.Interfaces"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:subs="clr-namespace:YiffBrowser.E621.Views.Subs"
 	xmlns:vm="clr-namespace:YiffBrowser.E621.ViewModels"
 	xmlns:wpf="RW.Common.WPF"
@@ -49,7 +51,7 @@
 						Height="32"
 						Padding="0"
 						RenderOptions.BitmapScalingMode="HighQuality"
-						ToolTip="Click to switch site">
+						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_SwitchSiteToolTip}}">
 						<Button.Background>
 							<ImageBrush d:ImageSource="{StaticResource Sites_E621_PNG}" ImageSource="{Binding ViewParameter.ModuleType, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
 						</Button.Background>
@@ -62,7 +64,7 @@
 						Width="32"
 						Height="32"
 						bf:ShortcutUI.ToolTipActionId="Global.Search"
-						bf:ShortcutUI.ToolTipPrefix="Search">
+						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_Search}}">
 						<icons:IconView Icon="Search_Regular"/>
 					</Button>
 
@@ -71,7 +73,7 @@
 						Width="32"
 						Height="32"
 						bf:ShortcutUI.ToolTipActionId="Global.OpenTagsPanel"
-						bf:ShortcutUI.ToolTipPrefix="Open Tags Management Panel"
+						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_TagsPanel}}"
 						Command="{Binding OpenTagsManagementPanelCommand}">
 						<icons:IconView Icon="Manage"/>
 					</Button>
@@ -81,7 +83,7 @@
 						Width="32"
 						Height="32"
 						bf:ShortcutUI.ToolTipActionId="Global.OpenPoolsPanel"
-						bf:ShortcutUI.ToolTipPrefix="Open Pools &amp; Sets Panel"
+						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_PoolsPanel}}"
 						Command="{Binding OpenPoolsPanelCommand}">
 						<icons:IconView Icon="Tag_Regular"/>
 					</Button>
@@ -91,7 +93,7 @@
 						Width="32"
 						Height="32"
 						bf:ShortcutUI.ToolTipActionId="Global.OpenSearchHistoryPanel"
-						bf:ShortcutUI.ToolTipPrefix="Open Search History Panel"
+						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_SearchHistoryPanel}}"
 						Command="{Binding OpenSearchHistoryPanelCommand}">
 						<icons:IconView Icon="History_Regular"/>
 					</Button>
@@ -101,7 +103,7 @@
 						Width="32"
 						Height="32"
 						bf:ShortcutUI.ToolTipActionId="Global.OpenClosedTabsPanel"
-						bf:ShortcutUI.ToolTipPrefix="Open Closed Tabs Panel"
+						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_ClosedTabsPanel}}"
 						Command="{Binding OpenClosedTabsPanelCommand}">
 						<icons:IconView Icon="ArrowUndo_Regular"/>
 					</Button>
@@ -112,7 +114,7 @@
 						Width="32"
 						Height="32"
 						bf:ShortcutUI.ToolTipActionId="Global.OpenCollectionsPanel"
-						bf:ShortcutUI.ToolTipPrefix="Open Collections Panel"
+						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_CollectionsPanel}}"
 						Command="{Binding OpenCollectionsPanelCommand}">
 						<icons:IconView Icon="Bookmark_Regular"/>
 					</Button>
@@ -124,7 +126,7 @@
 						Width="32"
 						Height="32"
 						bf:ShortcutUI.ToolTipActionId="Global.OpenDownloads"
-						bf:ShortcutUI.ToolTipPrefix="Open Download Panel"
+						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_DownloadPanel}}"
 						Command="{Binding OpenDownloadCommand}">
 						<Grid Width="16" Height="16">
 							<icons:IconView Icon="ArrowDownload_Regular">
@@ -193,7 +195,7 @@
 						Width="32"
 						Height="32"
 						bf:ShortcutUI.ToolTipActionId="Global.SwitchTheme"
-						bf:ShortcutUI.ToolTipPrefix="Switch Theme"
+						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_SwitchTheme}}"
 						Command="{Binding SwitchThemeCommand}">
 						<icons:IconView Icon="BlueLight"/>
 					</Button>
@@ -202,7 +204,7 @@
 						Style="{DynamicResource Button.Custom.Icon.Vertical}"
 						Width="32"
 						Height="32"
-						ToolTip="User">
+						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_User}}">
 						<Grid>
 							<icons:IconView d:Icon="Person_Regular" Visibility="{Binding UserService.IsUserLoading, Converter={StaticResource Boolean2VisibilityReConverter}}">
 								<icons:IconView.Style>
@@ -231,7 +233,7 @@
 						Width="32"
 						Height="32"
 						bf:ShortcutUI.ToolTipActionId="Global.OpenSettings"
-						bf:ShortcutUI.ToolTipPrefix="Settings"
+						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_Settings}}"
 						Command="{Binding ShowAppSettingsDialogCommand}">
 						<icons:IconView Icon="Settings_Regular"/>
 					</Button>

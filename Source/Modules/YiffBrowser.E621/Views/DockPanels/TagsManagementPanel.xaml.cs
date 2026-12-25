@@ -10,6 +10,7 @@ using System.Windows.Input;
 using YiffBrowser.BaseFramework.Attributes;
 using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.Strings;
 using YiffBrowser.E621.Controls;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.Models;
@@ -470,7 +471,7 @@ internal sealed class HiddenPostRowItem : BindableBase {
 [DockPanelID(nameof(TagsManagementPanelItem), remainInstance: true)]
 internal class TagsManagementPanelItem : DockPanelItemBase<TagsManagementPanel> {
 	public TagsManagementPanelItem() {
-		Name = "Tags Management";
+		SetLocalizedName(LocKeys.E621_Dock_Panels_TagsManagement);
 		Icon = IconNameEnum.Manage;
 	}
 }

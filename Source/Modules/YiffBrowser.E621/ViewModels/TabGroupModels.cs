@@ -1,41 +1,53 @@
 using DevExpress.Mvvm;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Windows.Media;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.ViewModels;
 
-internal sealed class TabGroupColorOption {
+internal sealed class TabGroupColorOption : INotifyPropertyChanged {
+	public event PropertyChangedEventHandler? PropertyChanged;
+
 	public string Name { get; }
+	public string NameKey { get; }
 	public string Hex { get; }
 	public SolidColorBrush Brush { get; }
 	public SolidColorBrush TintBrush { get; }
 	public SolidColorBrush ForegroundBrush { get; }
 
-	public TabGroupColorOption(string name, string hex) {
+	public string DisplayName => LocalizationService.Instance.GetString(NameKey);
+
+	public TabGroupColorOption(string name, string nameKey, string hex) {
 		Name = name;
+		NameKey = nameKey;
 		Hex = hex;
 		Color color = TabGroupColorPalette.ParseColor(hex);
 		Brush = TabGroupColorPalette.CreateFrozenBrush(color);
 		TintBrush = TabGroupColorPalette.CreateFrozenBrush(Color.FromArgb(46, color.R, color.G, color.B));
 		ForegroundBrush = TabGroupColorPalette.GetContrastingForeground(color);
 	}
+
+	public void RefreshLocalization() =>
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(DisplayName)));
 }
 
 internal static class TabGroupColorPalette {
 	public const string DefaultHex = "#3B82F6";
 
 	public static IReadOnlyList<TabGroupColorOption> Presets { get; } = [
-		new("Blue", "#3B82F6"),
-		new("Purple", "#8B5CF6"),
-		new("Pink", "#EC4899"),
-		new("Red", "#EF4444"),
-		new("Orange", "#F97316"),
-		new("Yellow", "#EAB308"),
-		new("Green", "#22C55E"),
-		new("Cyan", "#06B6D4"),
-		new("Indigo", "#6366F1"),
-		new("Slate", "#64748B"),
+		new("Blue", LocKeys.E621_TabGroups_Color_Blue, "#3B82F6"),
+		new("Purple", LocKeys.E621_TabGroups_Color_Purple, "#8B5CF6"),
+		new("Pink", LocKeys.E621_TabGroups_Color_Pink, "#EC4899"),
+		new("Red", LocKeys.E621_TabGroups_Color_Red, "#EF4444"),
+		new("Orange", LocKeys.E621_TabGroups_Color_Orange, "#F97316"),
+		new("Yellow", LocKeys.E621_TabGroups_Color_Yellow, "#EAB308"),
+		new("Green", LocKeys.E621_TabGroups_Color_Green, "#22C55E"),
+		new("Cyan", LocKeys.E621_TabGroups_Color_Cyan, "#06B6D4"),
+		new("Indigo", LocKeys.E621_TabGroups_Color_Indigo, "#6366F1"),
+		new("Slate", LocKeys.E621_TabGroups_Color_Slate, "#64748B"),
 	];
 
 	private static readonly SolidColorBrush LightForeground = CreateFrozenBrush(Colors.White);
@@ -149,15 +161,26 @@ internal sealed class TabGroupItem : BindableBase {
 		private set => SetProperty(() => PillForegroundBrush, value);
 	}
 
-	public string DisplayName => string.IsNullOrWhiteSpace(Name) ? "Group" : Name.Trim();
+	public string DisplayName => string.IsNullOrWhiteSpace(Name)
+		? LocalizationService.Instance.GetString(LocKeys.E621_TabGroups_DefaultName)
+		: Name.Trim();
 
 	public string PillLabel => IsCollapsed && TabCount > 0 ? $"{DisplayName} · {TabCount}" : DisplayName;
 
-	public string HeaderSummary => TabCount == 1 ? $"{DisplayName} · 1 tab" : $"{DisplayName} · {TabCount} tabs";
+	public string HeaderSummary => $"{DisplayName} · {CountLabel}";
 
-	public string CountLabel => TabCount == 1 ? "1 tab" : $"{TabCount} tabs";
+	public string CountLabel => LocalizationService.Instance.Format(LocKeys.E621_Tabs_CountFormat, TabCount);
 
-	public string CollapseToggleText => IsCollapsed ? "Expand Group" : "Collapse Group";
+	public string CollapseToggleText => LocalizationService.Instance.GetString(
+		IsCollapsed ? LocKeys.E621_TabGroups_ExpandGroup : LocKeys.E621_TabGroups_CollapseGroup);
+
+	public void RefreshLocalization() {
+		RaisePropertyChanged(() => DisplayName);
+		RaisePropertyChanged(() => PillLabel);
+		RaisePropertyChanged(() => HeaderSummary);
+		RaisePropertyChanged(() => CountLabel);
+		RaisePropertyChanged(() => CollapseToggleText);
+	}
 
 	public TabGroupItem(string? id = null, string? name = null, string? colorHex = null, bool isCollapsed = false) {
 		Id = string.IsNullOrWhiteSpace(id) ? Guid.NewGuid().ToString("N") : id.Trim();
@@ -194,7 +217,7 @@ internal sealed class TabOverviewSection : BindableBase {
 	public bool ShowSectionHeader { get; }
 	public ObservableCollection<PostTabItem> Tabs { get; }
 
-	public string Title => Group?.DisplayName ?? "Ungrouped";
+	public string Title => Group?.DisplayName ?? LocalizationService.Instance.GetString(LocKeys.E621_TabGroups_Ungrouped);
 	public SolidColorBrush AccentBrush => Group?.AccentBrush ?? TabGroupColorPalette.Transparent;
 	public SolidColorBrush TintBrush => Group?.TintBrush ?? TabGroupColorPalette.Transparent;
 	public SolidColorBrush PillForegroundBrush => Group?.PillForegroundBrush ?? TabGroupColorPalette.Presets[0].ForegroundBrush;
@@ -204,7 +227,7 @@ internal sealed class TabOverviewSection : BindableBase {
 		set => SetProperty(() => IsCollapsed, value);
 	}
 
-	public string CountLabel => Tabs.Count == 1 ? "1 tab" : $"{Tabs.Count} tabs";
+	public string CountLabel => LocalizationService.Instance.Format(LocKeys.E621_Tabs_CountFormat, Tabs.Count);
 
 	public TabOverviewSection(TabGroupItem? group, IEnumerable<PostTabItem> tabs, bool showSectionHeader, bool isCollapsed) {
 		Group = group;

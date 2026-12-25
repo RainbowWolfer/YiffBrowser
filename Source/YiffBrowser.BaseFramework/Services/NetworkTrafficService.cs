@@ -5,6 +5,8 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Localization;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.BaseFramework.Services;
 
@@ -204,6 +206,7 @@ public sealed class NetworkTrafficService : INotifyPropertyChanged, IDisposable 
 		if (enableBackgroundTimers) {
 			tickTimer = new Timer(OnTick, null, Timeout.Infinite, Timeout.Infinite);
 			debouncedSave = new DebouncedAction(TimeSpan.FromSeconds(3), SaveNowSafe);
+			TranslationSource.Instance.PropertyChanged += OnTranslationChanged;
 		}
 
 		if (!string.IsNullOrWhiteSpace(storagePath)) {
@@ -414,12 +417,21 @@ public sealed class NetworkTrafficService : INotifyPropertyChanged, IDisposable 
 			long downloads = GetCategoryBytes(session, TrafficCategory.Downloads);
 			long api = GetCategoryBytes(session, TrafficCategory.Api);
 
-			return $"Network Traffic (Session: {FormatBytes(session.DownloadedBytes)} · Today: {FormatBytes(today.DownloadedBytes)})\n"
-				+ $"Speed: ↓ {FormatSpeed(session.CurrentBytesPerSecond)} (Peak: {FormatSpeed(session.PeakBytesPerSecond)})\n"
-				+ $"Previews: {FormatBytes(previews)} · Images: {FormatBytes(images)} · Videos: {FormatBytes(videos)}\n"
-				+ $"Downloads: {FormatBytes(downloads)} · API: {FormatBytes(api)}\n"
-				+ $"Cache saved: {FormatBytes(session.CacheSavedBytes)} ({session.CacheHitCount:N0} hits)\n"
-				+ "Click to open Traffic Statistics";
+			LocalizationService loc = LocalizationService.Instance;
+			return string.Join(
+				"\n",
+				loc.Format(LocKeys.Traffic_ToolTip_Header, FormatBytes(session.DownloadedBytes), FormatBytes(today.DownloadedBytes)),
+				loc.Format(LocKeys.Traffic_ToolTip_Speed, FormatSpeed(session.CurrentBytesPerSecond), FormatSpeed(session.PeakBytesPerSecond)),
+				loc.Format(LocKeys.Traffic_ToolTip_MediaLine, FormatBytes(previews), FormatBytes(images), FormatBytes(videos)),
+				loc.Format(LocKeys.Traffic_ToolTip_OtherLine, FormatBytes(downloads), FormatBytes(api)),
+				loc.Format(LocKeys.Traffic_ToolTip_CacheSaved, FormatBytes(session.CacheSavedBytes), session.CacheHitCount.ToString("N0", loc.CurrentUiCulture)),
+				loc.GetString(LocKeys.Traffic_ToolTip_ClickHint));
+		}
+	}
+
+	private void OnTranslationChanged(object? sender, PropertyChangedEventArgs e) {
+		if (e.PropertyName == nameof(TranslationSource.Version)) {
+			NotifyStatusBar();
 		}
 	}
 
@@ -684,6 +696,7 @@ public sealed class NetworkTrafficService : INotifyPropertyChanged, IDisposable 
 			disposed = true;
 			tickRunning = false;
 			tickTimer?.Dispose();
+			TranslationSource.Instance.PropertyChanged -= OnTranslationChanged;
 		}
 		FlushSave();
 	}
@@ -738,14 +751,8 @@ public sealed class NetworkTrafficService : INotifyPropertyChanged, IDisposable 
 			.ToList();
 	}
 
-	public static string GetCategoryDisplayName(TrafficCategory category) => category switch {
-		TrafficCategory.Previews => "Previews",
-		TrafficCategory.Images => "Images & GIFs",
-		TrafficCategory.Videos => "Videos",
-		TrafficCategory.Downloads => "File Downloads",
-		TrafficCategory.Api => "API & Metadata",
-		_ => category.ToString(),
-	};
+	public static string GetCategoryDisplayName(TrafficCategory category) =>
+		LocalizationService.Instance.GetEnumDisplay(category);
 
 	public static string GetCategoryColorHex(TrafficCategory category) => category switch {
 		TrafficCategory.Previews => "#38BDF8",

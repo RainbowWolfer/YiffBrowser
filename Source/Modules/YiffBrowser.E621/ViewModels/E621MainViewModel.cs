@@ -16,6 +16,7 @@ using System.Windows.Threading;
 using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Events;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Shortcuts;
@@ -29,6 +30,7 @@ using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.Views;
 using YiffBrowser.E621.Views.Subs;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.ViewModels;
 
@@ -56,6 +58,7 @@ internal partial class E621MainViewModel(
 			SetProperty(() => ActiveHolidayGreeting, value);
 			RaisePropertyChanged(() => ActiveHoliday);
 			RaisePropertyChanged(() => ActiveHolidayTheme);
+			RaisePropertyChanged(() => ActiveHolidayBadgeLabel);
 			RaisePropertyChanged(() => HasActiveHoliday);
 			RaisePropertyChanged(() => ActiveHolidayToolTip);
 		}
@@ -63,9 +66,12 @@ internal partial class E621MainViewModel(
 
 	public HolidayKind ActiveHoliday => ActiveHolidayGreeting?.Holiday ?? HolidayKind.None;
 	public HolidayTheme? ActiveHolidayTheme => HolidayTheme.ForKind(ActiveHoliday);
+	public string ActiveHolidayBadgeLabel => ActiveHoliday == HolidayKind.None
+		? string.Empty
+		: LocalizationService.Instance.GetEnumDisplay(ActiveHoliday);
 	public bool HasActiveHoliday => ActiveHoliday != HolidayKind.None;
 	public string? ActiveHolidayToolTip => ActiveHolidayGreeting is WelcomeGreeting g
-		? $"{g.Text}\n{g.Subtitle ?? g.Language}\nClick to fire confetti!"
+		? $"{g.Text}\n{g.Subtitle ?? g.Language}\n{LocalizationService.Instance.GetString(LocKeys.E621_StatusBar_HolidayClickHint)}"
 		: null;
 
 	private DelegateCommand? fireHolidayConfettiCommand;
@@ -140,9 +146,9 @@ internal partial class E621MainViewModel(
 	public bool IsSiteUnderMaintenance => CurrentSiteHealth.IsMaintenance;
 
 	public string SiteStatusPillLabel => CurrentSiteHealth.State switch {
-		SiteHealthState.Maintenance => "Maintenance",
-		SiteHealthState.ServerOutage => "Server Outage",
-		SiteHealthState.CloudflareChallenge => "Cloudflare",
+		SiteHealthState.Maintenance => LocalizationService.Instance.GetString(LocKeys.E621_StatusBar_SitePillMaintenance),
+		SiteHealthState.ServerOutage => LocalizationService.Instance.GetString(LocKeys.E621_StatusBar_SitePillOutage),
+		SiteHealthState.CloudflareChallenge => LocalizationService.Instance.GetString(LocKeys.E621_StatusBar_SitePillCloudflare),
 		_ => string.Empty,
 	};
 
@@ -153,16 +159,17 @@ internal partial class E621MainViewModel(
 
 	public string SiteStatusToolTip {
 		get {
+			LocalizationService loc = LocalizationService.Instance;
 			SiteHealthSnapshot health = CurrentSiteHealth;
 			if (!health.HasIssue) {
-				return $"Current site: {CurrentSiteDisplayName}";
+				return loc.Format(LocKeys.E621_StatusBar_SiteHealthyToolTip, CurrentSiteDisplayName);
 			}
 
 			string headline = health.State switch {
-				SiteHealthState.Maintenance => $"{health.Host} is Down for Maintenance",
-				SiteHealthState.ServerOutage => $"{health.Host} Server Origin Outage",
-				SiteHealthState.CloudflareChallenge => $"{health.Host} Cloudflare Challenge Active",
-				_ => $"{health.Host} Status Issue",
+				SiteHealthState.Maintenance => loc.Format(LocKeys.E621_StatusBar_SiteHeadlineMaintenance, health.Host),
+				SiteHealthState.ServerOutage => loc.Format(LocKeys.E621_StatusBar_SiteHeadlineOutage, health.Host),
+				SiteHealthState.CloudflareChallenge => loc.Format(LocKeys.E621_StatusBar_SiteHeadlineCloudflare, health.Host),
+				_ => loc.Format(LocKeys.E621_StatusBar_SiteHeadlineIssue, health.Host),
 			};
 
 			string detail = !string.IsNullOrWhiteSpace(health.Message)
@@ -170,10 +177,11 @@ internal partial class E621MainViewModel(
 				: string.Empty;
 
 			string reassurance = health.State is SiteHealthState.Maintenance or SiteHealthState.ServerOutage
-				? "\nYour network & proxy settings are fine."
+				? $"\n{loc.GetString(LocKeys.E621_StatusBar_SiteReassurance)}"
 				: string.Empty;
 
-			return $"{headline}{detail}{reassurance}\nLast updated: {health.UpdatedAt:HH:mm:ss}\nClick to re-check now";
+			string footer = loc.Format(LocKeys.E621_StatusBar_SiteFooter, health.UpdatedAt.ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture));
+			return $"{headline}{detail}{reassurance}\n{footer}";
 		}
 	}
 
@@ -197,9 +205,9 @@ internal partial class E621MainViewModel(
 			string url = $"https://{api.GetApiHost()}/posts.json?limit=1";
 			HttpResult<string> result = await api.ReadURLAsync(url);
 			if (result.IsSuccess) {
-				ShowToast($"{api.GetApiHost()} is back online!");
+				ShowToast(LocalizationService.Instance.Format(LocKeys.E621_StatusBar_SiteBackOnlineToast, api.GetApiHost()));
 			} else if (result.IsMaintenance) {
-				ShowToast($"{api.GetApiHost()} is still down for maintenance");
+				ShowToast(LocalizationService.Instance.Format(LocKeys.E621_StatusBar_SiteStillMaintenanceToast, api.GetApiHost()));
 			} else {
 				ShowToast($"{api.GetApiHost()}: {result.DescribeFailure()}");
 			}
@@ -232,7 +240,7 @@ internal partial class E621MainViewModel(
 
 			if (previous is SiteHealthState.Maintenance or SiteHealthState.ServerOutage
 				&& snapshot.State == SiteHealthState.Healthy) {
-				ShowToast($"{snapshot.Host} is back online!");
+				ShowToast(LocalizationService.Instance.Format(LocKeys.E621_StatusBar_SiteBackOnlineToast, snapshot.Host));
 			}
 		}
 
@@ -277,8 +285,8 @@ internal partial class E621MainViewModel(
 		get {
 			string key = ShortcutUI.FormatCombined(ShortcutActions.GlobalBossKey);
 			return string.IsNullOrEmpty(key)
-				? "Click anywhere or press Back to resume"
-				: $"Click anywhere or press {key} to resume";
+				? LocalizationService.Instance.GetString(LocKeys.E621_Main_BossKeyResumeNoKey)
+				: LocalizationService.Instance.Format(LocKeys.E621_Main_BossKeyResumeWithKey, key);
 		}
 	}
 
@@ -489,8 +497,8 @@ internal partial class E621MainViewModel(
 		if (entering && window.IsFullScreen) {
 			string key = ShortcutService.Instance?.GetDisplayText(ShortcutActions.GlobalToggleFullscreen) ?? "F11";
 			string message = string.IsNullOrWhiteSpace(key)
-				? "Entered fullscreen mode"
-				: $"Press {key} to exit fullscreen";
+				? LocalizationService.Instance.GetString(LocKeys.E621_Main_EnteredFullscreenToast)
+				: LocalizationService.Instance.Format(LocKeys.E621_Main_ExitFullscreenHintToast, key);
 			ShowToast(message);
 		}
 	}
@@ -573,14 +581,14 @@ internal partial class E621MainViewModel(
 
 	public string TabsOverviewTitle {
 		get {
-			int count = Tabs.Count;
-			string tabs = count == 1 ? "1 tab" : $"{count} tabs";
+			LocalizationService loc = LocalizationService.Instance;
+			string tabs = loc.Format(LocKeys.E621_Tabs_CountFormat, Tabs.Count);
 			if (!IsTabsManageSelecting) {
 				return tabs;
 			}
 
 			int selected = Tabs.Count(tab => tab.IsManageSelected);
-			return selected == 0 ? tabs : $"{tabs} · {selected} selected";
+			return selected == 0 ? tabs : loc.Format(LocKeys.E621_Overview_TitleWithSelected, tabs, selected);
 		}
 	}
 
@@ -707,11 +715,20 @@ internal partial class E621MainViewModel(
 	}
 
 	private bool sessionFlushRegistered;
+	private bool languageSubscribed;
 
 	public void Initialize(ViewParameter parameter) {
 		Volatile.Write(ref cachedSiteApiHost, E621API.GetApiHost(parameter.ModuleType));
 		ViewParameter = parameter;
 		RaisePropertyChanged(() => CurrentSiteDisplayName);
+
+		if (!languageSubscribed) {
+			languageSubscribed = true;
+			WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+				LocalizationService.Instance,
+				nameof(ILocalizationService.LanguageChanged),
+				OnLanguageChanged);
+		}
 
 		if (!sessionFlushRegistered) {
 			sessionFlushRegistered = true;
@@ -768,6 +785,36 @@ internal partial class E621MainViewModel(
 		}
 	}
 
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
+		RaisePropertyChanged(() => ActiveHolidayBadgeLabel);
+		RaisePropertyChanged(() => ActiveHolidayToolTip);
+		RaiseSiteHealthProperties();
+		RaisePropertyChanged(() => PanicBlurResumeHint);
+		RaisePropertyChanged(() => TabsOverviewTitle);
+		RaisePropertyChanged(() => TabContextCloseHeader);
+
+		foreach (TabGroupColorOption option in TabGroupColorPresets) {
+			option.RefreshLocalization();
+		}
+		foreach (TabGroupItem group in TabGroups) {
+			group.RefreshLocalization();
+		}
+		foreach (TabOverviewSection section in TabOverviewSections) {
+			section.RefreshFromGroup();
+		}
+		foreach (PostTabItem tab in Tabs) {
+			tab.RefreshLocalization();
+		}
+		RebuildRecentClosedMenu();
+		if (IsTabSwitcherVisible) {
+			PostTabItem? selected = SelectedTabSwitcherItem?.Tab;
+			RebuildTabSwitcherItems();
+			SelectedTabSwitcherItem = selected != null
+				? TabSwitcherItems.FirstOrDefault(entry => ReferenceEquals(entry.Tab, selected))
+				: TabSwitcherItems.FirstOrDefault();
+		}
+	}
+
 	private void OnDownloadsQueued(object? sender, int count) {
 		if (count <= 0) {
 			return;
@@ -775,7 +822,7 @@ internal partial class E621MainViewModel(
 
 		SessionStatsService.Instance.RecordDownloaded(count);
 		ShowToast(
-			count == 1 ? "1 post added to downloads" : $"{count} posts added to downloads",
+			LocalizationService.Instance.Format(LocKeys.E621_Main_DownloadsQueuedToast, count),
 			pulseDownloadButton: true);
 	}
 
@@ -951,7 +998,7 @@ internal partial class E621MainViewModel(
 			sourceTab,
 			newTab,
 			activate,
-			backgroundToast: activate ? null : $"Opened Page {page} in background tab");
+			backgroundToast: activate ? null : LocalizationService.Instance.Format(LocKeys.E621_Tabs_OpenedPageBgToast, page));
 	}
 
 	public void OpenSinglePostInNewTab(E621Post post, PostTabItem? anchorTab = null, bool activate = true) {
@@ -964,7 +1011,7 @@ internal partial class E621MainViewModel(
 			anchorTab ?? ActiveTab,
 			item,
 			activate,
-			backgroundToast: activate ? null : $"Opened #{post.ID} in background tab");
+			backgroundToast: activate ? null : LocalizationService.Instance.Format(LocKeys.E621_Tabs_OpenedPostBgToast, post.ID));
 	}
 
 	public void OpenPinnedPostsInNewTab(IReadOnlyList<E621Post> posts, PostTabItem? anchorTab = null, bool activate = true, string? customTitle = null) {
@@ -982,7 +1029,7 @@ internal partial class E621MainViewModel(
 			anchorTab ?? ActiveTab,
 			item,
 			activate,
-			backgroundToast: activate ? null : $"Opened {posts.Count} posts in background tab");
+			backgroundToast: activate ? null : LocalizationService.Instance.Format(LocKeys.E621_Tabs_OpenedPostsCountBgToast, posts.Count));
 	}
 
 	public void OpenLocalCollectionTab(LocalCollection collection, bool activate = true) {
@@ -1007,7 +1054,7 @@ internal partial class E621MainViewModel(
 			ActiveTab,
 			item,
 			activate,
-			backgroundToast: activate ? null : $"Opened \"{collection.Name}\" in background tab",
+			backgroundToast: activate ? null : LocalizationService.Instance.Format(LocKeys.E621_Tabs_OpenedNamedBgToast, collection.Name),
 			inheritGroup: false);
 	}
 
@@ -1025,7 +1072,7 @@ internal partial class E621MainViewModel(
 				}
 				TabSelectedIndex = existing;
 			} else {
-				ShowToast($"Pool #{poolId} is already open");
+				ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Tabs_PoolAlreadyOpenToast, poolId));
 			}
 			return;
 		}
@@ -1035,7 +1082,7 @@ internal partial class E621MainViewModel(
 			ActiveTab,
 			item,
 			activate,
-			backgroundToast: activate ? null : $"Opened Pool #{poolId} in background tab");
+			backgroundToast: activate ? null : LocalizationService.Instance.Format(LocKeys.E621_Tabs_OpenedPoolBgToast, poolId));
 	}
 
 	public void OpenSetTab(int setId, bool activate = true) {
@@ -1052,7 +1099,7 @@ internal partial class E621MainViewModel(
 				}
 				TabSelectedIndex = existing;
 			} else {
-				ShowToast($"Set #{setId} is already open");
+				ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Tabs_SetAlreadyOpenToast, setId));
 			}
 			return;
 		}
@@ -1062,7 +1109,7 @@ internal partial class E621MainViewModel(
 			ActiveTab,
 			item,
 			activate,
-			backgroundToast: activate ? null : $"Opened Set #{setId} in background tab");
+			backgroundToast: activate ? null : LocalizationService.Instance.Format(LocKeys.E621_Tabs_OpenedSetBgToast, setId));
 	}
 
 	public void OpenRelationsTab(int rootPostId) {
@@ -1091,7 +1138,7 @@ internal partial class E621MainViewModel(
 			ActiveTab,
 			item,
 			activate,
-			backgroundToast: activate ? null : $"Opened #{postId} in background tab");
+			backgroundToast: activate ? null : LocalizationService.Instance.Format(LocKeys.E621_Tabs_OpenedPostBgToast, postId));
 	}
 
 	public void OpenSearchTab(IReadOnlyList<string> rawTags, bool activate = true) {
@@ -1114,7 +1161,7 @@ internal partial class E621MainViewModel(
 			ActiveTab,
 			item,
 			activate,
-			backgroundToast: activate ? null : $"Opened \"{string.Join(' ', tags)}\" in background tab");
+			backgroundToast: activate ? null : LocalizationService.Instance.Format(LocKeys.E621_Tabs_OpenedNamedBgToast, string.Join(' ', tags)));
 	}
 
 	public void ScheduleSessionSave() => WriteSessionToProfile(flush: false);
@@ -1354,6 +1401,13 @@ internal partial class E621MainViewModel(
 			siteStatusSubscribed = false;
 			SiteStatusService.Instance.StatusChanged -= OnSiteStatusServiceChanged;
 		}
+		if (languageSubscribed) {
+			languageSubscribed = false;
+			WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
+				LocalizationService.Instance,
+				nameof(ILocalizationService.LanguageChanged),
+				OnLanguageChanged);
+		}
 		downloadIconFeedbackTimer?.Stop();
 		downloadToastTimer?.Stop();
 		SearchPopupViewModel?.Dispose();
@@ -1384,13 +1438,13 @@ internal sealed class TabSwitcherEntry(PostTabItem tab, int tabNumber, bool isCu
 	public string PageBadge => Tab.CurrentPage > 1 ? $"P.{Tab.CurrentPage}" : string.Empty;
 	public bool HasPageBadge => Tab.CurrentPage > 1;
 	public string DetailSummary => Tab.Kind switch {
-		PostTabKind.Pool => $"Tab #{TabNumber} · Pool · Page {Tab.CurrentPage}",
-		PostTabKind.Set => $"Tab #{TabNumber} · Set · Page {Tab.CurrentPage}",
-		PostTabKind.Relations => $"Tab #{TabNumber} · Relations Graph",
+		PostTabKind.Pool => LocalizationService.Instance.Format(LocKeys.E621_TabSwitcher_SummaryPool, TabNumber, Tab.CurrentPage),
+		PostTabKind.Set => LocalizationService.Instance.Format(LocKeys.E621_TabSwitcher_SummarySet, TabNumber, Tab.CurrentPage),
+		PostTabKind.Relations => LocalizationService.Instance.Format(LocKeys.E621_TabSwitcher_SummaryRelations, TabNumber),
 		PostTabKind.Collection => Tab.CollectionId != null
-			? $"Tab #{TabNumber} · Collection · {Tab.Posts.Count} posts"
-			: $"Tab #{TabNumber} · Pinned · {Tab.Posts.Count} post{(Tab.Posts.Count == 1 ? "" : "s")}",
-		_ => $"Tab #{TabNumber} · Page {Tab.CurrentPage} · {Tab.Posts.Count} posts",
+			? LocalizationService.Instance.Format(LocKeys.E621_TabSwitcher_SummaryCollection, TabNumber, Tab.Posts.Count)
+			: LocalizationService.Instance.Format(LocKeys.E621_TabSwitcher_SummaryPinned, TabNumber, Tab.Posts.Count),
+		_ => LocalizationService.Instance.Format(LocKeys.E621_TabSwitcher_SummarySearch, TabNumber, Tab.CurrentPage, Tab.Posts.Count),
 	};
 	public IconNameEnum Icon => Tab.IsVideoPlaying
 		? IconNameEnum.Speaker1_Regular

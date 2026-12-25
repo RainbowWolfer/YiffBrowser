@@ -92,7 +92,8 @@ public sealed class LocalizationService : ILocalizationService, IAppInitialize {
 		this.appLog = appLog;
 
 		ReloadLanguagePacks();
-		string initialCode = appSettingsService?.Model.Language ?? AppLanguageCodes.Auto;
+		string initialCode = appSettingsService?.Model.Language
+			?? (registerAsGlobal ? AppLanguageCodes.Auto : AppLanguageCodes.English);
 		ApplyLanguageCore(initialCode, persist: false, notify: false);
 
 		if (registerAsGlobal) {

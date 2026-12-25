@@ -5,6 +5,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Controls;
 using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Services;
 
@@ -78,11 +79,11 @@ internal class ViewConfigService(IAppSettingsService appSettingsService, IAppPro
 		PostItemHeight = 50;
 		PostItemWidth = 396;
 
-		PostItemWidthOptions.Add(new PostItemWidthOption("Extra Small", 150));
-		PostItemWidthOptions.Add(new PostItemWidthOption("Small", 250));
-		PostItemWidthOptions.Add(new PostItemWidthOption("Default", 300));
-		PostItemWidthOptions.Add(new PostItemWidthOption("Large", 396));
-		PostItemWidthOptions.Add(new PostItemWidthOption("Extra Large", 460));
+		PostItemWidthOptions.Add(new PostItemWidthOption("Extra Small", 150, LocKeys.E621_Posts_WidthExtraSmall));
+		PostItemWidthOptions.Add(new PostItemWidthOption("Small", 250, LocKeys.E621_Posts_WidthSmall));
+		PostItemWidthOptions.Add(new PostItemWidthOption("Default", 300, LocKeys.E621_Posts_WidthDefault));
+		PostItemWidthOptions.Add(new PostItemWidthOption("Large", 396, LocKeys.E621_Posts_WidthLarge));
+		PostItemWidthOptions.Add(new PostItemWidthOption("Extra Large", 460, LocKeys.E621_Posts_WidthExtraLarge));
 
 		double savedWidth = appSettingsService.Model.PostItemWidth;
 		PostItemWidthOption option = PostItemWidthOptions.FirstOrDefault(o => Math.Abs(o.Value - savedWidth) < 0.5)
@@ -97,4 +98,4 @@ internal class ViewConfigService(IAppSettingsService appSettingsService, IAppPro
 
 }
 
-public record class PostItemWidthOption(string Name, double Value);
+public record class PostItemWidthOption(string Name, double Value, string? NameKey = null);

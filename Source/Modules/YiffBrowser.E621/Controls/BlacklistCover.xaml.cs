@@ -5,11 +5,13 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Controls;
 
@@ -187,6 +189,10 @@ public partial class BlacklistCover : UserControl {
 
 		eventsHooked = true;
 		IoC.EventAggregator.GetEvent<AppSettingsChangedEvent>().Subscribe(OnAppSettingsChanged);
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		SubscribeService();
 	}
 
@@ -197,9 +203,15 @@ public partial class BlacklistCover : UserControl {
 
 		eventsHooked = false;
 		IoC.EventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		subscribedService?.Changed -= OnTagListsChanged;
 		subscribedService = null;
 	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) => Refresh();
 
 	private void SubscribeService() {
 		if (!eventsHooked) {
@@ -245,7 +257,10 @@ public partial class BlacklistCover : UserControl {
 		bool revealed = RevealOnClick && service.IsRevealed(Post.ID);
 		bool covered = appearance.IsBlacklisted && !revealed;
 		string hint = appearance.Hint;
-		string caption = hint.Length > 0 ? $"Blacklisted · {hint}" : "Blacklisted";
+		LocalizationService loc = LocalizationService.Instance;
+		string caption = hint.Length > 0
+			? loc.Format(LocKeys.E621_Blacklist_CaptionWithHint, hint)
+			: loc.GetString(LocKeys.E621_Blacklist_Title);
 		bool overlay = covered && mode != BlacklistDisplayMode.Blur;
 		bool blur = covered && mode == BlacklistDisplayMode.Blur;
 		Visibility visibility = covered ? Visibility.Visible : Visibility.Collapsed;

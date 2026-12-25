@@ -13,8 +13,10 @@
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:i="clr-namespace:YiffBrowser.E621.Interfaces"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:subs="clr-namespace:YiffBrowser.E621.Views.Subs"
 	xmlns:vm="clr-namespace:YiffBrowser.E621.ViewModels"
 	xmlns:wpf="RW.Common.WPF"
@@ -284,7 +286,7 @@
 								FontSize="12"
 								FontWeight="SemiBold"
 								Foreground="{Binding ActiveHolidayTheme.TitleBrush}"
-								Text="{Binding ActiveHolidayTheme.BadgeLabel}"/>
+								Text="{Binding ActiveHolidayBadgeLabel}"/>
 						</StackPanel>
 					</Button>
 				</StackPanel>
@@ -354,7 +356,7 @@
 						BorderThickness="0"
 						Background="Transparent"
 						bf:ShortcutUI.ToolTipActionId="Global.ToggleFullscreen"
-						bf:ShortcutUI.ToolTipPrefix="Toggle Fullscreen"
+						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.Shortcut_Action_Global_ToggleFullscreen_Title}}"
 						Command="{Binding ToggleFullscreenCommand}">
 						<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="{Binding FullscreenButtonIcon}" Opacity="0.8"/>
 					</Button>
@@ -366,7 +368,7 @@
 						BorderThickness="0"
 						Background="Transparent"
 						bf:ShortcutUI.ToolTipActionId="Global.BossKey"
-						bf:ShortcutUI.ToolTipPrefix="Quick Blur / Boss Key"
+						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.Shortcut_Action_Global_BossKey_Title}}"
 						Command="{Binding TogglePanicBlurCommand}">
 						<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="EyeOpen" Opacity="0.8"/>
 					</Button>
@@ -377,7 +379,7 @@
 						BorderThickness="0"
 						Background="Transparent"
 						Command="{Binding OpenDownloadCommand}"
-						ToolTip="Open Download Manager">
+						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_StatusBar_OpenDownloadsToolTip}}">
 						<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 							<StackPanel VerticalAlignment="Center" Orientation="Horizontal" Visibility="{Binding DownloadService.OverallStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
 								<TextBlock

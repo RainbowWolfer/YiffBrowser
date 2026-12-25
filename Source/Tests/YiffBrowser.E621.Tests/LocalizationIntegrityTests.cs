@@ -13,7 +13,12 @@ using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.Utilities;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Enums;
+using YiffBrowser.E621.Helpers;
+using YiffBrowser.E621.Models.E621;
+using YiffBrowser.E621.Services;
+using YiffBrowser.E621.ViewModels;
 using YiffBrowser.Strings;
+using File = System.IO.File;
 
 namespace YiffBrowser.E621.Tests;
 
@@ -118,6 +123,11 @@ public sealed class LocalizationIntegrityTests {
 			typeof(MetaCompare),
 			typeof(SortBy),
 			typeof(SoundWarningType),
+			typeof(E621Rating),
+			typeof(E621TagCategory),
+			typeof(TrafficCategory),
+			typeof(TrafficTimeRange),
+			typeof(HolidayKind),
 		];
 
 		foreach (Type enumType in allUiEnums) {
@@ -394,6 +404,105 @@ public sealed class LocalizationIntegrityTests {
 		_ = pkgService.ImportPackage(loaded, SettingsPackageSections.GeneralSettings, ListImportMode.MergeDeduplicate);
 
 		Assert.Equal(AppLanguageCodes.ChineseSimplified, settingsService.Model.Language);
+	}
+
+	[Fact]
+	public void Phase3HotSwitching_PreservesSearchComboSelections_AndRefreshesShellHelpers() {
+		WpfTestApplicationHost.Run(() => {
+			LocalizationService loc = LocalizationService.Instance;
+			string original = loc.RequestedLanguageCode;
+			try {
+				loc.ApplyLanguage(AppLanguageCodes.English, persist: false);
+
+				const string xaml = """
+					<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+					            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+					            xmlns:enums="clr-namespace:YiffBrowser.E621.Enums;assembly=YiffBrowser.E621"
+					            xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
+					            xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings">
+						<ComboBox x:Name="SortCombo"
+						          DisplayMemberPath="Display"
+						          SelectedValuePath="Value"
+						          ItemsSource="{loc:EnumItems EnumType={x:Type enums:SortBy}}"
+						          SelectedValue="{Binding Sort, Mode=TwoWay}"/>
+						<ComboBox x:Name="RatingCombo"
+						          DisplayMemberPath="Display"
+						          SelectedValuePath="Value"
+						          ItemsSource="{loc:EnumItems EnumType={x:Type enums:SearchRating}}"
+						          SelectedValue="{Binding Rating, Mode=TwoWay}"/>
+						<ComboBox x:Name="FileTypeCombo"
+						          DisplayMemberPath="Display"
+						          SelectedValuePath="Value"
+						          ItemsSource="{loc:EnumItems EnumType={x:Type enums:E621FileType}, AllowNull=True, NullKey={x:Static str:LocKeys.Common_All}}"
+						          SelectedValue="{Binding FileType, Mode=TwoWay}"/>
+					</StackPanel>
+					""";
+
+				Phase3DummySearchModel model = new();
+				StackPanel panel = (StackPanel)XamlReader.Parse(xaml);
+				panel.DataContext = model;
+				panel.Measure(new Size(400, 200));
+				panel.Arrange(new Rect(0, 0, 400, 200));
+				panel.UpdateLayout();
+
+				ComboBox sortCombo = (ComboBox)panel.FindName("SortCombo");
+				ComboBox ratingCombo = (ComboBox)panel.FindName("RatingCombo");
+				ComboBox fileTypeCombo = (ComboBox)panel.FindName("FileTypeCombo");
+
+				Assert.Equal(SortBy.Score, sortCombo.SelectedValue);
+				Assert.Equal(SearchRating.Safe, ratingCombo.SelectedValue);
+				Assert.Null(fileTypeCombo.SelectedValue);
+				Assert.Equal("All", ((LocalizedEnumItem)fileTypeCombo.SelectedItem).Display);
+
+				TabGroupItem group = new("g1", string.Empty, "blue");
+				EmptyStateTip tip = SearchTipsHelper.GetRandom();
+				string enTabTitle = PostTabTitleHelper.ForPool(42, null);
+				string enTipDesc = tip.DisplayDescription;
+				string enGroupName = group.DisplayName;
+				string enSession = SessionStatsService.Instance.CompactSummary;
+
+				Assert.Equal("Pool #42", enTabTitle);
+				Assert.Equal("Group", enGroupName);
+				Assert.False(string.IsNullOrWhiteSpace(enTipDesc));
+				Assert.False(string.IsNullOrWhiteSpace(enSession));
+
+				loc.ApplyLanguage(AppLanguageCodes.ChineseSimplified, persist: false);
+				panel.UpdateLayout();
+				group.RefreshLocalization();
+				Assert.Equal(SortBy.Score, sortCombo.SelectedValue);
+				Assert.Equal(SearchRating.Safe, ratingCombo.SelectedValue);
+				Assert.Null(fileTypeCombo.SelectedValue);
+				Assert.Equal("全部", ((LocalizedEnumItem)fileTypeCombo.SelectedItem).Display);
+				Assert.NotEqual(enTabTitle, PostTabTitleHelper.ForPool(42, null));
+				Assert.NotEqual(enGroupName, group.DisplayName);
+				Assert.NotEqual(enTipDesc, tip.DisplayDescription);
+
+				model.FileType = E621FileType.PNG;
+				fileTypeCombo.GetBindingExpression(ComboBox.SelectedValueProperty)?.UpdateTarget();
+				Assert.Equal(E621FileType.PNG, fileTypeCombo.SelectedValue);
+
+				loc.ApplyLanguage(AppLanguageCodes.Furry, persist: false);
+				panel.UpdateLayout();
+				Assert.Equal(SortBy.Score, sortCombo.SelectedValue);
+				Assert.Equal(SearchRating.Safe, ratingCombo.SelectedValue);
+				Assert.Equal(E621FileType.PNG, fileTypeCombo.SelectedValue);
+
+				loc.ApplyLanguage(AppLanguageCodes.Pseudo, persist: false);
+				panel.UpdateLayout();
+				Assert.Equal(SortBy.Score, sortCombo.SelectedValue);
+				Assert.Equal(SearchRating.Safe, ratingCombo.SelectedValue);
+				Assert.Equal(E621FileType.PNG, fileTypeCombo.SelectedValue);
+				Assert.StartsWith("[!! ", ((LocalizedEnumItem)sortCombo.SelectedItem).Display);
+			} finally {
+				loc.ApplyLanguage(original, persist: false);
+			}
+		});
+	}
+
+	public sealed class Phase3DummySearchModel {
+		public SortBy Sort { get; set; } = SortBy.Score;
+		public SearchRating Rating { get; set; } = SearchRating.Safe;
+		public E621FileType? FileType { get; set; } = null;
 	}
 
 	[Fact]

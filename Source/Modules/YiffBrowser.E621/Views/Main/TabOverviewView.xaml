@@ -13,8 +13,10 @@
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:i="clr-namespace:YiffBrowser.E621.Interfaces"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:subs="clr-namespace:YiffBrowser.E621.Views.Subs"
 	xmlns:vm="clr-namespace:YiffBrowser.E621.ViewModels"
 	xmlns:wpf="RW.Common.WPF"
@@ -95,30 +97,30 @@
 					</Grid.ColumnDefinitions>
 
 					<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel2}" Grid.Column="0">
-						<Button Width="70" Height="30" Command="{Binding BackToTabsCommand}">
-							<bf:HorizontalIconText IconName="ChevronLeft_Regular" Text="Back"/>
+						<Button MinWidth="70" Height="30" Padding="10,0" Command="{Binding BackToTabsCommand}">
+							<bf:HorizontalIconText IconName="ChevronLeft_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Back}}"/>
 						</Button>
 						<StackPanel Orientation="Horizontal">
 							<ToggleButton
 								Style="{StaticResource ToggleButton.Split.Left}"
 								Width="30"
 								IsChecked="{Binding IsTabsManageSelecting, Mode=TwoWay}"
-								ToolTip="Toggle selection mode">
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_ToggleSelectionToolTip}}">
 								<icons:IconView Icon="SelectAllOn_Regular"/>
 							</ToggleButton>
-							<wpf:MenuButton Style="{StaticResource Button.Split.Right}" ToolTip="Tab actions">
+							<wpf:MenuButton Style="{StaticResource Button.Split.Right}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_TabActionsToolTip}}">
 								<icons:IconView FontSize="12" Icon="ChevronDown_Regular"/>
 								<wpf:MenuButton.ContextMenu>
 									<ContextMenu>
-										<MenuItem bf:IconExtension.Icon="SelectAllOn_Regular" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
-										<MenuItem bf:IconExtension.Icon="SelectAllOff_Regular" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
+										<MenuItem bf:IconExtension.Icon="SelectAllOn_Regular" Command="{StaticResource SelectAllTabsCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Common_SelectAll}}"/>
+										<MenuItem bf:IconExtension.Icon="SelectAllOff_Regular" Command="{StaticResource DeselectAllTabsCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_DeselectAll}}"/>
 										<Separator/>
-										<MenuItem bf:IconExtension.Icon="Dismiss_Regular" Command="{StaticResource CloseSelectedTabsCommand}" Header="Close Selected"/>
-										<MenuItem bf:IconExtension.Icon="Delete_Regular" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
+										<MenuItem bf:IconExtension.Icon="Dismiss_Regular" Command="{StaticResource CloseSelectedTabsCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_CloseSelected}}"/>
+										<MenuItem bf:IconExtension.Icon="Delete_Regular" Command="{StaticResource CloseAllTabsCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CloseAll}}"/>
 										<Separator/>
 										<MenuItem
 											bf:IconExtension.Icon="History_Regular"
-											Header="Recent Closed Tabs"
+											Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_RecentClosed}}"
 											ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}"
 											ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
 									</ContextMenu>
@@ -141,7 +143,7 @@
 							Width="30"
 							Padding="0"
 							IsChecked="{Binding ShowBookmarksPanel, Mode=TwoWay}"
-							ToolTip="Toggle bookmarks panel">
+							ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_ToggleBookmarksToolTip}}">
 							<icons:IconView Icon="Bookmark_Regular"/>
 						</ToggleButton>
 					</wpf:SpacingStackPanel>
@@ -160,15 +162,15 @@
 						<hc:ScrollViewer hc:ScrollViewerAttach.AutoHide="False">
 							<hc:ScrollViewer.ContextMenu>
 								<ContextMenu>
-									<MenuItem bf:IconExtension.Icon="SelectAllOn_Regular" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
-									<MenuItem bf:IconExtension.Icon="SelectAllOff_Regular" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
+									<MenuItem bf:IconExtension.Icon="SelectAllOn_Regular" Command="{StaticResource SelectAllTabsCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Common_SelectAll}}"/>
+									<MenuItem bf:IconExtension.Icon="SelectAllOff_Regular" Command="{StaticResource DeselectAllTabsCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_DeselectAll}}"/>
 									<Separator/>
-									<MenuItem bf:IconExtension.Icon="Dismiss_Regular" Command="{StaticResource CloseSelectedTabsCommand}" Header="Close Selected"/>
-									<MenuItem bf:IconExtension.Icon="Delete_Regular" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
+									<MenuItem bf:IconExtension.Icon="Dismiss_Regular" Command="{StaticResource CloseSelectedTabsCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_CloseSelected}}"/>
+									<MenuItem bf:IconExtension.Icon="Delete_Regular" Command="{StaticResource CloseAllTabsCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CloseAll}}"/>
 									<Separator/>
 									<MenuItem
 										bf:IconExtension.Icon="History_Regular"
-										Header="Recent Closed Tabs"
+										Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_RecentClosed}}"
 										ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}"
 										ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
 								</ContextMenu>
@@ -207,7 +209,7 @@
 															Command="{StaticResource NewTabInGroupCommand}"
 															CommandParameter="{Binding Group}"
 															Cursor="Hand"
-															ToolTip="New tab in group">
+															ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TabGroups_NewTabInGroup}}">
 															<icons:IconView FontSize="12" Icon="TabAdd_Regular"/>
 														</Button>
 														<Button
@@ -220,7 +222,7 @@
 															Click="OverviewEditGroupButton_Click"
 															Cursor="Hand"
 															Tag="{Binding Group}"
-															ToolTip="Edit group">
+															ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TabGroups_EditGroup}}">
 															<icons:IconView FontSize="12" Icon="Edit_Regular"/>
 														</Button>
 														<Button
@@ -233,7 +235,7 @@
 															Command="{StaticResource UngroupCommand}"
 															CommandParameter="{Binding Group}"
 															Cursor="Hand"
-															ToolTip="Ungroup">
+															ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TabGroups_Ungroup}}">
 															<icons:IconView FontSize="12" Icon="SubtractCircle_Regular"/>
 														</Button>
 														<Button
@@ -247,7 +249,7 @@
 															Command="{StaticResource CloseGroupCommand}"
 															CommandParameter="{Binding Group}"
 															Cursor="Hand"
-															ToolTip="Close group">
+															ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TabGroups_CloseGroup}}">
 															<icons:IconView FontSize="12" Icon="Delete_Regular"/>
 														</Button>
 													</StackPanel>
@@ -365,78 +367,78 @@
 																		bf:IconExtension.Icon="Open_Regular"
 																		Command="{StaticResource OpenTabCardCommand}"
 																		CommandParameter="{Binding}"
-																		Header="Open"/>
+																		Header="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
 																	<Separator/>
 																	<MenuItem
 																		bf:IconExtension.Icon="SelectAllOn_Regular"
 																		Command="{StaticResource SelectTabCardCommand}"
 																		CommandParameter="{Binding}"
-																		Header="Select"/>
-																	<MenuItem bf:IconExtension.Icon="SelectAllOn_Regular" Command="{StaticResource SelectAllTabsCommand}" Header="Select All"/>
-																	<MenuItem bf:IconExtension.Icon="SelectAllOff_Regular" Command="{StaticResource DeselectAllTabsCommand}" Header="Deselect All"/>
+																		Header="{loc:Tr Key={x:Static str:LocKeys.Common_Select}}"/>
+																	<MenuItem bf:IconExtension.Icon="SelectAllOn_Regular" Command="{StaticResource SelectAllTabsCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Common_SelectAll}}"/>
+																	<MenuItem bf:IconExtension.Icon="SelectAllOff_Regular" Command="{StaticResource DeselectAllTabsCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_DeselectAll}}"/>
 																	<Separator/>
 																	<MenuItem
 																		bf:IconExtension.Icon="Dismiss_Regular"
 																		Command="{StaticResource CloseTabCommand}"
 																		CommandParameter="{Binding}"
-																		Header="Close"/>
+																		Header="{loc:Tr Key={x:Static str:LocKeys.Common_Close}}"/>
 																	<MenuItem
 																		bf:IconExtension.Icon="Dismiss_Regular"
 																		Command="{StaticResource CloseAllOtherTabsCommand}"
 																		CommandParameter="{Binding}"
-																		Header="Close Others"/>
+																		Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CloseOthers}}"/>
 																	<MenuItem
 																		bf:IconExtension.Icon="ArrowUp_Regular"
 																		Command="{StaticResource CloseAllBeforeTabsCommand}"
 																		CommandParameter="{Binding}"
-																		Header="Close All Before"/>
+																		Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CloseAllBefore}}"/>
 																	<MenuItem
 																		bf:IconExtension.Icon="ArrowDown_Regular"
 																		Command="{StaticResource CloseAllAfterTabsCommand}"
 																		CommandParameter="{Binding}"
-																		Header="Close All After"/>
-																	<MenuItem bf:IconExtension.Icon="Delete_Regular" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
+																		Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CloseAllAfter}}"/>
+																	<MenuItem bf:IconExtension.Icon="Delete_Regular" Command="{StaticResource CloseAllTabsCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CloseAll}}"/>
 																	<Separator/>
 																	<MenuItem
 																		bf:IconExtension.Icon="Copy_Regular"
 																		Command="{StaticResource CloneTabCommand}"
 																		CommandParameter="{Binding}"
-																		Header="Clone"/>
+																		Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_Clone}}"/>
 																	<MenuItem
 																		bf:IconExtension.Icon="ArrowClockwise_Regular"
 																		Command="{StaticResource RefreshTabCommand}"
 																		CommandParameter="{Binding}"
-																		Header="Refresh"/>
+																		Header="{loc:Tr Key={x:Static str:LocKeys.Common_Refresh}}"/>
 																	<MenuItem
 																		bf:IconExtension.Icon="Edit_Regular"
 																		Command="{StaticResource EditTagsCommand}"
 																		CommandParameter="{Binding}"
-																		Header="Edit Tags"/>
+																		Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_EditTags}}"/>
 																	<MenuItem
 																		bf:IconExtension.Icon="Copy_Regular"
 																		Command="{StaticResource CopyTabTagsCommand}"
 																		CommandParameter="{Binding}"
-																		Header="Copy Tags"/>
+																		Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CopyTags}}"/>
 																	<MenuItem
 																		bf:IconExtension.Icon="Search_Regular"
 																		Command="{StaticResource AppendSearchCommand}"
 																		CommandParameter="{Binding}"
-																		Header="Append Search"/>
+																		Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_AppendSearch}}"/>
 																	<MenuItem
 																		bf:IconExtension.Icon="ArrowUpload_Regular"
 																		Command="{StaticResource MoveTabToFrontCommand}"
 																		CommandParameter="{Binding}"
-																		Header="Move to Front"/>
+																		Header="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_MoveToFront}}"/>
 																	<Separator/>
 																	<MenuItem
 																		bf:IconExtension.Icon="Bookmark_Regular"
 																		Command="{StaticResource AddTabToBookmarksCommand}"
 																		CommandParameter="{Binding}"
-																		Header="Add to Bookmarks"/>
+																		Header="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_AddToBookmarks}}"/>
 																	<Separator/>
 																	<MenuItem
 																		bf:IconExtension.Icon="History_Regular"
-																		Header="Recent Closed Tabs"
+																		Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_RecentClosed}}"
 																		ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}"
 																		ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
 																</ContextMenu>
@@ -570,7 +572,7 @@
 									Height="28"
 									Padding="8,0"
 									VerticalContentAlignment="Center"
-									hc:InfoElement.Placeholder="Name this group"
+									hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TabGroups_NamePlaceholder}}"
 									KeyDown="OverviewGroupNameTextBox_KeyDown"
 									TextChanged="OverviewGroupNameTextBox_TextChanged"/>
 
@@ -597,7 +599,7 @@
 												Click="OverviewGroupColorSwatch_Click"
 												Cursor="Hand"
 												Tag="{Binding Hex}"
-												ToolTip="{Binding Name}">
+												ToolTip="{Binding DisplayName}">
 												<Grid Width="22" Height="22">
 													<Ellipse Fill="{Binding Brush}"/>
 													<Ellipse

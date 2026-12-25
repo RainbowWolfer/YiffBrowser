@@ -4,7 +4,9 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	mc:Ignorable="d">
 	<Grid Background="Transparent" Cursor="{Binding ElementName=Root, Path=RevealCursor}">
 		<Border Background="#F7000000" Visibility="{Binding ElementName=Root, Path=ShowOverlay, Converter={StaticResource Boolean2VisibilityConverter}}">
@@ -18,7 +20,7 @@
 					FontSize="18"
 					FontWeight="Bold"
 					Foreground="White"
-					Text="Blacklisted"/>
+					Text="{loc:Tr Key={x:Static str:LocKeys.E621_Blacklist_Title}}"/>
 				<TextBlock
 					Margin="0,8,0,0"
 					HorizontalAlignment="Center"
@@ -31,7 +33,7 @@
 					HorizontalAlignment="Center"
 					FontSize="12"
 					Foreground="#99FFFFFF"
-					Text="Click to show"
+					Text="{loc:Tr Key={x:Static str:LocKeys.E621_Blacklist_ClickToShow}}"
 					Visibility="{Binding ElementName=Root, Path=RevealOnClick, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 			</StackPanel>
 		</Border>

@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using YiffBrowser.BaseFramework.Attributes;
+using YiffBrowser.Strings;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.ViewModels;
 
@@ -30,7 +31,7 @@ public partial class ClosedTabsPanel : UserControl {
 [DockPanelID(nameof(ClosedTabsPanelItem), remainInstance: true)]
 internal class ClosedTabsPanelItem : DockPanelItemBase<ClosedTabsPanel> {
 	public ClosedTabsPanelItem() {
-		Name = "Closed Tabs";
+		SetLocalizedName(LocKeys.E621_Dock_Panels_ClosedTabs);
 		Icon = IconNameEnum.ArrowUndo_Regular;
 	}
 

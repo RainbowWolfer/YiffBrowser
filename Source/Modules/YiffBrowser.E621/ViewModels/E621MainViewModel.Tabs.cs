@@ -4,9 +4,11 @@ using RW.Common.WPF.Helpers;
 using RW.Icons;
 using System.Windows.Input;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Views.DockPanels;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.ViewModels;
 
@@ -127,7 +129,9 @@ internal partial class E621MainViewModel {
 	public string TabContextCloseHeader {
 		get {
 			int count = SelectedTabBarCount;
-			return count > 1 ? $"Close ({count})" : "Close";
+			return count > 1
+				? LocalizationService.Instance.Format(LocKeys.E621_Tabs_CloseMultipleFormat, count)
+				: LocalizationService.Instance.GetString(LocKeys.Common_Close);
 		}
 	}
 
@@ -450,10 +454,10 @@ internal partial class E621MainViewModel {
 
 		pendingCloseTabs = items;
 		if (items.Count == 1) {
-			CloseTabsConfirmTitle = "Close this tab?";
+			CloseTabsConfirmTitle = LocalizationService.Instance.GetString(LocKeys.E621_Tabs_ConfirmCloseSingle);
 			CloseTabsConfirmDetail = items[0].Title;
 		} else {
-			CloseTabsConfirmTitle = $"Close {items.Count} tabs?";
+			CloseTabsConfirmTitle = LocalizationService.Instance.Format(LocKeys.E621_Tabs_ConfirmCloseMultiple, items.Count);
 			int shown = Math.Min(3, items.Count);
 			string names = string.Join(", ", items.Take(shown).Select(tab => tab.Title));
 			int extra = items.Count - shown;
@@ -631,8 +635,9 @@ internal partial class E621MainViewModel {
 	private void RebuildRecentClosedMenu() {
 		RecentClosedMenuItems.Clear();
 
+		LocalizationService loc = LocalizationService.Instance;
 		RecentClosedMenuItems.Add(new RecentClosedMenuEntry {
-			Header = "View All Closed Tabs",
+			Header = loc.GetString(LocKeys.E621_ClosedTabs_ViewAll),
 			Command = ViewAllClosedTabsCommand,
 			Icon = IconNameEnum.EyeOpen,
 		});
@@ -652,12 +657,12 @@ internal partial class E621MainViewModel {
 
 			// Parent is a submenu title only — WPF does not reliably fire Command on parents with children.
 			RecentClosedMenuEntry batchEntry = new() {
-				Header = $"{batch.Tabs.Count} closed tabs",
+				Header = loc.Format(LocKeys.E621_ClosedTabs_BatchCountFormat, batch.Tabs.Count),
 				Icon = IconNameEnum.History_Regular,
 			};
 
 			batchEntry.Children.Add(new RecentClosedMenuEntry {
-				Header = $"Restore All ({batch.Tabs.Count})",
+				Header = loc.Format(LocKeys.E621_ClosedTabs_RestoreAllFormat, batch.Tabs.Count),
 				Command = RestoreClosedBatchCommand,
 				Parameter = batch,
 				Icon = IconNameEnum.ArrowUndo_Regular,

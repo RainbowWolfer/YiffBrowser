@@ -1,6 +1,8 @@
 ﻿using HandyControl.Controls;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.E621.Services;
 
 namespace YiffBrowser.E621.Controls;
@@ -73,9 +75,16 @@ internal class PostItemWidthOptionSelector : Control {
 		if (PostItemWidthOptions != null) {
 			foreach (PostItemWidthOption item in PostItemWidthOptions) {
 				RadioButton button = new() {
-					Content = item.Name,
 					Tag = item,
 				};
+				if (!string.IsNullOrEmpty(item.NameKey)) {
+					button.SetBinding(ContentControl.ContentProperty, new Binding($"[{item.NameKey}]") {
+						Source = TranslationSource.Instance,
+						Mode = BindingMode.OneWay,
+					});
+				} else {
+					button.Content = item.Name;
+				}
 				button.Click += Button_Click;
 				buttonGroup.Items.Add(button);
 			}

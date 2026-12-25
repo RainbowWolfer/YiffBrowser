@@ -2,11 +2,15 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using YiffBrowser.BaseFramework.Controls;
+using YiffBrowser.BaseFramework.Localization;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Helpers;
 
 internal static class LocalCollectionDialogs {
-	public static string? PromptName(Window? owner, string title, string initialValue = "", string placeholder = "Collection name...") {
+	public static string? PromptName(Window? owner, string title, string initialValue = "", string? placeholder = null) {
+		LocalizationService loc = LocalizationService.Instance;
+		string resolvedPlaceholder = placeholder ?? loc.GetString(LocKeys.E621_Collections_NamePlaceholder);
 		WindowBase dialog = new() {
 			Title = title,
 			Width = 380,
@@ -27,10 +31,10 @@ internal static class LocalCollectionDialogs {
 			Padding = new Thickness(8, 6, 8, 6),
 			FontSize = 14,
 		};
-		HandyControl.Controls.InfoElement.SetPlaceholder(nameBox, placeholder);
+		HandyControl.Controls.InfoElement.SetPlaceholder(nameBox, resolvedPlaceholder);
 
 		Button cancelBtn = new() {
-			Content = "Cancel",
+			Content = loc.GetString(LocKeys.Common_Cancel),
 			MinWidth = 76,
 			Height = 30,
 			Margin = new Thickness(0, 0, 8, 0),
@@ -38,7 +42,7 @@ internal static class LocalCollectionDialogs {
 		};
 
 		Button okBtn = new() {
-			Content = "OK",
+			Content = loc.GetString(LocKeys.Common_OK),
 			MinWidth = 76,
 			Height = 30,
 			IsDefault = true,
@@ -69,7 +73,7 @@ internal static class LocalCollectionDialogs {
 			Margin = new Thickness(16),
 		};
 		body.Children.Add(new TextBlock {
-			Text = "Collection Name",
+			Text = loc.GetString(LocKeys.E621_Collections_NameLabel),
 			FontSize = 12,
 			Opacity = 0.78,
 		});

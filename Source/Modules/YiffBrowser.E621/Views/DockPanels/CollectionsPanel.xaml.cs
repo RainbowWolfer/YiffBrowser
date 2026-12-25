@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Attributes;
+using YiffBrowser.Strings;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.Services;
@@ -36,7 +37,7 @@ public partial class CollectionsPanel : UserControl {
 [DockPanelID(nameof(CollectionsPanelItem), remainInstance: true)]
 internal class CollectionsPanelItem : DockPanelItemBase<CollectionsPanel> {
 	public CollectionsPanelItem() {
-		Name = "Collections";
+		SetLocalizedName(LocKeys.E621_Dock_Panels_Collections);
 		Icon = IconNameEnum.Bookmark_Regular;
 	}
 

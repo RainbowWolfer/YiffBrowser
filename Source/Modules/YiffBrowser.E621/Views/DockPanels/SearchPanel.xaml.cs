@@ -13,6 +13,7 @@ using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Attributes;
 using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Events;
+using YiffBrowser.Strings;
 using YiffBrowser.E621.Controls;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.Models.E621;
@@ -29,7 +30,7 @@ public partial class SearchPanel : UserControl {
 [DockPanelID(nameof(SearchPanelItem), remainInstance: true)]
 internal class SearchPanelItem : DockPanelItemBase<SearchPanel> {
 	public SearchPanelItem() {
-		Name = "Search";
+		SetLocalizedName(LocKeys.E621_Dock_Panels_Search);
 		Icon = IconNameEnum.Search_Regular;
 	}
 }

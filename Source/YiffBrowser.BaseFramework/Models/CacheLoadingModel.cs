@@ -1,4 +1,7 @@
-﻿namespace YiffBrowser.BaseFramework.Models;
+﻿using YiffBrowser.BaseFramework.Localization;
+using YiffBrowser.Strings;
+
+namespace YiffBrowser.BaseFramework.Models;
 
 public enum CacheLoadingStage {
 	Pending,
@@ -37,23 +40,24 @@ public readonly record struct CacheLoadingModel(
 	}
 
 	public string FormatStageText(string? tierLabel = null) {
+		LocalizationService loc = LocalizationService.Instance;
 		string prefix = string.IsNullOrWhiteSpace(tierLabel) ? string.Empty : $"{tierLabel} · ";
 		return Stage switch {
-			CacheLoadingStage.Pending => $"{prefix}Waiting...",
-			CacheLoadingStage.Queued => $"{prefix}Queued",
-			CacheLoadingStage.Connecting => $"{prefix}Initializing...",
-			CacheLoadingStage.ReadingCache => $"{prefix}Loading cache...",
+			CacheLoadingStage.Pending => $"{prefix}{loc.GetString(LocKeys.CacheStage_Waiting)}",
+			CacheLoadingStage.Queued => $"{prefix}{loc.GetString(LocKeys.CacheStage_Queued)}",
+			CacheLoadingStage.Connecting => $"{prefix}{loc.GetString(LocKeys.CacheStage_Connecting)}",
+			CacheLoadingStage.ReadingCache => $"{prefix}{loc.GetString(LocKeys.CacheStage_ReadingCache)}",
 			CacheLoadingStage.Decoding => TotalBytes > 0
-				? $"{prefix}Decoding ({FormatBytes(TotalBytes)})..."
-				: $"{prefix}Decoding...",
+				? $"{prefix}{loc.Format(LocKeys.CacheStage_DecodingWithSize, FormatBytes(TotalBytes))}"
+				: $"{prefix}{loc.GetString(LocKeys.CacheStage_Decoding)}",
 			CacheLoadingStage.Downloading => TotalBytes > 0
 				? $"{prefix}{FormatBytes(BytesReceived)} / {FormatBytes(TotalBytes)} ({Progress}%)"
 				: BytesReceived > 0
 					? $"{prefix}{FormatBytes(BytesReceived)}"
-					: $"{prefix}Downloading...",
+					: $"{prefix}{loc.GetString(LocKeys.CacheStage_Downloading)}",
 			CacheLoadingStage.Completed => string.Empty,
-			CacheLoadingStage.Error => $"{prefix}Failed (click to retry)",
-			_ => $"{prefix}Loading...",
+			CacheLoadingStage.Error => $"{prefix}{loc.GetString(LocKeys.CacheStage_FailedRetry)}",
+			_ => $"{prefix}{loc.GetString(LocKeys.CacheStage_Loading)}",
 		};
 	}
 }

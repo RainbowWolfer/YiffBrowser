@@ -13,8 +13,10 @@
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:i="clr-namespace:YiffBrowser.E621.Interfaces"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:subs="clr-namespace:YiffBrowser.E621.Views.Subs"
 	xmlns:vm="clr-namespace:YiffBrowser.E621.ViewModels"
 	xmlns:wpf="RW.Common.WPF"
@@ -106,10 +108,10 @@
 
 								<GridSplitter.ContextMenu>
 									<ContextMenu>
-										<MenuItem bf:IconExtension.Icon="ChevronDown_Regular" Command="{StaticResource CollapseDockPanelCommand}" Header="Collapse Panel"/>
-										<MenuItem bf:IconExtension.Icon="ChevronUp_Regular" Command="{StaticResource ExpandDockPanelCommand}" Header="Expand Panel"/>
+										<MenuItem bf:IconExtension.Icon="ChevronDown_Regular" Command="{StaticResource CollapseDockPanelCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Dock_CollapsePanel}}"/>
+										<MenuItem bf:IconExtension.Icon="ChevronUp_Regular" Command="{StaticResource ExpandDockPanelCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Dock_ExpandPanel}}"/>
 										<Separator/>
-										<MenuItem bf:IconExtension.Icon="Dismiss_Regular" Command="{Binding Source={StaticResource ViewModel}, Path=Data.CloseAllDockPanelsCommand}" Header="Close All Panels"/>
+										<MenuItem bf:IconExtension.Icon="Dismiss_Regular" Command="{Binding Source={StaticResource ViewModel}, Path=Data.CloseAllDockPanelsCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Dock_CloseAllPanels}}"/>
 									</ContextMenu>
 								</GridSplitter.ContextMenu>
 
@@ -151,8 +153,8 @@
 						</DockPanel>
 						<Border>
 							<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}" HorizontalAlignment="Right">
-								<Button Padding="8,2" Command="{Binding CancelCloseTabsConfirmCommand}" Content="Cancel"/>
-								<Button Padding="8,2" Command="{Binding ConfirmCloseTabsCommand}" Content="Confirm"/>
+								<Button Padding="8,2" Command="{Binding CancelCloseTabsConfirmCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.Common_Cancel}}"/>
+								<Button Padding="8,2" Command="{Binding ConfirmCloseTabsCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.Common_Confirm}}"/>
 							</wpf:SpacingStackPanel>
 						</Border>
 					</wpf:SpacingStackPanel>
@@ -207,7 +209,7 @@
 							HorizontalAlignment="Center"
 							FontSize="16"
 							FontWeight="SemiBold"
-							Text="Screen Hidden"/>
+							Text="{loc:Tr Key={x:Static str:LocKeys.E621_Main_BossKeyTitle}}"/>
 						<TextBlock
 							HorizontalAlignment="Center"
 							FontSize="12"
@@ -264,7 +266,7 @@
 									Background="{DynamicResource RegionBrush}"
 									CornerRadius="4"
 									DockPanel.Dock="Right">
-									<TextBlock FontSize="12" Opacity="0.8" Text="{Binding TabSwitcherItems.Count, StringFormat={}{0} tabs}"/>
+									<TextBlock FontSize="12" Opacity="0.8" Text="{loc:TrFmt Key={x:Static str:LocKeys.E621_Tabs_CountFormat}, Arg0={Binding TabSwitcherItems.Count}}"/>
 								</Border>
 
 								<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
@@ -278,13 +280,13 @@
 										VerticalAlignment="Center"
 										FontSize="14"
 										FontWeight="SemiBold"
-										Text="Active Tabs"/>
+										Text="{loc:Tr Key={x:Static str:LocKeys.E621_TabSwitcher_Title}}"/>
 									<TextBlock
 										Margin="8,0,0,0"
 										VerticalAlignment="Center"
 										FontSize="12"
 										Opacity="0.6"
-										Text="Most Recently Used"/>
+										Text="{loc:Tr Key={x:Static str:LocKeys.E621_TabSwitcher_Subtitle}}"/>
 								</StackPanel>
 							</DockPanel>
 						</Border>
@@ -390,7 +392,7 @@
 														FontSize="10"
 														FontWeight="SemiBold"
 														Foreground="White"
-														Text="Current"/>
+														Text="{loc:Tr Key={x:Static str:LocKeys.E621_TabSwitcher_CurrentBadge}}"/>
 												</Border>
 												<Border
 													Margin="0,0,4,0"
@@ -514,7 +516,7 @@
 							Background="{DynamicResource SecondaryRegionBrush}"
 							CornerRadius="0,0,10,10">
 							<WrapPanel VerticalAlignment="Center" Orientation="Horizontal">
-								<TextBlock FontSize="12" Opacity="0.7" Text="Tab / Shift+Tab or W / S to navigate   ·   Release Ctrl or Enter to switch   ·   Esc to cancel"/>
+								<TextBlock FontSize="12" Opacity="0.7" Text="{loc:Tr Key={x:Static str:LocKeys.E621_TabSwitcher_FooterHint}}"/>
 							</WrapPanel>
 						</Border>
 					</Grid>

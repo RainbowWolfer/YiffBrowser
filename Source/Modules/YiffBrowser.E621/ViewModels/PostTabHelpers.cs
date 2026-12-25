@@ -1,4 +1,6 @@
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.ViewModels;
 
@@ -12,29 +14,30 @@ internal interface IPostTabContent : IDisposable {
 internal static class PostTabTitleHelper {
 	public static string FromTags(string[]? tags) {
 		if (tags is null || tags.Length == 0) {
-			return "New Tab";
+			return LocalizationService.Instance.GetString(LocKeys.E621_Tabs_NewTabTitle);
 		}
 		if (tags.Length == 1 && string.IsNullOrWhiteSpace(tags[0])) {
-			return "New Tab";
+			return LocalizationService.Instance.GetString(LocKeys.E621_Tabs_NewTabTitle);
 		}
 		return string.Join(" ", tags);
 	}
 
 	public static string ForPool(int poolId, string? poolName = null) {
 		if (!string.IsNullOrWhiteSpace(poolName)) {
-			return $"Pool: {poolName.Replace('_', ' ')}";
+			return LocalizationService.Instance.Format(LocKeys.E621_Tabs_TitlePoolNamed, poolName.Replace('_', ' '));
 		}
-		return $"Pool #{poolId}";
+		return LocalizationService.Instance.Format(LocKeys.E621_Tabs_TitlePoolId, poolId);
 	}
 
-	public static string ForRelations(int rootPostId) => $"Relations · #{rootPostId}";
+	public static string ForRelations(int rootPostId) =>
+		LocalizationService.Instance.Format(LocKeys.E621_Tabs_TitleRelations, rootPostId);
 
 	public static string ForSet(int setId, string? setName = null) {
 		if (!string.IsNullOrWhiteSpace(setName)) {
-			return $"Set: {setName.Replace('_', ' ')}";
+			return LocalizationService.Instance.Format(LocKeys.E621_Tabs_TitleSetNamed, setName.Replace('_', ' '));
 		}
 
-		return $"Set #{setId}";
+		return LocalizationService.Instance.Format(LocKeys.E621_Tabs_TitleSetId, setId);
 	}
 
 	public static string ForSinglePost(int postId, string? artist = null) {
@@ -42,7 +45,7 @@ internal static class PostTabTitleHelper {
 			return $"#{postId} · {artist}";
 		}
 
-		return $"Post #{postId}";
+		return LocalizationService.Instance.Format(LocKeys.E621_Tabs_TitlePostId, postId);
 	}
 
 	public static string ForCollection(string? name, IReadOnlyCollection<int>? pinnedPostIds = null) {
@@ -55,9 +58,9 @@ internal static class PostTabTitleHelper {
 		}
 
 		if (pinnedPostIds is { Count: > 1 }) {
-			return $"Pinned ({pinnedPostIds.Count})";
+			return LocalizationService.Instance.Format(LocKeys.E621_Tabs_TitlePinnedCount, pinnedPostIds.Count);
 		}
 
-		return "Collection";
+		return LocalizationService.Instance.GetString(LocKeys.E621_Tabs_TitleCollectionFallback);
 	}
 }

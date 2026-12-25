@@ -11,8 +11,10 @@
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:wpf="RW.Common.WPF"
 	d:DataContext="{d:DesignInstance Type=local:SearchPanelViewModel}"
 	d:DesignHeight="300"
@@ -31,10 +33,10 @@
 
 	<Grid Margin="4">
 		<Grid.ColumnDefinitions>
-			<ColumnDefinition Width="180"/>
+			<ColumnDefinition Width="Auto" MinWidth="188" MaxWidth="240"/>
 			<ColumnDefinition Width="3*"/>
 			<ColumnDefinition Width="2*"/>
-			<ColumnDefinition Width="120"/>
+			<ColumnDefinition Width="Auto" MinWidth="128"/>
 		</Grid.ColumnDefinitions>
 
 		<Border Grid.Column="0" Margin="4">
@@ -42,31 +44,43 @@
 				<hc:ScrollViewer>
 					<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel3}">
 
-						<hc:ComboBox wpf:EnumBindingExtension.SelectedEnum="{Binding TagsSearchService.SortBy}" ItemsSource="{wpf:EnumBindingMarkup EnumType=enums:SortBy, Converter={StaticResource EnumDisplayConverter}}"/>
+						<hc:ComboBox
+							DisplayMemberPath="Display"
+							ItemsSource="{loc:EnumItems EnumType={x:Type enums:SortBy}}"
+							SelectedValue="{Binding TagsSearchService.SortBy, Mode=TwoWay}"
+							SelectedValuePath="Value"/>
 
-						<hc:ComboBox wpf:EnumBindingExtension.SelectedEnum="{Binding TagsSearchService.Rating}" ItemsSource="{wpf:EnumBindingMarkup EnumType=enums:SearchRating, Converter={StaticResource EnumDisplayConverter}}"/>
+						<hc:ComboBox
+							DisplayMemberPath="Display"
+							ItemsSource="{loc:EnumItems EnumType={x:Type enums:SearchRating}}"
+							SelectedValue="{Binding TagsSearchService.Rating, Mode=TwoWay}"
+							SelectedValuePath="Value"/>
 
-						<hc:ComboBox SelectedValue="{Binding TagsSearchService.FileType, Mode=TwoWay}" SelectedValuePath="Value" ItemsSource="{wpf:EnumBindingMarkup EnumType=enums:E621FileType, Converter={StaticResource EnumDisplayConverter}, AllowNull=True, NullDisplay='All'}"/>
+						<hc:ComboBox
+							DisplayMemberPath="Display"
+							ItemsSource="{loc:EnumItems EnumType={x:Type enums:E621FileType}, AllowNull=True, NullKey=Common.All}"
+							SelectedValue="{Binding TagsSearchService.FileType, Mode=TwoWay}"
+							SelectedValuePath="Value"/>
 
-						<Button Name="ButtonScore" Content="Score"/>
-						<Button Name="ButtonFavoriteCount" Content="Favorite Count"/>
+						<Button Name="ButtonScore" Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_Score}}"/>
+						<Button Name="ButtonFavoriteCount" Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_FavoriteCount}}"/>
 
-						<Button Name="ButtonRandomTags" Content="Get Random Tags"/>
+						<Button Name="ButtonRandomTags" Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_GetRandomTags}}"/>
 
 						<ToggleButton
 							Style="{StaticResource ToggleButtonSwitch.Small}"
 							HorizontalContentAlignment="Left"
-							Content="Is In Pool"
+							Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_IsInPool}}"
 							IsChecked="{Binding TagsSearchService.InPool, Mode=TwoWay}"/>
 						<ToggleButton
 							Style="{StaticResource ToggleButtonSwitch.Small}"
 							HorizontalContentAlignment="Left"
-							Content="Is Child Post"
+							Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_IsChildPost}}"
 							IsChecked="{Binding TagsSearchService.IsChildPost, Mode=TwoWay}"/>
 						<ToggleButton
 							Style="{StaticResource ToggleButtonSwitch.Small}"
 							HorizontalContentAlignment="Left"
-							Content="Is Parent Post"
+							Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_IsParentPost}}"
 							IsChecked="{Binding TagsSearchService.IsParentPost, Mode=TwoWay}"/>
 
 					</wpf:SpacingStackPanel>
@@ -149,11 +163,11 @@
 						<StackPanel>
 
 							<DockPanel>
-								<Button Command="{Binding CopyRandomTagsCommand}" ToolTip="Copy">
+								<Button Command="{Binding CopyRandomTagsCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_Copy}}">
 									<icons:IconView Icon="Copy_Regular"/>
 								</Button>
 								<Border Width="4"/>
-								<Button HorizontalAlignment="Stretch" Command="{Binding GetRandomTagsCommand}" Content="Get Random Tags"/>
+								<Button HorizontalAlignment="Stretch" Command="{Binding GetRandomTagsCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_GetRandomTags}}"/>
 							</DockPanel>
 
 							<ProgressBar
@@ -198,7 +212,7 @@
 							VerticalContentAlignment="Top"
 							bf:TextBoxExtension.ReplaceNewlineOnPaste="True"
 							bf:TextBoxExtension.SelectionChangedCommand="{Binding OnSearchTextSelectionChangedCommand}"
-							hc:InfoElement.Placeholder="Search tags here"
+							hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_Placeholder}}"
 							hc:ScrollViewerAttach.AutoHide="False"
 							wpf:ControlExtension.LoadedCommand="{Binding OnSearchTextBoxLoadedCommand}"
 							wpf:ControlExtension.PreviewKeyDownCommand="{Binding OnSearchTextBoxPreviewKeyDownCommand}"
@@ -316,14 +330,14 @@
 					<Button Command="{Binding OpenPopularCommand}" Content="Popular"/>
 					<Button Command="{Binding OpenRandomCommand}" Content="Random"/>
 					<Separator/>-->
-					<Button Command="{Binding OpenPoolsPanelCommand}" Content="Pools"/>
-					<Button Command="{Binding OpenSetsPanelCommand}" Content="Sets"/>
-					<Button Command="{Binding OpenSearchHistoryPanelCommand}" Content="Search History"/>
+					<Button Command="{Binding OpenPoolsPanelCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_Pools}}"/>
+					<Button Command="{Binding OpenSetsPanelCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_Sets}}"/>
+					<Button Command="{Binding OpenSearchHistoryPanelCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.E621_Dock_Panels_SearchHistory}}"/>
 				</wpf:SpacingStackPanel>
 
 				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel3}" VerticalAlignment="Bottom">
 					<Button Style="{StaticResource ButtonPrimary}" Command="{Binding SubmitCommand}">
-						<bf:HorizontalIconText IconName="Search_Regular" Text="Search"/>
+						<bf:HorizontalIconText IconName="Search_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_Search}}"/>
 					</Button>
 				</wpf:SpacingStackPanel>
 

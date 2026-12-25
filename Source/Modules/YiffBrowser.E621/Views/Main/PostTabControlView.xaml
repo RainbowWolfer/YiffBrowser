@@ -13,8 +13,10 @@
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:i="clr-namespace:YiffBrowser.E621.Interfaces"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:subs="clr-namespace:YiffBrowser.E621.Views.Subs"
 	xmlns:vm="clr-namespace:YiffBrowser.E621.ViewModels"
 	xmlns:wpf="RW.Common.WPF"
@@ -106,21 +108,21 @@
 
 			<c:TabControlEx.HeaderContextMenu>
 				<ContextMenu>
-					<MenuItem bf:IconExtension.Icon="TabAdd_Regular" Command="{StaticResource NewTabCommand}" Header="New Tab"/>
-					<MenuItem bf:IconExtension.Icon="Delete_Regular" Command="{StaticResource CloseAllTabsCommand}" Header="Close All"/>
+					<MenuItem bf:IconExtension.Icon="TabAdd_Regular" Command="{StaticResource NewTabCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_NewTab}}"/>
+					<MenuItem bf:IconExtension.Icon="Delete_Regular" Command="{StaticResource CloseAllTabsCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CloseAll}}"/>
 
-					<MenuItem Header="Recent Closed Tabs" ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}" ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
+					<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_RecentClosed}}" ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}" ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
 
 					<Separator/>
 
-					<MenuItem bf:IconExtension.Icon="PanelLeft_Regular" Header="Tab Docks">
-						<MenuItem Header="Top" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Top}"/>
+					<MenuItem bf:IconExtension.Icon="PanelLeft_Regular" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_TabDocks}}">
+						<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_DockTop}}" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Top}"/>
 
-						<MenuItem Header="Left" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Left}"/>
+						<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_DockLeft}}" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Left}"/>
 
-						<MenuItem Header="Bottom" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Bottom}"/>
+						<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_DockBottom}}" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Bottom}"/>
 
-						<MenuItem Header="Right" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Right}"/>
+						<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_DockRight}}" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Right}"/>
 					</MenuItem>
 
 				</ContextMenu>
@@ -133,12 +135,12 @@
 					<Setter Property="ContextMenu">
 						<Setter.Value>
 							<ContextMenu>
-								<MenuItem bf:IconExtension.Icon="TabAdd_Regular" Command="{StaticResource NewTabCommand}" Header="New Tab"/>
+								<MenuItem bf:IconExtension.Icon="TabAdd_Regular" Command="{StaticResource NewTabCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_NewTab}}"/>
 								<MenuItem
 									bf:IconExtension.Icon="Copy_Regular"
 									Command="{StaticResource CloneTabCommand}"
 									CommandParameter="{Binding}"
-									Header="Clone Tab"/>
+									Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CloneTab}}"/>
 
 								<Separator/>
 
@@ -146,22 +148,22 @@
 									bf:IconExtension.Icon="ArrowClockwise_Regular"
 									Command="{StaticResource RefreshTabCommand}"
 									CommandParameter="{Binding}"
-									Header="Refresh"/>
+									Header="{loc:Tr Key={x:Static str:LocKeys.Common_Refresh}}"/>
 								<MenuItem
 									bf:IconExtension.Icon="Edit_Regular"
 									Command="{StaticResource EditTagsCommand}"
 									CommandParameter="{Binding}"
-									Header="Edit Tags"/>
+									Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_EditTags}}"/>
 								<MenuItem
 									bf:IconExtension.Icon="Copy_Regular"
 									Command="{StaticResource CopyTabTagsCommand}"
 									CommandParameter="{Binding}"
-									Header="Copy Tags"/>
+									Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CopyTags}}"/>
 								<MenuItem
 									bf:IconExtension.Icon="Search_Regular"
 									Command="{StaticResource AppendSearchCommand}"
 									CommandParameter="{Binding}"
-									Header="Append Search"/>
+									Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_AppendSearch}}"/>
 
 								<Separator/>
 
@@ -174,37 +176,37 @@
 									bf:IconExtension.Icon="Empty"
 									Command="{StaticResource CloseAllTabsCommand}"
 									CommandParameter="{Binding}"
-									Header="Close All"/>
+									Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CloseAll}}"/>
 								<MenuItem
 									bf:IconExtension.Icon="Empty"
 									Command="{StaticResource CloseAllBeforeTabsCommand}"
 									CommandParameter="{Binding}"
-									Header="Close All Before"/>
+									Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CloseAllBefore}}"/>
 								<MenuItem
 									bf:IconExtension.Icon="Empty"
 									Command="{StaticResource CloseAllAfterTabsCommand}"
 									CommandParameter="{Binding}"
-									Header="Close All After"/>
+									Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CloseAllAfter}}"/>
 								<MenuItem
 									bf:IconExtension.Icon="Empty"
 									Command="{StaticResource CloseAllOtherTabsCommand}"
 									CommandParameter="{Binding}"
-									Header="Close Others"/>
+									Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CloseOthers}}"/>
 
 								<Separator/>
 
-								<MenuItem Header="Recent Closed Tabs" ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}" ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
+								<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_RecentClosed}}" ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}" ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
 
 								<Separator/>
 
-								<MenuItem bf:IconExtension.Icon="PanelLeft_Regular" Header="Tab Docks">
-									<MenuItem Header="Top" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static Dock.Top}}"/>
+								<MenuItem bf:IconExtension.Icon="PanelLeft_Regular" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_TabDocks}}">
+									<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_DockTop}}" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static Dock.Top}}"/>
 
-									<MenuItem Header="Left" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static Dock.Left}}"/>
+									<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_DockLeft}}" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static Dock.Left}}"/>
 
-									<MenuItem Header="Bottom" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static Dock.Bottom}}"/>
+									<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_DockBottom}}" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static Dock.Bottom}}"/>
 
-									<MenuItem Header="Right" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static Dock.Right}}"/>
+									<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_DockRight}}" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static Dock.Right}}"/>
 								</MenuItem>
 
 							</ContextMenu>
@@ -257,7 +259,7 @@
 									VerticalContentAlignment="Center"
 									BorderThickness="0"
 									Cursor="Hand"
-									ToolTip="Close this tab">
+									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CloseThisTabToolTip}}">
 									<icons:IconView FontSize="10" Icon="Dismiss_Regular"/>
 								</Button>
 							</StackPanel>
@@ -281,13 +283,13 @@
 						<wpf:ButtonPopup SourceButton="{Binding ElementName=CloseTabButton}">
 							<Border Style="{DynamicResource ButtonPopupBorder}">
 								<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-									<TextBlock Text="Sure to close this tab?"/>
+									<TextBlock Text="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_SureToCloseThisTab}}"/>
 									<Button
 										Padding="4,2"
 										bf:ButtonPopupExtension.CloseOnClick="True"
 										Command="{StaticResource CloseTabCommand}"
 										CommandParameter="{Binding}">
-										<TextBlock Text="Confirm"/>
+										<TextBlock Text="{loc:Tr Key={x:Static str:LocKeys.Common_Confirm}}"/>
 									</Button>
 								</wpf:SpacingStackPanel>
 							</Border>
@@ -348,7 +350,7 @@
 						Height="28"
 						Padding="8,0"
 						VerticalContentAlignment="Center"
-						hc:InfoElement.Placeholder="Name this group"
+						hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TabGroups_NamePlaceholder}}"
 						KeyDown="GroupEditorNameTextBox_KeyDown"
 						TextChanged="GroupEditorNameTextBox_TextChanged"/>
 
@@ -375,7 +377,7 @@
 									Click="GroupColorSwatch_Click"
 									Cursor="Hand"
 									Tag="{Binding Hex}"
-									ToolTip="{Binding Name}">
+									ToolTip="{Binding DisplayName}">
 									<Grid Width="22" Height="22">
 										<Ellipse Fill="{Binding Brush}"/>
 										<Ellipse
@@ -409,7 +411,7 @@
 						Cursor="Hand">
 						<StackPanel Orientation="Horizontal">
 							<icons:IconView Margin="0,0,8,0" VerticalAlignment="Center" FontSize="14" Icon="TabAdd_Regular"/>
-							<TextBlock VerticalAlignment="Center" Text="New Tab in Group"/>
+							<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.E621_TabGroups_NewTabInGroup}}"/>
 						</StackPanel>
 					</Button>
 
@@ -424,7 +426,7 @@
 						Cursor="Hand">
 						<StackPanel Orientation="Horizontal">
 							<icons:IconView x:Name="GroupEditorCollapseIcon" Margin="0,0,8,0" VerticalAlignment="Center" FontSize="14" Icon="ChevronUp_Regular"/>
-							<TextBlock x:Name="GroupEditorCollapseText" VerticalAlignment="Center" Text="Collapse Group"/>
+							<TextBlock x:Name="GroupEditorCollapseText" VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.E621_TabGroups_CollapseGroup}}"/>
 						</StackPanel>
 					</Button>
 
@@ -438,7 +440,7 @@
 						Cursor="Hand">
 						<StackPanel Orientation="Horizontal">
 							<icons:IconView Margin="0,0,8,0" VerticalAlignment="Center" FontSize="14" Icon="SubtractCircle_Regular"/>
-							<TextBlock VerticalAlignment="Center" Text="Ungroup"/>
+							<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.E621_TabGroups_Ungroup}}"/>
 						</StackPanel>
 					</Button>
 
@@ -453,7 +455,7 @@
 						Cursor="Hand">
 						<StackPanel Orientation="Horizontal">
 							<icons:IconView Margin="0,0,8,0" VerticalAlignment="Center" FontSize="14" Icon="Delete_Regular"/>
-							<TextBlock VerticalAlignment="Center" Text="Close Group"/>
+							<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.E621_TabGroups_CloseGroup}}"/>
 						</StackPanel>
 					</Button>
 				</StackPanel>
@@ -539,7 +541,7 @@
 												Cursor="Hand"
 												DockPanel.Dock="Right"
 												Tag="{Binding}"
-												ToolTip="Close tab">
+												ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CloseThisTabToolTip}}">
 												<icons:IconView FontSize="10" Icon="Dismiss_Regular"/>
 											</Button>
 

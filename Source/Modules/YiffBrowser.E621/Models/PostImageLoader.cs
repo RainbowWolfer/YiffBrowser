@@ -1,6 +1,7 @@
 ﻿using RW.Common;
 using System.Windows.Media.Imaging;
 using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Helpers;
@@ -55,7 +56,7 @@ public class PostImageLoader : IDisposable {
 	private bool disposed;
 
 	public string GetTierLabel(BitmapCacheItem item) =>
-		ReferenceEquals(item, Sample) ? "Sample" : "Preview";
+		LocalizationService.Instance.GetEnumDisplay(ReferenceEquals(item, Sample) ? PreviewQuality.Sample : PreviewQuality.Preview);
 
 	private void Preview_Updated(BitmapCacheItem sender, CacheLoadingModel args) {
 		if (disposed) {

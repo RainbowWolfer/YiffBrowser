@@ -7,8 +7,10 @@ using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Extensions;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.E621.Controls;
 using YiffBrowser.E621.ViewModels;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Views;
 
@@ -128,7 +130,8 @@ public partial class PostTabControlView : UserControl {
 			isUpdatingEditorName = false;
 		}
 
-		GroupEditorCollapseText.Text = group.IsCollapsed ? "Expand Group" : "Collapse Group";
+		GroupEditorCollapseText.Text = LocalizationService.Instance.GetString(
+			group.IsCollapsed ? LocKeys.E621_TabGroups_ExpandGroup : LocKeys.E621_TabGroups_CollapseGroup);
 		GroupEditorCollapseIcon.Icon = group.IsCollapsed ? IconNameEnum.ChevronDown_Regular : IconNameEnum.ChevronUp_Regular;
 
 		GroupEditorPopup.PlacementTarget = anchor;
@@ -358,9 +361,10 @@ public partial class PostTabControlView : UserControl {
 
 		menu.Items.Insert(insertIndex++, new Separator { Tag = DynamicGroupMenuTag });
 
+		LocalizationService loc = LocalizationService.Instance;
 		string newGroupHeader = targets.Count > 1
-			? $"Add {targets.Count} Tabs to New Group..."
-			: "Add Tab to New Group...";
+			? loc.Format(LocKeys.E621_TabGroups_AddMultipleToNewGroup, targets.Count)
+			: loc.GetString(LocKeys.E621_TabGroups_AddSingleToNewGroup);
 		MenuItem newGroupItem = new() {
 			Header = newGroupHeader,
 			Tag = DynamicGroupMenuTag,
@@ -371,7 +375,7 @@ public partial class PostTabControlView : UserControl {
 
 		if (vm.TabGroups.Count > 0) {
 			MenuItem addToGroupMenu = new() {
-				Header = "Add to Group",
+				Header = loc.GetString(LocKeys.E621_TabGroups_AddToGroup),
 				Tag = DynamicGroupMenuTag,
 			};
 			IconExtension.SetIcon(addToGroupMenu, IconNameEnum.Folder_Regular);
@@ -399,7 +403,7 @@ public partial class PostTabControlView : UserControl {
 
 		if (targets.Any(t => t.Group != null)) {
 			MenuItem removeItem = new() {
-				Header = targets.Count > 1 ? "Remove Tabs from Group" : "Remove from Group",
+				Header = loc.GetString(targets.Count > 1 ? LocKeys.E621_TabGroups_RemoveMultipleFromGroup : LocKeys.E621_TabGroups_RemoveSingleFromGroup),
 				Tag = DynamicGroupMenuTag,
 			};
 			IconExtension.SetIcon(removeItem, IconNameEnum.SubtractCircle_Regular);

@@ -5,6 +5,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Controls;
 using YiffBrowser.BaseFramework.Attributes;
 using YiffBrowser.BaseFramework.ViewModels;
+using YiffBrowser.Strings;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
@@ -19,7 +20,7 @@ public partial class PoolsPanel : UserControl {
 [DockPanelID(nameof(PoolsPanelItem), remainInstance: true)]
 internal class PoolsPanelItem : DockPanelItemBase<PoolsPanel> {
 	public PoolsPanelItem() {
-		Name = "Pools & Sets";
+		SetLocalizedName(LocKeys.E621_Dock_Panels_PoolsAndSets);
 		Icon = IconNameEnum.Tag_Regular;
 	}
 }

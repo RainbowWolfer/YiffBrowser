@@ -2,8 +2,10 @@ using DevExpress.Mvvm;
 using RW.Icons;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.ViewModels;
 
@@ -42,14 +44,10 @@ internal sealed class ClosedTabRecord {
 
 	public string DisplayText {
 		get {
-			string tagsText = Kind switch {
-				PostTabKind.Pool when PoolId is int poolId => PostTabTitleHelper.ForPool(poolId),
-				PostTabKind.Set when SetId is int setId => PostTabTitleHelper.ForSet(setId),
-				PostTabKind.Relations when RelationsRootPostId is int rootId => PostTabTitleHelper.ForRelations(rootId),
-				PostTabKind.Collection => PostTabTitleHelper.ForCollection(CustomTitle, PinnedPostIds),
-				_ => Tags.Length > 0 ? string.Join(" ", Tags) : "(empty)",
-			};
-			return Kind == PostTabKind.Relations ? tagsText : $"{tagsText} · p.{Page}";
+			string tagsText = TagsDisplay;
+			return Kind == PostTabKind.Relations
+				? tagsText
+				: LocalizationService.Instance.Format(LocKeys.E621_ClosedTabs_RecordWithPageFormat, tagsText, Page);
 		}
 	}
 
@@ -58,7 +56,7 @@ internal sealed class ClosedTabRecord {
 		PostTabKind.Set when SetId is int setId => PostTabTitleHelper.ForSet(setId),
 		PostTabKind.Relations when RelationsRootPostId is int rootId => PostTabTitleHelper.ForRelations(rootId),
 		PostTabKind.Collection => PostTabTitleHelper.ForCollection(CustomTitle, PinnedPostIds),
-		_ => Tags.Length > 0 ? string.Join(" ", Tags) : "(empty)",
+		_ => Tags.Length > 0 ? string.Join(" ", Tags) : LocalizationService.Instance.GetString(LocKeys.E621_ClosedTabs_EmptyTags),
 	};
 
 	public ClosedTabRecordState ToState() => new() {
@@ -97,7 +95,7 @@ internal sealed class ClosedTabBatch {
 
 	public string BatchHeader => Tabs.Count == 1
 		? Tabs[0].DisplayText
-		: $"{Tabs.Count} closed tabs";
+		: LocalizationService.Instance.Format(LocKeys.E621_ClosedTabs_BatchCountFormat, Tabs.Count);
 
 	public ClosedTabBatchState ToState() => new() {
 		Id = Id,
@@ -131,7 +129,7 @@ internal sealed class ClosedTabGridRow {
 	public DateTime ClosedAt => Batch.ClosedAt;
 	public IReadOnlyList<ClosedTabLink> Links { get; }
 	public int Count => Batch.Tabs.Count;
-	public string CountLabel => Count == 1 ? "1 tab" : $"{Count} tabs";
+	public string CountLabel => LocalizationService.Instance.Format(LocKeys.E621_Tabs_CountFormat, Count);
 	public string Summary => string.Join(", ", Batch.Tabs.Select(tab => tab.DisplayText));
 }
 

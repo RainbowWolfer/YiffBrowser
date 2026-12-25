@@ -1,10 +1,12 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Media.Imaging;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.E621;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Helpers;
 
@@ -36,8 +38,9 @@ internal static class PostImageClipboardHelper {
 		}
 
 		(string? url, string variant, bool isVideo) = ResolveBestCopySource(post);
+		LocalizationService loc = LocalizationService.Instance;
 		if (string.IsNullOrWhiteSpace(url)) {
-			showToast?.Invoke("No image available to copy");
+			showToast?.Invoke(loc.GetString(LocKeys.E621_Clipboard_NoImage));
 			return false;
 		}
 
@@ -47,13 +50,13 @@ internal static class PostImageClipboardHelper {
 		BitmapSource? immediate = ExtractBitmap(cacheItem);
 		if (immediate != null) {
 			bool copied = await CopyOnUiThreadAsync(immediate);
-			showToast?.Invoke(copied
-				? (isVideo ? "Copied video preview to clipboard" : "Copied image to clipboard")
-				: "Failed to copy image to clipboard");
+			showToast?.Invoke(loc.GetString(copied
+				? (isVideo ? LocKeys.E621_Clipboard_CopiedVideoPreview : LocKeys.E621_Clipboard_CopiedImage)
+				: LocKeys.E621_Clipboard_CopyFailedClipboard));
 			return copied;
 		}
 
-		showToast?.Invoke(isVideo ? "Loading video preview..." : "Copying image...");
+		showToast?.Invoke(loc.GetString(isVideo ? LocKeys.E621_Clipboard_LoadingVideoPreview : LocKeys.E621_Clipboard_CopyingImage));
 
 		TaskCompletionSource<BitmapSource?> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -81,14 +84,14 @@ internal static class PostImageClipboardHelper {
 
 			BitmapSource? loaded = await tcs.Task;
 			if (loaded == null) {
-				showToast?.Invoke("Failed to copy image");
+				showToast?.Invoke(loc.GetString(LocKeys.E621_Clipboard_CopyFailed));
 				return false;
 			}
 
 			bool copied = await CopyOnUiThreadAsync(loaded);
-			showToast?.Invoke(copied
-				? (isVideo ? "Copied video preview to clipboard" : "Copied image to clipboard")
-				: "Failed to copy image to clipboard");
+			showToast?.Invoke(loc.GetString(copied
+				? (isVideo ? LocKeys.E621_Clipboard_CopiedVideoPreview : LocKeys.E621_Clipboard_CopiedImage)
+				: LocKeys.E621_Clipboard_CopyFailedClipboard));
 			return copied;
 		} finally {
 			cacheItem.Updated -= OnUpdated;

@@ -3,12 +3,14 @@ using RW.Base.WPF.Extensions;
 using RW.Common.Helpers;
 using System.Diagnostics;
 using YiffBrowser.BaseFramework.Interfaces;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Utilities;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Views;
 
@@ -69,7 +71,7 @@ internal abstract class DownloadConfigViewModel : BindableBase, IDisposable {
 			cts = new CancellationTokenSource();
 			CancellationToken token = cts.Token;
 
-			LoadingStatus_GetPosts.Initialize("Loading Posts");
+			LoadingStatus_GetPosts.Initialize(LocalizationService.Instance.GetString(LocKeys.E621_Posts_DownloadOverlay_LoadingPosts));
 
 			IEnumerable<E621Post> posts = await GetPostsAsync(token);
 			token.ThrowIfCancellationRequested();
@@ -263,7 +265,7 @@ internal class CustomDownloadViewModel(E621API api, int pageLimit, IE621ProfileS
 		if (UsesOrderedIds) {
 			int[] ids = await ResolveOrderedIdsAsync(token);
 			for (int i = from; i <= to; i++) {
-				LoadingStatus_GetPosts.DownloadInfo = $"Loading Posts: Page {i} ({++index}/{count})";
+				LoadingStatus_GetPosts.DownloadInfo = LocalizationService.Instance.Format(LocKeys.E621_Posts_DownloadOverlay_LoadingPostsPage, i, ++index, count);
 				int[] pageIds = ids.Skip((i - 1) * pageLimit).Take(pageLimit).ToArray();
 				if (pageIds.Length == 0) {
 					continue;

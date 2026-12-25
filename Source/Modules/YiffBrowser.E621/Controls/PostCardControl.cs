@@ -12,6 +12,7 @@ using System.Windows.Media.Imaging;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Extensions;
 using YiffBrowser.BaseFramework.Interfaces;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
@@ -19,6 +20,7 @@ using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.Views;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Controls;
 
@@ -145,6 +147,9 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 
 	public static readonly DependencyProperty LoadingStageTextProperty = LoadingStageTextPropertyKey.DependencyProperty;
 
+	private BitmapCacheItem? lastLoadingSource;
+	private CacheLoadingModel? lastLoadingArgs;
+
 	public string LoadingErrorMessage {
 		get => (string)GetValue(LoadingErrorMessageProperty);
 		private set => SetValue(LoadingErrorMessagePropertyKey, value);
@@ -161,8 +166,9 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 
 	private DelegateCommand? retryLoadCommand;
 	public IDelegateCommand RetryLoadCommand => retryLoadCommand ??= new(() => {
+		lastLoadingArgs = null;
 		LoadingErrorMessage = string.Empty;
-		LoadingStageText = "Retrying...";
+		LoadingStageText = LocalizationService.Instance.GetString(LocKeys.CacheStage_Retrying);
 		LoadingStatus = PostLoadingStatus.NotStarted;
 		ImageLoader.Retry();
 	});
@@ -521,10 +527,12 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 			return;
 		}
 
+		lastLoadingSource = sender;
+		lastLoadingArgs = args;
 		string tier = ImageLoader.GetTierLabel(sender);
 		if (args.HasError) {
 			LoadingStatus = PostLoadingStatus.HasError;
-			LoadingErrorMessage = args.Exception?.Message ?? "Failed to load image";
+			LoadingErrorMessage = args.Exception?.Message ?? LocalizationService.Instance.GetString(LocKeys.E621_PostCard_ImageLoadFailed);
 			LoadingStageText = args.FormatStageText(tier);
 		} else if (args.HasCompleted) {
 			LoadingStatus = PostLoadingStatus.HasCompleted;
@@ -539,6 +547,22 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 			LoadingErrorMessage = string.Empty;
 			LoadingProgress = NumberHelper.Remap(args.Progress, 0, 100, 5, 95);
 			LoadingStageText = args.FormatStageText(tier);
+		}
+	}
+
+	internal void RefreshLocalization() {
+		if (LoadingStatus == PostLoadingStatus.HasCompleted) {
+			return;
+		}
+
+		if (lastLoadingSource != null && lastLoadingArgs is { } args) {
+			string tier = ImageLoader.GetTierLabel(lastLoadingSource);
+			LoadingStageText = args.FormatStageText(tier);
+			if (args.HasError && args.Exception == null) {
+				LoadingErrorMessage = LocalizationService.Instance.GetString(LocKeys.E621_PostCard_ImageLoadFailed);
+			}
+		} else if (LoadingStatus == PostLoadingStatus.NotStarted) {
+			LoadingStageText = LocalizationService.Instance.GetString(LocKeys.CacheStage_Waiting);
 		}
 	}
 
@@ -759,7 +783,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		RaiseInteractionCommands();
 		try {
 			if (!await PostInteractionService.VotePostAsync(Post, parentViewModel.ModuleType, score)) {
-				parentViewModel.TabItem.ParentViewModel.ShowToast("Vote failed");
+				parentViewModel.TabItem.ParentViewModel.ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_PostCard_VoteFailedToast));
 			}
 		} finally {
 			interactionBusy = false;
@@ -776,7 +800,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		RaiseInteractionCommands();
 		try {
 			if (!await PostInteractionService.ToggleFavoriteAsync(Post, parentViewModel.ModuleType)) {
-				parentViewModel.TabItem.ParentViewModel.ShowToast("Favorite failed");
+				parentViewModel.TabItem.ParentViewModel.ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_PostCard_FavoriteFailedToast));
 			}
 		} finally {
 			interactionBusy = false;

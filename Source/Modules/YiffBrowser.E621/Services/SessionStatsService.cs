@@ -2,9 +2,11 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.E621.Converters;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.E621;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Services;
 
@@ -32,6 +34,15 @@ public sealed record SessionStatsSnapshot(
 
 public sealed class SessionStatsService : INotifyPropertyChanged {
 	public static SessionStatsService Instance { get; } = new();
+
+	private SessionStatsService() =>
+		TranslationSource.Instance.PropertyChanged += OnTranslationChanged;
+
+	private void OnTranslationChanged(object? sender, PropertyChangedEventArgs e) {
+		if (e.PropertyName == nameof(TranslationSource.Version)) {
+			NotifyAll();
+		}
+	}
 
 	private static readonly HashSet<string> IgnoredArtistMetaTags = new(StringComparer.OrdinalIgnoreCase) {
 		"conditional_dnp",
@@ -91,12 +102,13 @@ public sealed class SessionStatsService : INotifyPropertyChanged {
 				dl = postsDownloaded;
 			}
 
-			List<string> parts = [$"{viewed} viewed"];
+			LocalizationService loc = LocalizationService.Instance;
+			List<string> parts = [loc.Format(LocKeys.E621_StatusBar_SessionViewedPart, viewed)];
 			if (fav > 0) {
-				parts.Add($"{fav} fav");
+				parts.Add(loc.Format(LocKeys.E621_StatusBar_SessionFavPart, fav));
 			}
 			if (dl > 0) {
-				parts.Add($"{dl} dl");
+				parts.Add(loc.Format(LocKeys.E621_StatusBar_SessionDlPart, dl));
 			}
 			return string.Join(" · ", parts);
 		}
@@ -107,12 +119,15 @@ public sealed class SessionStatsService : INotifyPropertyChanged {
 			SessionStatsSnapshot snap = GetSnapshot();
 			string duration = FormatShortDuration(snap.Duration);
 
-			return $"Session Summary ({duration})\n"
-				+ $"Posts viewed: {snap.UniquePostsViewed}\n"
-				+ $"Favorites added: {snap.PostsFavorited}\n"
-				+ $"Votes cast: {snap.UpvotesCast + snap.DownvotesCast} (↑{snap.UpvotesCast} / ↓{snap.DownvotesCast})\n"
-				+ $"Downloads queued: {snap.PostsDownloaded}\n"
-				+ "Click to open Session Statistics";
+			return LocalizationService.Instance.Format(
+				LocKeys.E621_StatusBar_SessionToolTip,
+				duration,
+				snap.UniquePostsViewed,
+				snap.PostsFavorited,
+				snap.UpvotesCast + snap.DownvotesCast,
+				snap.UpvotesCast,
+				snap.DownvotesCast,
+				snap.PostsDownloaded);
 		}
 	}
 
@@ -285,8 +300,8 @@ public sealed class SessionStatsService : INotifyPropertyChanged {
 	}
 
 	private static string FormatShortDuration(TimeSpan elapsed) => elapsed.TotalHours >= 1
-		? $"{(int)elapsed.TotalHours}h {elapsed.Minutes}m"
-		: $"{Math.Max(1, (int)elapsed.TotalMinutes)}m";
+		? LocalizationService.Instance.Format(LocKeys.E621_StatusBar_DurationHoursMinutes, (int)elapsed.TotalHours, elapsed.Minutes)
+		: LocalizationService.Instance.Format(LocKeys.E621_StatusBar_DurationMinutes, Math.Max(1, (int)elapsed.TotalMinutes));
 
 	private void NotifyAll() {
 		void Raise() {

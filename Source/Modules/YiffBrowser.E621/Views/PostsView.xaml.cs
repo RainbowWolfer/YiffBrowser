@@ -20,6 +20,7 @@ using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Interfaces;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Shortcuts;
@@ -34,6 +35,7 @@ using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
 using YiffBrowser.E621.Views.Subs;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Views;
 
@@ -135,11 +137,12 @@ internal partial class PostsView : UserControl, IPostTabContent {
 			menu.Style = customStyle;
 		}
 
-		MenuItem openForeground = new() { Header = $"Open Page {targetPage} in New Tab" };
+		LocalizationService loc = LocalizationService.Instance;
+		MenuItem openForeground = new() { Header = loc.Format(LocKeys.E621_Posts_OpenPageInNewTab, targetPage) };
 		YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(openForeground, RW.Icons.IconNameEnum.Open_Regular);
 		openForeground.Click += (_, _) => viewModel.OpenSpecificPageInNewTab(targetPage, activate: true);
 
-		MenuItem openBackground = new() { Header = $"Open Page {targetPage} in Background Tab" };
+		MenuItem openBackground = new() { Header = loc.Format(LocKeys.E621_Posts_OpenPageInBackgroundTab, targetPage) };
 		YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(openBackground, RW.Icons.IconNameEnum.TabAdd_Regular);
 		openBackground.Click += (_, _) => viewModel.OpenSpecificPageInNewTab(targetPage, activate: false);
 
@@ -189,10 +192,13 @@ internal partial class PostsView : UserControl, IPostTabContent {
 			List<E621Post> targets = viewModel.ResolveCardActionTargets(card);
 			HiddenPostsService hiddenSvc = HiddenPostsService.Get(viewModel.ModuleType);
 			bool allHidden = targets.Count > 0 && targets.All(p => hiddenSvc.IsHidden(p.ID));
+			LocalizationService loc = LocalizationService.Instance;
 			if (targets.Count > 1) {
-				hideItem.Header = allHidden ? $"Unhide {targets.Count} Selected Posts" : $"Hide {targets.Count} Selected Posts";
+				hideItem.Header = loc.Format(
+					allHidden ? LocKeys.E621_Posts_UnhideSelectedPosts : LocKeys.E621_Posts_HideSelectedPosts,
+					targets.Count);
 			} else {
-				hideItem.Header = allHidden ? "Unhide Post" : "Hide Post";
+				hideItem.Header = loc.GetString(allHidden ? LocKeys.E621_Posts_UnhidePost : LocKeys.E621_Posts_HidePost);
 			}
 			YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(
 				hideItem,
@@ -204,14 +210,17 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		addMenu.Items.Clear();
 		List<E621Post> targetPosts = viewModel.ResolveCardActionTargets(card);
 		bool multi = targetPosts.Count > 1;
-		addMenu.Header = multi ? $"Add {targetPosts.Count} Selected to Collection" : "Add to Collection";
+		LocalizationService loc = LocalizationService.Instance;
+		addMenu.Header = multi
+			? loc.Format(LocKeys.E621_Posts_AddSelectedToCollection, targetPosts.Count)
+			: loc.GetString(LocKeys.E621_Posts_AddToCollection);
 
 		LocalCollectionService service = LocalCollectionService.Get(viewModel.ModuleType);
 		IReadOnlyList<LocalCollection> collections = service.GetAll();
 
 		if (collections.Count == 0) {
 			MenuItem emptyHint = new() {
-				Header = "(No collections yet)",
+				Header = loc.GetString(LocKeys.E621_Posts_NoCollectionsYet),
 				IsEnabled = false,
 			};
 			addMenu.Items.Add(emptyHint);
@@ -232,7 +241,7 @@ internal partial class PostsView : UserControl, IPostTabContent {
 
 		addMenu.Items.Add(new Separator());
 		MenuItem createNew = new() {
-			Header = "New Collection...",
+			Header = loc.GetString(LocKeys.E621_Posts_NewCollectionEllipsis),
 		};
 		YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(createNew, RW.Icons.IconNameEnum.Add_Regular);
 		createNew.Click += (_, _) => PromptCreateCollectionAndAdd(targetPosts);
@@ -240,7 +249,7 @@ internal partial class PostsView : UserControl, IPostTabContent {
 	}
 
 	private void PromptCreateCollectionAndAdd(IReadOnlyList<E621Post> posts) {
-		string? name = PromptForCollectionName("New Collection", string.Empty);
+		string? name = PromptForCollectionName(LocalizationService.Instance.GetString(LocKeys.E621_Collections_NewCollectionTitle), string.Empty);
 		if (!string.IsNullOrWhiteSpace(name)) {
 			viewModel.CreateCollectionWithPosts(posts, name);
 		}
@@ -252,8 +261,9 @@ internal partial class PostsView : UserControl, IPostTabContent {
 	}
 
 	private void SavePinnedAsCollection_Click(object sender, RoutedEventArgs e) {
-		string defaultName = viewModel.TabItem?.Title ?? "New Collection";
-		string? name = PromptForCollectionName("Save as Local Collection", defaultName);
+		LocalizationService loc = LocalizationService.Instance;
+		string defaultName = viewModel.TabItem?.Title ?? loc.GetString(LocKeys.E621_Collections_NewCollectionTitle);
+		string? name = PromptForCollectionName(loc.GetString(LocKeys.E621_Collections_SaveAsLocalCollectionTitle), defaultName);
 		if (!string.IsNullOrWhiteSpace(name)) {
 			viewModel.SavePinnedTabAsCollection(name);
 		}
@@ -419,14 +429,14 @@ internal class PostsViewModel(
 
 	public bool CanGoRight => CurrentPage < (MaxPage > 0 ? MaxPage : (IsMaxPageKnown ? 1 : SiteMaxPage));
 
-	public string PreviousPageNewTabHeader => $"Open Page {Math.Max(1, CurrentPage - 1)} in New Tab";
-	public string PreviousPageBackgroundTabHeader => $"Open Page {Math.Max(1, CurrentPage - 1)} in Background Tab";
-	public string CurrentPageNewTabHeader => $"Open Page {CurrentPage} in New Tab";
-	public string CurrentPageBackgroundTabHeader => $"Open Page {CurrentPage} in Background Tab";
-	public string NextPageNewTabHeader => $"Open Page {CurrentPage + 1} in New Tab";
-	public string NextPageBackgroundTabHeader => $"Open Page {CurrentPage + 1} in Background Tab";
-	public string JumpPageNewTabHeader => $"Open Page {Math.Max(1, PaginationInputPage)} in New Tab";
-	public string JumpPageBackgroundTabHeader => $"Open Page {Math.Max(1, PaginationInputPage)} in Background Tab";
+	public string PreviousPageNewTabHeader => LocalizationService.Instance.Format(LocKeys.E621_Posts_OpenPageInNewTab, Math.Max(1, CurrentPage - 1));
+	public string PreviousPageBackgroundTabHeader => LocalizationService.Instance.Format(LocKeys.E621_Posts_OpenPageInBackgroundTab, Math.Max(1, CurrentPage - 1));
+	public string CurrentPageNewTabHeader => LocalizationService.Instance.Format(LocKeys.E621_Posts_OpenPageInNewTab, CurrentPage);
+	public string CurrentPageBackgroundTabHeader => LocalizationService.Instance.Format(LocKeys.E621_Posts_OpenPageInBackgroundTab, CurrentPage);
+	public string NextPageNewTabHeader => LocalizationService.Instance.Format(LocKeys.E621_Posts_OpenPageInNewTab, CurrentPage + 1);
+	public string NextPageBackgroundTabHeader => LocalizationService.Instance.Format(LocKeys.E621_Posts_OpenPageInBackgroundTab, CurrentPage + 1);
+	public string JumpPageNewTabHeader => LocalizationService.Instance.Format(LocKeys.E621_Posts_OpenPageInNewTab, Math.Max(1, PaginationInputPage));
+	public string JumpPageBackgroundTabHeader => LocalizationService.Instance.Format(LocKeys.E621_Posts_OpenPageInBackgroundTab, Math.Max(1, PaginationInputPage));
 
 	public int PaginationInputPage {
 		get => GetProperty(() => PaginationInputPage);
@@ -607,8 +617,8 @@ internal class PostsViewModel(
 	public string CurrentApiHost => E621API.GetApiHost(ModuleType);
 	public string CurrentDisplayHost => E621API.GetHost(ModuleType);
 
-	public string MaintenanceCardBadgeText =>
-		TabItem?.LoadingStatus.IsMaintenance == true ? "DOWN FOR MAINTENANCE" : "SERVER UNAVAILABLE";
+	public string MaintenanceCardBadgeText => LocalizationService.Instance.GetString(
+		TabItem?.LoadingStatus.IsMaintenance == true ? LocKeys.E621_Maintenance_BadgeMaintenance : LocKeys.E621_Maintenance_BadgeUnavailable);
 
 	public string MaintenanceCardMessage {
 		get {
@@ -617,7 +627,7 @@ internal class PostsViewModel(
 				return serverMsg!;
 			}
 
-			return "We are experiencing technical issues with our servers. Please try again in a minute.";
+			return LocalizationService.Instance.GetString(LocKeys.E621_Maintenance_DefaultMessage);
 		}
 	}
 
@@ -648,8 +658,8 @@ internal class PostsViewModel(
 
 	public string AutoRetryStatusText =>
 		IsAutoRetryOnMaintenanceEnabled && MaintenanceRetryRemainingSeconds > 0
-			? $"Auto-refresh (checking in {MaintenanceRetryRemainingSeconds}s)"
-			: "Auto-refresh";
+			? LocalizationService.Instance.Format(LocKeys.E621_Maintenance_AutoRefreshCountdown, MaintenanceRetryRemainingSeconds)
+			: LocalizationService.Instance.GetString(LocKeys.E621_Maintenance_AutoRefresh);
 
 	private DelegateCommand? openSiteInBrowserCommand;
 	public ICommand OpenSiteInBrowserCommand => openSiteInBrowserCommand ??= new DelegateCommand(() => $"https://{CurrentDisplayHost}/".OpenInBrowser());
@@ -767,6 +777,7 @@ internal class PostsViewModel(
 		private set => SetProperty(() => CommonTagsSummary, value);
 	}
 
+	private int lastCommonTagsPostCount;
 	private bool autoOpenedSinglePost;
 
 	public DownloadMode DownloadMode {
@@ -803,6 +814,42 @@ internal class PostsViewModel(
 		eventAggregator.GetEvent<AppSettingsChangedEvent>().Subscribe(OnAppSettingsChanged);
 		DownloadIndexService.IndexChanged += OnDownloadIndexChanged;
 		SiteStatusService.Instance.StatusChanged += OnSiteStatusChanged;
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
+	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
+		void Refresh() {
+			if (disposed) {
+				return;
+			}
+			RaisePropertyChanged(() => PreviousPageNewTabHeader);
+			RaisePropertyChanged(() => PreviousPageBackgroundTabHeader);
+			RaisePropertyChanged(() => CurrentPageNewTabHeader);
+			RaisePropertyChanged(() => CurrentPageBackgroundTabHeader);
+			RaisePropertyChanged(() => NextPageNewTabHeader);
+			RaisePropertyChanged(() => NextPageBackgroundTabHeader);
+			RaisePropertyChanged(() => JumpPageNewTabHeader);
+			RaisePropertyChanged(() => JumpPageBackgroundTabHeader);
+			RaisePropertyChanged(() => EmptyTip);
+			RaiseMaintenanceProperties();
+			RaiseCollectionHeader();
+			if (lastCommonTagsPostCount > 0) {
+				CommonTagsSummary = LocalizationService.Instance.Format(LocKeys.E621_CommonTags_SummaryFormat, CommonTags.Count, lastCommonTagsPostCount);
+			}
+			foreach (PostCardControl card in Items) {
+				card.RefreshLocalization();
+			}
+		}
+
+		Dispatcher? dispatcher = ResolveUiDispatcher();
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			Refresh();
+		} else {
+			_ = dispatcher.BeginInvoke(Refresh);
+		}
 	}
 
 	public void Initialize(PostTabItem postTabItem) => Initialize(postTabItem, autoRefresh: true, headless: false);
@@ -867,37 +914,38 @@ internal class PostsViewModel(
 	public string CollectionTitle {
 		get {
 			if (IsSetTab) {
-				return TabItem?.PostSet?.DisplayName ?? $"Set #{TabItem?.SetId}";
+				return TabItem?.PostSet?.DisplayName ?? LocalizationService.Instance.Format(LocKeys.E621_Tabs_TitleSetId, TabItem?.SetId);
 			}
 			if (IsPoolTab) {
-				return TabItem?.Pool?.DisplayName ?? $"Pool #{TabItem?.PoolId}";
+				return TabItem?.Pool?.DisplayName ?? LocalizationService.Instance.Format(LocKeys.E621_Tabs_TitlePoolId, TabItem?.PoolId);
 			}
 			if (IsLocalCollectionTab && collectionService?.FindById(TabItem?.CollectionId) is { } localCol) {
 				return localCol.Name;
 			}
-			return TabItem?.Title ?? "Collection";
+			return TabItem?.Title ?? LocalizationService.Instance.GetString(LocKeys.E621_Tabs_TitleCollectionFallback);
 		}
 	}
 
 	public string CollectionMeta {
 		get {
+			LocalizationService loc = LocalizationService.Instance;
 			if (IsSetTab && TabItem?.PostSet is { } set) {
 				string creator = set.CreatorName.IsNotBlank() ? set.CreatorName! : "set";
-				return $"{creator} · {set.PostCount} posts";
+				return loc.Format(LocKeys.E621_Posts_CollectionMetaOwnerPosts, creator, set.PostCount);
 			}
 
 			if (IsPoolTab && TabItem?.Pool is { } pool) {
-				return $"{pool.Category} · {pool.PostCount} posts";
+				return loc.Format(LocKeys.E621_Posts_CollectionMetaOwnerPosts, pool.Category, pool.PostCount);
 			}
 
 			if (IsLocalCollectionTab) {
 				int count = collectionService?.FindById(TabItem?.CollectionId)?.PostCount ?? TabItem?.PinnedPostIds.Count ?? 0;
-				return $"Local Collection · {count} post{(count == 1 ? "" : "s")}";
+				return loc.Format(LocKeys.E621_Posts_CollectionMetaLocal, count);
 			}
 
 			if (IsAdHocPinnedTab) {
 				int count = TabItem?.PinnedPostIds.Count ?? 0;
-				return $"Pinned Posts · {count} post{(count == 1 ? "" : "s")}";
+				return loc.Format(LocKeys.E621_Posts_CollectionMetaPinned, count);
 			}
 
 			return string.Empty;
@@ -942,6 +990,10 @@ internal class PostsViewModel(
 		}
 		disposed = true;
 		StopMaintenanceAutoRetry();
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		SiteStatusService.Instance.StatusChanged -= OnSiteStatusChanged;
 		eventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
 		DownloadIndexService.IndexChanged -= OnDownloadIndexChanged;
@@ -1461,7 +1513,7 @@ internal class PostsViewModel(
 		if (IsLocalCollectionTab && TabItem.CollectionId is { } colId) {
 			int removed = LocalCollectionService.Get(ModuleType).RemovePosts(colId, targetIds);
 			if (removed > 0) {
-				TabItem.ParentViewModel.ShowToast($"Removed {removed} post{(removed == 1 ? "" : "s")} from collection");
+				TabItem.ParentViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Posts_RemovedFromCollectionToast, removed));
 			}
 			return;
 		}
@@ -1479,7 +1531,7 @@ internal class PostsViewModel(
 				RaiseCollectionHeader();
 				RaisePropertyChanged(() => IsEmptyResult);
 				TabItem.ParentViewModel.ScheduleSessionSave();
-				TabItem.ParentViewModel.ShowToast($"Removed {removed} post{(removed == 1 ? "" : "s")}");
+				TabItem.ParentViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Posts_RemovedPostsToast, removed));
 			}
 		}
 	}
@@ -1504,16 +1556,16 @@ internal class PostsViewModel(
 
 		int added = service.AddPosts(collectionId, posts.Select(p => p.ID));
 		if (added > 0) {
-			TabItem?.ParentViewModel.ShowToast($"Added {added} post{(added == 1 ? "" : "s")} to \"{col.Name}\"");
+			TabItem?.ParentViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Posts_AddedToCollectionToast, added, col.Name));
 		} else {
-			TabItem?.ParentViewModel.ShowToast($"Already in \"{col.Name}\"");
+			TabItem?.ParentViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Posts_AlreadyInCollectionToast, col.Name));
 		}
 	}
 
 	internal void CreateCollectionWithPosts(IReadOnlyList<E621Post> posts, string name) {
 		LocalCollectionService service = LocalCollectionService.Get(ModuleType);
 		LocalCollection created = service.Create(name, posts.Select(p => p.ID));
-		TabItem?.ParentViewModel.ShowToast($"Created \"{created.Name}\" ({created.PostCount} post{(created.PostCount == 1 ? "" : "s")})");
+		TabItem?.ParentViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Posts_CreatedCollectionToast, created.Name, created.PostCount));
 	}
 
 	internal void SavePinnedTabAsCollection(string name) {
@@ -1523,7 +1575,7 @@ internal class PostsViewModel(
 
 		LocalCollectionService service = LocalCollectionService.Get(ModuleType);
 		LocalCollection created = service.Create(name, TabItem.PinnedPostIds);
-		TabItem.ParentViewModel.ShowToast($"Saved \"{created.Name}\" ({created.PostCount} post{(created.PostCount == 1 ? "" : "s")})");
+		TabItem.ParentViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Posts_SavedCollectionToast, created.Name, created.PostCount));
 	}
 
 	private DelegateCommand<E621Post?>? downloadPostCommand;
@@ -1535,7 +1587,7 @@ internal class PostsViewModel(
 
 		string folder = appSettingsService.Model.DownloadFolderPath;
 		if (folder.IsBlank()) {
-			TabItem.ParentViewModel.ShowToast("Set a download folder in Settings");
+			TabItem.ParentViewModel.ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_Posts_SetDownloadFolderToast));
 			OpenSettings();
 			return;
 		}
@@ -1626,7 +1678,10 @@ internal class PostsViewModel(
 		if (allHidden) {
 			int unhidden = service.UnhideMany(targets.Select(p => p.ID));
 			if (unhidden > 0) {
-				TabItem?.ParentViewModel.ShowToast(unhidden == 1 ? $"Unhidden post #{targets[0].ID}" : $"Unhidden {unhidden} posts");
+				LocalizationService loc = LocalizationService.Instance;
+				TabItem?.ParentViewModel.ShowToast(unhidden == 1
+					? loc.Format(LocKeys.E621_Posts_UnhiddenSingleToast, targets[0].ID)
+					: loc.Format(LocKeys.E621_Posts_UnhiddenMultipleToast, unhidden));
 			}
 			return;
 		}
@@ -1636,7 +1691,10 @@ internal class PostsViewModel(
 			IsMultiSelecting = false;
 		}
 		if (hiddenCount > 0) {
-			TabItem?.ParentViewModel.ShowToast(hiddenCount == 1 ? $"Hidden post #{targets[0].ID}" : $"Hidden {hiddenCount} posts");
+			LocalizationService loc = LocalizationService.Instance;
+			TabItem?.ParentViewModel.ShowToast(hiddenCount == 1
+				? loc.Format(LocKeys.E621_Posts_HiddenSingleToast, targets[0].ID)
+				: loc.Format(LocKeys.E621_Posts_HiddenMultipleToast, hiddenCount));
 		}
 	}
 
@@ -1648,7 +1706,7 @@ internal class PostsViewModel(
 		HiddenPostsService service = HiddenPostsService.Get(ModuleType);
 		if (service.IsHidden(post.ID)) {
 			service.Unhide(post.ID);
-			TabItem?.ParentViewModel.ShowToast($"Unhidden post #{post.ID}");
+			TabItem?.ParentViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Posts_UnhiddenSingleToast, post.ID));
 			return;
 		}
 
@@ -1674,7 +1732,7 @@ internal class PostsViewModel(
 		}
 
 		service.Hide(post);
-		TabItem?.ParentViewModel.ShowToast($"Hidden post #{post.ID}");
+		TabItem?.ParentViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Posts_HiddenSingleToast, post.ID));
 
 		if (!bypassHidden) {
 			SyncCardsWithTagLists();
@@ -2345,7 +2403,8 @@ internal class PostsViewModel(
 			CommonTags.Add(item);
 		}
 
-		CommonTagsSummary = $"{CommonTags.Count} shared across {selectedPosts.Length} post{(selectedPosts.Length == 1 ? "" : "s")}";
+		lastCommonTagsPostCount = selectedPosts.Length;
+		CommonTagsSummary = LocalizationService.Instance.Format(LocKeys.E621_CommonTags_SummaryFormat, CommonTags.Count, selectedPosts.Length);
 		RaisePropertyChanged(() => HasCommonTags);
 		searchCommonTagsCommand?.RaiseCanExecuteChanged();
 		copyCommonTagsCommand?.RaiseCanExecuteChanged();
@@ -2377,7 +2436,7 @@ internal class PostsViewModel(
 			return;
 		}
 		string.Join(" ", tags).CopyToClipboard();
-		TabItem?.ParentViewModel.ShowToast($"Copied {tags.Length} tag{(tags.Length == 1 ? "" : "s")}");
+		TabItem?.ParentViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_CommonTags_CopiedToast, tags.Length));
 	}
 
 	private DelegateCommand? searchCommonTagsCommand;

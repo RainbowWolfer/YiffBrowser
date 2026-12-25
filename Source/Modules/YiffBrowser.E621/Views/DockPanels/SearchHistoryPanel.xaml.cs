@@ -10,6 +10,7 @@ using System.Diagnostics;
 using System.Windows.Controls;
 using YiffBrowser.BaseFramework.Attributes;
 using YiffBrowser.BaseFramework.ViewModels;
+using YiffBrowser.Strings;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.Models.Database;
@@ -25,7 +26,7 @@ public partial class SearchHistoryPanel : UserControl {
 [DockPanelID(nameof(SearchHistoryPanelItem), remainInstance: true)]
 internal class SearchHistoryPanelItem : DockPanelItemBase<SearchHistoryPanel> {
 	public SearchHistoryPanelItem() {
-		Name = "Search History";
+		SetLocalizedName(LocKeys.E621_Dock_Panels_SearchHistory);
 		Icon = IconNameEnum.History_Regular;
 	}
 }

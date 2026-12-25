@@ -4,6 +4,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Media;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Enums;
@@ -11,6 +12,7 @@ using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.Views;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.ViewModels;
 
@@ -36,6 +38,8 @@ internal class PostTabItem : BindableBase, IDisposable {
 
 	/// <summary>Optional display title override for ad-hoc pinned post or single-post tabs.</summary>
 	public string? CustomTitle { get; set; }
+
+	private readonly bool hasExplicitCustomTitle;
 
 	/// <summary>Ordered post IDs for ad-hoc pinned post tabs (or cached IDs).</summary>
 	public List<int> PinnedPostIds { get; } = [];
@@ -156,6 +160,20 @@ internal class PostTabItem : BindableBase, IDisposable {
 		RaiseGroupPropertiesChanged();
 	}
 
+	internal void RefreshLocalization() {
+		Title = Kind switch {
+			PostTabKind.Pool when PoolId is int pid => PostTabTitleHelper.ForPool(pid, Pool?.Name),
+			PostTabKind.Set when SetId is int sid => PostTabTitleHelper.ForSet(sid, PostSet?.DisplayName),
+			PostTabKind.Relations when RelationsRootPostId is int rid => PostTabTitleHelper.ForRelations(rid),
+			PostTabKind.Collection when !hasExplicitCustomTitle && string.IsNullOrWhiteSpace(CollectionId) =>
+				PostTabTitleHelper.ForCollection(null, PinnedPostIds),
+			PostTabKind.Search when Tags.Length == 0 || (Tags.Length == 1 && string.IsNullOrWhiteSpace(Tags[0])) =>
+				PostTabTitleHelper.FromTags(Tags),
+			_ => Title,
+		};
+		RaiseGroupPropertiesChanged();
+	}
+
 	private void OnGroupPropertyChanged(object? sender, PropertyChangedEventArgs e) => RaiseGroupPropertiesChanged();
 
 	private void RaiseGroupPropertiesChanged() {
@@ -235,6 +253,7 @@ internal class PostTabItem : BindableBase, IDisposable {
 		RelationsRootPostId = relationsRootPostId;
 		CollectionId = string.IsNullOrWhiteSpace(collectionId) ? null : collectionId;
 		CustomTitle = string.IsNullOrWhiteSpace(customTitle) ? null : customTitle.Trim();
+		hasExplicitCustomTitle = CustomTitle != null;
 		AutoOpenPostId = autoOpenPostId;
 		InitialPosts = initialPosts;
 		if (pinnedPostIds != null) {
@@ -381,7 +400,7 @@ internal class PostTabItem : BindableBase, IDisposable {
 			setId: null,
 			initialPage: initialPage,
 			collectionId: collectionId,
-			customTitle: col?.Name ?? fallbackTitle ?? "Collection",
+			customTitle: col?.Name ?? fallbackTitle ?? LocalizationService.Instance.GetString(LocKeys.E621_Tabs_TitleCollectionFallback),
 			pinnedPostIds: col?.PostIds);
 	}
 

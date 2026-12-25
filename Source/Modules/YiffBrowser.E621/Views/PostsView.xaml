@@ -12,9 +12,11 @@
 	xmlns:ex="clr-namespace:YiffBrowser.E621.Extensions"
 	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:models="clr-namespace:YiffBrowser.E621.Models"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:subs="clr-namespace:YiffBrowser.E621.Views.Subs"
 	xmlns:wpf="RW.Common.WPF"
 	d:Background="White"
@@ -79,9 +81,9 @@
 										VerticalAlignment="Center"
 										Click="SavePinnedAsCollection_Click"
 										DockPanel.Dock="Right"
-										ToolTip="Save these pinned posts as a persistent Local Collection"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_SaveAsCollectionToolTip}}"
 										Visibility="{Binding IsAdHocPinnedTab, Converter={StaticResource Boolean2VisibilityConverter}}">
-										<bf:HorizontalIconText IconName="Bookmark_Regular" Spacing="5" Text="Save as Collection"/>
+										<bf:HorizontalIconText IconName="Bookmark_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_SaveAsCollection}}"/>
 									</Button>
 									<StackPanel>
 										<TextBlock
@@ -125,7 +127,7 @@
 											HorizontalContentAlignment="Stretch"
 											VerticalContentAlignment="Stretch"
 											Command="{Binding OpenLastViewedPostCommand}"
-											ToolTip="Last Viewed Post"
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_LastViewedPost}}"
 											Visibility="{Binding LastViewedPost, Converter={StaticResource Object2VisibilityConverter}}">
 											<wpf:ClippingBorder CornerRadius="4" Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
 												<Image Source="{Binding LastViewedPost.Preview.URL, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
@@ -133,8 +135,8 @@
 
 											<Button.ContextMenu>
 												<ContextMenu>
-													<MenuItem Command="{StaticResource LocateLastViewedCommand}" Header="Locate"/>
-													<MenuItem Command="{Binding OpenLastViewedPostCommand}" Header="Open"/>
+													<MenuItem Command="{StaticResource LocateLastViewedCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_Locate}}"/>
+													<MenuItem Command="{Binding OpenLastViewedPostCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
 												</ContextMenu>
 											</Button.ContextMenu>
 										</Button>
@@ -146,7 +148,7 @@
 											Style="{StaticResource Button.Custom.Icon}"
 											Width="30"
 											Height="30"
-											ToolTip="View Config">
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_ViewConfig}}">
 											<icons:IconView Icon="Grid_Regular"/>
 										</Button>
 
@@ -155,7 +157,7 @@
 											Width="30"
 											Height="30"
 											bf:ShortcutUI.ToolTipActionId="Posts.Refresh"
-											bf:ShortcutUI.ToolTipPrefix="Refresh"
+											bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.Common_Refresh}}"
 											Command="{Binding RefreshCommand}">
 											<icons:IconView Icon="ArrowClockwise_Regular"/>
 										</Button>
@@ -167,7 +169,7 @@
 											Width="30"
 											Height="30"
 											bf:ShortcutUI.ToolTipActionId="Posts.PreviousPage"
-											bf:ShortcutUI.ToolTipPrefix="Previous Page"
+											bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.Shortcut_Action_Posts_PreviousPage_Title}}"
 											Command="{Binding PreviousPageCommand}"
 											IsEnabled="{Binding CanGoLeft}"
 											PreviewMouseDown="PreviousPageButton_PreviewMouseDown"
@@ -187,7 +189,7 @@
 											MinWidth="30"
 											Padding="8,0"
 											bf:ShortcutUI.ToolTipActionId="Posts.JumpPage"
-											bf:ShortcutUI.ToolTipPrefix="Jump to Page"
+											bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.Shortcut_Action_Posts_JumpPage_Title}}"
 											PreviewMouseDown="CurrentPageButton_PreviewMouseDown"
 											PreviewMouseUp="CurrentPageButton_PreviewMouseUp">
 											<TextBlock d:Text="99" FontSize="16" Text="{Binding CurrentPage}"/>
@@ -204,7 +206,7 @@
 											Width="30"
 											Height="30"
 											bf:ShortcutUI.ToolTipActionId="Posts.NextPage"
-											bf:ShortcutUI.ToolTipPrefix="Next Page"
+											bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.Shortcut_Action_Posts_NextPage_Title}}"
 											Command="{Binding NextPageCommand}"
 											PreviewMouseDown="NextPageButton_PreviewMouseDown"
 											PreviewMouseUp="NextPageButton_PreviewMouseUp">
@@ -223,15 +225,15 @@
 											Style="{StaticResource Button.Custom.Icon}"
 											Width="30"
 											Height="30"
-											ToolTip="Download">
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_Download}}">
 											<icons:IconView Icon="ArrowDownload_Regular"/>
 
 											<wpf:MenuButton.ContextMenu>
 												<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
-													<MenuItem bf:IconExtension.Icon="CheckboxChecked_Regular" Command="{Binding DownloadSelectedCommand}" Header="Download Selected"/>
-													<MenuItem bf:IconExtension.Icon="Image_Regular" Command="{Binding DownloadCurrentPageCommand}" Header="Download Current Page"/>
+													<MenuItem bf:IconExtension.Icon="CheckboxChecked_Regular" Command="{Binding DownloadSelectedCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadSelected}}"/>
+													<MenuItem bf:IconExtension.Icon="Image_Regular" Command="{Binding DownloadCurrentPageCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadCurrentPage}}"/>
 													<Separator/>
-													<MenuItem bf:IconExtension.Icon="Settings_Regular" Command="{Binding CustomDownloadCommand}" Header="Custom Download"/>
+													<MenuItem bf:IconExtension.Icon="Settings_Regular" Command="{Binding CustomDownloadCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_CustomDownload}}"/>
 												</ContextMenu>
 											</wpf:MenuButton.ContextMenu>
 
@@ -242,7 +244,7 @@
 												Style="{StaticResource ToggleButton.Split.Left}"
 												Padding="6,0"
 												bf:ShortcutUI.ToolTipActionId="Posts.ToggleMultiSelect"
-												bf:ShortcutUI.ToolTipPrefix="Toggle Selection"
+												bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_ToggleSelection}}"
 												IsChecked="{Binding IsMultiSelecting, Mode=TwoWay}">
 												<DockPanel>
 													<icons:IconView DockPanel.Dock="Left" Icon="SelectAllOn_Regular"/>
@@ -254,16 +256,16 @@
 														Visibility="{Binding MultiSelectingText, Converter={StaticResource String2VisibilityConverter}}"/>
 												</DockPanel>
 											</ToggleButton>
-											<wpf:MenuButton Style="{StaticResource Button.Split.Right}" ToolTip="More Selection Options">
+											<wpf:MenuButton Style="{StaticResource Button.Split.Right}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_MoreSelectionOptions}}">
 												<icons:IconView FontSize="12" Icon="ChevronDown_Regular"/>
 												<wpf:MenuButton.ContextMenu>
 													<ContextMenu>
-														<MenuItem bf:IconExtension.Icon="SelectAllOn_Regular" Command="{Binding SelectAllCommand}" Header="Select All"/>
-														<MenuItem bf:IconExtension.Icon="SelectAllOff_Regular" Command="{Binding ToggleSelectionCommand}" Header="Toggle Selection"/>
+														<MenuItem bf:IconExtension.Icon="SelectAllOn_Regular" Command="{Binding SelectAllCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Common_SelectAll}}"/>
+														<MenuItem bf:IconExtension.Icon="SelectAllOff_Regular" Command="{Binding ToggleSelectionCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_InvertSelection}}"/>
 														<Separator/>
-														<MenuItem bf:IconExtension.Icon="Tag_Regular" Command="{Binding ShowCommonTagsCommand}" Header="Common Tags..."/>
+														<MenuItem bf:IconExtension.Icon="Tag_Regular" Command="{Binding ShowCommonTagsCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_CommonTagsMenu}}"/>
 														<Separator/>
-														<MenuItem bf:IconExtension.Icon="SelectAllOff_Regular" Command="{Binding ClearSelectionCommand}" Header="Clear Selection"/>
+														<MenuItem bf:IconExtension.Icon="SelectAllOff_Regular" Command="{Binding ClearSelectionCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_ClearSelection}}"/>
 													</ContextMenu>
 												</wpf:MenuButton.ContextMenu>
 											</wpf:MenuButton>
@@ -276,7 +278,7 @@
 										<Border Style="{DynamicResource ButtonPopupBorder}">
 											<wpf:SpacingStackPanel Style="{DynamicResource CustomVerticalPanel2}">
 
-												<wpf:TitleContent Title="Post Item Width">
+												<wpf:TitleContent Title="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_PostItemWidth}}">
 													<c1:PostItemWidthOptionSelector PostItemWidthOptions="{Binding ViewConfigService.PostItemWidthOptions}" SelectedPostItemWidthOption="{Binding ViewConfigService.SelectedPostItemWidthOption}"/>
 													<!--<hc:ButtonGroup Style="{DynamicResource ButtonGroupSolid}" Orientation="Vertical">
 														<RadioButton Content="Extra Small"/>
@@ -419,42 +421,42 @@
 															bf:ShortcutUI.ActionId="Nav.Confirm"
 															Command="{StaticResource OpenPostCommand}"
 															CommandParameter="{Binding Post}"
-															Header="Open"/>
+															Header="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
 														<MenuItem
 															bf:IconExtension.Icon="TabAdd_Regular"
 															Command="{StaticResource OpenPostInNewTabCommand}"
 															CommandParameter="{Binding Post}"
-															Header="Open in New Tab"/>
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenInNewTab}}"/>
 														<MenuItem
 															bf:IconExtension.Icon="TabAdd_Regular"
 															Command="{StaticResource OpenPostInBackgroundTabCommand}"
 															CommandParameter="{Binding Post}"
-															Header="Open in Background Tab"/>
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenInBackgroundTab}}"/>
 														<MenuItem
 															bf:IconExtension.Icon="TabAdd_Regular"
 															Command="{StaticResource OpenSelectedInNewTabCommand}"
-															Header="Open Selected in New Tab"
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenSelectedInNewTab}}"
 															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 														<MenuItem
 															bf:IconExtension.Icon="TabAdd_Regular"
 															Command="{StaticResource OpenSelectedInBackgroundTabCommand}"
-															Header="Open Selected in Background Tab"
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenSelectedInBackgroundTab}}"
 															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 														<MenuItem
 															bf:IconExtension.Icon="Globe_Regular"
 															bf:ShortcutUI.ActionId="Posts.OpenInBrowser"
 															Command="{StaticResource OpenPostInBrowserCommand}"
 															CommandParameter="{Binding Post}"
-															Header="Open in Browser"/>
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenInBrowser}}"/>
 
 														<Separator/>
 
-														<MenuItem bf:IconExtension.Icon="Bookmark_Regular" Header="Add to Collection" Tag="AddToCollectionMenu"/>
+														<MenuItem bf:IconExtension.Icon="Bookmark_Regular" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_AddToCollection}}" Tag="AddToCollectionMenu"/>
 														<MenuItem
 															bf:IconExtension.Icon="Delete_Regular"
 															Command="{StaticResource RemoveFromCollectionCommand}"
 															CommandParameter="{Binding}"
-															Header="Remove from Collection"
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_RemoveFromCollection}}"
 															Visibility="{Binding Source={StaticResource ViewModel}, Path=Data.IsCollectionTab, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 														<Separator/>
@@ -464,16 +466,16 @@
 															bf:ShortcutUI.ActionId="Posts.Download"
 															Command="{StaticResource DownloadPostCommand}"
 															CommandParameter="{Binding Post}"
-															Header="Quick Download"/>
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickDownload}}"/>
 														<MenuItem
 															bf:IconExtension.Icon="Save_Regular"
 															Command="{StaticResource DownloadSelectedCommand}"
-															Header="Download Selected"
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadSelected}}"
 															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 														<MenuItem
 															bf:IconExtension.Icon="Tag_Regular"
 															Command="{StaticResource ShowCommonTagsCommand}"
-															Header="Common Tags..."
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_CommonTagsMenu}}"
 															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 														<Separator/>
@@ -483,14 +485,14 @@
 															bf:ShortcutUI.ActionId="Posts.ToggleSelectCard"
 															Command="{StaticResource SelectPostCommand}"
 															CommandParameter="{Binding}"
-															Header="Select"
+															Header="{loc:Tr Key={x:Static str:LocKeys.Common_Select}}"
 															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 														<MenuItem
 															bf:IconExtension.Icon="Checkmark_Regular"
 															bf:ShortcutUI.ActionId="Posts.ToggleSelectCard"
 															Command="{StaticResource DeselectPostCommand}"
 															CommandParameter="{Binding}"
-															Header="Deselect"
+															Header="{loc:Tr Key={x:Static str:LocKeys.Common_Deselect}}"
 															Visibility="{Binding IsSelected, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 														<Separator/>
@@ -500,18 +502,18 @@
 															bf:ShortcutUI.ActionId="Posts.CopyImage"
 															Command="{StaticResource CopyPostImageCommand}"
 															CommandParameter="{Binding Post}"
-															Header="Copy Image"/>
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_CopyImage}}"/>
 														<MenuItem
 															bf:IconExtension.Icon="Copy_Regular"
 															Command="{StaticResource CopyPostIdCommand}"
 															CommandParameter="{Binding Post}"
-															Header="Copy Post ID"/>
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_CopyPostId}}"/>
 														<MenuItem
 															bf:IconExtension.Icon="Link_Regular"
 															bf:ShortcutUI.ActionId="Posts.CopyLink"
 															Command="{StaticResource CopyPostLinkCommand}"
 															CommandParameter="{Binding Post}"
-															Header="Copy Post Link"/>
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_CopyPostLink}}"/>
 
 														<Separator/>
 
@@ -519,7 +521,7 @@
 															bf:IconExtension.Icon="Block"
 															Command="{StaticResource ToggleHidePostCommand}"
 															CommandParameter="{Binding}"
-															Header="Hide Post"
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_HidePost}}"
 															Tag="HidePostMenuItem"/>
 													</ContextMenu>
 												</Setter.Value>
@@ -560,7 +562,7 @@
 											HorizontalAlignment="Center"
 											FontSize="16"
 											FontWeight="SemiBold"
-											Text="Failed to load posts"/>
+											Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_LoadErrorTitle}}"/>
 										<TextBlock
 											Margin="0,0,0,14"
 											HorizontalAlignment="Center"
@@ -573,7 +575,7 @@
 											MinWidth="96"
 											HorizontalAlignment="Center"
 											Command="{Binding RefreshCommand}"
-											Content="Retry"/>
+											Content="{loc:Tr Key={x:Static str:LocKeys.Common_Retry}}"/>
 									</StackPanel>
 								</Border>
 
@@ -671,7 +673,7 @@
 												Margin="4,0,4,6"
 												Padding="12,0"
 												Command="{Binding RefreshCommand}">
-												<bf:HorizontalIconText IconName="ArrowClockwise_Regular" Spacing="6" Text="Check Now"/>
+												<bf:HorizontalIconText IconName="ArrowClockwise_Regular" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Maintenance_CheckNow}}"/>
 											</Button>
 
 											<Button
@@ -679,8 +681,8 @@
 												Margin="4,0,4,6"
 												Padding="10,0"
 												Command="{Binding OpenSiteInBrowserCommand}"
-												ToolTip="Open maintenance page in default browser">
-												<bf:HorizontalIconText IconName="Globe_Regular" Spacing="6" Text="Open Site"/>
+												ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Maintenance_OpenSiteToolTip}}">
+												<bf:HorizontalIconText IconName="Globe_Regular" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Maintenance_OpenSite}}"/>
 											</Button>
 
 											<Button
@@ -750,12 +752,12 @@
 												HorizontalAlignment="Center"
 												FontSize="16"
 												FontWeight="SemiBold"
-												Text="This collection is empty"/>
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_CollectionEmptyTitle}}"/>
 											<TextBlock
 												HorizontalAlignment="Center"
 												FontSize="12"
 												Opacity="0.72"
-												Text="Right-click any post card and choose Add to Collection to add posts here."
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_CollectionEmptyHint}}"
 												TextAlignment="Center"
 												TextWrapping="Wrap"/>
 										</StackPanel>
@@ -773,7 +775,7 @@
 												HorizontalAlignment="Center"
 												FontSize="16"
 												FontWeight="SemiBold"
-												Text="No posts found"/>
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_EmptyTitle}}"/>
 
 											<Button
 												Style="{x:Null}"
@@ -785,7 +787,7 @@
 												Background="{DynamicResource RegionBrush}"
 												Command="{Binding NextEmptyTipCommand}"
 												Cursor="Hand"
-												ToolTip="Click for another search tip">
+												ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_NextTipToolTip}}">
 												<Button.Template>
 													<ControlTemplate TargetType="Button">
 														<Border x:Name="TipBorder"
@@ -818,7 +820,7 @@
 																FontSize="10"
 																FontWeight="Bold"
 																Foreground="Black"
-																Text="TIP"/>
+																Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_TipBadge}}"/>
 														</Border>
 														<TextBlock
 															d:Text="~tag1 ~tag2"
@@ -836,7 +838,7 @@
 														FontSize="12"
 														Foreground="{DynamicResource PrimaryTextBrush}"
 														Opacity="0.82"
-														Text="{Binding EmptyTip.Description}"
+														Text="{Binding EmptyTip.DisplayDescription}"
 														TextAlignment="Center"
 														TextWrapping="Wrap"/>
 												</StackPanel>
@@ -847,12 +849,12 @@
 													MinWidth="84"
 													Margin="0,0,8,0"
 													Command="{Binding RefreshCommand}"
-													Content="Refresh"/>
+													Content="{loc:Tr Key={x:Static str:LocKeys.Common_Refresh}}"/>
 												<Button
 													Style="{StaticResource ButtonPrimary}"
 													MinWidth="128"
 													Command="{Binding FeelingLuckyFromEmptyCommand}"
-													Content="I'm Feeling Lucky"/>
+													Content="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_FeelingLucky}}"/>
 											</StackPanel>
 										</StackPanel>
 									</StackPanel>
@@ -1030,7 +1032,7 @@
 						<Border Grid.Row="0">
 							<DockPanel Margin="4,4,4,0">
 								<Border Margin="6,0">
-									<TextBlock VerticalAlignment="Center" FontWeight="Bold" Text="{Binding DownloadMode, Converter={StaticResource EnumDisplayConverter}}"/>
+									<TextBlock VerticalAlignment="Center" FontWeight="Bold" Text="{loc:EnumText Path=DownloadMode}"/>
 								</Border>
 								<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}" HorizontalAlignment="Right">
 									<Button
@@ -1059,7 +1061,7 @@
 								<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel3}">
 
 									<Border Padding="4,2" Background="{DynamicResource ThirdlyRegionBrush}" CornerRadius="4">
-										<TextBlock Text="{Binding SelectedItems.Count, StringFormat='{}Selected {0} Posts'}" TextAlignment="Center"/>
+										<TextBlock Text="{loc:TrFmt Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_SelectedCount}, Arg0={Binding SelectedItems.Count}}" TextAlignment="Center"/>
 									</Border>
 
 								</wpf:SpacingStackPanel>
@@ -1069,7 +1071,7 @@
 								<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel3}">
 
 									<Border Padding="4,2" Background="{DynamicResource ThirdlyRegionBrush}" CornerRadius="4">
-										<TextBlock Text="{Binding Items.Count, StringFormat='{}{0} Posts'}" TextAlignment="Center"/>
+										<TextBlock Text="{loc:TrFmt Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_PostsCount}, Arg0={Binding Items.Count}}" TextAlignment="Center"/>
 									</Border>
 
 								</wpf:SpacingStackPanel>
@@ -1100,7 +1102,7 @@
 														<ColumnDefinition Width="*"/>
 													</Grid.ColumnDefinitions>
 
-													<TextBlock Margin="6,0" VerticalAlignment="Bottom" Text="Page Range"/>
+													<TextBlock Margin="6,0" VerticalAlignment="Bottom" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_PageRange}}"/>
 
 													<wpf:SpacingStackPanel
 														Style="{DynamicResource CustomHorizontalPanel2}"
@@ -1108,7 +1110,7 @@
 														Margin="6,0"
 														HorizontalAlignment="Right">
 
-														<TextBlock VerticalAlignment="Center" Text="From"/>
+														<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_From}}"/>
 														<hc:NumericUpDown
 															Style="{DynamicResource NumericUpDownPlus.Small}"
 															MinWidth="40"
@@ -1119,7 +1121,7 @@
 
 														<Border Width="1"/>
 
-														<TextBlock VerticalAlignment="Center" Text="To"/>
+														<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_To}}"/>
 														<hc:NumericUpDown
 															Style="{DynamicResource NumericUpDownPlus.Small}"
 															MinWidth="40"
@@ -1130,7 +1132,7 @@
 
 														<Border Width="1"/>
 
-														<TextBlock VerticalAlignment="Center" Text="Max"/>
+														<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_Max}}"/>
 														<TextBlock VerticalAlignment="Center" Text="{Binding MaxPageText}"/>
 													</wpf:SpacingStackPanel>
 												</Grid>
@@ -1158,22 +1160,22 @@
 														Grid.Column="0"
 														HorizontalAlignment="Stretch"
 														Command="{Binding RefreshMaxPageCommand}"
-														Content="Refresh Max Page"/>
+														Content="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_RefreshMaxPage}}"/>
 													<Button
 														Grid.Column="2"
 														HorizontalAlignment="Stretch"
 														Command="{Binding SelectCurrentPageCommand}"
-														Content="Select Current Page"/>
+														Content="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_SelectCurrentPage}}"/>
 													<Button
 														Grid.Column="4"
 														HorizontalAlignment="Stretch"
 														Command="{Binding SelectAllPageCommand}"
-														Content="Select All Pages"/>
+														Content="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_SelectAllPages}}"/>
 												</Grid>
 
 												<Grid Visibility="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
 													<ProgressBar Height="18" Background="{DynamicResource BorderBrush}" IsIndeterminate="{Binding LoadingStatus.ShowLoading}"/>
-													<TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="Refreshing Max Page"/>
+													<TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_RefreshingMaxPage}}"/>
 												</Grid>
 											</wpf:SpacingStackPanel>
 										</Border>
@@ -1186,12 +1188,12 @@
 						<Border Grid.Row="2">
 							<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel3}" Margin="6">
 								<Separator/>
-								<CheckBox Margin="4,0" Content="Custom Destination Path" IsChecked="{Binding DownloadConfig.UseCustomPath}"/>
+								<CheckBox Margin="4,0" Content="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_CustomDestination}}" IsChecked="{Binding DownloadConfig.UseCustomPath}"/>
 								<bf:FolderSelectionControl Path="{Binding DownloadConfig.CustomPath}" Visibility="{Binding DownloadConfig.UseCustomPath, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 								<Border>
 									<StackPanel Opacity="0.7">
-										<TextBlock Text="Will be downloaded to:"/>
+										<TextBlock Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_DestinationHint}}"/>
 										<TextBlock Text="{Binding DownloadConfig.DestinationFolder}" TextWrapping="Wrap"/>
 									</StackPanel>
 								</Border>
@@ -1202,7 +1204,7 @@
 										Margin="0"
 										HorizontalAlignment="Right"
 										Command="{Binding DownloadConfig.ConfirmCommand}"
-										Content="Confirm"/>
+										Content="{loc:Tr Key={x:Static str:LocKeys.Common_Confirm}}"/>
 								</Border>
 							</wpf:SpacingStackPanel>
 						</Border>
@@ -1240,7 +1242,7 @@
 									Style="{StaticResource ButtonDefault.Small}"
 									Margin="4"
 									Command="{Binding DownloadConfig.CancelLoadingCommand}"
-									Content="Cancel"/>
+									Content="{loc:Tr Key={x:Static str:LocKeys.Common_Cancel}}"/>
 							</StackPanel>
 						</Border>
 					</Grid>
@@ -1284,13 +1286,13 @@
 							Height="28"
 							Command="{Binding CloseCommonTagsCommand}"
 							DockPanel.Dock="Right"
-							ToolTip="Close (Esc)">
+							ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_CommonTags_CloseToolTip}}">
 							<icons:IconView Icon="Dismiss_Regular"/>
 						</Button>
 						<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 							<icons:IconView Margin="0,0,8,0" FontSize="28" Icon="Tag_Regular"/>
 							<StackPanel>
-								<TextBlock FontSize="16" FontWeight="SemiBold" Text="Common Tags"/>
+								<TextBlock FontSize="16" FontWeight="SemiBold" Text="{loc:Tr Key={x:Static str:LocKeys.E621_CommonTags_Title}}"/>
 								<TextBlock
 									VerticalAlignment="Center"
 									FontSize="12"
@@ -1303,15 +1305,15 @@
 					<!-- Footer actions -->
 					<DockPanel Margin="0,10,0,0" DockPanel.Dock="Bottom">
 						<StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-							<Button Margin="0,0,6,0" Command="{Binding SelectAllCommonTagsCommand}" Content="Select All"/>
-							<Button Command="{Binding ClearCommonTagsSelectionCommand}" Content="Clear"/>
+							<Button Margin="0,0,6,0" Command="{Binding SelectAllCommonTagsCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.Common_SelectAll}}"/>
+							<Button Command="{Binding ClearCommonTagsSelectionCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.Common_Clear}}"/>
 						</StackPanel>
 						<StackPanel HorizontalAlignment="Right" DockPanel.Dock="Right" Orientation="Horizontal">
 							<Button Margin="0,0,6,0" Command="{Binding CopyCommonTagsCommand}">
-								<bf:HorizontalIconText IconName="Copy_Regular" Spacing="5" Text="Copy"/>
+								<bf:HorizontalIconText IconName="Copy_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Copy}}"/>
 							</Button>
 							<Button Style="{DynamicResource ButtonPrimary}" Command="{Binding SearchCommonTagsCommand}">
-								<bf:HorizontalIconText IconName="Search_Regular" Spacing="5" Text="Search Selected"/>
+								<bf:HorizontalIconText IconName="Search_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_CommonTags_SearchSelected}}"/>
 							</Button>
 						</StackPanel>
 					</DockPanel>
@@ -1328,7 +1330,7 @@
 								HorizontalAlignment="Center"
 								VerticalAlignment="Center"
 								Opacity="0.65"
-								Text="No tags are shared by all selected posts."
+								Text="{loc:Tr Key={x:Static str:LocKeys.E621_CommonTags_Empty}}"
 								Visibility="{Binding HasCommonTags, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 
 							<hc:ScrollViewer
@@ -1349,7 +1351,7 @@
 												Padding="8,4"
 												Cursor="Hand"
 												IsChecked="{Binding IsSelected, Mode=TwoWay}"
-												ToolTip="{Binding CategoryLabel}">
+												ToolTip="{loc:EnumText Path=Category}">
 												<ToggleButton.Template>
 													<ControlTemplate TargetType="ToggleButton">
 														<Border x:Name="ChipBorder"
@@ -1425,7 +1427,7 @@
 
 						<Button x:Name="JumpPageButton"
 							Command="{Binding JumpCommand}"
-							Content="Jump"
+							Content="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_Jump}}"
 							ContextMenuOpening="JumpPageButton_ContextMenuOpening"
 							PreviewMouseDown="JumpPageButton_PreviewMouseDown"
 							PreviewMouseRightButtonUp="JumpPageButton_PreviewMouseRightButtonUp"

@@ -1,12 +1,15 @@
 ﻿using DevExpress.Mvvm;
 using RW.Common.Helpers;
 using System.Collections.ObjectModel;
+using System.Windows;
 using System.Windows.Input;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Views.Subs;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Services;
 
@@ -52,6 +55,8 @@ internal class TagsSearchService : BindableBase {
 		get => GetProperty(() => AlternativeHintText);
 		set => SetProperty(() => AlternativeHintText, value);
 	}
+
+	private string? matchedPostSearchId;
 
 	public bool IsLoading {
 		get => GetProperty(() => IsLoading);
@@ -168,6 +173,19 @@ internal class TagsSearchService : BindableBase {
 		} finally {
 			updatingMeta = false;
 		}
+
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
+	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
+		if (!string.IsNullOrEmpty(matchedPostSearchId)) {
+			AlternativeHintText = LocalizationService.Instance.Format(
+				LocKeys.E621_Search_PressEnterToOpenPost,
+				matchedPostSearchId);
+		}
 	}
 
 	private void SetFlag<T>(System.Linq.Expressions.Expression<Func<T>> expression, T value, string root, string token) {
@@ -206,8 +224,12 @@ internal class TagsSearchService : BindableBase {
 		PostSearch postSearchResult = GetPostSearchResult(SearchText, out string? resultPostID);
 
 		if (postSearchResult != PostSearch.None && resultPostID.IsNotBlank()) {
-			AlternativeHintText = $"Press Enter to open post {resultPostID}";
+			matchedPostSearchId = resultPostID;
+			AlternativeHintText = LocalizationService.Instance.Format(
+				LocKeys.E621_Search_PressEnterToOpenPost,
+				resultPostID);
 		} else {
+			matchedPostSearchId = null;
 			AlternativeHintText = string.Empty;
 			Word = GetCurrentWord();
 			Suggest(Word);

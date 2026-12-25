@@ -3,6 +3,7 @@ using DevExpress.Mvvm.UI;
 using System.Reflection;
 using System.Windows;
 using YiffBrowser.BaseFramework.Attributes;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.ViewModels;
 
@@ -33,6 +34,7 @@ internal record class DockPanelParameter(
 );
 
 internal abstract class DockPanelItemBase<T> : BindableBase, IDockPanelEx where T : FrameworkElement, new() {
+	private string? nameKey;
 
 	public Guid InstanceID { get; set; } = Guid.NewGuid();
 
@@ -51,6 +53,23 @@ internal abstract class DockPanelItemBase<T> : BindableBase, IDockPanelEx where 
 	object IDockPanel.Content => Content;
 
 	public DockPanelItemBase() => Content = new T();
+
+	protected void SetLocalizedName(string key) {
+		if (nameKey == null) {
+			WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+				LocalizationService.Instance,
+				nameof(ILocalizationService.LanguageChanged),
+				OnLanguageChanged);
+		}
+		nameKey = key;
+		Name = LocalizationService.Instance.GetString(key);
+	}
+
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
+		if (!string.IsNullOrEmpty(nameKey)) {
+			Name = LocalizationService.Instance.GetString(nameKey);
+		}
+	}
 
 	public void Initialize(DockPanelParameter parameter) => ViewModelExtensions.SetParameter(Content, parameter);
 

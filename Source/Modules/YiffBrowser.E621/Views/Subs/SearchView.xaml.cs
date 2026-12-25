@@ -12,11 +12,13 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Events;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Controls;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.ViewModels;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.Views.Subs;
 
@@ -144,7 +146,8 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 
 	public string EditingTabTitle => editingTab?.Title ?? string.Empty;
 
-	public string SubmitToolTip => IsEditingTab ? "Update tab tags (Enter)" : "Search";
+	public string SubmitToolTip => LocalizationService.Instance.GetString(
+		IsEditingTab ? LocKeys.E621_Search_UpdateTabTagsToolTip : LocKeys.E621_Search_SearchToolTip);
 
 	public IconNameEnum SubmitIcon => IsEditingTab ? IconNameEnum.Checkmark_Regular : IconNameEnum.Search_Regular;
 
@@ -172,6 +175,10 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 		TagsSearchService.PropertyChanged += TagsSearchService_PropertyChanged;
 
 		themeToken ??= eventAggregator.GetEvent<ThemeChangedEvent>().Subscribe(OnThemeChanged);
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		if (!presetsSubscribed) {
 			presetsSubscribed = true;
 			QuickSearchPresetsService.Instance.Changed += OnPresetsChanged;
@@ -180,9 +187,20 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 		ReloadQuickPresets();
 	}
 
+	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
+		RaisePropertyChanged(() => SubmitToolTip);
+		foreach (QuickTagsItem item in QuickTagsItems) {
+			item.RefreshLocalization();
+		}
+	}
+
 	public void Dispose() {
 		TagsSearchService.CancelLoading();
 		TagsSearchService.PropertyChanged -= TagsSearchService_PropertyChanged;
+		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
+			LocalizationService.Instance,
+			nameof(ILocalizationService.LanguageChanged),
+			OnLanguageChanged);
 		if (themeToken != null) {
 			eventAggregator.GetEvent<ThemeChangedEvent>().Unsubscribe(themeToken);
 			themeToken = null;
@@ -435,7 +453,7 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 		}
 
 		QuickSearchPresetsService.Instance.Add(string.Empty, normalized);
-		parentViewModel?.ShowToast($"Saved preset: {normalized}");
+		parentViewModel?.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Search_SavedPresetToast, normalized));
 	}
 
 	private DelegateCommand? addQuickPresetCommand;
@@ -543,7 +561,23 @@ public class QuickTagsItem : BindableBase {
 		}
 	}
 
-	public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Tags : Name;
+	public string DisplayName => string.IsNullOrWhiteSpace(Name)
+		? Tags
+		: ResolveDefaultPresetDisplayName(Name, Tags) ?? Name;
+
+	public void RefreshLocalization() => RaisePropertyChanged(() => DisplayName);
+
+	private static string? ResolveDefaultPresetDisplayName(string name, string tags) => (name.Trim(), tags.Trim()) switch {
+		("Hot", "order:rank") => LocalizationService.Instance.GetString(LocKeys.E621_Search_DefaultPreset_Hot),
+		("Top Score", "order:score") => LocalizationService.Instance.GetString(LocKeys.E621_Search_DefaultPreset_TopScore),
+		("Most Favorited", "order:favcount") => LocalizationService.Instance.GetString(LocKeys.E621_Search_DefaultPreset_MostFavorited),
+		("Random", "order:random") => LocalizationService.Instance.GetString(LocKeys.E621_Search_DefaultPreset_Random),
+		("Videos (WEBM)", "type:webm") => LocalizationService.Instance.GetString(LocKeys.E621_Search_DefaultPreset_VideosWebm),
+		("Animated (GIF)", "type:gif") => LocalizationService.Instance.GetString(LocKeys.E621_Search_DefaultPreset_AnimatedGif),
+		("Safe", "rating:s") => LocalizationService.Instance.GetString(LocKeys.E621_Search_DefaultPreset_Safe),
+		("High Score", "score:>=100") => LocalizationService.Instance.GetString(LocKeys.E621_Search_DefaultPreset_HighScore),
+		_ => null,
+	};
 
 	public bool HasDistinctTags => !string.IsNullOrWhiteSpace(Name)
 		&& !string.IsNullOrWhiteSpace(Tags)

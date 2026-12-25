@@ -6,6 +6,8 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using YiffBrowser.BaseFramework.Extensions;
+using YiffBrowser.BaseFramework.Localization;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.BaseFramework.Controls;
 
@@ -70,14 +72,15 @@ public class PaginationEx : Pagination {
 			menu.Style = customStyle;
 		}
 
+		LocalizationService loc = LocalizationService.Instance;
 		MenuItem openForeground = new() {
-			Header = $"Open Page {page} in New Tab",
+			Header = loc.Format(LocKeys.E621_Posts_OpenPageInNewTab, page),
 		};
 		IconExtension.SetIcon(openForeground, IconNameEnum.Open_Regular);
 		openForeground.Click += (_, _) => OpenPageInNewTabRequested?.Invoke(page, true);
 
 		MenuItem openBackground = new() {
-			Header = $"Open Page {page} in Background Tab",
+			Header = loc.Format(LocKeys.E621_Posts_OpenPageInBackgroundTab, page),
 		};
 		IconExtension.SetIcon(openBackground, IconNameEnum.TabAdd_Regular);
 		openBackground.Click += (_, _) => OpenPageInNewTabRequested?.Invoke(page, false);

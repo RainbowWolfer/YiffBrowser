@@ -35,7 +35,16 @@
 		"ClearAll": "Drop All",
 		"ImportAction": "Unpack",
 		"Remove": "Shoo",
-		"Customize": "Tweak Paws..."
+		"Customize": "Tweak Paws...",
+		"Open": "Peek",
+		"Back": "Hop Back",
+		"Refresh": "Shake & Refresh",
+		"Reload": "Re-sniff",
+		"Edit": "Tweak",
+		"Done": "All Done!",
+		"Clear": "Sweep",
+		"Select": "Boop",
+		"Deselect": "Unboop"
 	},
 	"Enum": {
 		"AppThemeMode": {
@@ -84,6 +93,81 @@
 			"Relations": "Pack Tree",
 			"Set": "Bundle Set",
 			"Collection": "Stash Box"
+		},
+		"E621Rating": {
+			"Safe": "Pure Boop (Safe)",
+			"Questionable": "Spicy? (Questionable)",
+			"Explicit": "Very Lewd! (Explicit)"
+		},
+		"HolidayKind": {
+			"None": "None",
+			"E621Day": "e621 Day OwO",
+			"AccountAnniversary": "Pack-iversary!",
+			"NewYear": "Happy New Yip!",
+			"Halloween": "Spooky Season",
+			"Christmas": "Floofmas!"
+		}
+	},
+	"E621": {
+		"Main": {
+			"BossKeyTitle": "*Hidden Under Tail!*",
+			"BossKeyResumeWithKey": "Boop anywhere or press {0} to peek back out!",
+			"BossKeyResumeNoKey": "Boop anywhere or press Back to peek back out!",
+			"DownloadsQueuedToast": "{0, plural, one {Added # artie to fetchies!} other {Added # arties to fetchies!}}"
+		},
+		"TabSwitcher": {
+			"Title": "Active Dens",
+			"Subtitle": "Most Recently Sniffed",
+			"CurrentBadge": "Here!"
+		},
+		"Rail": {
+			"SwitchSiteToolTip": "Boop to hop watering holes",
+			"Search": "Sniff!",
+			"TagsPanel": "Open Scent Management",
+			"PoolsPanel": "Open Pool & Bundle Piles",
+			"SearchHistoryPanel": "Open Old Scent Trail",
+			"ClosedTabsPanel": "Open Buried Dens",
+			"CollectionsPanel": "Open Secret Stash",
+			"DownloadPanel": "Open Fetchies Basket",
+			"SwitchTheme": "Swap Fur Coat",
+			"User": "Floof ID",
+			"Settings": "Pawferences"
+		},
+		"StatusBar": {
+			"OpenDownloadsToolTip": "Peek in Fetchies Basket",
+			"HolidayClickHint": "Boop for sparkles! *wag*",
+			"SiteHealthyToolTip": "Watering hole: {0}",
+			"SiteBackOnlineToast": "Awoo! {0} is back online!",
+			"SessionViewedPart": "{0} sniffed",
+			"SessionFavPart": "{0} fav",
+			"SessionDlPart": "{0} fetched"
+		},
+		"Dock": {
+			"Panels": {
+				"Search": "Sniff",
+				"TagsManagement": "Scent Rules",
+				"PoolsAndSets": "Pools & Sets",
+				"SearchHistory": "Scent Trail",
+				"ClosedTabs": "Buried Dens",
+				"Collections": "Secret Stash"
+			}
+		},
+		"Search": {
+			"QuickPresetsHeader": "Quick Scents",
+			"NoPresets": "No treats saved yet!",
+			"FeelingLuckyToolTip": "Zoomie Dice! (order:random)"
+		},
+		"Posts": {
+			"Download": "Fetch! *tail wag*",
+			"EmptyTitle": "*sniffs around* No arties here!",
+			"FeelingLucky": "Zoomie Dice!",
+			"HidePost": "Tuck Out of Sight",
+			"UnhidePost": "Bring Back Out",
+			"CommonTagsMenu": "Shared Scents..."
+		},
+		"Blacklist": {
+			"Title": "Hidden by Scent Rules",
+			"ClickToShow": "Boop to peek anyway"
 		}
 	},
 	"Tray": {
