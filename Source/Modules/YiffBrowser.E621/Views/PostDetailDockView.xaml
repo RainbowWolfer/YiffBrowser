@@ -22,7 +22,44 @@
 
 	<Control.Resources>
 
-		<!--<wpf:CommandProxy x:Key="CloseTabCommand" Command="{Binding CloseTabCommand}"/>-->
+		<DataTemplate x:Key="RelationNeighborCardTemplate" DataType="{x:Type local:RelationNeighborItem}">
+			<Border
+				Width="120"
+				Margin="0,0,8,8"
+				Padding="4"
+				Background="{DynamicResource RegionBrush}"
+				CornerRadius="4"
+				Cursor="Hand"
+				MouseLeftButtonUp="RelationNeighbor_Click"
+				MouseRightButtonUp="RelationNeighbor_MouseRightButtonUp">
+				<Border.Style>
+					<Style TargetType="Border">
+						<Setter Property="BorderThickness" Value="1"/>
+						<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+						<Style.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+							</Trigger>
+							<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
+								<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+								<Setter Property="BorderThickness" Value="2"/>
+							</DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</Border.Style>
+				<StackPanel>
+					<wpf:ClippingBorder Height="90" CornerRadius="3">
+						<Image Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
+					</wpf:ClippingBorder>
+					<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="{Binding Title}"/>
+					<TextBlock
+						HorizontalAlignment="Center"
+						FontSize="12"
+						Opacity="0.7"
+						Text="{Binding Role}"/>
+				</StackPanel>
+			</Border>
+		</DataTemplate>
 
 	</Control.Resources>
 
@@ -639,43 +676,12 @@
 							FontWeight="Bold"
 							Text="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_Parent}}"
 							Visibility="{Binding ParentItems.Count, Converter={StaticResource IListToVisibilityConverter}}"/>
-						<ItemsControl x:Name="ParentItemsControl" Margin="0,0,0,12" ItemsSource="{Binding ParentItems}" d:ItemsSource="{d:SampleData ItemCount=2}">
-							<ItemsControl.ItemTemplate>
-								<DataTemplate>
-									<Border
-										Width="120"
-										Margin="0,0,8,8"
-										Padding="4"
-										Background="{DynamicResource RegionBrush}"
-										CornerRadius="4"
-										Cursor="Hand"
-										MouseLeftButtonUp="RelationNeighbor_Click">
-										<Border.Style>
-											<Style TargetType="Border">
-												<Setter Property="BorderThickness" Value="1"/>
-												<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-												<Style.Triggers>
-													<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
-														<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-														<Setter Property="BorderThickness" Value="2"/>
-													</DataTrigger>
-												</Style.Triggers>
-											</Style>
-										</Border.Style>
-										<StackPanel>
-											<wpf:ClippingBorder Height="90" CornerRadius="3">
-												<Image Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
-											</wpf:ClippingBorder>
-											<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="{Binding Title}"/>
-											<TextBlock
-												HorizontalAlignment="Center"
-												FontSize="12"
-												Opacity="0.7"
-												Text="{Binding Role}"/>
-										</StackPanel>
-									</Border>
-								</DataTemplate>
-							</ItemsControl.ItemTemplate>
+						<ItemsControl
+							x:Name="ParentItemsControl"
+							Margin="0,0,0,12"
+							ItemTemplate="{StaticResource RelationNeighborCardTemplate}"
+							ItemsSource="{Binding ParentItems}"
+							d:ItemsSource="{d:SampleData ItemCount=2}">
 							<ItemsControl.ItemsPanel>
 								<ItemsPanelTemplate>
 									<WrapPanel/>
@@ -688,43 +694,12 @@
 							FontWeight="Bold"
 							Text="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_Children}}"
 							Visibility="{Binding ChildItems.Count, Converter={StaticResource IListToVisibilityConverter}}"/>
-						<ItemsControl x:Name="ChildItemsControl" Margin="0,0,0,12" ItemsSource="{Binding ChildItems}" d:ItemsSource="{d:SampleData ItemCount=4}">
-							<ItemsControl.ItemTemplate>
-								<DataTemplate>
-									<Border
-										Width="120"
-										Margin="0,0,8,8"
-										Padding="4"
-										Background="{DynamicResource RegionBrush}"
-										CornerRadius="4"
-										Cursor="Hand"
-										MouseLeftButtonUp="RelationNeighbor_Click">
-										<Border.Style>
-											<Style TargetType="Border">
-												<Setter Property="BorderThickness" Value="1"/>
-												<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-												<Style.Triggers>
-													<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
-														<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-														<Setter Property="BorderThickness" Value="2"/>
-													</DataTrigger>
-												</Style.Triggers>
-											</Style>
-										</Border.Style>
-										<StackPanel>
-											<wpf:ClippingBorder Height="90" CornerRadius="3">
-												<Image Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
-											</wpf:ClippingBorder>
-											<TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" Text="{Binding Title}"/>
-											<TextBlock
-												HorizontalAlignment="Center"
-												FontSize="12"
-												Opacity="0.7"
-												Text="{Binding Role}"/>
-										</StackPanel>
-									</Border>
-								</DataTemplate>
-							</ItemsControl.ItemTemplate>
+						<ItemsControl
+							x:Name="ChildItemsControl"
+							Margin="0,0,0,12"
+							ItemTemplate="{StaticResource RelationNeighborCardTemplate}"
+							ItemsSource="{Binding ChildItems}"
+							d:ItemsSource="{d:SampleData ItemCount=4}">
 							<ItemsControl.ItemsPanel>
 								<ItemsPanelTemplate>
 									<WrapPanel/>
@@ -770,14 +745,30 @@
 
 		</TabControl>
 
-		<ToggleButton
-			x:Name="DescriptionRawToggleButton"
-			Style="{StaticResource DTextRawToggleButtonStyle}"
+		<StackPanel
 			Margin="0,5,8,0"
 			HorizontalAlignment="Right"
 			VerticalAlignment="Top"
-			IsChecked="{Binding IsDescriptionRawMode, Mode=TwoWay}"
-			Visibility="{Binding ShowDescriptionRawToggle, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+			Orientation="Horizontal">
+			<ToggleButton
+				x:Name="DescriptionRawToggleButton"
+				Style="{StaticResource DTextRawToggleButtonStyle}"
+				Margin="0,0,4,0"
+				IsChecked="{Binding IsDescriptionRawMode, Mode=TwoWay}"
+				Visibility="{Binding ShowDescriptionRawToggle, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+			<Button
+				x:Name="ReloadActiveDockTabButton"
+				Style="{StaticResource Button.Custom.Icon}"
+				Width="24"
+				Height="24"
+				Padding="0"
+				Click="ReloadActiveDockTab_Click"
+				Focusable="False"
+				IsEnabled="{Binding CanReloadActiveDockTab}"
+				ToolTip="{Binding ActiveDockReloadToolTip}">
+				<icons:IconView FontSize="12" Icon="ArrowClockwise_Regular"/>
+			</Button>
+		</StackPanel>
 	</Grid>
 
 </UserControl>

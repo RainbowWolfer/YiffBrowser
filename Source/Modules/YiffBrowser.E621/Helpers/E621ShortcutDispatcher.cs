@@ -691,6 +691,8 @@ internal sealed class E621ShortcutDispatcher {
 			case ShortcutActions.GlobalSearch:
 				vm.ShowSearchPopup();
 				return true;
+			case ShortcutActions.GlobalEditTabTags:
+				return vm.OpenEditTagsForActiveTab();
 			case ShortcutActions.GlobalNewTab:
 				vm.NewTabCommand.Execute(null);
 				return true;
@@ -964,6 +966,10 @@ internal sealed class E621ShortcutDispatcher {
 				}
 				return false;
 			case ShortcutActions.DetailReload:
+				if (vm.ReloadPostDetailCommand.CanExecute(null)) {
+					vm.ReloadPostDetailCommand.Execute(null);
+					return true;
+				}
 				if (imageDisplayer?.ReloadCommand.CanExecute(null) == true) {
 					imageDisplayer.ReloadCommand.Execute(null);
 					return true;

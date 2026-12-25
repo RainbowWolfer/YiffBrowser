@@ -110,6 +110,69 @@ public class E621Post : INotifyPropertyChanged {
 		Score?.Notify();
 	}
 
+	public void ApplyRefreshedFrom(E621Post source) {
+		ArgumentNullException.ThrowIfNull(source);
+
+		CreatedAt = source.CreatedAt ?? CreatedAt;
+		UpdatedAt = source.UpdatedAt;
+		File = source.File ?? File;
+		Preview = source.Preview ?? Preview;
+		Sample = source.Sample ?? Sample;
+
+		if (Score != null && source.Score != null) {
+			Score.Up = source.Score.Up;
+			Score.Down = source.Score.Down;
+			Score.Total = source.Score.Total;
+			Score.Notify();
+		} else {
+			Score = source.Score;
+		}
+
+		Tags = source.Tags;
+		LockedTags = source.LockedTags;
+		ChangeSeq = source.ChangeSeq;
+		Flags = source.Flags;
+		Rating = source.Rating;
+		FavCount = source.FavCount;
+		Sources = source.Sources;
+		Pools = source.Pools;
+		Relationships = source.Relationships;
+		ApproverId = source.ApproverId;
+		if (source.UploaderId > 0) {
+			UploaderId = source.UploaderId;
+		}
+		if (!string.IsNullOrWhiteSpace(source.UploaderName)) {
+			UploaderName = source.UploaderName;
+		}
+		Description = source.Description;
+		CommentCount = source.CommentCount;
+		IsFavorited = source.IsFavorited;
+		Vote = source.Vote;
+		HasNotes = source.HasNotes;
+		Duration = source.Duration;
+
+		Raise(nameof(CreatedAt));
+		Raise(nameof(UpdatedAt));
+		Raise(nameof(File));
+		Raise(nameof(Preview));
+		Raise(nameof(Sample));
+		Raise(nameof(Tags));
+		Raise(nameof(LockedTags));
+		Raise(nameof(ChangeSeq));
+		Raise(nameof(Flags));
+		Raise(nameof(Rating));
+		Raise(nameof(Sources));
+		Raise(nameof(Pools));
+		Raise(nameof(Relationships));
+		Raise(nameof(ApproverId));
+		Raise(nameof(UploaderId));
+		Raise(nameof(UploaderName));
+		Raise(nameof(Description));
+		Raise(nameof(HasNotes));
+		Raise(nameof(Duration));
+		NotifyInteraction();
+	}
+
 	private void Raise(string name) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 
 	#endregion

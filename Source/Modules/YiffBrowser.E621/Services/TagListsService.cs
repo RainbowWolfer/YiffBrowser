@@ -48,6 +48,7 @@ public static class E621SessionFlush {
 
 		TagListsService.FlushAllPendingSaves();
 		HiddenPostsService.FlushAllPendingSaves();
+		ExemptPostsService.FlushAllPendingSaves();
 	}
 }
 
@@ -83,6 +84,7 @@ internal sealed class TagListsService {
 		ModuleType = moduleType;
 		userService = E621UserService.GetUserService(moduleType);
 		userService.LoginChanged += UserService_LoginChanged;
+		ExemptPostsService.Get(moduleType).Changed += (_, _) => RaiseChanged();
 		IoC.EventAggregator.GetEvent<ProfileDataImportedEvent>().Subscribe(args => {
 			if (args.ImportedSections.HasFlag(SettingsPackageSections.TagLists)) {
 				loaded = false;
@@ -179,7 +181,8 @@ internal sealed class TagListsService {
 
 	public PostTagAppearance Evaluate(E621Post? post) {
 		EnsureLoaded();
-		return TagListsEvaluator.Evaluate(State, post);
+		bool isExempt = post is { ID: > 0 } && ExemptPostsService.TryGet(ModuleType)?.IsExempt(post.ID) == true;
+		return TagListsEvaluator.Evaluate(State, post, isExempt);
 	}
 
 	public bool ShouldHideInGrid(E621Post post, BlacklistDisplayMode mode) => mode == BlacklistDisplayMode.Hide && Evaluate(post).IsBlacklisted;

@@ -59,6 +59,9 @@ public sealed class SettingsPackageModel {
 	public List<ModuleHiddenPostsState>? HiddenPosts { get; set; }
 
 	[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+	public List<ModuleExemptPostsState>? ExemptPosts { get; set; }
+
+	[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 	public List<QuickSearchPresetState>? QuickSearchPresets { get; set; }
 
 	public SettingsPackageSections GetAvailableSections() {
@@ -75,7 +78,7 @@ public sealed class SettingsPackageModel {
 		if (Bookmarks != null) {
 			sections |= SettingsPackageSections.Bookmarks;
 		}
-		if (TagLists != null || HiddenPosts != null) {
+		if (TagLists != null || HiddenPosts != null || ExemptPosts != null) {
 			sections |= SettingsPackageSections.TagLists;
 		}
 		if (QuickSearchPresets != null) {
@@ -188,6 +191,7 @@ public sealed class SettingsPackageService(
 			}
 			package.TagLists = cloned;
 			package.HiddenPosts = DeepClone(appProfileService.Model.ModuleHiddenPosts ?? []);
+			package.ExemptPosts = DeepClone(appProfileService.Model.ModuleExemptPosts ?? []);
 		}
 
 		if (sections.HasFlag(SettingsPackageSections.QuickSearchPresets)) {
@@ -296,7 +300,7 @@ public sealed class SettingsPackageService(
 			profileChanged = true;
 		}
 
-		if (sections.HasFlag(SettingsPackageSections.TagLists) && (package.TagLists != null || package.HiddenPosts != null)) {
+		if (sections.HasFlag(SettingsPackageSections.TagLists) && (package.TagLists != null || package.HiddenPosts != null || package.ExemptPosts != null)) {
 			if (package.TagLists != null) {
 				List<ModuleTagListsState> incoming = DeepClone(package.TagLists);
 				if (listMode == ListImportMode.Replace) {
@@ -313,6 +317,15 @@ public sealed class SettingsPackageService(
 				} else {
 					appProfileService.Model.ModuleHiddenPosts ??= [];
 					MergeHiddenPosts(appProfileService.Model.ModuleHiddenPosts, incomingHidden);
+				}
+			}
+			if (package.ExemptPosts != null) {
+				List<ModuleExemptPostsState> incomingExempt = DeepClone(package.ExemptPosts);
+				if (listMode == ListImportMode.Replace) {
+					appProfileService.Model.ModuleExemptPosts = incomingExempt;
+				} else {
+					appProfileService.Model.ModuleExemptPosts ??= [];
+					MergeExemptPosts(appProfileService.Model.ModuleExemptPosts, incomingExempt);
 				}
 			}
 			applied |= SettingsPackageSections.TagLists;
@@ -539,6 +552,46 @@ public sealed class SettingsPackageService(
 				}
 
 				if (byId.TryGetValue(incEntry.PostId, out HiddenPostEntryState? current)) {
+					if (string.IsNullOrWhiteSpace(current.PreviewUrl) && !string.IsNullOrWhiteSpace(incEntry.PreviewUrl)) {
+						current.PreviewUrl = incEntry.PreviewUrl;
+					}
+					if (string.IsNullOrWhiteSpace(current.Note) && !string.IsNullOrWhiteSpace(incEntry.Note)) {
+						current.Note = incEntry.Note;
+					}
+				} else {
+					existingMod.Posts.Add(incEntry);
+					byId[incEntry.PostId] = incEntry;
+				}
+			}
+		}
+	}
+
+	private static void MergeExemptPosts(List<ModuleExemptPostsState> target, List<ModuleExemptPostsState> incoming) {
+		foreach (ModuleExemptPostsState incMod in incoming) {
+			if (string.IsNullOrWhiteSpace(incMod.Module)) {
+				continue;
+			}
+
+			ModuleExemptPostsState? existingMod = target.FirstOrDefault(m => string.Equals(m.Module, incMod.Module, StringComparison.OrdinalIgnoreCase));
+			if (existingMod == null) {
+				target.Add(incMod);
+				continue;
+			}
+
+			existingMod.Posts ??= [];
+			Dictionary<int, ExemptPostEntryState> byId = [];
+			foreach (ExemptPostEntryState entry in existingMod.Posts) {
+				if (entry.PostId > 0) {
+					byId.TryAdd(entry.PostId, entry);
+				}
+			}
+
+			foreach (ExemptPostEntryState incEntry in incMod.Posts ?? []) {
+				if (incEntry.PostId <= 0) {
+					continue;
+				}
+
+				if (byId.TryGetValue(incEntry.PostId, out ExemptPostEntryState? current)) {
 					if (string.IsNullOrWhiteSpace(current.PreviewUrl) && !string.IsNullOrWhiteSpace(incEntry.PreviewUrl)) {
 						current.PreviewUrl = incEntry.PreviewUrl;
 					}

@@ -192,22 +192,41 @@ internal partial class PostsView : UserControl, IPostTabContent {
 			PopulateAddToCollectionSubmenu(addMenu, card);
 		}
 
+		MenuItem? exemptItem = menu.Items.OfType<MenuItem>().FirstOrDefault(m => Equals(m.Tag, "ExemptPostMenuItem"));
 		MenuItem? hideItem = menu.Items.OfType<MenuItem>().FirstOrDefault(m => Equals(m.Tag, "HidePostMenuItem"));
-		if (hideItem != null) {
+		if (exemptItem != null || hideItem != null) {
 			List<E621Post> targets = viewModel.ResolveCardActionTargets(card);
-			HiddenPostsService hiddenSvc = HiddenPostsService.Get(viewModel.ModuleType);
-			bool allHidden = targets.Count > 0 && targets.All(p => hiddenSvc.IsHidden(p.ID));
 			LocalizationService loc = LocalizationService.Instance;
-			if (targets.Count > 1) {
-				hideItem.Header = loc.Format(
-					allHidden ? LocKeys.E621_Posts_UnhideSelectedPosts : LocKeys.E621_Posts_HideSelectedPosts,
-					targets.Count);
-			} else {
-				hideItem.Header = loc.GetString(allHidden ? LocKeys.E621_Posts_UnhidePost : LocKeys.E621_Posts_HidePost);
+
+			if (exemptItem != null) {
+				ExemptPostsService exemptSvc = ExemptPostsService.Get(viewModel.ModuleType);
+				bool allExempt = targets.Count > 0 && targets.All(p => exemptSvc.IsExempt(p.ID));
+				if (targets.Count > 1) {
+					exemptItem.Header = loc.Format(
+						allExempt ? LocKeys.E621_Posts_UnexemptSelectedPosts : LocKeys.E621_Posts_ExemptSelectedPosts,
+						targets.Count);
+				} else {
+					exemptItem.Header = loc.GetString(allExempt ? LocKeys.E621_Posts_UnexemptPost : LocKeys.E621_Posts_ExemptPost);
+				}
+				YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(
+					exemptItem,
+					allExempt ? RW.Icons.IconNameEnum.SubtractCircle_Regular : RW.Icons.IconNameEnum.CheckmarkCircle_Regular);
 			}
-			YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(
-				hideItem,
-				allHidden ? RW.Icons.IconNameEnum.EyeOpen : RW.Icons.IconNameEnum.Block);
+
+			if (hideItem != null) {
+				HiddenPostsService hiddenSvc = HiddenPostsService.Get(viewModel.ModuleType);
+				bool allHidden = targets.Count > 0 && targets.All(p => hiddenSvc.IsHidden(p.ID));
+				if (targets.Count > 1) {
+					hideItem.Header = loc.Format(
+						allHidden ? LocKeys.E621_Posts_UnhideSelectedPosts : LocKeys.E621_Posts_HideSelectedPosts,
+						targets.Count);
+				} else {
+					hideItem.Header = loc.GetString(allHidden ? LocKeys.E621_Posts_UnhidePost : LocKeys.E621_Posts_HidePost);
+				}
+				YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(
+					hideItem,
+					allHidden ? RW.Icons.IconNameEnum.EyeOpen : RW.Icons.IconNameEnum.Block);
+			}
 		}
 	}
 
@@ -1299,7 +1318,7 @@ internal class PostsViewModel(
 		}, DispatcherPriority.Background);
 	}
 
-	private void SyncCardsWithTagLists() {
+	internal void SyncCardsWithTagLists() {
 		if (disposed || TabItem?.Posts == null) {
 			return;
 		}
@@ -1908,6 +1927,59 @@ internal class PostsViewModel(
 	public ICommand CopyPostImageCommand => copyPostImageCommand ??= new AsyncCommand<E621Post?>(CopyPostImageAsync, p => p != null);
 	private Task CopyPostImageAsync(E621Post? post) =>
 		PostImageClipboardHelper.CopyPostImageAsync(post, msg => TabItem?.ParentViewModel.ShowToast(msg));
+
+	private DelegateCommand<PostCardControl?>? toggleExemptPostCommand;
+	public IDelegateCommand ToggleExemptPostCommand => toggleExemptPostCommand ??= new(ToggleExemptPost, c => c?.Post != null);
+	private void ToggleExemptPost(PostCardControl? card) {
+		if (card?.Post == null) {
+			return;
+		}
+
+		List<E621Post> targets = ResolveCardActionTargets(card);
+		if (targets.Count == 0) {
+			return;
+		}
+
+		ExemptPostsService service = ExemptPostsService.Get(ModuleType);
+		bool allExempt = targets.All(p => service.IsExempt(p.ID));
+		LocalizationService loc = LocalizationService.Instance;
+
+		if (allExempt) {
+			int removed = service.UnexemptMany(targets.Select(p => p.ID));
+			if (removed > 0) {
+				TabItem?.ParentViewModel.ShowToast(removed == 1
+					? loc.Format(LocKeys.E621_Posts_UnexemptedSingleToast, targets[0].ID)
+					: loc.Format(LocKeys.E621_Posts_UnexemptedMultipleToast, removed));
+			}
+			return;
+		}
+
+		int added = service.ExemptMany(targets);
+		if (targets.Count > 1 && IsMultiSelecting) {
+			IsMultiSelecting = false;
+		}
+		if (added > 0) {
+			TabItem?.ParentViewModel.ShowToast(added == 1
+				? loc.Format(LocKeys.E621_Posts_ExemptedSingleToast, targets[0].ID)
+				: loc.Format(LocKeys.E621_Posts_ExemptedMultipleToast, added));
+		}
+	}
+
+	internal void ToggleExemptPostFromDetail(E621Post post) {
+		if (post == null || post.ID <= 0) {
+			return;
+		}
+
+		ExemptPostsService service = ExemptPostsService.Get(ModuleType);
+		LocalizationService loc = LocalizationService.Instance;
+		if (service.IsExempt(post.ID)) {
+			service.Unexempt(post.ID);
+			TabItem?.ParentViewModel.ShowToast(loc.Format(LocKeys.E621_Posts_UnexemptedSingleToast, post.ID));
+		} else {
+			service.Exempt(post);
+			TabItem?.ParentViewModel.ShowToast(loc.Format(LocKeys.E621_Posts_ExemptedSingleToast, post.ID));
+		}
+	}
 
 	private DelegateCommand<PostCardControl?>? toggleHidePostCommand;
 	public IDelegateCommand ToggleHidePostCommand => toggleHidePostCommand ??= new(ToggleHidePost, c => c?.Post != null);

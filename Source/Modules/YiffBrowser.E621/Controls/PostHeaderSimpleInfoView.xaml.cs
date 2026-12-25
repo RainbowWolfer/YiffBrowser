@@ -1,6 +1,7 @@
 ﻿using RW.Common.Helpers;
 using RW.Common.WPF.Helpers;
 using RW.Icons;
+using System.ComponentModel;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -43,12 +44,18 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 		new PropertyMetadata(ModuleType.E621)
 	);
 
-	private static void OnPostChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
-		((PostHeaderSimpleInfoView)d).Update();
+	private E621Post? subscribedPost;
+
+	private static void OnPostChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		PostHeaderSimpleInfoView view = (PostHeaderSimpleInfoView)d;
+		view.HookPost(e.NewValue as E621Post);
+		view.Update();
+	}
 
 	public PostHeaderSimpleInfoView() {
 		InitializeComponent();
 		Loaded += (_, _) => {
+			HookPost(Post);
 			WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
 				LocalizationService.Instance,
 				nameof(ILocalizationService.LanguageChanged),
@@ -56,12 +63,39 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 			Update();
 		};
 		Unloaded += (_, _) => {
+			HookPost(null);
 			WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
 				LocalizationService.Instance,
 				nameof(ILocalizationService.LanguageChanged),
 				OnLanguageChanged);
 		};
 		Update();
+	}
+
+	private void HookPost(E621Post? post) {
+		if (ReferenceEquals(subscribedPost, post)) {
+			return;
+		}
+		if (subscribedPost != null) {
+			subscribedPost.PropertyChanged -= OnSubscribedPostPropertyChanged;
+		}
+		subscribedPost = post;
+		if (subscribedPost != null) {
+			subscribedPost.PropertyChanged += OnSubscribedPostPropertyChanged;
+		}
+	}
+
+	private void OnSubscribedPostPropertyChanged(object? sender, PropertyChangedEventArgs e) {
+		if (e.PropertyName is nameof(E621Post.Rating)
+			or nameof(E621Post.UpdatedAt)
+			or nameof(E621Post.File)
+			or nameof(E621Post.Tags)
+			or nameof(E621Post.Flags)
+			or nameof(E621Post.ApproverId)
+			or nameof(E621Post.UploaderName)
+			or nameof(E621Post.Duration)) {
+			Update();
+		}
 	}
 
 	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) => Update();

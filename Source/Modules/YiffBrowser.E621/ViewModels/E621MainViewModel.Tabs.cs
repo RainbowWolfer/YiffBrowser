@@ -288,6 +288,26 @@ internal partial class E621MainViewModel {
 	}
 	private bool CanEditTags(PostTabItem item) => item is { Kind: PostTabKind.Search };
 
+	public bool OpenEditTagsForActiveTab() {
+		if (IsEditTabTagsPopupOpen) {
+			CloseEditTabTagsPopup();
+			return true;
+		}
+
+		if (TabSelectedIndex < 0 || TabSelectedIndex >= Tabs.Count) {
+			return false;
+		}
+
+		PostTabItem activeTab = Tabs[TabSelectedIndex];
+		if (!CanEditTags(activeTab)) {
+			ShowToast(YiffBrowser.BaseFramework.Localization.LocalizationService.Instance.GetString(YiffBrowser.Strings.LocKeys.E621_Tabs_EditTagsUnsupportedToast));
+			return true;
+		}
+
+		EditTags(activeTab);
+		return true;
+	}
+
 	private DelegateCommand<PostTabItem>? copyTabTagsCommand;
 	public IDelegateCommand CopyTabTagsCommand => copyTabTagsCommand ??= new(CopyTabTags, CanCopyTabTags);
 	private void CopyTabTags(PostTabItem item) {

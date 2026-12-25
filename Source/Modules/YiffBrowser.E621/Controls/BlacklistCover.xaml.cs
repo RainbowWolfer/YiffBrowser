@@ -2,6 +2,7 @@ using RW.Base.WPF.Extensions;
 using RW.Common.WPF.Helpers;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
@@ -174,12 +175,48 @@ public partial class BlacklistCover : UserControl {
 
 	protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) {
 		base.OnMouseLeftButtonDown(e);
+		if (e.Handled || IsInsideButton(e.OriginalSource as DependencyObject)) {
+			return;
+		}
 		if (!RevealOnClick || Post == null || (!ShowOverlay && !IsBlurActive)) {
 			return;
 		}
 
 		TagListsService.Get(ModuleType).Reveal(Post.ID);
 		e.Handled = true;
+	}
+
+	private void ExemptButton_Click(object sender, RoutedEventArgs e) {
+		e.Handled = true;
+		if (Post is not { ID: > 0 } post || IoC.Container == null) {
+			return;
+		}
+
+		if (ExemptPostsService.Get(ModuleType).Exempt(post)) {
+			ViewModels.E621MainViewModel? mainVm = ResolveMainViewModel();
+			mainVm?.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Posts_ExemptedSingleToast, post.ID));
+		}
+	}
+
+	private ViewModels.E621MainViewModel? ResolveMainViewModel() {
+		for (DependencyObject? current = this; current != null; current = ViewHelper.GetParent(current)) {
+			if (current is FrameworkElement { DataContext: ViewModels.E621MainViewModel mainVm }) {
+				return mainVm;
+			}
+			if (current is FrameworkElement { DataContext: Views.PostDetailViewModel detailVm }) {
+				return detailVm.ParentViewModel?.TabItem.ParentViewModel;
+			}
+		}
+		return null;
+	}
+
+	private static bool IsInsideButton(DependencyObject? source) {
+		for (DependencyObject? current = source; current != null; current = ViewHelper.GetParent(current)) {
+			if (current is ButtonBase) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void HookEvents() {

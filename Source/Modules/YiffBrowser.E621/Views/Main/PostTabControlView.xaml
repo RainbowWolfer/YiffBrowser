@@ -151,6 +151,7 @@
 									Header="{loc:Tr Key={x:Static str:LocKeys.Common_Refresh}}"/>
 								<MenuItem
 									bf:IconExtension.Icon="Edit_Regular"
+									bf:ShortcutUI.ActionId="Global.EditTabTags"
 									Command="{StaticResource EditTagsCommand}"
 									CommandParameter="{Binding}"
 									Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_EditTags}}"/>

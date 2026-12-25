@@ -163,7 +163,16 @@ public partial class E621MainView : UserControl {
 			}
 		}
 
-		return (MainRoot, PlacementMode.MousePoint, 0, 8);
+		if (PostTabControlView is { IsVisible: true }) {
+			return viewModel.ViewConfigService.TabDock switch {
+				Dock.Bottom => (PostTabControlView, PlacementMode.Bottom, 16, -40),
+				Dock.Left => (PostTabControlView, PlacementMode.Relative, 180, 12),
+				Dock.Right => (PostTabControlView, PlacementMode.Right, -420, 12),
+				_ => (PostTabControlView, PlacementMode.Relative, 16, 36),
+			};
+		}
+
+		return (MainRoot, PlacementMode.Relative, 24, 36);
 	}
 
 	private static FrameworkElement? FindVisibleCardForTab(DependencyObject root, PostTabItem tab) {

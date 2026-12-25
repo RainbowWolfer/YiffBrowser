@@ -473,6 +473,8 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 	private E621UserService? userService;
 	private TagListsService? tagListsService;
 	private HiddenPostsService? hiddenPostsService;
+	private ExemptPostsService? exemptPostsService;
+	private CancellationTokenSource? reloadDetailCts;
 	private bool interactionBusy;
 	private bool showNotesSubscribed;
 	private bool isRestoringLayout;
@@ -594,6 +596,8 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 			if (PendingRestoreSession != null && (value == null || value.ID != PendingRestoreSession.PostId)) {
 				PendingRestoreSession = null;
 			}
+			CancelReloadDetailCts();
+			IsReloadingDetail = false;
 			SetProperty(() => Post, value);
 			if (value == null) {
 				StopSlideshow();
@@ -612,7 +616,11 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 			copyPostUrlCommand?.RaiseCanExecuteChanged();
 			openPostInBrowserCommand?.RaiseCanExecuteChanged();
 			downloadPostCommand?.RaiseCanExecuteChanged();
+			reloadPostDetailCommand?.RaiseCanExecuteChanged();
+			toggleExemptPostCommand?.RaiseCanExecuteChanged();
 			toggleHidePostCommand?.RaiseCanExecuteChanged();
+			RaisePropertyChanged(() => IsCurrentPostExempt);
+			RaisePropertyChanged(() => ExemptPostMenuHeader);
 			RaisePropertyChanged(() => IsCurrentPostHidden);
 			RaisePropertyChanged(() => HidePostMenuHeader);
 			RaiseInteractionCommands();
@@ -705,6 +713,8 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		RaisePropertyChanged(() => SlideshowToolTip);
 		RaisePropertyChanged(() => HighlightButtonToolTip);
 		RaisePropertyChanged(() => NotesToggleToolTip);
+		RaisePropertyChanged(() => ReloadPostToolTip);
+		RaisePropertyChanged(() => ExemptPostMenuHeader);
 		RaisePropertyChanged(() => HidePostMenuHeader);
 	}
 
@@ -882,6 +892,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 			nameof(ILocalizationService.LanguageChanged),
 			OnLanguageChanged);
 		StopSlideshow();
+		CancelReloadDetailCts();
 		pulseResetTimer?.Stop();
 		if (ParentViewModel is not null) {
 			ParentViewModel.DetachDetailViewModel(this);
@@ -906,6 +917,8 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		tagListsService.Changed += OnTagListsChanged;
 		hiddenPostsService = HiddenPostsService.Get(ParentViewModel.ModuleType);
 		hiddenPostsService.Changed += OnHiddenPostsChanged;
+		exemptPostsService = ExemptPostsService.Get(ParentViewModel.ModuleType);
+		exemptPostsService.Changed += OnExemptPostsChanged;
 	}
 
 	private void DetachTagListsService() {
@@ -917,6 +930,10 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 			hiddenPostsService.Changed -= OnHiddenPostsChanged;
 			hiddenPostsService = null;
 		}
+		if (exemptPostsService != null) {
+			exemptPostsService.Changed -= OnExemptPostsChanged;
+			exemptPostsService = null;
+		}
 	}
 
 	private void OnTagListsChanged(object? sender, EventArgs e) => RefreshHighlights();
@@ -924,6 +941,23 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 	private void OnHiddenPostsChanged(object? sender, EventArgs e) {
 		RaisePropertyChanged(() => IsCurrentPostHidden);
 		RaisePropertyChanged(() => HidePostMenuHeader);
+	}
+
+	private void OnExemptPostsChanged(object? sender, EventArgs e) {
+		RaisePropertyChanged(() => IsCurrentPostExempt);
+		RaisePropertyChanged(() => ExemptPostMenuHeader);
+	}
+
+	public bool IsCurrentPostExempt => Post != null && ParentViewModel != null && ExemptPostsService.Get(ParentViewModel.ModuleType).IsExempt(Post.ID);
+	public string ExemptPostMenuHeader => LocalizationService.Instance.GetString(
+		IsCurrentPostExempt ? LocKeys.E621_Posts_UnexemptPost : LocKeys.E621_Posts_ExemptPost);
+
+	private DelegateCommand? toggleExemptPostCommand;
+	public IDelegateCommand ToggleExemptPostCommand => toggleExemptPostCommand ??= new(ToggleExemptPost, () => Post != null && ParentViewModel != null);
+	private void ToggleExemptPost() {
+		if (Post != null && ParentViewModel != null) {
+			ParentViewModel.ToggleExemptPostFromDetail(Post);
+		}
 	}
 
 	public bool IsCurrentPostHidden => Post != null && ParentViewModel != null && HiddenPostsService.Get(ParentViewModel.ModuleType).IsHidden(Post.ID);
@@ -1146,6 +1180,111 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		}
 	}
 	private bool CanDownloadPost() => Post != null && ParentViewModel?.DownloadPostCommand.CanExecute(Post) == true;
+
+	public bool IsReloadingDetail {
+		get => GetProperty(() => IsReloadingDetail);
+		private set {
+			if (SetProperty(() => IsReloadingDetail, value)) {
+				RaisePropertyChanged(() => ReloadPostToolTip);
+				reloadPostDetailCommand?.RaiseCanExecuteChanged();
+			}
+		}
+	}
+
+	public string ReloadPostToolTip => LocalizationService.Instance.GetString(
+		IsReloadingDetail ? LocKeys.E621_Detail_ReloadingPost : LocKeys.E621_Detail_ReloadPost);
+
+	private AsyncCommand? reloadPostDetailCommand;
+	public IDelegateCommand ReloadPostDetailCommand => reloadPostDetailCommand ??= new AsyncCommand(ReloadPostDetailAsync, CanReloadPostDetail);
+	private bool CanReloadPostDetail() => !IsReloadingDetail && Post is { ID: > 0 } && ParentViewModel != null;
+
+	private void CancelReloadDetailCts() {
+		if (reloadDetailCts is { } oldCts) {
+			reloadDetailCts = null;
+			oldCts.Cancel();
+			oldCts.Dispose();
+		}
+	}
+
+	internal async Task ReloadPostDetailAsync() {
+		if (!CanReloadPostDetail() || Post is not { ID: > 0 } targetPost || ParentViewModel is not { } postsVm) {
+			return;
+		}
+
+		CancelReloadDetailCts();
+		CancellationTokenSource cts = new();
+		reloadDetailCts = cts;
+		IsReloadingDetail = true;
+
+		try {
+			E621Post? fresh = await E621API.GetAPI(postsVm.ModuleType).GetPostAsync(targetPost.ID, cts.Token);
+			if (cts.IsCancellationRequested || !ReferenceEquals(Post, targetPost)) {
+				return;
+			}
+
+			if (fresh != null) {
+				ApplyFreshPostMetadata(targetPost, fresh, reloadDockTabs: true, reloadMedia: true);
+				postsVm.TabItem.ParentViewModel.ShowToast(
+					LocalizationService.Instance.Format(LocKeys.E621_Detail_ReloadedPostToast, targetPost.ID));
+			} else {
+				ReloadActiveMediaAndDockFallback();
+			}
+		} catch (OperationCanceledException) {
+		} catch {
+			if (!cts.IsCancellationRequested && ReferenceEquals(Post, targetPost)) {
+				ReloadActiveMediaAndDockFallback();
+				postsVm.TabItem.ParentViewModel.ShowToast(
+					LocalizationService.Instance.Format(LocKeys.E621_Detail_ReloadPostFailedToast, targetPost.ID));
+			}
+		} finally {
+			if (ReferenceEquals(reloadDetailCts, cts)) {
+				reloadDetailCts = null;
+				IsReloadingDetail = false;
+			}
+			cts.Dispose();
+		}
+	}
+
+	internal void ApplyFreshPostMetadata(E621Post targetPost, E621Post fresh, bool reloadDockTabs, bool reloadMedia) {
+		targetPost.ApplyRefreshedFrom(fresh);
+		RaisePropertyChanged(() => FileType);
+		RaisePropertyChanged(() => DisplayType);
+		RaisePropertyChanged(() => HasNotes);
+		RefreshHighlights();
+		RaiseInteractionCommands();
+		ParentViewModel?.SyncCardsWithTagLists();
+
+		UserControl? root = UserControlService?.Object;
+		if (root != null) {
+			if (reloadMedia) {
+				if (FindVisualChild<ImageDisplayer>(root) is { } imageDisplayer && imageDisplayer.ReloadCommand.CanExecute(null)) {
+					imageDisplayer.ReloadCommand.Execute(null);
+				}
+				if (FindVisualChild<VideoDisplayer>(root) is { } videoDisplayer && videoDisplayer.ReloadCommand.CanExecute(null)) {
+					videoDisplayer.ReloadCommand.Execute(null);
+				}
+			}
+			if (FindVisualChild<PostDetailDockView>(root) is { } dockView) {
+				dockView.RefreshFromCurrentPostMetadata(reloadDockTabs);
+			}
+		}
+	}
+
+	private void ReloadActiveMediaAndDockFallback() {
+		UserControl? root = UserControlService?.Object;
+		if (root == null) {
+			return;
+		}
+		if (FindVisualChild<ImageDisplayer>(root) is { } imageDisplayer && imageDisplayer.ReloadCommand.CanExecute(null)) {
+			imageDisplayer.ReloadCommand.Execute(null);
+		}
+		if (FindVisualChild<VideoDisplayer>(root) is { } videoDisplayer && videoDisplayer.ReloadCommand.CanExecute(null)) {
+			videoDisplayer.ReloadCommand.Execute(null);
+		}
+		if (FindVisualChild<PostDetailDockView>(root) is { } dockView) {
+			dockView.RefreshFromCurrentPostMetadata(reloadRelationsAndComments: true);
+		}
+	}
 
 	private DelegateCommand? toggleLeftPanelCommand;
 	public IDelegateCommand ToggleLeftPanelCommand => toggleLeftPanelCommand ??= new(ToggleLeftPanel);

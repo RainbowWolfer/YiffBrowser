@@ -92,6 +92,8 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	private static void OnSelectedTabIndexChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
 		if (d is PostDetailDockView view) {
 			view.Raise(nameof(ShowDescriptionRawToggle));
+			view.Raise(nameof(ActiveDockReloadToolTip));
+			view.Raise(nameof(CanReloadActiveDockTab));
 		}
 	}
 
@@ -157,6 +159,8 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 	private static void OnPostChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
 		if (d is PostDetailDockView view) {
+			CancelAndDisposeCts(ref view.dock_reload_cts);
+			view.isReloadingDockMetadata = false;
 			view.isDescriptionRawMode = false;
 			view.Raise(nameof(Description));
 			view.Raise(nameof(RawDescription));
@@ -167,11 +171,37 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			view.Raise(nameof(SourceURLs));
 			view.Raise(nameof(HasRelations));
 			view.Raise(nameof(HasPools));
+			view.Raise(nameof(ActiveDockReloadToolTip));
+			view.Raise(nameof(CanReloadActiveDockTab));
 			view.commentsLoadedForPostId = 0;
 			view.ClearComments();
 			view.UpdateRelations();
 			view.UpdatePalette();
 			view.LoadCommentsIfVisible();
+		}
+	}
+
+	internal void RefreshFromCurrentPostMetadata(bool reloadRelationsAndComments) {
+		Raise(nameof(Description));
+		Raise(nameof(RawDescription));
+		Raise(nameof(HasDescription));
+		Raise(nameof(ShowDescriptionRawToggle));
+		Raise(nameof(SourceTitle));
+		Raise(nameof(SourceURLs));
+		Raise(nameof(DisplayCommentCount));
+		Raise(nameof(HasDisplayCommentCount));
+		UpdatePalette();
+
+		if (reloadRelationsAndComments) {
+			UpdateRelations();
+			commentsLoadedForPostId = 0;
+			knownExactMaxCommentsPage = null;
+			if (CommentsTab is { IsSelected: true }) {
+				int pageToLoad = IsCommentsPaginatorMode ? CommentsCurrentPage : 1;
+				_ = LoadCommentsPageAsync(targetPage: pageToLoad, replace: true, resetScroll: false);
+			} else {
+				ClearComments();
+			}
 		}
 	}
 
@@ -361,11 +391,25 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	public bool HasRelations => ParentItems.Count > 0 || ChildItems.Count > 0;
 	public bool HasPools => PoolItems.Count > 0;
 
+	public string ActiveDockReloadToolTip => LocalizationService.Instance.GetString(SelectedTabIndex switch {
+		1 => LocKeys.E621_DockView_ReloadCommentsToolTip,
+		2 => LocKeys.E621_DockView_ReloadRelationsToolTip,
+		_ => LocKeys.E621_DockView_ReloadDescriptionToolTip,
+	});
+
+	public bool CanReloadActiveDockTab => Post is { ID: > 0 } && ModuleType != null && !isReloadingDockMetadata && SelectedTabIndex switch {
+		1 => !isLoadingComments,
+		2 => !RelationsLoadingStatus.ShowLoading,
+		_ => true,
+	};
+
 	public LoadingStatus LoadingStatus { get; } = new();
 	public LoadingStatus RelationsLoadingStatus { get; } = new();
 
 	private CancellationTokenSource? comment_cts;
 	private CancellationTokenSource? relations_cts;
+	private CancellationTokenSource? dock_reload_cts;
+	private bool isReloadingDockMetadata;
 	private E621UserService? subscribedUserService;
 	private IEventAggregator? subscribedEventAggregator;
 	private int commentsStartPage = 1;
@@ -419,6 +463,8 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		LoadCommentsIfVisible();
 		ClearCursorElementOnly();
 		Raise(nameof(ShowDescriptionRawToggle));
+		Raise(nameof(ActiveDockReloadToolTip));
+		Raise(nameof(CanReloadActiveDockTab));
 		focusedCommentIndex = -1;
 		isLoadMoreFocused = false;
 		if (isKeyboardModeActive) {
@@ -499,6 +545,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		Raise(nameof(ShowCommentsPaginatorBar));
 		Raise(nameof(CommentsPageButtonText));
 		Raise(nameof(CanPostComment));
+		Raise(nameof(CanReloadActiveDockTab));
 	}
 
 	private async void LoadComments() {
@@ -777,6 +824,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 		try {
 			RelationsLoadingStatus.Initialize();
+			Raise(nameof(CanReloadActiveDockTab));
 			E621API api = E621API.GetAPI(ModuleType.Value);
 
 			int? parentId = post.Relationships?.ParentId is int pid and > 0 ? pid : null;
@@ -794,6 +842,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			if (ids.Count == 0) {
 				RelationsLoadingStatus.Done();
 				Raise(nameof(HasRelations));
+				Raise(nameof(CanReloadActiveDockTab));
 				return;
 			}
 
@@ -820,6 +869,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 			RelationsLoadingStatus.Done();
 			Raise(nameof(HasRelations));
+			Raise(nameof(CanReloadActiveDockTab));
 			if (isKeyboardModeActive && SelectedTabIndex == 2 && keyboardFocusedTarget == null) {
 				_ = Dispatcher.BeginInvoke(() => {
 					if (isKeyboardModeActive && SelectedTabIndex == 2 && keyboardFocusedTarget == null) {
@@ -831,9 +881,84 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		} catch (Exception ex) {
 			if (!token.IsCancellationRequested) {
 				RelationsLoadingStatus.Error(ex.Message);
+				Raise(nameof(CanReloadActiveDockTab));
 				Debug.WriteLine(ex);
 			}
 		}
+	}
+
+	private async void ReloadActiveDockTab_Click(object sender, RoutedEventArgs e) => await ReloadActiveDockTabAsync();
+
+	internal async Task ReloadActiveDockTabAsync() {
+		E621Post? targetPost = Post;
+		if (targetPost is not { ID: > 0 } || ModuleType is not ModuleType moduleType || !CanReloadActiveDockTab) {
+			return;
+		}
+
+		if (SelectedTabIndex == 1) {
+			commentsLoadedForPostId = 0;
+			knownExactMaxCommentsPage = null;
+			int pageToLoad = IsCommentsPaginatorMode ? CommentsCurrentPage : 1;
+			await LoadCommentsPageAsync(targetPage: pageToLoad, replace: true, resetScroll: false);
+			return;
+		}
+
+		int activeTabAtStart = SelectedTabIndex;
+		CancelAndDisposeCts(ref dock_reload_cts);
+		CancellationTokenSource cts = new();
+		dock_reload_cts = cts;
+		isReloadingDockMetadata = true;
+		Raise(nameof(CanReloadActiveDockTab));
+
+		try {
+			E621Post? fresh = await E621API.GetAPI(moduleType).GetPostAsync(targetPost.ID, cts.Token);
+			if (cts.IsCancellationRequested || !ReferenceEquals(Post, targetPost)) {
+				return;
+			}
+
+			if (fresh != null) {
+				if (ResolveDetailViewModel() is { } detailVm) {
+					detailVm.ApplyFreshPostMetadata(targetPost, fresh, reloadDockTabs: false, reloadMedia: false);
+				} else {
+					targetPost.ApplyRefreshedFrom(fresh);
+					RefreshFromCurrentPostMetadata(reloadRelationsAndComments: false);
+				}
+			}
+
+			if (activeTabAtStart == 2 || SelectedTabIndex == 2) {
+				UpdateRelations();
+			}
+		} catch (OperationCanceledException) {
+		} catch (Exception ex) {
+			if (!cts.IsCancellationRequested && ReferenceEquals(Post, targetPost)) {
+				if (activeTabAtStart == 2 || SelectedTabIndex == 2) {
+					UpdateRelations();
+				} else {
+					GetMainViewModel()?.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Detail_ReloadPostFailedToast, targetPost.ID));
+				}
+			}
+			Log.Warn(ex, "Failed to reload post detail dock metadata");
+		} finally {
+			if (ReferenceEquals(dock_reload_cts, cts)) {
+				dock_reload_cts = null;
+				isReloadingDockMetadata = false;
+				Raise(nameof(CanReloadActiveDockTab));
+			}
+			cts.Dispose();
+		}
+	}
+
+	private PostDetailViewModel? ResolveDetailViewModel() {
+		if (DataContext is PostDetailViewModel direct) {
+			return direct;
+		}
+
+		for (DependencyObject? current = this; current != null; current = ViewHelper.GetParent(current)) {
+			if (current is FrameworkElement { DataContext: PostDetailViewModel vm }) {
+				return vm;
+			}
+		}
+		return null;
 	}
 
 	private E621MainViewModel? GetMainViewModel() {
@@ -862,6 +987,84 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		if (sender is FrameworkElement { DataContext: RelationNeighborItem item } && item.Post.ID > 0) {
 			GetMainViewModel()?.OpenRelationsTab(item.Post.ID);
 		}
+	}
+
+	private void RelationNeighbor_MouseRightButtonUp(object sender, MouseButtonEventArgs e) {
+		if (sender is FrameworkElement { DataContext: RelationNeighborItem item } anchor && item.Post.ID > 0) {
+			OpenRelationNeighborContextMenu(item, anchor);
+			e.Handled = true;
+		}
+	}
+
+	private void OpenRelationNeighborContextMenu(RelationNeighborItem item, FrameworkElement? anchor) {
+		LocalizationService loc = LocalizationService.Instance;
+		E621Post post = item.Post;
+		ModuleType moduleType = EffectiveModuleType;
+		E621MainViewModel? mainVm = GetMainViewModel();
+		PostsViewModel? postsVm = ResolveDetailViewModel()?.ParentViewModel;
+		ContextMenu menu = new();
+
+		MenuItem openGraphItem = new() { Header = loc.GetString(LocKeys.E621_DockView_OpenRelationsGraph) };
+		IconExtension.SetIcon(openGraphItem, IconNameEnum.Organization_Regular);
+		openGraphItem.Click += (_, _) => mainVm?.OpenRelationsTab(post.ID);
+		menu.Items.Add(openGraphItem);
+
+		MenuItem openTabItem = new() { Header = loc.GetString(LocKeys.E621_Posts_OpenInNewTab) };
+		IconExtension.SetIcon(openTabItem, IconNameEnum.TabAdd_Regular);
+		openTabItem.Click += (_, _) => {
+			if (postsVm != null) {
+				postsVm.OpenPostInNewTab(post, activate: true);
+			} else {
+				mainVm?.OpenPostByIdTab(post.ID);
+			}
+		};
+		menu.Items.Add(openTabItem);
+
+		if (postsVm != null) {
+			MenuItem openBgTabItem = new() { Header = loc.GetString(LocKeys.E621_Posts_OpenInBackgroundTab) };
+			IconExtension.SetIcon(openBgTabItem, IconNameEnum.TabAdd_Regular);
+			openBgTabItem.Click += (_, _) => postsVm.OpenPostInNewTab(post, activate: false);
+			menu.Items.Add(openBgTabItem);
+		}
+
+		menu.Items.Add(new Separator());
+
+		MenuItem copyImageItem = new() { Header = loc.GetString(LocKeys.E621_Posts_CopyImage) };
+		IconExtension.SetIcon(copyImageItem, IconNameEnum.Image_Regular);
+		copyImageItem.Click += (_, _) => _ = PostImageClipboardHelper.CopyPostImageAsync(post, msg => mainVm?.ShowToast(msg));
+		menu.Items.Add(copyImageItem);
+
+		MenuItem copyLinkItem = new() { Header = loc.GetString(LocKeys.E621_Posts_CopyPostLink) };
+		IconExtension.SetIcon(copyLinkItem, IconNameEnum.Link_Regular);
+		copyLinkItem.Click += (_, _) => {
+			post.GetPostLink(moduleType).CopyToClipboard();
+			mainVm?.ShowToast(loc.GetString(LocKeys.E621_Header_CopiedPostUrlToast));
+		};
+		menu.Items.Add(copyLinkItem);
+
+		MenuItem copyIdItem = new() { Header = loc.GetString(LocKeys.E621_Posts_CopyPostId) };
+		IconExtension.SetIcon(copyIdItem, IconNameEnum.Copy_Regular);
+		copyIdItem.Click += (_, _) => {
+			post.ID.ToString().CopyToClipboard();
+			mainVm?.ShowToast(loc.Format(LocKeys.E621_Header_CopiedPostIdToast, post.ID));
+		};
+		menu.Items.Add(copyIdItem);
+
+		if (postsVm != null && postsVm.DownloadPostCommand.CanExecute(post)) {
+			menu.Items.Add(new Separator());
+			MenuItem downloadItem = new() { Header = loc.GetString(LocKeys.E621_Posts_QuickDownload) };
+			IconExtension.SetIcon(downloadItem, IconNameEnum.ArrowDownload_Regular);
+			downloadItem.Click += (_, _) => postsVm.DownloadPostCommand.Execute(post);
+			menu.Items.Add(downloadItem);
+		}
+
+		AttachRefocusOnMenuClosed(menu);
+		menu.PlacementTarget = anchor ?? (FrameworkElement)RelationsScrollViewer;
+		menu.Placement = PlacementMode.Left;
+		menu.IsOpen = true;
+		_ = menu.Dispatcher.BeginInvoke(() => {
+			LeftHandNavigationHelper.TryHandleOpenContextMenu(menu, ShortcutActions.NavDown);
+		}, DispatcherPriority.Input);
 	}
 
 	private void PoolChip_Click(object sender, RoutedEventArgs e) {
@@ -959,6 +1162,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			ClearComments();
 			CancelAndDisposeCts(ref relations_cts);
 			CancelAndDisposeCts(ref palette_cts);
+			CancelAndDisposeCts(ref dock_reload_cts);
 			paletteHintTimer?.Stop();
 		};
 		IsVisibleChanged += (_, e) => {
@@ -1052,6 +1256,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		Raise(nameof(SourceTitle));
 		Raise(nameof(LoadMoreCommentsText));
 		Raise(nameof(CommentsPageButtonText));
+		Raise(nameof(ActiveDockReloadToolTip));
 		foreach (E621CommentViewModel comment in Comments) {
 			comment.RefreshLocalization();
 		}
@@ -1938,6 +2143,14 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				LeftHandNavigationHelper.ScrollBy(RelationsScrollViewer, 0, LeftHandNavigationHelper.DirectionalScrollStep);
 			}
 			return true;
+		}
+
+		if (matchesAction(ShortcutActions.NavContextMenu)) {
+			FrameworkElement current = targets[currentIdx];
+			if (current.DataContext is RelationNeighborItem neighbor && neighbor.Post.ID > 0) {
+				OpenRelationNeighborContextMenu(neighbor, current);
+				return true;
+			}
 		}
 
 		if (matchesAction(ShortcutActions.NavConfirm)) {

@@ -36,6 +36,9 @@
 		<wpf:CommandProxy x:Key="OpenHiddenPostCommand" Command="{Binding OpenHiddenPostCommand}"/>
 		<wpf:CommandProxy x:Key="CopyHiddenPostIdCommand" Command="{Binding CopyHiddenPostIdCommand}"/>
 		<wpf:CommandProxy x:Key="UnhidePostCommand" Command="{Binding UnhidePostCommand}"/>
+		<wpf:CommandProxy x:Key="OpenExemptPostCommand" Command="{Binding OpenExemptPostCommand}"/>
+		<wpf:CommandProxy x:Key="CopyExemptPostIdCommand" Command="{Binding CopyExemptPostIdCommand}"/>
+		<wpf:CommandProxy x:Key="UnexemptPostCommand" Command="{Binding UnexemptPostCommand}"/>
 
 		<Style x:Key="CompactIconButton" TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
 			<Setter Property="Width" Value="26"/>
@@ -184,6 +187,140 @@
 						Text="{Binding DisplayName}"
 						TextTrimming="CharacterEllipsis"/>
 				</StackPanel>
+			</Border>
+		</DataTemplate>
+
+		<DataTemplate x:Key="RuleSyntaxHelpPopupTemplate">
+			<Border Style="{DynamicResource ButtonPopupBorder}" Width="356" Padding="12,10">
+				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+					<bf:HorizontalIconText
+						FontSize="14"
+						FontWeight="SemiBold"
+						IconName="Info_Regular"
+						Spacing="6"
+						Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_RuleSyntaxTitle}}"/>
+					<TextBlock
+						FontSize="12"
+						Foreground="{DynamicResource SecondaryTextBrush}"
+						Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_RuleSyntaxIntro}}"
+						TextWrapping="Wrap"/>
+
+					<Border
+						Margin="0,4,0,0"
+						Padding="8,6"
+						BorderThickness="1"
+						BorderBrush="{DynamicResource BorderBrush}"
+						Background="{DynamicResource SecondaryRegionBrush}"
+						CornerRadius="6">
+						<Grid>
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="118"/>
+								<ColumnDefinition Width="*"/>
+							</Grid.ColumnDefinitions>
+							<Grid.RowDefinitions>
+								<RowDefinition Height="Auto"/>
+								<RowDefinition Height="Auto"/>
+								<RowDefinition Height="Auto"/>
+								<RowDefinition Height="Auto"/>
+								<RowDefinition Height="Auto"/>
+							</Grid.RowDefinitions>
+
+							<TextBlock
+								Grid.Row="0"
+								Grid.Column="0"
+								Margin="0,0,8,6"
+								VerticalAlignment="Top"
+								FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+								FontSize="12"
+								FontWeight="SemiBold"
+								Foreground="{DynamicResource PrimaryBrush}"
+								Text="tag1 tag2"/>
+							<TextBlock
+								Grid.Row="0"
+								Grid.Column="1"
+								Margin="0,0,0,6"
+								VerticalAlignment="Top"
+								FontSize="12"
+								Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_RuleSyntaxAndDesc}}"
+								TextWrapping="Wrap"/>
+
+							<TextBlock
+								Grid.Row="1"
+								Grid.Column="0"
+								Margin="0,0,8,6"
+								VerticalAlignment="Top"
+								FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+								FontSize="12"
+								FontWeight="SemiBold"
+								Foreground="{DynamicResource PrimaryBrush}"
+								Text="tag1 | tag2"/>
+							<TextBlock
+								Grid.Row="1"
+								Grid.Column="1"
+								Margin="0,0,0,6"
+								VerticalAlignment="Top"
+								FontSize="12"
+								Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_RuleSyntaxOrDesc}}"
+								TextWrapping="Wrap"/>
+
+							<TextBlock
+								Grid.Row="2"
+								Grid.Column="0"
+								Margin="0,0,8,6"
+								VerticalAlignment="Top"
+								FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+								FontSize="12"
+								FontWeight="SemiBold"
+								Foreground="{DynamicResource PrimaryBrush}"
+								Text="tag1 -tag2"/>
+							<TextBlock
+								Grid.Row="2"
+								Grid.Column="1"
+								Margin="0,0,0,6"
+								VerticalAlignment="Top"
+								FontSize="12"
+								Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_RuleSyntaxNotDesc}}"
+								TextWrapping="Wrap"/>
+
+							<TextBlock
+								Grid.Row="3"
+								Grid.Column="0"
+								Margin="0,0,8,6"
+								VerticalAlignment="Top"
+								FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+								FontSize="12"
+								FontWeight="SemiBold"
+								Foreground="{DynamicResource PrimaryBrush}"
+								Text="(a | b) c"/>
+							<TextBlock
+								Grid.Row="3"
+								Grid.Column="1"
+								Margin="0,0,0,6"
+								VerticalAlignment="Top"
+								FontSize="12"
+								Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_RuleSyntaxGroupDesc}}"
+								TextWrapping="Wrap"/>
+
+							<TextBlock
+								Grid.Row="4"
+								Grid.Column="0"
+								Margin="0,0,8,0"
+								VerticalAlignment="Top"
+								FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+								FontSize="12"
+								FontWeight="SemiBold"
+								Foreground="{DynamicResource PrimaryBrush}"
+								Text="wolf* rating:e"/>
+							<TextBlock
+								Grid.Row="4"
+								Grid.Column="1"
+								VerticalAlignment="Top"
+								FontSize="12"
+								Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_RuleSyntaxWildcardDesc}}"
+								TextWrapping="Wrap"/>
+						</Grid>
+					</Border>
+				</wpf:SpacingStackPanel>
 			</Border>
 		</DataTemplate>
 	</UserControl.Resources>
@@ -464,6 +601,22 @@
 									Text="{Binding SelectedBlockGroup.DisplayName, UpdateSourceTrigger=PropertyChanged}"/>
 
 								<!-- Quick Add Rule (List Mode) -->
+								<Grid Margin="4,0,0,0" DockPanel.Dock="Right">
+									<Button
+										x:Name="BlockSyntaxHelpButton"
+										Style="{StaticResource CompactIconButton}"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_RuleSyntaxHelpToolTip}}">
+										<icons:IconView FontSize="14" Icon="QuestionCircle_Regular"/>
+									</Button>
+									<wpf:ButtonPopup
+										HorizontalOffset="-6"
+										Placement="Left"
+										SourceButton="{Binding ElementName=BlockSyntaxHelpButton}"
+										StaysOpen="False">
+										<ContentControl ContentTemplate="{StaticResource RuleSyntaxHelpPopupTemplate}" Focusable="False"/>
+									</wpf:ButtonPopup>
+								</Grid>
+
 								<DockPanel Visibility="{Binding IsBlockListMode, Converter={StaticResource Boolean2VisibilityConverter}}">
 									<Button
 										Style="{StaticResource CompactIconButton}"
@@ -1065,12 +1218,31 @@
 
 									<StackPanel Grid.Column="3">
 										<DockPanel Margin="0,0,0,3">
+											<Grid Margin="6,0,0,0" DockPanel.Dock="Right">
+												<Button
+													x:Name="HighlightSyntaxHelpButton"
+													Style="{StaticResource RowActionButton}"
+													Width="18"
+													Height="18"
+													ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_RuleSyntaxHelpToolTip}}">
+													<icons:IconView FontSize="14" Icon="QuestionCircle_Regular"/>
+												</Button>
+												<wpf:ButtonPopup
+													HorizontalOffset="-6"
+													Placement="Left"
+													SourceButton="{Binding ElementName=HighlightSyntaxHelpButton}"
+													StaysOpen="False">
+													<ContentControl ContentTemplate="{StaticResource RuleSyntaxHelpPopupTemplate}" Focusable="False"/>
+												</wpf:ButtonPopup>
+											</Grid>
 											<TextBlock
+												VerticalAlignment="Center"
 												DockPanel.Dock="Right"
 												FontSize="12"
 												Opacity="0.5"
 												Text="Space/AND · |/OR/~ · -/!/NOT · ( )"/>
 											<TextBlock
+												VerticalAlignment="Center"
 												FontSize="12"
 												Opacity="0.65"
 												Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_TagsLabel}}"/>
@@ -1506,6 +1678,292 @@
 						Opacity="0.45"
 						Text="{Binding HiddenPostsEmptyMessage}"
 						Visibility="{Binding HasFilteredHiddenPosts, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+				</Grid>
+			</DockPanel>
+		</TabItem>
+
+		<!-- ==================== EXEMPT POSTS TAB ==================== -->
+		<TabItem>
+			<TabItem.Header>
+				<StackPanel Orientation="Horizontal">
+					<bf:HorizontalIconText IconName="CheckmarkCircle_Regular" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_TabExemptPosts}}"/>
+					<TextBlock
+						Margin="5,0,0,0"
+						VerticalAlignment="Center"
+						FontSize="12"
+						Opacity="0.6"
+						Text="{Binding TotalExemptPostsCount, StringFormat='{}({0})'}"/>
+				</StackPanel>
+			</TabItem.Header>
+
+			<DockPanel>
+				<!-- Top Toolbar -->
+				<Border
+					Padding="8,5"
+					BorderThickness="0,0,0,1"
+					BorderBrush="{DynamicResource BorderBrush}"
+					DockPanel.Dock="Top">
+					<DockPanel>
+						<!-- Right: Selection & Batch Actions -->
+						<StackPanel
+							Margin="8,0,0,0"
+							DockPanel.Dock="Right"
+							Orientation="Horizontal">
+							<Button
+								Style="{StaticResource CompactIconButton}"
+								Command="{Binding SelectAllExemptPostsCommand}"
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_ExemptSelectAllToolTip}}">
+								<icons:IconView Icon="SelectAllOn_Regular"/>
+							</Button>
+							<Button
+								Style="{StaticResource CompactIconButton}"
+								Margin="4,0,0,0"
+								Command="{Binding DeselectAllExemptPostsCommand}"
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_ExemptClearSelectionToolTip}}">
+								<icons:IconView Icon="SelectAllOff_Regular"/>
+							</Button>
+							<Button
+								Height="26"
+								MinHeight="0"
+								Margin="8,0,0,0"
+								Padding="8,0"
+								Command="{Binding UnexemptSelectedPostsCommand}"
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_ExemptRemoveSelectedToolTip}}">
+								<bf:HorizontalIconText IconName="SubtractCircle_Regular" Spacing="5" Text="{Binding UnexemptSelectedHeader}"/>
+							</Button>
+							<Grid Margin="6,0,0,0">
+								<Button x:Name="ClearAllExemptPostsButton"
+									Height="26"
+									MinHeight="0"
+									Padding="8,0"
+									Command="{Binding RequestClearAllExemptPostsCommand}"
+									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_ExemptClearAllToolTip}}">
+									<bf:HorizontalIconText IconName="Delete_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.Common_ClearAll}}"/>
+								</Button>
+								<Popup
+									AllowsTransparency="True"
+									IsOpen="{Binding IsClearAllExemptConfirmOpen, Mode=TwoWay}"
+									Placement="Bottom"
+									PlacementTarget="{Binding ElementName=ClearAllExemptPostsButton}"
+									PopupAnimation="Fade"
+									StaysOpen="False"
+									VerticalOffset="4">
+									<Border
+										Style="{StaticResource ButtonPopupBorder}"
+										MinWidth="220"
+										Padding="10">
+										<StackPanel>
+											<TextBlock
+												FontWeight="SemiBold"
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_ExemptClearAllConfirmTitle}}"/>
+											<TextBlock
+												Margin="0,4,0,10"
+												FontSize="12"
+												Opacity="0.7"
+												Text="{loc:TrFmt Key={x:Static str:LocKeys.E621_TagsManagement_ExemptClearAllConfirmDesc}, Arg0={Binding TotalExemptPostsCount}}"
+												TextWrapping="Wrap"/>
+											<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+												<Button
+													Height="26"
+													MinHeight="0"
+													Padding="10,0"
+													Command="{Binding CancelClearAllExemptPostsCommand}"
+													Content="{loc:Tr Key={x:Static str:LocKeys.Common_Cancel}}"/>
+												<Button
+													Style="{StaticResource ButtonDanger}"
+													Height="26"
+													MinHeight="0"
+													Margin="6,0,0,0"
+													Padding="10,0"
+													Command="{Binding ConfirmClearAllExemptPostsCommand}"
+													Content="{loc:Tr Key={x:Static str:LocKeys.Common_ClearAll}}"/>
+											</StackPanel>
+										</StackPanel>
+									</Border>
+								</Popup>
+							</Grid>
+						</StackPanel>
+
+						<!-- Left: Filter & Quick Exempt by ID -->
+						<StackPanel Orientation="Horizontal">
+							<hc:TextBox
+								Width="280"
+								Height="26"
+								MinHeight="0"
+								Padding="6,0"
+								hc:InfoElement.MinContentHeight="0"
+								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_ExemptFilterPlaceholder}}"
+								hc:InfoElement.ShowClearButton="True"
+								Text="{Binding ExemptPostsFilterText, UpdateSourceTrigger=PropertyChanged}"/>
+							<hc:TextBox
+								Width="180"
+								Height="26"
+								MinHeight="0"
+								Margin="8,0,0,0"
+								Padding="6,0"
+								hc:InfoElement.MinContentHeight="0"
+								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_ExemptAddIdPlaceholder}}"
+								KeyDown="AddExemptPostIdBox_KeyDown"
+								Text="{Binding AddExemptPostIdText, UpdateSourceTrigger=PropertyChanged}"/>
+							<Button
+								Style="{StaticResource CompactIconButton}"
+								Margin="4,0,0,0"
+								Command="{Binding ExemptPostByIdInputCommand}"
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_ExemptAddIdToolTip}}">
+								<icons:IconView Icon="Add_Regular"/>
+							</Button>
+						</StackPanel>
+					</DockPanel>
+				</Border>
+
+				<!-- Exempt Posts List -->
+				<Grid>
+					<ListBox
+						Style="{StaticResource ListBox.Custom}"
+						BorderThickness="0"
+						bf:BorderExtension.CornerRadius="0"
+						ItemsSource="{Binding FilteredExemptPosts}"
+						ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+						VirtualizingPanel.IsVirtualizing="True"
+						VirtualizingPanel.ScrollUnit="Pixel"
+						VirtualizingPanel.VirtualizationMode="Recycling">
+						<ListBox.ItemContainerStyle>
+							<Style TargetType="ListBoxItem" BasedOn="{StaticResource ListBoxItem.Custom}">
+								<EventSetter Event="MouseDoubleClick" Handler="ExemptPostItem_MouseDoubleClick"/>
+								<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+								<Setter Property="Padding" Value="8,4"/>
+								<Setter Property="Margin" Value="0"/>
+							</Style>
+						</ListBox.ItemContainerStyle>
+						<ListBox.ItemTemplate>
+							<DataTemplate DataType="{x:Type local:ExemptPostRowItem}">
+								<DockPanel Background="Transparent">
+									<DockPanel.ContextMenu>
+										<ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+											<MenuItem
+												bf:IconExtension.Icon="EyeOpen"
+												Command="{StaticResource OpenExemptPostCommand}"
+												CommandParameter="{Binding}"
+												Header="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
+											<MenuItem
+												bf:IconExtension.Icon="Copy_Regular"
+												Command="{StaticResource CopyExemptPostIdCommand}"
+												CommandParameter="{Binding}"
+												Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_CopyPostId}}"/>
+											<Separator/>
+											<MenuItem
+												bf:IconExtension.Icon="SubtractCircle_Regular"
+												Command="{StaticResource UnexemptPostCommand}"
+												CommandParameter="{Binding}"
+												Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_UnexemptPost}}"/>
+										</ContextMenu>
+									</DockPanel.ContextMenu>
+
+									<!-- Left: CheckBox + Thumbnail -->
+									<CheckBox
+										Margin="0,0,8,0"
+										VerticalAlignment="Center"
+										DockPanel.Dock="Left"
+										IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+
+									<wpf:ClippingBorder
+										Width="40"
+										Height="40"
+										Margin="0,0,10,0"
+										VerticalAlignment="Center"
+										Background="{DynamicResource SecondaryRegionBrush}"
+										CornerRadius="4"
+										DockPanel.Dock="Left">
+										<Grid>
+											<icons:IconView
+												HorizontalAlignment="Center"
+												VerticalAlignment="Center"
+												FontSize="16"
+												Icon="Image_Regular"
+												Opacity="0.35"/>
+											<Image
+												Source="{Binding PreviewUrl, Converter={StaticResource NullImageSourceConverter}}"
+												Stretch="UniformToFill"
+												Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+										</Grid>
+									</wpf:ClippingBorder>
+
+									<!-- Right: Actions -->
+									<StackPanel
+										Margin="10,0,0,0"
+										VerticalAlignment="Center"
+										DockPanel.Dock="Right"
+										Orientation="Horizontal">
+										<Button
+											Height="26"
+											MinHeight="0"
+											Padding="8,0"
+											Command="{StaticResource OpenExemptPostCommand}"
+											CommandParameter="{Binding}"
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenOpenToolTip}}">
+											<bf:HorizontalIconText IconName="EyeOpen" Spacing="4" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
+										</Button>
+										<Button
+											Style="{StaticResource CompactIconButton}"
+											Margin="4,0,0,0"
+											Command="{StaticResource CopyExemptPostIdCommand}"
+											CommandParameter="{Binding}"
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_CopyPostId}}">
+											<icons:IconView Icon="Copy_Regular"/>
+										</Button>
+										<Button
+											Height="26"
+											MinHeight="0"
+											Margin="4,0,0,0"
+											Padding="8,0"
+											Command="{StaticResource UnexemptPostCommand}"
+											CommandParameter="{Binding}"
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_ExemptRemoveToolTip}}">
+											<bf:HorizontalIconText IconName="SubtractCircle_Regular" Spacing="4" Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_ExemptRemove}}"/>
+										</Button>
+									</StackPanel>
+
+									<!-- Middle: ID + Date + Note -->
+									<Grid VerticalAlignment="Center">
+										<Grid.ColumnDefinitions>
+											<ColumnDefinition Width="125"/>
+											<ColumnDefinition Width="*"/>
+										</Grid.ColumnDefinitions>
+										<StackPanel Grid.Column="0" Margin="0,0,8,0" VerticalAlignment="Center">
+											<TextBlock
+												FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+												FontSize="14"
+												FontWeight="SemiBold"
+												Text="{Binding PostIdLabel}"/>
+											<TextBlock
+												Margin="0,2,0,0"
+												FontSize="12"
+												Opacity="0.55"
+												Text="{Binding ExemptedAtText}"/>
+										</StackPanel>
+										<hc:TextBox
+											Grid.Column="1"
+											Height="26"
+											MinHeight="0"
+											Padding="6,0"
+											VerticalAlignment="Center"
+											hc:InfoElement.MinContentHeight="0"
+											hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenNotePlaceholder}}"
+											KeyDown="ExemptPostNoteBox_KeyDown"
+											LostFocus="ExemptPostNoteBox_LostFocus"
+											Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+									</Grid>
+								</DockPanel>
+							</DataTemplate>
+						</ListBox.ItemTemplate>
+					</ListBox>
+
+					<TextBlock
+						HorizontalAlignment="Center"
+						VerticalAlignment="Center"
+						Opacity="0.45"
+						Text="{Binding ExemptPostsEmptyMessage}"
+						Visibility="{Binding HasFilteredExemptPosts, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 				</Grid>
 			</DockPanel>
 		</TabItem>

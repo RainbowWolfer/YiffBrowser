@@ -291,6 +291,24 @@
 							<icons:IconView Icon="SelectAllOn_Regular"/>
 						</ToggleButton>
 
+						<Button
+							Style="{StaticResource Button.Custom.Icon}"
+							Width="30"
+							Height="30"
+							bf:ShortcutUI.ToolTipActionId="Detail.Reload"
+							bf:ShortcutUI.ToolTipPrefix="{Binding ReloadPostToolTip}"
+							Command="{Binding ReloadPostDetailCommand}">
+							<Grid>
+								<icons:IconView Icon="ArrowClockwise_Regular" Visibility="{Binding IsReloadingDetail, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+								<ProgressBar
+									Width="16"
+									Height="4"
+									VerticalAlignment="Center"
+									IsIndeterminate="{Binding IsReloadingDetail}"
+									Visibility="{Binding IsReloadingDetail, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+							</Grid>
+						</Button>
+
 						<Border Style="{StaticResource HorizontalSeparator}"/>
 
 						<Button Width="30" Height="30" Command="{Binding ToggleFavoriteCommand}">

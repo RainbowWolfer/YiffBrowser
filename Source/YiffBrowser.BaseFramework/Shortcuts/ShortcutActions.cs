@@ -9,6 +9,7 @@ public static class ShortcutActions {
 	public const string GlobalToggleFullscreen = "Global.ToggleFullscreen";
 	public const string GlobalCheatSheet = "Global.CheatSheet";
 	public const string GlobalSearch = "Global.Search";
+	public const string GlobalEditTabTags = "Global.EditTabTags";
 	public const string GlobalNewTab = "Global.NewTab";
 	public const string GlobalCloseTab = "Global.CloseTab";
 	public const string GlobalReopenClosedTab = "Global.ReopenClosedTab";
@@ -163,6 +164,7 @@ public static class ShortcutRegistry {
 		new(ShortcutActions.GlobalToggleFullscreen, ShortcutScope.Global, "Toggle Fullscreen", "Enter or exit borderless fullscreen mode for the current window.", K(Key.F11)),
 		new(ShortcutActions.GlobalCheatSheet, ShortcutScope.Global, "Shortcut Cheat Sheet", "Show or hide the live keyboard shortcut reference overlay.", K(Key.F1), K(Key.OemQuestion, ModifierKeys.Shift)),
 		new(ShortcutActions.GlobalSearch, ShortcutScope.Global, "Open Search", "Open and focus the tag search popup.", K(Key.F, ModifierKeys.Control), K(Key.OemQuestion)),
+		new(ShortcutActions.GlobalEditTabTags, ShortcutScope.Global, "Edit Current Tab Tags", "Open the inline tag editor popup for the active search tab.", K(Key.F2)),
 		new(ShortcutActions.GlobalNewTab, ShortcutScope.Global, "New Tab", "Open a new browsing tab.", K(Key.T, ModifierKeys.Control)),
 		new(ShortcutActions.GlobalCloseTab, ShortcutScope.Global, "Close Current Tab", "Close the currently active tab.", K(Key.W, ModifierKeys.Control)),
 		new(ShortcutActions.GlobalReopenClosedTab, ShortcutScope.Global, "Reopen Closed Tab", "Restore the most recently closed tab batch.", K(Key.T, ModifierKeys.Control | ModifierKeys.Shift)),
@@ -226,7 +228,7 @@ public static class ShortcutRegistry {
 		new(ShortcutActions.DetailToggleSelect, ShortcutScope.PostDetail, "Toggle Post Selection", "Mark or unmark the current post in multi-selection.", K(Key.V)),
 		new(ShortcutActions.DetailCopyUrl, ShortcutScope.PostDetail, "Copy Post URL", "Copy the current post URL to the clipboard.", K(Key.C, ModifierKeys.Control)),
 		new(ShortcutActions.DetailOpenInBrowser, ShortcutScope.PostDetail, "Open Post in Browser", "Open the current post in the default web browser.", K(Key.O, ModifierKeys.Control)),
-		new(ShortcutActions.DetailReload, ShortcutScope.PostDetail, "Reload Media", "Reload the current image or video.", K(Key.F5), K(Key.R, ModifierKeys.Control)),
+		new(ShortcutActions.DetailReload, ShortcutScope.PostDetail, "Reload Post Detail", "Re-fetch current post metadata, tags, comments, relations, and reload media.", K(Key.F5), K(Key.R, ModifierKeys.Control)),
 
 		// ==================== IMAGE VIEWER ====================
 		new(ShortcutActions.ImageZoomIn, ShortcutScope.ImageViewer, "Zoom In", "Zoom into the image.", K(Key.W), K(Key.Up), SupportsRepeat: true),

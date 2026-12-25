@@ -4,6 +4,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
@@ -35,16 +36,50 @@
 					Foreground="#99FFFFFF"
 					Text="{loc:Tr Key={x:Static str:LocKeys.E621_Blacklist_ClickToShow}}"
 					Visibility="{Binding ElementName=Root, Path=RevealOnClick, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+				<Button
+					Height="28"
+					MinHeight="0"
+					Margin="0,12,0,0"
+					Padding="12,0"
+					HorizontalAlignment="Center"
+					BorderThickness="1"
+					BorderBrush="#55FFFFFF"
+					Background="#26FFFFFF"
+					Click="ExemptButton_Click"
+					Foreground="White"
+					Visibility="{Binding ElementName=Root, Path=RevealOnClick, Converter={StaticResource Boolean2VisibilityConverter}}">
+					<bf:HorizontalIconText FontSize="12" IconName="CheckmarkCircle_Regular" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Blacklist_ExemptAction}}"/>
+				</Button>
 			</StackPanel>
 		</Border>
 
 		<Border
-			Padding="6,4"
+			Padding="10,6"
 			VerticalAlignment="Bottom"
-			Background="#99000000"
-			IsHitTestVisible="False"
+			Background="#BF000000"
 			Visibility="{Binding ElementName=Root, Path=ShowBlurCaption, Converter={StaticResource Boolean2VisibilityConverter}}">
-			<TextBlock HorizontalAlignment="Center" Foreground="White" Text="{Binding ElementName=Root, Path=Caption}"/>
+			<DockPanel>
+				<Button
+					Height="24"
+					MinHeight="0"
+					Margin="10,0,0,0"
+					Padding="8,0"
+					BorderThickness="1"
+					BorderBrush="#55FFFFFF"
+					Background="#26FFFFFF"
+					Click="ExemptButton_Click"
+					DockPanel.Dock="Right"
+					Foreground="White"
+					Visibility="{Binding ElementName=Root, Path=RevealOnClick, Converter={StaticResource Boolean2VisibilityConverter}}">
+					<bf:HorizontalIconText FontSize="12" IconName="CheckmarkCircle_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_ExemptPost}}"/>
+				</Button>
+				<TextBlock
+					HorizontalAlignment="Center"
+					VerticalAlignment="Center"
+					Foreground="White"
+					IsHitTestVisible="False"
+					Text="{Binding ElementName=Root, Path=Caption}"/>
+			</DockPanel>
 		</Border>
 	</Grid>
 </UserControl>

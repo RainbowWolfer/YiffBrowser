@@ -65,6 +65,9 @@ public class AppProfileModel {
 	/// <summary>Per-module explicitly hidden posts (persisted independently of tag blacklist display mode).</summary>
 	public List<ModuleHiddenPostsState> ModuleHiddenPosts { get; set; } = [];
 
+	/// <summary>Per-module posts exempted from tag blacklist rules.</summary>
+	public List<ModuleExemptPostsState> ModuleExemptPosts { get; set; } = [];
+
 	/// <summary>Per-module local post collections.</summary>
 	public List<ModuleCollectionsState> ModuleCollections { get; set; } = [];
 
@@ -293,4 +296,18 @@ public class HiddenPostEntryState {
 	public string? PreviewUrl { get; set; }
 	public string? Note { get; set; }
 	public DateTime HiddenAt { get; set; } = DateTime.Now;
+}
+
+[JsonObject]
+public class ModuleExemptPostsState {
+	public string Module { get; set; } = string.Empty;
+	public List<ExemptPostEntryState> Posts { get; set; } = [];
+}
+
+[JsonObject]
+public class ExemptPostEntryState {
+	public int PostId { get; set; }
+	public string? PreviewUrl { get; set; }
+	public string? Note { get; set; }
+	public DateTime ExemptedAt { get; set; } = DateTime.Now;
 }

@@ -5,25 +5,27 @@ using YiffBrowser.E621.Models.E621;
 namespace YiffBrowser.E621.Services;
 
 public static class TagListsEvaluator {
-	public static PostTagAppearance Evaluate(ModuleTagListsState? state, E621Post? post) {
+	public static PostTagAppearance Evaluate(ModuleTagListsState? state, E621Post? post, bool isExempt = false) {
 		if (state == null || post == null) {
 			return PostTagAppearance.Empty;
 		}
 
 		HashSet<string> tags = post.Tags?.GetAllTags() ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-		return Evaluate(state, tags, post.Rating, post);
+		return Evaluate(state, tags, post.Rating, post, isExempt);
 	}
 
-	public static PostTagAppearance Evaluate(ModuleTagListsState state, ISet<string> tags, E621Rating rating, E621Post? post = null) {
+	public static PostTagAppearance Evaluate(ModuleTagListsState state, ISet<string> tags, E621Rating rating, E621Post? post = null, bool isExempt = false) {
 		List<string> matchedLines = [];
-		foreach (TagBlockGroupState group in state.BlockGroups ?? []) {
-			if (!group.IsEnabled) {
-				continue;
-			}
+		if (!isExempt) {
+			foreach (TagBlockGroupState group in state.BlockGroups ?? []) {
+				if (!group.IsEnabled) {
+					continue;
+				}
 
-			foreach (string line in group.Rules ?? []) {
-				if (TagMatcher.MatchesBlacklistLine(tags, rating, line, post)) {
-					matchedLines.Add(line.Trim());
+				foreach (string line in group.Rules ?? []) {
+					if (TagMatcher.MatchesBlacklistLine(tags, rating, line, post)) {
+						matchedLines.Add(line.Trim());
+					}
 				}
 			}
 		}

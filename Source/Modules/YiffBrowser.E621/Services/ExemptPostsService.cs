@@ -1,0 +1,359 @@
+using RW.Base.WPF.Extensions;
+using System.Collections.Concurrent;
+using System.Windows;
+using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Events;
+using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.E621.Enums;
+using YiffBrowser.E621.Models.E621;
+
+namespace YiffBrowser.E621.Services;
+
+internal sealed class ExemptPostsService {
+	private static readonly ConcurrentDictionary<ModuleType, ExemptPostsService> Services = new();
+
+	public static ExemptPostsService Get(ModuleType moduleType) =>
+		Services.GetOrAdd(moduleType, static type => new ExemptPostsService(type));
+
+	public static ExemptPostsService? TryGet(ModuleType moduleType) =>
+		IoC.Container == null
+			? (Services.TryGetValue(moduleType, out ExemptPostsService? existing) ? existing : null)
+			: Get(moduleType);
+
+	public static void FlushAllPendingSaves() {
+		foreach (ExemptPostsService service in Services.Values) {
+			service.FlushPendingSave();
+		}
+	}
+
+	private readonly IAppProfileService profileService;
+	private readonly DebouncedAction saveDebounce;
+	private readonly object syncLock = new();
+	private readonly Dictionary<int, ExemptPostEntryState> entriesById = [];
+	private readonly List<ExemptPostEntryState> orderedEntries = [];
+	private bool loaded;
+
+	private ExemptPostsService(ModuleType moduleType)
+		: this(moduleType, IoC.GetService<IAppProfileService>(), subscribeEvents: true) {
+	}
+
+	internal ExemptPostsService(ModuleType moduleType, IAppProfileService profileService, bool subscribeEvents = false) {
+		ModuleType = moduleType;
+		this.profileService = profileService ?? throw new ArgumentNullException(nameof(profileService));
+		saveDebounce = new DebouncedAction(TimeSpan.FromMilliseconds(350), PersistNow);
+
+		if (subscribeEvents) {
+			IoC.EventAggregator.GetEvent<ProfileDataImportedEvent>().Subscribe(args => {
+				if (args.ImportedSections.HasFlag(SettingsPackageSections.TagLists)) {
+					lock (syncLock) {
+						loaded = false;
+					}
+					EnsureLoaded();
+					RaiseChanged();
+				}
+			});
+		}
+	}
+
+	public ModuleType ModuleType { get; }
+
+	public event EventHandler? Changed;
+
+	public int Count {
+		get {
+			EnsureLoaded();
+			lock (syncLock) {
+				return orderedEntries.Count;
+			}
+		}
+	}
+
+	public bool IsExempt(int postId) {
+		if (postId <= 0) {
+			return false;
+		}
+		EnsureLoaded();
+		lock (syncLock) {
+			return entriesById.ContainsKey(postId);
+		}
+	}
+
+	public IReadOnlyList<ExemptPostEntryState> GetEntries() {
+		EnsureLoaded();
+		lock (syncLock) {
+			return orderedEntries
+				.Select(e => new ExemptPostEntryState {
+					PostId = e.PostId,
+					PreviewUrl = e.PreviewUrl,
+					Note = e.Note,
+					ExemptedAt = e.ExemptedAt,
+				})
+				.ToList();
+		}
+	}
+
+	public bool Exempt(E621Post? post, string? note = null) {
+		if (post == null || post.ID <= 0) {
+			return false;
+		}
+		string? previewUrl = post.Preview?.URL;
+		if (string.IsNullOrWhiteSpace(previewUrl)) {
+			previewUrl = post.Sample?.URL;
+		}
+		return ExemptById(post.ID, previewUrl, note);
+	}
+
+	public int ExemptMany(IEnumerable<E621Post>? posts, string? note = null) {
+		if (posts == null) {
+			return 0;
+		}
+
+		EnsureLoaded();
+		int added = 0;
+		DateTime now = DateTime.Now;
+		string? normalizedNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+
+		lock (syncLock) {
+			foreach (E621Post post in posts) {
+				if (post == null || post.ID <= 0 || entriesById.ContainsKey(post.ID)) {
+					continue;
+				}
+				string? previewUrl = !string.IsNullOrWhiteSpace(post.Preview?.URL)
+					? post.Preview.URL
+					: post.Sample?.URL;
+				ExemptPostEntryState entry = new() {
+					PostId = post.ID,
+					PreviewUrl = string.IsNullOrWhiteSpace(previewUrl) ? null : previewUrl,
+					Note = normalizedNote,
+					ExemptedAt = now,
+				};
+				entriesById[post.ID] = entry;
+				orderedEntries.Insert(0, entry);
+				added++;
+			}
+		}
+
+		if (added > 0) {
+			ScheduleSaveAndNotify();
+		}
+		return added;
+	}
+
+	public bool ExemptById(int postId, string? previewUrl = null, string? note = null) {
+		if (postId <= 0) {
+			return false;
+		}
+
+		EnsureLoaded();
+		string? normalizedUrl = string.IsNullOrWhiteSpace(previewUrl) ? null : previewUrl.Trim();
+		string? normalizedNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+		bool changed = false;
+
+		lock (syncLock) {
+			if (entriesById.TryGetValue(postId, out ExemptPostEntryState? existing)) {
+				if (normalizedUrl != null && string.IsNullOrWhiteSpace(existing.PreviewUrl)) {
+					existing.PreviewUrl = normalizedUrl;
+					changed = true;
+				}
+				if (normalizedNote != null && !string.Equals(existing.Note, normalizedNote, StringComparison.Ordinal)) {
+					existing.Note = normalizedNote;
+					changed = true;
+				}
+			} else {
+				ExemptPostEntryState entry = new() {
+					PostId = postId,
+					PreviewUrl = normalizedUrl,
+					Note = normalizedNote,
+					ExemptedAt = DateTime.Now,
+				};
+				entriesById[postId] = entry;
+				orderedEntries.Insert(0, entry);
+				changed = true;
+			}
+		}
+
+		if (changed) {
+			ScheduleSaveAndNotify();
+		}
+		return changed;
+	}
+
+	public bool Unexempt(int postId) {
+		if (postId <= 0) {
+			return false;
+		}
+
+		EnsureLoaded();
+		bool removed;
+		lock (syncLock) {
+			removed = entriesById.Remove(postId);
+			if (removed) {
+				orderedEntries.RemoveAll(e => e.PostId == postId);
+			}
+		}
+
+		if (removed) {
+			ScheduleSaveAndNotify();
+		}
+		return removed;
+	}
+
+	public int UnexemptMany(IEnumerable<int>? postIds) {
+		if (postIds == null) {
+			return 0;
+		}
+
+		EnsureLoaded();
+		HashSet<int> toRemove = postIds.Where(id => id > 0).ToHashSet();
+		if (toRemove.Count == 0) {
+			return 0;
+		}
+
+		int removed = 0;
+		lock (syncLock) {
+			foreach (int id in toRemove) {
+				if (entriesById.Remove(id)) {
+					removed++;
+				}
+			}
+			if (removed > 0) {
+				orderedEntries.RemoveAll(e => toRemove.Contains(e.PostId));
+			}
+		}
+
+		if (removed > 0) {
+			ScheduleSaveAndNotify();
+		}
+		return removed;
+	}
+
+	public bool UpdateNote(int postId, string? note) {
+		if (postId <= 0) {
+			return false;
+		}
+
+		EnsureLoaded();
+		string? normalized = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+		bool changed = false;
+
+		lock (syncLock) {
+			if (entriesById.TryGetValue(postId, out ExemptPostEntryState? entry)
+				&& !string.Equals(entry.Note, normalized, StringComparison.Ordinal)) {
+				entry.Note = normalized;
+				changed = true;
+			}
+		}
+
+		if (changed) {
+			ScheduleSaveAndNotify();
+		}
+		return changed;
+	}
+
+	public int ClearAll() {
+		EnsureLoaded();
+		int count;
+		lock (syncLock) {
+			count = orderedEntries.Count;
+			if (count == 0) {
+				return 0;
+			}
+			entriesById.Clear();
+			orderedEntries.Clear();
+		}
+
+		ScheduleSaveAndNotify();
+		return count;
+	}
+
+	public void FlushPendingSave() {
+		lock (syncLock) {
+			if (!loaded) {
+				return;
+			}
+		}
+		saveDebounce.Cancel();
+		PersistNow();
+	}
+
+	private void EnsureLoaded() {
+		lock (syncLock) {
+			if (loaded) {
+				return;
+			}
+
+			entriesById.Clear();
+			orderedEntries.Clear();
+
+			string module = ModuleType.ToString();
+			profileService.Model.ModuleExemptPosts ??= [];
+			ModuleExemptPostsState? saved = profileService.Model.ModuleExemptPosts
+				.FirstOrDefault(m => string.Equals(m.Module, module, StringComparison.OrdinalIgnoreCase));
+
+			if (saved?.Posts is { Count: > 0 }) {
+				foreach (ExemptPostEntryState entry in saved.Posts
+					.Where(e => e != null && e.PostId > 0)
+					.OrderByDescending(e => e.ExemptedAt)) {
+					if (entriesById.TryAdd(entry.PostId, entry)) {
+						orderedEntries.Add(entry);
+					}
+				}
+			}
+
+			loaded = true;
+		}
+	}
+
+	private void ScheduleSaveAndNotify() {
+		saveDebounce.Schedule();
+		RaiseChanged();
+	}
+
+	private void PersistNow() {
+		List<ExemptPostEntryState> snapshot;
+		lock (syncLock) {
+			if (!loaded) {
+				return;
+			}
+			snapshot = orderedEntries
+				.Select(e => new ExemptPostEntryState {
+					PostId = e.PostId,
+					PreviewUrl = e.PreviewUrl,
+					Note = e.Note,
+					ExemptedAt = e.ExemptedAt,
+				})
+				.ToList();
+		}
+
+		string module = ModuleType.ToString();
+		List<ModuleExemptPostsState> all = (profileService.Model.ModuleExemptPosts ?? [])
+			.Where(m => !string.Equals(m.Module, module, StringComparison.OrdinalIgnoreCase))
+			.ToList();
+
+		if (snapshot.Count > 0) {
+			all.Add(new ModuleExemptPostsState {
+				Module = module,
+				Posts = snapshot,
+			});
+		}
+
+		profileService.Model.ModuleExemptPosts = all;
+		profileService.ScheduleSave();
+	}
+
+	private void RaiseChanged() {
+		EventHandler? handlers = Changed;
+		if (handlers == null) {
+			return;
+		}
+
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			handlers(this, EventArgs.Empty);
+		} else {
+			_ = dispatcher.BeginInvoke(() => handlers(this, EventArgs.Empty), DispatcherPriority.Normal);
+		}
+	}
+}

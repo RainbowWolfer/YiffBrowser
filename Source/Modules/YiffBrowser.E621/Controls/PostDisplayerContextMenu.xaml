@@ -13,6 +13,18 @@
 	DataContext="{Binding RelativeSource={RelativeSource Mode=Self}}"
 	mc:Ignorable="d">
 
+	<MenuItem
+		f:IconExtension.Icon="Image_Regular"
+		f:ShortcutUI.ActionId="Image.CopyImage"
+		Command="{Binding ImageDisplayer.CopyImageCommand}"
+		Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_CopyImage}}"
+		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+	<MenuItem
+		f:IconExtension.Icon="Image_Regular"
+		f:ShortcutUI.ActionId="Video.CopyFrame"
+		Command="{Binding VideoDisplayer.CopyFrameCommand}"
+		Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_CopyCurrentFrame}}"
+		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 	<MenuItem f:IconExtension.Icon="Copy_Regular" f:ShortcutUI.ActionId="Detail.CopyUrl" Command="{Binding Displayer.DataContext.CopyPostUrlCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_CopyPostUrl}}"/>
 	<MenuItem f:IconExtension.Icon="Globe_Regular" f:ShortcutUI.ActionId="Detail.OpenInBrowser" Command="{Binding Displayer.DataContext.OpenPostInBrowserCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenInBrowser}}"/>
 
@@ -25,7 +37,8 @@
 		Header="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_ToggleSelect}}"
 		IsCheckable="True"
 		IsChecked="{Binding Displayer.DataContext.IsCurrentPostSelected, Mode=TwoWay}"/>
-	<MenuItem f:IconExtension.Icon="ArrowClockwise_Regular" f:ShortcutUI.ActionId="Detail.Reload" Command="{Binding Displayer.ReloadCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Common_Reload}}"/>
+	<MenuItem f:IconExtension.Icon="ArrowClockwise_Regular" f:ShortcutUI.ActionId="Detail.Reload" Command="{Binding Displayer.DataContext.ReloadPostDetailCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_ReloadPost}}"/>
+	<MenuItem f:IconExtension.Icon="CheckmarkCircle_Regular" Command="{Binding Displayer.DataContext.ToggleExemptPostCommand}" Header="{Binding Displayer.DataContext.ExemptPostMenuHeader}"/>
 	<MenuItem f:IconExtension.Icon="Block" Command="{Binding Displayer.DataContext.ToggleHidePostCommand}" Header="{Binding Displayer.DataContext.HidePostMenuHeader}"/>
 
 	<Separator/>
@@ -76,19 +89,6 @@
 		Command="{Binding ImageDisplayer.ActualSizeCommand}"
 		Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_ActualSize}}"
 		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
-	<MenuItem
-		f:IconExtension.Icon="Copy_Regular"
-		f:ShortcutUI.ActionId="Image.CopyImage"
-		Command="{Binding ImageDisplayer.CopyImageCommand}"
-		Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_CopyImage}}"
-		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
-
-	<MenuItem
-		f:IconExtension.Icon="Copy_Regular"
-		f:ShortcutUI.ActionId="Video.CopyFrame"
-		Command="{Binding VideoDisplayer.CopyFrameCommand}"
-		Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_CopyCurrentFrame}}"
-		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 	<Separator Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 

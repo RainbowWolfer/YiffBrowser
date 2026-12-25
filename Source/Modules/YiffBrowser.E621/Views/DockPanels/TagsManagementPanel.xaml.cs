@@ -296,7 +296,7 @@ public partial class TagsManagementPanel : UserControl {
 	}
 
 	private static bool IsInsideButton(DependencyObject? source) {
-		for (DependencyObject? current = source; current != null; current = System.Windows.Media.VisualTreeHelper.GetParent(current)) {
+		for (DependencyObject? current = source; current != null; current = ViewHelper.GetParent(current)) {
 			if (current is System.Windows.Controls.Primitives.ButtonBase) {
 				return true;
 			}
@@ -389,6 +389,59 @@ public partial class TagsManagementPanel : UserControl {
 		}
 	}
 
+	private void AddExemptPostIdBox_KeyDown(object sender, KeyEventArgs e) {
+		if (DataContext is not TagsManagementPanelViewModel vm) {
+			return;
+		}
+
+		if (e.Key == Key.Enter) {
+			if (vm.ExemptPostByIdInputCommand.CanExecute(null)) {
+				vm.ExemptPostByIdInputCommand.Execute(null);
+			}
+			e.Handled = true;
+		} else if (e.Key == Key.Escape) {
+			vm.AddExemptPostIdText = string.Empty;
+			e.Handled = true;
+		}
+	}
+
+	private void ExemptPostNoteBox_KeyDown(object sender, KeyEventArgs e) {
+		if (sender is not TextBox { DataContext: ExemptPostRowItem item } box) {
+			return;
+		}
+
+		if (e.Key == Key.Enter) {
+			item.CommitNote();
+			Keyboard.ClearFocus();
+			WindowBase.RestoreWindowKeyboardFocus(Window.GetWindow(box));
+			e.Handled = true;
+		} else if (e.Key == Key.Escape) {
+			item.RevertNote();
+			Keyboard.ClearFocus();
+			WindowBase.RestoreWindowKeyboardFocus(Window.GetWindow(box));
+			e.Handled = true;
+		}
+	}
+
+	private void ExemptPostNoteBox_LostFocus(object sender, RoutedEventArgs e) {
+		if (sender is TextBox { DataContext: ExemptPostRowItem item }) {
+			item.CommitNote();
+		}
+	}
+
+	private void ExemptPostItem_MouseDoubleClick(object sender, MouseButtonEventArgs e) {
+		if (IsInsideInteractiveInput(e.OriginalSource as DependencyObject)) {
+			return;
+		}
+
+		if (DataContext is TagsManagementPanelViewModel vm
+			&& sender is FrameworkElement { DataContext: ExemptPostRowItem item }
+			&& vm.OpenExemptPostCommand.CanExecute(item)) {
+			vm.OpenExemptPostCommand.Execute(item);
+			e.Handled = true;
+		}
+	}
+
 	private static bool IsInsideInteractiveInput(DependencyObject? source) {
 		for (DependencyObject? current = source; current != null; current = ViewHelper.GetParent(current)) {
 			if (current is System.Windows.Controls.Primitives.ButtonBase
@@ -469,6 +522,74 @@ internal sealed class HiddenPostRowItem : BindableBase {
 	}
 }
 
+internal sealed class ExemptPostRowItem : BindableBase {
+	private readonly Action<ExemptPostRowItem> onSelectionChanged;
+	private readonly Action<ExemptPostRowItem, string?> onNoteCommitted;
+	private string committedNote;
+
+	public ExemptPostRowItem(
+		ExemptPostEntryState entry,
+		bool isSelected,
+		Action<ExemptPostRowItem> onSelectionChanged,
+		Action<ExemptPostRowItem, string?> onNoteCommitted) {
+		PostId = entry.PostId;
+		PreviewUrl = entry.PreviewUrl;
+		ExemptedAt = entry.ExemptedAt;
+		committedNote = entry.Note ?? string.Empty;
+		note = committedNote;
+		this.isSelected = isSelected;
+		this.onSelectionChanged = onSelectionChanged;
+		this.onNoteCommitted = onNoteCommitted;
+	}
+
+	public int PostId { get; }
+	public string PostIdLabel => $"#{PostId}";
+	public string? PreviewUrl { get; }
+	public DateTime ExemptedAt { get; }
+	public string ExemptedAtText => ExemptedAt == default ? string.Empty : ExemptedAt.ToString("yyyy-MM-dd HH:mm");
+
+	private bool isSelected;
+	public bool IsSelected {
+		get => isSelected;
+		set {
+			if (SetProperty(ref isSelected, value, nameof(IsSelected))) {
+				onSelectionChanged(this);
+			}
+		}
+	}
+
+	public void SetSelectedSilently(bool value) {
+		if (isSelected != value) {
+			isSelected = value;
+			RaisePropertyChanged(nameof(IsSelected));
+		}
+	}
+
+	private string note = string.Empty;
+	public string Note {
+		get => note;
+		set => SetProperty(ref note, value ?? string.Empty, nameof(Note));
+	}
+
+	public void RevertNote() {
+		Note = committedNote;
+	}
+
+	public void CommitNote() {
+		string trimmed = (Note ?? string.Empty).Trim();
+		if (string.Equals(trimmed, committedNote, StringComparison.Ordinal)) {
+			if (!string.Equals(Note, trimmed, StringComparison.Ordinal)) {
+				Note = trimmed;
+			}
+			return;
+		}
+
+		committedNote = trimmed;
+		Note = trimmed;
+		onNoteCommitted(this, string.IsNullOrEmpty(trimmed) ? null : trimmed);
+	}
+}
+
 [DockPanelID(nameof(TagsManagementPanelItem), remainInstance: true)]
 internal class TagsManagementPanelItem : DockPanelItemBase<TagsManagementPanel> {
 	public TagsManagementPanelItem() {
@@ -480,10 +601,13 @@ internal class TagsManagementPanelItem : DockPanelItemBase<TagsManagementPanel> 
 internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagementPanelItem> {
 	private TagListsService? service;
 	private HiddenPostsService? hiddenPostsService;
+	private ExemptPostsService? exemptPostsService;
 	private E621API? api;
 	private int suppressServiceRebuild;
 	private int suppressHiddenPostsRebuild;
+	private int suppressExemptPostsRebuild;
 	private readonly HashSet<int> selectedHiddenPostIds = [];
+	private readonly HashSet<int> selectedExemptPostIds = [];
 	private (int TabIndex, string? GroupId, string? RuleId)? pendingFocus;
 	private CancellationTokenSource? autocompleteCts;
 	private TagTokenSpan? activeTokenSpan;
@@ -495,6 +619,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 	public ObservableCollection<BlockGroupItem> BlockGroups { get; } = [];
 	public ObservableCollection<HighlightGroupItem> HighlightGroups { get; } = [];
 	public ObservableCollection<HiddenPostRowItem> FilteredHiddenPosts { get; } = [];
+	public ObservableCollection<ExemptPostRowItem> FilteredExemptPosts { get; } = [];
 	public ObservableCollection<ColorSwatchItem> ColorSwatches { get; } = [];
 	public ObservableCollection<GlyphChoiceItem> GlyphChoices { get; } = [];
 	public ObservableCollection<SearchTagItem> AutocompleteSuggestions { get; } = [];
@@ -868,6 +993,52 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		set => SetProperty(() => IsClearAllHiddenConfirmOpen, value);
 	}
 
+	public int TotalExemptPostsCount {
+		get => GetProperty(() => TotalExemptPostsCount);
+		private set {
+			if (SetProperty(() => TotalExemptPostsCount, value)) {
+				RaisePropertyChanged(() => HasExemptPosts);
+				RaisePropertyChanged(() => ExemptPostsEmptyMessage);
+			}
+		}
+	}
+
+	public bool HasExemptPosts => TotalExemptPostsCount > 0;
+	public bool HasFilteredExemptPosts => FilteredExemptPosts.Count > 0;
+	public string ExemptPostsEmptyMessage => LocalizationService.Instance.GetString(
+		TotalExemptPostsCount == 0
+			? LocKeys.E621_TagsManagement_ExemptEmpty
+			: LocKeys.E621_TagsManagement_ExemptEmptyFiltered);
+
+	public string ExemptPostsFilterText {
+		get => GetProperty(() => ExemptPostsFilterText);
+		set {
+			if (SetProperty(() => ExemptPostsFilterText, value ?? string.Empty)) {
+				RebuildExemptPosts();
+			}
+		}
+	}
+
+	public string AddExemptPostIdText {
+		get => GetProperty(() => AddExemptPostIdText);
+		set {
+			if (SetProperty(() => AddExemptPostIdText, value ?? string.Empty)) {
+				exemptPostByIdInputCommand?.RaiseCanExecuteChanged();
+			}
+		}
+	}
+
+	public int SelectedExemptPostCount => selectedExemptPostIds.Count;
+	public bool HasSelectedExemptPosts => selectedExemptPostIds.Count > 0;
+	public string UnexemptSelectedHeader => SelectedExemptPostCount > 0
+		? LocalizationService.Instance.Format(LocKeys.E621_TagsManagement_ExemptRemoveSelectedCount, SelectedExemptPostCount)
+		: LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_ExemptRemoveSelected);
+
+	public bool IsClearAllExemptConfirmOpen {
+		get => GetProperty(() => IsClearAllExemptConfirmOpen);
+		set => SetProperty(() => IsClearAllExemptConfirmOpen, value);
+	}
+
 	protected override void OnInitialized() {
 		base.OnInitialized();
 		if (ViewParameter == null) {
@@ -883,12 +1054,18 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 			hiddenPostsService.Changed -= OnHiddenPostsChanged;
 		}
 
+		if (exemptPostsService != null) {
+			exemptPostsService.Changed -= OnExemptPostsChanged;
+		}
+
 		api = E621API.GetAPI(ViewParameter.ModuleType);
 		service = TagListsService.Get(ViewParameter.ModuleType);
 		service.Changed += OnServiceChanged;
 		service.SyncStateChanged += OnServiceSyncStateChanged;
 		hiddenPostsService = HiddenPostsService.Get(ViewParameter.ModuleType);
 		hiddenPostsService.Changed += OnHiddenPostsChanged;
+		exemptPostsService = ExemptPostsService.Get(ViewParameter.ModuleType);
+		exemptPostsService.Changed += OnExemptPostsChanged;
 
 		if (pendingFocus is { } target) {
 			pendingFocus = null;
@@ -899,6 +1076,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		}
 
 		RebuildHiddenPosts();
+		RebuildExemptPosts();
 		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
 			LocalizationService.Instance,
 			nameof(ILocalizationService.LanguageChanged),
@@ -921,6 +1099,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		}
 		RaiseSyncProperties();
 		RaiseHiddenPostsUiProperties();
+		RaiseExemptPostsUiProperties();
 	}
 
 	public void FocusHighlightRule(string? groupId = null, string? ruleId = null) {
@@ -943,6 +1122,16 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		RebuildHiddenPosts();
 	}
 
+	public void FocusExemptPosts() {
+		SelectedTabIndex = 3;
+		if (exemptPostsService == null) {
+			pendingFocus = (3, null, null);
+			return;
+		}
+
+		RebuildExemptPosts();
+	}
+
 	public override void Dispose() {
 		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
 			LocalizationService.Instance,
@@ -959,6 +1148,11 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		if (hiddenPostsService != null) {
 			hiddenPostsService.Changed -= OnHiddenPostsChanged;
 			hiddenPostsService = null;
+		}
+
+		if (exemptPostsService != null) {
+			exemptPostsService.Changed -= OnExemptPostsChanged;
+			exemptPostsService = null;
 		}
 
 		api = null;
@@ -1054,6 +1248,97 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		requestClearAllHiddenPostsCommand?.RaiseCanExecuteChanged();
 		confirmClearAllHiddenPostsCommand?.RaiseCanExecuteChanged();
 		hidePostByIdInputCommand?.RaiseCanExecuteChanged();
+	}
+
+	private void OnExemptPostsChanged(object? sender, EventArgs e) {
+		if (suppressExemptPostsRebuild > 0) {
+			return;
+		}
+
+		System.Windows.Threading.Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			RebuildExemptPosts();
+		} else {
+			_ = dispatcher.BeginInvoke(RebuildExemptPosts);
+		}
+	}
+
+	private void RebuildExemptPosts() {
+		FilteredExemptPosts.Clear();
+		if (exemptPostsService == null) {
+			TotalExemptPostsCount = 0;
+			selectedExemptPostIds.Clear();
+			RaiseExemptPostsUiProperties();
+			return;
+		}
+
+		IReadOnlyList<ExemptPostEntryState> allEntries = exemptPostsService.GetEntries();
+		TotalExemptPostsCount = allEntries.Count;
+
+		HashSet<int> validIds = allEntries.Select(e => e.PostId).ToHashSet();
+		selectedExemptPostIds.RemoveWhere(id => !validIds.Contains(id));
+
+		string filter = (ExemptPostsFilterText ?? string.Empty).Trim();
+		string numericFilter = filter.TrimStart('#');
+
+		foreach (ExemptPostEntryState entry in allEntries) {
+			if (!string.IsNullOrEmpty(filter)) {
+				bool idMatch = entry.PostId.ToString().Contains(numericFilter, StringComparison.OrdinalIgnoreCase);
+				bool noteMatch = !string.IsNullOrEmpty(entry.Note)
+					&& entry.Note.Contains(filter, StringComparison.OrdinalIgnoreCase);
+				if (!idMatch && !noteMatch) {
+					continue;
+				}
+			}
+
+			bool isSelected = selectedExemptPostIds.Contains(entry.PostId);
+			FilteredExemptPosts.Add(new ExemptPostRowItem(entry, isSelected, OnExemptPostRowSelectionChanged, OnExemptPostNoteCommitted));
+		}
+
+		RaiseExemptPostsUiProperties();
+	}
+
+	private void OnExemptPostRowSelectionChanged(ExemptPostRowItem item) {
+		if (item.IsSelected) {
+			selectedExemptPostIds.Add(item.PostId);
+		} else {
+			selectedExemptPostIds.Remove(item.PostId);
+		}
+		RaiseExemptPostsUiProperties();
+	}
+
+	private void OnExemptPostNoteCommitted(ExemptPostRowItem item, string? note) {
+		if (exemptPostsService == null) {
+			return;
+		}
+
+		suppressExemptPostsRebuild++;
+		try {
+			exemptPostsService.UpdateNote(item.PostId, note);
+		} finally {
+			suppressExemptPostsRebuild--;
+		}
+	}
+
+	private void RaiseExemptPostsUiProperties() {
+		RaisePropertyChanged(() => HasFilteredExemptPosts);
+		RaisePropertyChanged(() => ExemptPostsEmptyMessage);
+		RaisePropertyChanged(() => SelectedExemptPostCount);
+		RaisePropertyChanged(() => HasSelectedExemptPosts);
+		RaisePropertyChanged(() => UnexemptSelectedHeader);
+		RaiseExemptPostCommandStates();
+	}
+
+	private void RaiseExemptPostCommandStates() {
+		openExemptPostCommand?.RaiseCanExecuteChanged();
+		copyExemptPostIdCommand?.RaiseCanExecuteChanged();
+		unexemptPostCommand?.RaiseCanExecuteChanged();
+		selectAllExemptPostsCommand?.RaiseCanExecuteChanged();
+		deselectAllExemptPostsCommand?.RaiseCanExecuteChanged();
+		unexemptSelectedPostsCommand?.RaiseCanExecuteChanged();
+		requestClearAllExemptPostsCommand?.RaiseCanExecuteChanged();
+		confirmClearAllExemptPostsCommand?.RaiseCanExecuteChanged();
+		exemptPostByIdInputCommand?.RaiseCanExecuteChanged();
 	}
 
 	private void OnServiceSyncStateChanged(object? sender, EventArgs e) {
@@ -1218,6 +1503,7 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		pushFollowCommand?.RaiseCanExecuteChanged();
 		undoFollowPullCommand?.RaiseCanExecuteChanged();
 		RaiseHiddenPostCommandStates();
+		RaiseExemptPostCommandStates();
 	}
 
 	// Block commands
@@ -1678,6 +1964,118 @@ internal class TagsManagementPanelViewModel : DockPanelViewModelBase<TagsManagem
 		MainViewModel.ShowToast(added
 			? LocalizationService.Instance.Format(LocKeys.E621_Posts_HiddenSingleToast, postId)
 			: LocalizationService.Instance.Format(LocKeys.E621_TagsManagement_HiddenAlreadyHiddenToast, postId));
+	}
+
+	// Exempt Posts commands
+
+	private DelegateCommand<ExemptPostRowItem?>? openExemptPostCommand;
+	public IDelegateCommand OpenExemptPostCommand => openExemptPostCommand ??= new(OpenExemptPost, item => item != null);
+	private void OpenExemptPost(ExemptPostRowItem? item) {
+		if (item == null) {
+			return;
+		}
+
+		MainViewModel.OpenPostByIdTab(item.PostId);
+	}
+
+	private DelegateCommand<ExemptPostRowItem?>? copyExemptPostIdCommand;
+	public IDelegateCommand CopyExemptPostIdCommand => copyExemptPostIdCommand ??= new(CopyExemptPostId, item => item != null);
+	private void CopyExemptPostId(ExemptPostRowItem? item) {
+		if (item == null) {
+			return;
+		}
+
+		item.PostId.ToString().CopyToClipboard();
+		MainViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Header_CopiedPostIdToast, item.PostId));
+	}
+
+	private DelegateCommand<ExemptPostRowItem?>? unexemptPostCommand;
+	public IDelegateCommand UnexemptPostCommand => unexemptPostCommand ??= new(UnexemptPost, item => item != null && exemptPostsService != null);
+	private void UnexemptPost(ExemptPostRowItem? item) {
+		if (item == null || exemptPostsService == null) {
+			return;
+		}
+
+		if (exemptPostsService.Unexempt(item.PostId)) {
+			MainViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Posts_UnexemptedSingleToast, item.PostId));
+		}
+	}
+
+	private DelegateCommand? selectAllExemptPostsCommand;
+	public IDelegateCommand SelectAllExemptPostsCommand => selectAllExemptPostsCommand ??= new(SelectAllExemptPosts, () => FilteredExemptPosts.Count > 0);
+	private void SelectAllExemptPosts() {
+		foreach (ExemptPostRowItem item in FilteredExemptPosts) {
+			selectedExemptPostIds.Add(item.PostId);
+			item.SetSelectedSilently(true);
+		}
+		RaiseExemptPostsUiProperties();
+	}
+
+	private DelegateCommand? deselectAllExemptPostsCommand;
+	public IDelegateCommand DeselectAllExemptPostsCommand => deselectAllExemptPostsCommand ??= new(DeselectAllExemptPosts, () => selectedExemptPostIds.Count > 0);
+	private void DeselectAllExemptPosts() {
+		selectedExemptPostIds.Clear();
+		foreach (ExemptPostRowItem item in FilteredExemptPosts) {
+			item.SetSelectedSilently(false);
+		}
+		RaiseExemptPostsUiProperties();
+	}
+
+	private DelegateCommand? unexemptSelectedPostsCommand;
+	public IDelegateCommand UnexemptSelectedPostsCommand => unexemptSelectedPostsCommand ??= new(UnexemptSelectedPosts, () => selectedExemptPostIds.Count > 0 && exemptPostsService != null);
+	private void UnexemptSelectedPosts() {
+		if (exemptPostsService == null || selectedExemptPostIds.Count == 0) {
+			return;
+		}
+
+		List<int> ids = [.. selectedExemptPostIds];
+		selectedExemptPostIds.Clear();
+		int removed = exemptPostsService.UnexemptMany(ids);
+		if (removed > 0) {
+			MainViewModel.ShowToast(removed == 1
+				? LocalizationService.Instance.Format(LocKeys.E621_Posts_UnexemptedSingleToast, ids[0])
+				: LocalizationService.Instance.Format(LocKeys.E621_Posts_UnexemptedMultipleToast, removed));
+		}
+	}
+
+	private DelegateCommand? requestClearAllExemptPostsCommand;
+	public IDelegateCommand RequestClearAllExemptPostsCommand => requestClearAllExemptPostsCommand ??= new(
+		() => IsClearAllExemptConfirmOpen = true,
+		() => TotalExemptPostsCount > 0 && exemptPostsService != null);
+
+	private DelegateCommand? cancelClearAllExemptPostsCommand;
+	public IDelegateCommand CancelClearAllExemptPostsCommand => cancelClearAllExemptPostsCommand ??= new(
+		() => IsClearAllExemptConfirmOpen = false);
+
+	private DelegateCommand? confirmClearAllExemptPostsCommand;
+	public IDelegateCommand ConfirmClearAllExemptPostsCommand => confirmClearAllExemptPostsCommand ??= new(ConfirmClearAllExemptPosts, () => TotalExemptPostsCount > 0 && exemptPostsService != null);
+	private void ConfirmClearAllExemptPosts() {
+		IsClearAllExemptConfirmOpen = false;
+		if (exemptPostsService == null) {
+			return;
+		}
+
+		selectedExemptPostIds.Clear();
+		int removed = exemptPostsService.ClearAll();
+		if (removed > 0) {
+			MainViewModel.ShowToast(removed == 1
+				? LocalizationService.Instance.GetString(LocKeys.E621_TagsManagement_ExemptRemovedAllSingleToast)
+				: LocalizationService.Instance.Format(LocKeys.E621_TagsManagement_ExemptRemovedAllMultipleToast, removed));
+		}
+	}
+
+	private DelegateCommand? exemptPostByIdInputCommand;
+	public IDelegateCommand ExemptPostByIdInputCommand => exemptPostByIdInputCommand ??= new(ExemptPostByIdInput, () => TryParsePostIdInput(AddExemptPostIdText, out _) && exemptPostsService != null);
+	private void ExemptPostByIdInput() {
+		if (exemptPostsService == null || !TryParsePostIdInput(AddExemptPostIdText, out int postId)) {
+			return;
+		}
+
+		bool added = exemptPostsService.ExemptById(postId);
+		AddExemptPostIdText = string.Empty;
+		MainViewModel.ShowToast(added
+			? LocalizationService.Instance.Format(LocKeys.E621_Posts_ExemptedSingleToast, postId)
+			: LocalizationService.Instance.Format(LocKeys.E621_TagsManagement_ExemptAlreadyExemptToast, postId));
 	}
 
 	internal static bool TryParsePostIdInput(string? raw, out int postId) {

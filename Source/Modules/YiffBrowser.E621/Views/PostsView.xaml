@@ -48,6 +48,7 @@
 		<wpf:CommandProxy x:Key="CopyPostIdCommand" Command="{Binding CopyPostIdCommand}"/>
 		<wpf:CommandProxy x:Key="CopyPostLinkCommand" Command="{Binding CopyPostLinkCommand}"/>
 		<wpf:CommandProxy x:Key="CopyPostImageCommand" Command="{Binding CopyPostImageCommand}"/>
+		<wpf:CommandProxy x:Key="ToggleExemptPostCommand" Command="{Binding ToggleExemptPostCommand}"/>
 		<wpf:CommandProxy x:Key="ToggleHidePostCommand" Command="{Binding ToggleHidePostCommand}"/>
 
 	</Control.Resources>
@@ -562,6 +563,12 @@
 
 														<Separator/>
 
+														<MenuItem
+															bf:IconExtension.Icon="CheckmarkCircle_Regular"
+															Command="{StaticResource ToggleExemptPostCommand}"
+															CommandParameter="{Binding}"
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_ExemptPost}}"
+															Tag="ExemptPostMenuItem"/>
 														<MenuItem
 															bf:IconExtension.Icon="Block"
 															Command="{StaticResource ToggleHidePostCommand}"
