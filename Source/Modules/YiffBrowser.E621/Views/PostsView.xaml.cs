@@ -1041,7 +1041,7 @@ internal class PostsViewModel(
 		HiddenPostsService hidden = HiddenPostsService.Get(ModuleType);
 		bool bypassHidden = HiddenPostsService.ShouldBypassHiddenFilter(TabItem.Kind, TabItem.Tags);
 		BlacklistDisplayMode mode = AppSettingsService.Instance.Model.BlacklistDisplayMode;
-		VisiblePosts.Clear();
+		List<E621Post> wanted = [];
 		foreach (E621Post post in TabItem.Posts) {
 			if (!bypassHidden && hidden.IsHidden(post.ID)) {
 				continue;
@@ -1049,8 +1049,9 @@ internal class PostsViewModel(
 			if (lists.Evaluate(post).IsBlacklisted && mode == BlacklistDisplayMode.Hide) {
 				continue;
 			}
-			VisiblePosts.Add(post);
+			wanted.Add(post);
 		}
+		SyncObservablePosts(VisiblePosts, wanted);
 	}
 
 	public bool IsPoolTab => TabItem?.Kind == PostTabKind.Pool;
@@ -1376,10 +1377,18 @@ internal class PostsViewModel(
 	}
 
 	private void SyncVisiblePosts(List<(E621Post Post, PostTagAppearance Appearance)> wanted) {
-		bool same = VisiblePosts.Count == wanted.Count;
+		List<E621Post> wantedPosts = new(wanted.Count);
+		foreach ((E621Post post, _) in wanted) {
+			wantedPosts.Add(post);
+		}
+		SyncObservablePosts(VisiblePosts, wantedPosts);
+	}
+
+	internal static void SyncObservablePosts(ObservableCollection<E621Post> target, IReadOnlyList<E621Post> wanted) {
+		bool same = target.Count == wanted.Count;
 		if (same) {
 			for (int i = 0; i < wanted.Count; i++) {
-				if (VisiblePosts[i].ID != wanted[i].Post.ID) {
+				if (target[i].ID != wanted[i].ID) {
 					same = false;
 					break;
 				}
@@ -1388,9 +1397,38 @@ internal class PostsViewModel(
 		if (same) {
 			return;
 		}
-		VisiblePosts.Clear();
-		foreach ((E621Post post, _) in wanted) {
-			VisiblePosts.Add(post);
+
+		if (wanted.Count == 0) {
+			target.Clear();
+			return;
+		}
+
+		HashSet<int> wantedIds = wanted.Select(post => post.ID).ToHashSet();
+		for (int i = target.Count - 1; i >= 0; i--) {
+			if (!wantedIds.Contains(target[i].ID)) {
+				target.RemoveAt(i);
+			}
+		}
+
+		Dictionary<int, E621Post> existing = [];
+		foreach (E621Post post in target) {
+			existing.TryAdd(post.ID, post);
+		}
+
+		for (int i = 0; i < wanted.Count; i++) {
+			E621Post post = wanted[i];
+			if (i < target.Count && target[i].ID == post.ID) {
+				continue;
+			}
+			if (existing.TryGetValue(post.ID, out E621Post? present)) {
+				int from = target.IndexOf(present);
+				if (from >= 0 && from != i) {
+					target.Move(from, i);
+				}
+				continue;
+			}
+			target.Insert(i, post);
+			existing[post.ID] = post;
 		}
 	}
 

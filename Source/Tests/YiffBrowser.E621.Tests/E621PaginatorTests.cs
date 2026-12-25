@@ -182,6 +182,49 @@ public class E621PaginatorTests {
 	}
 
 	[Fact]
+	public void SyncObservablePosts_IncrementalAppend_PreservesTwoWayListBoxSelectedItem() {
+		WpfTestApplicationHost.Run(() => {
+			YiffBrowser.E621.Models.E621.E621Post post1 = new() { ID = 1001 };
+			YiffBrowser.E621.Models.E621.E621Post post2 = new() { ID = 1002 };
+			YiffBrowser.E621.Models.E621.E621Post post3 = new() { ID = 1003 };
+			YiffBrowser.E621.Models.E621.E621Post post4 = new() { ID = 1004 };
+
+			SelectedPostHost hostVm = new();
+			PostsViewModel.SyncObservablePosts(hostVm.VisiblePosts, [post1, post2]);
+			hostVm.CurrentPost = post2;
+
+			ListBox slideListBox = new() {
+				DataContext = hostVm,
+			};
+			slideListBox.SetBinding(ItemsControl.ItemsSourceProperty, new System.Windows.Data.Binding(nameof(SelectedPostHost.VisiblePosts)));
+			slideListBox.SetBinding(System.Windows.Controls.Primitives.Selector.SelectedItemProperty, new System.Windows.Data.Binding(nameof(SelectedPostHost.CurrentPost)) {
+				Mode = System.Windows.Data.BindingMode.TwoWay,
+			});
+
+			slideListBox.Measure(new Size(300, 80));
+			slideListBox.Arrange(new Rect(0, 0, 300, 80));
+			slideListBox.UpdateLayout();
+
+			Assert.Same(post2, hostVm.CurrentPost);
+
+			// Appending Page 2 posts while PostDetailView's SlidePanel ListBox is bound TwoWay must NOT reset CurrentPost to null.
+			PostsViewModel.SyncObservablePosts(hostVm.VisiblePosts, [post1, post2, post3, post4]);
+			slideListBox.UpdateLayout();
+
+			Assert.Same(post2, hostVm.CurrentPost);
+			Assert.Equal([1001, 1002, 1003, 1004], hostVm.VisiblePosts.Select(p => p.ID));
+		});
+	}
+
+	private sealed class SelectedPostHost : BindableBase {
+		public ObservableCollection<YiffBrowser.E621.Models.E621.E621Post> VisiblePosts { get; } = [];
+		public YiffBrowser.E621.Models.E621.E621Post? CurrentPost {
+			get => GetProperty(() => CurrentPost);
+			set => SetProperty(() => CurrentPost, value);
+		}
+	}
+
+	[Fact]
 	public void PostsView_And_PostDetailDockView_XamlStructure_MeetsDualPaginationContracts() {
 		string repoRoot = FindRepoRoot();
 		System.Xml.Linq.XNamespace xNs = "http://schemas.microsoft.com/winfx/2006/xaml";
