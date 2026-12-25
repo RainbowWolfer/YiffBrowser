@@ -1,4 +1,4 @@
-﻿using RW.Common;
+﻿﻿using RW.Common;
 using System.Windows.Media.Imaging;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Localization;
@@ -30,8 +30,7 @@ public class PostImageLoader : IDisposable {
 		Preview = BitmapCacheService.Get(post.Preview?.URL, E621MediaCacheKeys.For(post, E621MediaCacheKeys.Preview, post.Preview?.URL));
 		Sample = BitmapCacheService.Get(post.Sample?.URL, E621MediaCacheKeys.For(post, E621MediaCacheKeys.Sample, post.Sample?.URL));
 
-		Preview.Updated += Preview_Updated;
-		Sample.Updated += Sample_Updated;
+		EnsureSubscribed();
 	}
 
 	/// <summary>
@@ -44,9 +43,7 @@ public class PostImageLoader : IDisposable {
 		}
 
 		disposed = true;
-
-		Preview.Updated -= Preview_Updated;
-		Sample.Updated -= Sample_Updated;
+		DetachSubscriptions();
 
 		ImageChanged = null;
 		ImageGifChanged = null;
@@ -54,6 +51,26 @@ public class PostImageLoader : IDisposable {
 	}
 
 	private bool disposed;
+	private bool isSubscribed;
+	public bool IsSubscribed => isSubscribed;
+
+	public void EnsureSubscribed() {
+		if (disposed || isSubscribed) {
+			return;
+		}
+		isSubscribed = true;
+		Preview.Updated += Preview_Updated;
+		Sample.Updated += Sample_Updated;
+	}
+
+	private void DetachSubscriptions() {
+		if (!isSubscribed) {
+			return;
+		}
+		isSubscribed = false;
+		Preview.Updated -= Preview_Updated;
+		Sample.Updated -= Sample_Updated;
+	}
 
 	public string GetTierLabel(BitmapCacheItem item) =>
 		LocalizationService.Instance.GetEnumDisplay(ReferenceEquals(item, Sample) ? PreviewQuality.Sample : PreviewQuality.Preview);
@@ -107,6 +124,7 @@ public class PostImageLoader : IDisposable {
 			return false;
 		}
 
+		EnsureSubscribed();
 		if (LoadSample && Sample.HasCompleted) {
 			Progress?.Invoke(Sample, new CacheLoadingModel(true, false, true, 100, null, CacheLoadingStage.Completed));
 			RaiseImageChanged(Sample);
@@ -129,6 +147,7 @@ public class PostImageLoader : IDisposable {
 			return;
 		}
 
+		EnsureSubscribed();
 		lastPriority = priority;
 		if (LoadSample && Sample.HasCompleted) {
 			Progress?.Invoke(Sample, new CacheLoadingModel(true, false, true, 100, null, CacheLoadingStage.Completed));
@@ -175,6 +194,15 @@ public class PostImageLoader : IDisposable {
 	public void Pause() {
 		Preview.CancelIfLoading(onlyIfSingleSubscriber: true);
 		Sample.CancelIfLoading(onlyIfSingleSubscriber: true);
+	}
+
+	/// <summary>
+	/// Cancels pending downloads and detaches cache subscriptions for far-offscreen cards so
+	/// <see cref="MediaMemoryCache"/> can evict decoded bitmaps under memory pressure.
+	/// </summary>
+	public void SuspendOffscreen() {
+		Pause();
+		DetachSubscriptions();
 	}
 
 	private void RaiseImageChanged(BitmapCacheItem item) {

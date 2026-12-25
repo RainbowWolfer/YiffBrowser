@@ -613,10 +613,16 @@ internal sealed class E621ShortcutDispatcher {
 
 			// 14b. Left-hand navigation in PostsGrid.
 			if (matchesAction(ShortcutActions.NavUp)) {
+				if (postsVm.TryStepUpFromFooterByKeyboard(listBox)) {
+					return true;
+				}
 				return listBox.MoveKeyboardCursor(NavDirection.Up);
 			}
 			if (matchesAction(ShortcutActions.NavDown)) {
-				return listBox.MoveKeyboardCursor(NavDirection.Down);
+				if (listBox.MoveKeyboardCursor(NavDirection.Down)) {
+					return true;
+				}
+				return postsVm.TryAdvanceFromBottomByKeyboard(listBox);
 			}
 			if (matchesAction(ShortcutActions.NavLeft)) {
 				return listBox.MoveKeyboardCursor(NavDirection.Left);
@@ -843,12 +849,18 @@ internal sealed class E621ShortcutDispatcher {
 				}
 				return false;
 			case ShortcutActions.PostsPreviousPage:
+				if (!vm.IsPaginatorMode) {
+					return false;
+				}
 				if (vm.CanGoLeft && vm.PreviousPageCommand.CanExecute(null)) {
 					vm.PreviousPageCommand.Execute(null);
 					return true;
 				}
 				return false;
 			case ShortcutActions.PostsNextPage:
+				if (!vm.IsPaginatorMode) {
+					return false;
+				}
 				if (vm.NextPageCommand.CanExecute(null)) {
 					vm.NextPageCommand.Execute(null);
 					return true;

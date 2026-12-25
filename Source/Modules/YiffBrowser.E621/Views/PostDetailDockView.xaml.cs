@@ -1,3 +1,4 @@
+using RW.Base.WPF.Events;
 using RW.Base.WPF.Extensions;
 using RW.Common.Helpers;
 using RW.Common.WPF.Helpers;
@@ -12,10 +13,13 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Extensions;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Logging;
+using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Controls;
@@ -231,10 +235,104 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	public bool HasDisplayCommentCount => DisplayCommentCount > 0;
 	public bool IsLoggedIn => ModuleType is ModuleType moduleType && E621UserService.GetUserService(moduleType).LoggedInUser != null;
 	public bool HasMoreComments { get; private set; }
+	public bool IsLoadingComments => isLoadingComments;
+	public bool IsNotLoadingComments => !isLoadingComments;
 	public bool IsLoadingMoreComments => isLoadingMoreComments;
 	public bool IsNotLoadingMoreComments => !isLoadingMoreComments;
-	public string LoadMoreCommentsText => LocalizationService.Instance.GetString(
-		isLoadingMoreComments ? LocKeys.E621_DockView_LoadingMoreComments : LocKeys.E621_DockView_LoadMoreComments);
+	public string LoadMoreCommentsText {
+		get {
+			if (isLoadingMoreComments) {
+				return LocalizationService.Instance.GetString(LocKeys.E621_DockView_LoadingMoreComments);
+			}
+			if (lastCommentLoadMoreFailed) {
+				return LocalizationService.Instance.GetString(LocKeys.E621_DockView_LoadMoreCommentsRetry);
+			}
+			return LocalizationService.Instance.GetString(LocKeys.E621_DockView_LoadMoreComments);
+		}
+	}
+
+	public static ListPaginationMode EffectiveCommentsPaginationMode =>
+		AppSettingsService.Instance?.Model.CommentsPaginationMode ?? ListPaginationMode.Paginator;
+
+	public static int EffectiveCommentPageSize =>
+		AppSettingsModel.NormalizeCommentsPerPage(AppSettingsService.Instance?.Model.CommentsPerPage ?? AppSettingsModel.DefaultCommentsPerPage);
+
+	public bool IsCommentsPaginatorMode => EffectiveCommentsPaginationMode == ListPaginationMode.Paginator;
+	public bool IsCommentsInfiniteScrollMode => EffectiveCommentsPaginationMode == ListPaginationMode.InfiniteScroll;
+
+	public int CommentsCurrentPage => Math.Max(1, commentsCurrentPage);
+
+	public int CommentsMaxPage => CalculateCommentsMaxPage(
+		Post?.CommentCount ?? 0,
+		loadedCommentPageSize > 0 ? loadedCommentPageSize : EffectiveCommentPageSize,
+		CommentsCurrentPage,
+		knownExactMaxCommentsPage,
+		lastCommentsBatchWasFull);
+
+	public double CommentsMaxPageDouble => Math.Max(1, CommentsMaxPage);
+
+	public int CommentsPaginatorIndex {
+		get => CommentsCurrentPage;
+		set {
+			int clamped = Math.Clamp(value, 1, Math.Max(1, CommentsMaxPage));
+			if (commentsCurrentPage != clamped) {
+				commentsCurrentPage = clamped;
+				commentsJumpInputPage = clamped;
+				RaiseCommentUi();
+			}
+		}
+	}
+
+	public int CommentsJumpInputPage {
+		get => commentsJumpInputPage;
+		set {
+			int clamped = Math.Clamp(value, 1, Math.Max(1, CommentsMaxPage));
+			if (commentsJumpInputPage != clamped) {
+				commentsJumpInputPage = clamped;
+				Raise(nameof(CommentsJumpInputPage));
+				Raise(nameof(CanJumpCommentsPage));
+			}
+		}
+	}
+
+	public bool CanGoPreviousCommentsPage => IsCommentsPaginatorMode && !isLoadingComments && CommentsCurrentPage > 1;
+	public bool CanGoNextCommentsPage => IsCommentsPaginatorMode && !isLoadingComments && CommentsCurrentPage < CommentsMaxPage;
+	public bool CanJumpCommentsPage => IsCommentsPaginatorMode && !isLoadingComments && CommentsJumpInputPage >= 1 && CommentsJumpInputPage <= CommentsMaxPage;
+
+	public bool ShowCommentsPaginatorBar =>
+		IsCommentsPaginatorMode
+		&& (HasComments || isLoadingComments)
+		&& (CommentsMaxPage > 1 || CommentsCurrentPage > 1);
+
+	public string CommentsPageButtonText =>
+		(Post?.CommentCount ?? 0) > 0 || knownExactMaxCommentsPage.HasValue
+			? LocalizationService.Instance.Format(LocKeys.E621_DockView_CommentsPageFormat, CommentsCurrentPage, CommentsMaxPage)
+			: LocalizationService.Instance.Format(LocKeys.E621_DockView_CommentsPageUnknownMaxFormat, CommentsCurrentPage);
+
+	internal static int CalculateCommentsMaxPage(
+		int postCommentCount,
+		int pageSize,
+		int currentPage,
+		int? knownExactMaxPage,
+		bool lastPageWasFull
+	) {
+		int normalizedSize = Math.Max(1, pageSize);
+		int current = Math.Max(1, currentPage);
+		if (knownExactMaxPage is int exact and >= 1) {
+			return Math.Min(E621API.MaxNumberedPages, Math.Max(1, exact));
+		}
+
+		if (postCommentCount > 0) {
+			int estimated = (int)Math.Ceiling(postCommentCount / (double)normalizedSize);
+			if (lastPageWasFull && current >= estimated && postCommentCount < current * normalizedSize) {
+				return Math.Clamp(current + 1, 1, E621API.MaxNumberedPages);
+			}
+			return Math.Clamp(Math.Max(current, estimated), 1, E621API.MaxNumberedPages);
+		}
+
+		return Math.Clamp(current + (lastPageWasFull ? 1 : 0), 1, E621API.MaxNumberedPages);
+	}
+
 	public bool CanPostComment => IsLoggedIn && DraftComment.IsNotBlank() && !isPostingComment;
 
 	private string draftComment = string.Empty;
@@ -269,9 +367,17 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	private CancellationTokenSource? comment_cts;
 	private CancellationTokenSource? relations_cts;
 	private E621UserService? subscribedUserService;
-	private int commentsPage;
+	private IEventAggregator? subscribedEventAggregator;
+	private int commentsStartPage = 1;
+	private int commentsEndPage;
+	private int commentsCurrentPage = 1;
+	private int commentsJumpInputPage = 1;
+	private int? knownExactMaxCommentsPage;
+	private bool lastCommentsBatchWasFull;
+	private bool lastCommentLoadMoreFailed;
+	private ListPaginationMode loadedCommentsMode = ListPaginationMode.Paginator;
+	private int loadedCommentPageSize = AppSettingsModel.DefaultCommentsPerPage;
 	private bool isPostingComment;
-	private const int CommentPageSize = 75;
 	private static IAppLog Log => field ??= AppLogService.Instance.For(nameof(PostDetailDockView));
 
 	private void SubscribeUserService() {
@@ -339,7 +445,13 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			item.Dispose();
 		}
 		Comments.Clear();
-		commentsPage = 0;
+		commentsStartPage = 1;
+		commentsEndPage = 0;
+		commentsCurrentPage = 1;
+		commentsJumpInputPage = 1;
+		knownExactMaxCommentsPage = null;
+		lastCommentsBatchWasFull = false;
+		lastCommentLoadMoreFailed = false;
 		SetHasMoreComments(false);
 		CommentPostError = null;
 		DraftComment = string.Empty;
@@ -348,8 +460,9 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	}
 
 	private void SetHasMoreComments(bool value) {
-		HasMoreComments = value;
-		if (value) {
+		bool showFooter = value && IsCommentsInfiniteScrollMode;
+		HasMoreComments = showFooter;
+		if (showFooter) {
 			if (!CommentListItems.Contains(loadMoreFooterItem)) {
 				CommentListItems.Add(loadMoreFooterItem);
 			}
@@ -368,9 +481,23 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		Raise(nameof(HasDisplayCommentCount));
 		Raise(nameof(IsLoggedIn));
 		Raise(nameof(HasMoreComments));
+		Raise(nameof(IsLoadingComments));
+		Raise(nameof(IsNotLoadingComments));
 		Raise(nameof(IsLoadingMoreComments));
 		Raise(nameof(IsNotLoadingMoreComments));
 		Raise(nameof(LoadMoreCommentsText));
+		Raise(nameof(IsCommentsPaginatorMode));
+		Raise(nameof(IsCommentsInfiniteScrollMode));
+		Raise(nameof(CommentsCurrentPage));
+		Raise(nameof(CommentsMaxPage));
+		Raise(nameof(CommentsMaxPageDouble));
+		Raise(nameof(CommentsPaginatorIndex));
+		Raise(nameof(CommentsJumpInputPage));
+		Raise(nameof(CanGoPreviousCommentsPage));
+		Raise(nameof(CanGoNextCommentsPage));
+		Raise(nameof(CanJumpCommentsPage));
+		Raise(nameof(ShowCommentsPaginatorBar));
+		Raise(nameof(CommentsPageButtonText));
 		Raise(nameof(CanPostComment));
 	}
 
@@ -384,19 +511,76 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			return;
 		}
 
-		await LoadCommentsPageAsync(replace: true);
+		await LoadCommentsPageAsync(targetPage: 1, replace: true);
 	}
 
 	private async void LoadMoreComments_Click(object sender, RoutedEventArgs e) {
-		if (HasMoreComments && !isLoadingComments) {
-			await LoadCommentsPageAsync(replace: false);
+		if (IsCommentsInfiniteScrollMode && HasMoreComments && !isLoadingComments) {
+			await LoadCommentsPageAsync(targetPage: commentsEndPage + 1, replace: false);
+		}
+	}
+
+	private void CommentsListBox_ScrollChanged(object sender, ScrollChangedEventArgs e) {
+		if (!IsCommentsInfiniteScrollMode || !HasMoreComments || isLoadingComments || lastCommentLoadMoreFailed) {
+			return;
+		}
+		if (e.VerticalChange <= 0 || e.ExtentHeight <= 0) {
+			return;
+		}
+		const double threshold = 160.0;
+		if (e.VerticalOffset + e.ViewportHeight >= e.ExtentHeight - threshold) {
+			_ = LoadCommentsPageAsync(targetPage: commentsEndPage + 1, replace: false);
+		}
+	}
+
+	private async void CommentsPrevPage_Click(object sender, RoutedEventArgs e) {
+		if (CanGoPreviousCommentsPage) {
+			await NavigateCommentsPageAsync(CommentsCurrentPage - 1);
+		}
+	}
+
+	private async void CommentsNextPage_Click(object sender, RoutedEventArgs e) {
+		if (CanGoNextCommentsPage) {
+			await NavigateCommentsPageAsync(CommentsCurrentPage + 1);
+		}
+	}
+
+	private async void CommentsPaginationControl_PageUpdated(object sender, HandyControl.Data.FunctionEventArgs<int> e) {
+		if (IsCommentsPaginatorMode && !isLoadingComments && e.Info >= 1) {
+			CommentsPaginationPopup?.Hide();
+			await NavigateCommentsPageAsync(e.Info);
+		}
+	}
+
+	private async void CommentsJumpPage_Click(object sender, RoutedEventArgs e) {
+		if (CanJumpCommentsPage) {
+			int target = CommentsJumpInputPage;
+			CommentsPaginationPopup?.Hide();
+			await NavigateCommentsPageAsync(target);
+		}
+	}
+
+	private async Task NavigateCommentsPageAsync(int page) {
+		int clamped = Math.Clamp(page, 1, Math.Max(1, CommentsMaxPage));
+		await LoadCommentsPageAsync(targetPage: clamped, replace: true, resetScroll: true);
+	}
+
+	private void ResetCommentsScrollToTop() {
+		if (CommentsListBox == null) {
+			return;
+		}
+		ScrollViewer? sv = LeftHandNavigationHelper.FindFirstVisibleDescendant<ScrollViewer>(CommentsListBox);
+		if (sv != null) {
+			LeftHandNavigationHelper.ScrollToTop(sv);
+		} else if (Comments.Count > 0) {
+			CommentsListBox.ScrollIntoView(Comments[0]);
 		}
 	}
 
 	private bool isLoadingComments;
 	private bool isLoadingMoreComments;
 
-	private async Task LoadCommentsPageAsync(bool replace) {
+	private async Task LoadCommentsPageAsync(int targetPage, bool replace, bool resetScroll = false) {
 		E621Post? targetPost = Post;
 		if (ModuleType is not ModuleType moduleType || targetPost is null) {
 			return;
@@ -407,11 +591,14 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		comment_cts = newCts;
 		CancellationToken token = newCts.Token;
 
-		int requestedPage = replace ? 1 : commentsPage + 1;
+		int pageSize = EffectiveCommentPageSize;
+		ListPaginationMode activeMode = EffectiveCommentsPaginationMode;
+		int requestedPage = Math.Max(1, targetPage);
 		int previousCount = Comments.Count;
 		bool wasFocusedOnLoadMore = !replace && isKeyboardModeActive && isLoadMoreFocused;
 		isLoadingComments = true;
 		isLoadingMoreComments = !replace;
+		lastCommentLoadMoreFailed = false;
 		try {
 			if (replace) {
 				LoadingStatus.Initialize();
@@ -423,15 +610,31 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 					item.Dispose();
 				}
 				Comments.Clear();
-				commentsPage = 0;
+				focusedCommentIndex = -1;
+				commentsStartPage = requestedPage;
+				commentsEndPage = 0;
+				commentsCurrentPage = requestedPage;
+				commentsJumpInputPage = requestedPage;
 				SetHasMoreComments(false);
+				if (resetScroll) {
+					ResetCommentsScrollToTop();
+				}
 			}
 
 			E621Comment[] comments = await E621API.GetAPI(moduleType)
-				.GetCommentsAsync(targetPost.ID, requestedPage, CommentPageSize, token);
+				.GetCommentsAsync(targetPost.ID, requestedPage, pageSize, token);
 
 			token.ThrowIfCancellationRequested();
 			if (!ReferenceEquals(Post, targetPost) || ModuleType != moduleType) {
+				return;
+			}
+
+			// If Paginator jumped past stale deleted comments, step back to the actual final page.
+			if (replace && requestedPage > 1 && comments.Length == 0) {
+				knownExactMaxCommentsPage = requestedPage - 1;
+				isLoadingComments = false;
+				isLoadingMoreComments = false;
+				await LoadCommentsPageAsync(targetPage: requestedPage - 1, replace: true, resetScroll: resetScroll);
 				return;
 			}
 
@@ -443,16 +646,36 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				}
 			}
 
-			commentsPage = requestedPage;
-			SetHasMoreComments(comments.Length >= CommentPageSize);
-			if (targetPost.CommentCount < Comments.Count) {
-				targetPost.CommentCount = Comments.Count;
+			loadedCommentsMode = activeMode;
+			loadedCommentPageSize = pageSize;
+			commentsEndPage = requestedPage;
+			commentsCurrentPage = requestedPage;
+			commentsJumpInputPage = requestedPage;
+			lastCommentsBatchWasFull = comments.Length >= pageSize;
+			if (comments.Length < pageSize) {
+				knownExactMaxCommentsPage = comments.Length == 0 && requestedPage > 1
+					? requestedPage - 1
+					: requestedPage;
+			}
+
+			bool moreAvailable = comments.Length >= pageSize
+				&& (!knownExactMaxCommentsPage.HasValue || requestedPage < knownExactMaxCommentsPage.Value);
+			SetHasMoreComments(moreAvailable);
+
+			int minimumObservedTotal = replace
+				? ((requestedPage - 1) * pageSize) + comments.Length
+				: Comments.Count;
+			if (targetPost.CommentCount < minimumObservedTotal) {
+				targetPost.CommentCount = minimumObservedTotal;
 			}
 
 			if (!token.IsCancellationRequested) {
 				commentsLoadedForPostId = targetPost.ID;
 				if (replace) {
 					LoadingStatus.Done();
+					if (resetScroll) {
+						_ = Dispatcher.BeginInvoke(ResetCommentsScrollToTop, DispatcherPriority.Loaded);
+					}
 				}
 				RaiseCommentUi();
 				if (wasFocusedOnLoadMore && Comments.Count > previousCount) {
@@ -476,6 +699,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				if (replace) {
 					LoadingStatus.ErrorClose(ex);
 				} else {
+					lastCommentLoadMoreFailed = true;
 					GetMainViewModel()?.ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_DockView_LoadMoreFailedToast));
 				}
 				Log.Error(ex, "Failed to load comments");
@@ -717,6 +941,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		InitializeComponent();
 		Loaded += (_, _) => {
 			SubscribeUserService();
+			SubscribeAppSettings();
 			WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
 				LocalizationService.Instance,
 				nameof(ILocalizationService.LanguageChanged),
@@ -729,6 +954,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				LocalizationService.Instance,
 				nameof(ILocalizationService.LanguageChanged),
 				OnLanguageChanged);
+			UnsubscribeAppSettings();
 			UnsubscribeUserService();
 			ClearComments();
 			CancelAndDisposeCts(ref relations_cts);
@@ -747,10 +973,85 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		};
 	}
 
+	private void SubscribeAppSettings() {
+		if (subscribedEventAggregator != null) {
+			return;
+		}
+		subscribedEventAggregator = IoC.Resolve<IEventAggregator>();
+		subscribedEventAggregator?.GetEvent<AppSettingsChangedEvent>().Subscribe(OnAppSettingsChanged);
+	}
+
+	private void UnsubscribeAppSettings() {
+		if (subscribedEventAggregator != null) {
+			subscribedEventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
+			subscribedEventAggregator = null;
+		}
+	}
+
+	private void OnAppSettingsChanged(AppSettingsChangedEventArgs args) {
+		void Apply() {
+			ListPaginationMode newMode = args.Model.CommentsPaginationMode;
+			int newSize = AppSettingsModel.NormalizeCommentsPerPage(args.Model.CommentsPerPage);
+			bool sizeChanged = loadedCommentPageSize != newSize;
+			bool modeChanged = loadedCommentsMode != newMode;
+
+			if (!sizeChanged && !modeChanged) {
+				RaiseCommentUi();
+				return;
+			}
+
+			if (Post == null || commentsLoadedForPostId != Post.ID) {
+				loadedCommentsMode = newMode;
+				loadedCommentPageSize = newSize;
+				RaiseCommentUi();
+				return;
+			}
+
+			if (sizeChanged) {
+				commentsLoadedForPostId = 0;
+				knownExactMaxCommentsPage = null;
+				if (CommentsTab is { IsSelected: true }) {
+					_ = LoadCommentsPageAsync(targetPage: 1, replace: true, resetScroll: true);
+				} else {
+					ClearComments();
+				}
+				return;
+			}
+
+			loadedCommentsMode = newMode;
+			if (newMode == ListPaginationMode.InfiniteScroll) {
+				bool moreAvailable = lastCommentsBatchWasFull
+					&& (!knownExactMaxCommentsPage.HasValue || commentsEndPage < knownExactMaxCommentsPage.Value);
+				SetHasMoreComments(moreAvailable);
+				RaiseCommentUi();
+			} else {
+				SetHasMoreComments(false);
+				if (commentsEndPage > commentsStartPage) {
+					int targetPage = Math.Max(1, commentsStartPage);
+					if (CommentsTab is { IsSelected: true }) {
+						_ = LoadCommentsPageAsync(targetPage: targetPage, replace: true, resetScroll: true);
+					} else {
+						commentsLoadedForPostId = 0;
+						ClearComments();
+					}
+				} else {
+					RaiseCommentUi();
+				}
+			}
+		}
+
+		if (Dispatcher.CheckAccess()) {
+			Apply();
+		} else {
+			_ = Dispatcher.BeginInvoke(Apply);
+		}
+	}
+
 	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
 		Raise(nameof(Description));
 		Raise(nameof(SourceTitle));
 		Raise(nameof(LoadMoreCommentsText));
+		Raise(nameof(CommentsPageButtonText));
 		foreach (E621CommentViewModel comment in Comments) {
 			comment.RefreshLocalization();
 		}
@@ -1017,8 +1318,23 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		return false;
 	}
 
+	internal bool TryDismissPopup() {
+		if (CommentsPaginationPopup is { IsOpen: true } popup) {
+			popup.Hide();
+			return true;
+		}
+		return false;
+	}
+
 	internal bool HandleKeyboardNavigation(Func<string, bool> matchesAction) {
 		isKeyboardModeActive = true;
+		if ((matchesAction(ShortcutActions.NavCancel) || matchesAction(ShortcutActions.NavBack)) && TryDismissPopup()) {
+			return true;
+		}
+		if (SelectedTabIndex == 1 && ShowCommentsPaginatorBar
+			&& (matchesAction(ShortcutActions.NavLeft) || matchesAction(ShortcutActions.NavRight))) {
+			return HandleCommentsNavigation(matchesAction);
+		}
 		if (matchesAction(ShortcutActions.NavLeft)) {
 			CycleActiveTab(-1);
 			return true;
@@ -1166,8 +1482,25 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 	// ---- Tab 1: Comments (Navigate comments, upvote/downvote/copy via F, Load More, Draft & Post) ----
 
+	private bool IsCommentsPaginatorButton(FrameworkElement? element) =>
+		element != null
+		&& (ReferenceEquals(element, CommentsPrevPageButton)
+			|| ReferenceEquals(element, CommentsPageIndicatorButton)
+			|| ReferenceEquals(element, CommentsNextPageButton));
+
 	private List<FrameworkElement> CollectCommentFooterControls() {
 		List<FrameworkElement> footer = [];
+		if (ShowCommentsPaginatorBar) {
+			if (CommentsPrevPageButton is { IsVisible: true, IsEnabled: true }) {
+				footer.Add(CommentsPrevPageButton);
+			}
+			if (CommentsPageIndicatorButton is { IsVisible: true, IsEnabled: true }) {
+				footer.Add(CommentsPageIndicatorButton);
+			}
+			if (CommentsNextPageButton is { IsVisible: true, IsEnabled: true }) {
+				footer.Add(CommentsNextPageButton);
+			}
+		}
 		if (DraftCommentTextBox is { IsVisible: true, IsEnabled: true }) {
 			footer.Add(DraftCommentTextBox);
 		}
@@ -1262,6 +1595,34 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			onComment = footerIdx < 0 && !onLoadMore && focusedCommentIndex >= 0 && focusedCommentIndex < totalComments;
 		}
 
+		if (matchesAction(ShortcutActions.NavLeft)) {
+			if (IsCommentsPaginatorMode && ShowCommentsPaginatorBar) {
+				if (footerIdx > 0 && IsCommentsPaginatorButton(footer[footerIdx]) && IsCommentsPaginatorButton(footer[footerIdx - 1])) {
+					SetCursorTarget(footer[footerIdx - 1]);
+					return true;
+				}
+				if (CanGoPreviousCommentsPage) {
+					_ = NavigateCommentsPageAsync(CommentsCurrentPage - 1);
+				}
+				return true;
+			}
+			return false;
+		}
+
+		if (matchesAction(ShortcutActions.NavRight)) {
+			if (IsCommentsPaginatorMode && ShowCommentsPaginatorBar) {
+				if (footerIdx >= 0 && footerIdx < footer.Count - 1 && IsCommentsPaginatorButton(footer[footerIdx]) && IsCommentsPaginatorButton(footer[footerIdx + 1])) {
+					SetCursorTarget(footer[footerIdx + 1]);
+					return true;
+				}
+				if (CanGoNextCommentsPage) {
+					_ = NavigateCommentsPageAsync(CommentsCurrentPage + 1);
+				}
+				return true;
+			}
+			return false;
+		}
+
 		if (matchesAction(ShortcutActions.NavUp)) {
 			if (onComment) {
 				if (TryScrollTallFocusedComment(down: false)) {
@@ -1305,6 +1666,9 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 					FocusCommentAtIndex(focusedCommentIndex + 1);
 				} else if (HasMoreComments) {
 					FocusLoadMoreItem();
+					if (IsCommentsInfiniteScrollMode && !isLoadingComments && !lastCommentLoadMoreFailed) {
+						_ = LoadCommentsPageAsync(targetPage: commentsEndPage + 1, replace: false);
+					}
 				} else if (footer.Count > 0) {
 					focusedCommentIndex = -1;
 					isLoadMoreFocused = false;
@@ -1332,6 +1696,18 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		if (matchesAction(ShortcutActions.NavConfirm)) {
 			if (onLoadMore) {
 				LoadMoreComments_Click(this, new RoutedEventArgs());
+				return true;
+			}
+			if (ReferenceEquals(keyboardFocusedTarget, CommentsPrevPageButton) && CanGoPreviousCommentsPage) {
+				_ = NavigateCommentsPageAsync(CommentsCurrentPage - 1);
+				return true;
+			}
+			if (ReferenceEquals(keyboardFocusedTarget, CommentsPageIndicatorButton)) {
+				CommentsPaginationPopup?.Show();
+				return true;
+			}
+			if (ReferenceEquals(keyboardFocusedTarget, CommentsNextPageButton) && CanGoNextCommentsPage) {
+				_ = NavigateCommentsPageAsync(CommentsCurrentPage + 1);
 				return true;
 			}
 			if (ReferenceEquals(keyboardFocusedTarget, DraftCommentTextBox)) {

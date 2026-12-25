@@ -37,8 +37,17 @@ public class AppSettingsModel {
 	public static double MinPostsPerPageDouble => MinPostsPerPage;
 	public static double MaxPostsPerPageDouble => MaxPostsPerPage;
 
+	public const int DefaultCommentsPerPage = 25;
+	public const int MinCommentsPerPage = 10;
+	public const int MaxCommentsPerPage = 320;
+	public static double MinCommentsPerPageDouble => MinCommentsPerPage;
+	public static double MaxCommentsPerPageDouble => MaxCommentsPerPage;
+
 	public static int NormalizePostsPerPage(int value) =>
 		value <= 0 ? DefaultPostsPerPage : Math.Clamp(value, MinPostsPerPage, MaxPostsPerPage);
+
+	public static int NormalizeCommentsPerPage(int value) =>
+		value <= 0 ? DefaultCommentsPerPage : Math.Clamp(value, MinCommentsPerPage, MaxCommentsPerPage);
 
 	public bool EnableTrayIcon { get; set; } = true;
 
@@ -46,7 +55,13 @@ public class AppSettingsModel {
 
 	public string Language { get; set; } = AppLanguageCodes.Auto;
 
+	public ListPaginationMode PostsPaginationMode { get; set; } = ListPaginationMode.Paginator;
+
 	public int PostsPerPage { get; set; } = DefaultPostsPerPage;
+
+	public ListPaginationMode CommentsPaginationMode { get; set; } = ListPaginationMode.Paginator;
+
+	public int CommentsPerPage { get; set; } = DefaultCommentsPerPage;
 
 	public double PostItemWidth { get; set; } = 396;
 

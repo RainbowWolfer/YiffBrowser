@@ -307,6 +307,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 	private readonly E621UserService userService;
 
 	private bool inViewport;
+	private bool inRetentionWindow = true;
 	private bool listActive = true;
 	private ListBoxItem? parentItem;
 	private DependencyPropertyDescriptor? parentPressedDescriptor;
@@ -377,26 +378,48 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 
 	private void SyncListActive() => listActive = !parentViewModel.CurrentHasPost || parentViewModel.CurrentPost?.ID == Post.ID;
 
-	public void SetInViewport(bool visible) {
-		if (inViewport == visible) {
+	public void SetInViewport(bool visible) => SetViewportBand(visible, inRetention: visible);
+
+	public void SetViewportBand(bool visible, bool inRetention) {
+		bool effectiveRetention = visible || inRetention;
+		if (inViewport == visible && inRetentionWindow == effectiveRetention) {
 			return;
 		}
 
 		inViewport = visible;
+		inRetentionWindow = effectiveRetention;
 		IsInViewport = visible;
 		UpdateLoad();
 	}
+
+	public bool HasLoadedMedia => BitmapImage != null || GifImage != null;
 
 	private void UpdateLoad() {
 		bool keepForDetail = parentViewModel.CurrentPost?.ID == Post.ID;
 		if (!listActive || (!inViewport && !keepForDetail)) {
 			if (!keepForDetail) {
-				ImageLoader.Pause();
+				if (!inRetentionWindow) {
+					ReleaseFarOffscreenMedia();
+				} else {
+					ImageLoader.Pause();
+				}
 			}
 			return;
 		}
 
 		ImageLoader.Initialize(MediaDownloadPriority.Visible);
+	}
+
+	internal void ReleaseFarOffscreenMedia() {
+		ImageLoader.SuspendOffscreen();
+		if (BitmapImage != null || GifImage != null) {
+			BitmapImage = null;
+			GifImage = null;
+			if (LoadingStatus == PostLoadingStatus.HasCompleted) {
+				LoadingStatus = PostLoadingStatus.NotStarted;
+				LoadingStageText = LocalizationService.Instance.GetString(LocKeys.CacheStage_Waiting);
+			}
+		}
 	}
 
 	private void ViewConfigService_PostItemSizeChanged(IViewConfigService sender, EventArgs args) => CalculateSpans();

@@ -61,6 +61,10 @@
 			"Overlay": "Fluff Curtain",
 			"Blur": "Squinty Blur"
 		},
+		"ListPaginationMode": {
+			"Paginator": "Page Piles",
+			"InfiniteScroll": "Endless Zoomies"
+		},
 		"FileCollisionBehaviorType": {
 			"Skip": "Sniff & Skip",
 			"SkipIfSameSize": "Skip Same Chonk",
@@ -363,8 +367,17 @@
 		"Browsing": {
 			"Tab": "Sniffing",
 			"SectionPagination": "PILE SIZE",
+			"PostsPaginationMode": {
+				"Title": "Arties browsing style"
+			},
 			"PostsPerPage": {
 				"Title": "Arties per page"
+			},
+			"CommentsPaginationMode": {
+				"Title": "Barks browsing style"
+			},
+			"CommentsPerPage": {
+				"Title": "Barks per page"
 			}
 		},
 		"Video": {

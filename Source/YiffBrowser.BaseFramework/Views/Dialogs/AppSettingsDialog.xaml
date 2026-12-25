@@ -474,15 +474,35 @@
 						<StackPanel>
 							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Search_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_SectionPagination}}"/>
 
-							<DockPanel LastChildFill="True">
-								<StackPanel
+							<DockPanel Margin="0,0,0,10" LastChildFill="True">
+								<hc:ComboBox
+									AutomationProperties.AutomationId="PostsPaginationModeComboBox"
+									MinWidth="180"
+									VerticalAlignment="Center"
+									DisplayMemberPath="Display"
+									DockPanel.Dock="Right"
+									ItemsSource="{loc:EnumItems EnumType={x:Type enums:ListPaginationMode}}"
+									SelectedValue="{Binding Model.PostsPaginationMode, Mode=TwoWay}"
+									SelectedValuePath="Value"/>
+								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_PostsPaginationMode_Title}}"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_PostsPaginationMode_Hint}}"/>
+								</StackPanel>
+							</DockPanel>
+
+							<DockPanel Margin="0,0,0,10" LastChildFill="True">
+								<Grid
 									Width="180"
 									VerticalAlignment="Center"
-									DockPanel.Dock="Right"
-									Orientation="Horizontal">
+									DockPanel.Dock="Right">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="*"/>
+										<ColumnDefinition Width="6"/>
+										<ColumnDefinition Width="30"/>
+									</Grid.ColumnDefinitions>
 									<hc:NumericUpDown
 										AutomationProperties.AutomationId="PostsPerPageUpDown"
-										Width="144"
+										Grid.Column="0"
 										VerticalAlignment="Center"
 										Minimum="{x:Static services:AppSettingsModel.MinPostsPerPageDouble}"
 										Maximum="{x:Static services:AppSettingsModel.MaxPostsPerPageDouble}"
@@ -491,8 +511,8 @@
 									<wpf:MenuButton
 										AutomationProperties.AutomationId="PostsPerPagePresetsButton"
 										Style="{StaticResource Button.Custom.Icon}"
+										Grid.Column="2"
 										Width="30"
-										Margin="6,0,0,0"
 										Padding="0"
 										VerticalAlignment="Center"
 										Focusable="False"
@@ -510,10 +530,73 @@
 											</ContextMenu>
 										</wpf:MenuButton.ContextMenu>
 									</wpf:MenuButton>
-								</StackPanel>
+								</Grid>
 								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
 									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_PostsPerPage_Title}}"/>
 									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_PostsPerPage_Hint}}"/>
+								</StackPanel>
+							</DockPanel>
+
+							<DockPanel Margin="0,0,0,10" LastChildFill="True">
+								<hc:ComboBox
+									AutomationProperties.AutomationId="CommentsPaginationModeComboBox"
+									MinWidth="180"
+									VerticalAlignment="Center"
+									DisplayMemberPath="Display"
+									DockPanel.Dock="Right"
+									ItemsSource="{loc:EnumItems EnumType={x:Type enums:ListPaginationMode}}"
+									SelectedValue="{Binding Model.CommentsPaginationMode, Mode=TwoWay}"
+									SelectedValuePath="Value"/>
+								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_CommentsPaginationMode_Title}}"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_CommentsPaginationMode_Hint}}"/>
+								</StackPanel>
+							</DockPanel>
+
+							<DockPanel LastChildFill="True">
+								<Grid
+									Width="180"
+									VerticalAlignment="Center"
+									DockPanel.Dock="Right">
+									<Grid.ColumnDefinitions>
+										<ColumnDefinition Width="*"/>
+										<ColumnDefinition Width="6"/>
+										<ColumnDefinition Width="30"/>
+									</Grid.ColumnDefinitions>
+									<hc:NumericUpDown
+										AutomationProperties.AutomationId="CommentsPerPageUpDown"
+										Grid.Column="0"
+										VerticalAlignment="Center"
+										Minimum="{x:Static services:AppSettingsModel.MinCommentsPerPageDouble}"
+										Maximum="{x:Static services:AppSettingsModel.MaxCommentsPerPageDouble}"
+										Increment="25"
+										Value="{Binding CommentsPerPage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+									<wpf:MenuButton
+										AutomationProperties.AutomationId="CommentsPerPagePresetsButton"
+										Style="{StaticResource Button.Custom.Icon}"
+										Grid.Column="2"
+										Width="30"
+										Padding="0"
+										VerticalAlignment="Center"
+										Focusable="False"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_CommonPresets}}">
+										<icons:IconView Icon="ChevronDown_Regular"/>
+										<wpf:MenuButton.ContextMenu>
+											<ContextMenu Style="{DynamicResource ContextMenu.Custom}" DataContext="{Binding Source={StaticResource ViewModel}, Path=Data}" ItemsSource="{Binding AvailableCommentsPerPagePresets}">
+												<ContextMenu.ItemContainerStyle>
+													<Style TargetType="MenuItem" BasedOn="{StaticResource MenuItem.Custom}">
+														<Setter Property="Header" Value="{Binding Label}"/>
+														<Setter Property="Command" Value="{Binding Source={StaticResource ViewModel}, Path=Data.ApplyCommentsPerPagePresetCommand}"/>
+														<Setter Property="CommandParameter" Value="{Binding}"/>
+													</Style>
+												</ContextMenu.ItemContainerStyle>
+											</ContextMenu>
+										</wpf:MenuButton.ContextMenu>
+									</wpf:MenuButton>
+								</Grid>
+								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_CommentsPerPage_Title}}"/>
+									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_CommentsPerPage_Hint}}"/>
 								</StackPanel>
 							</DockPanel>
 

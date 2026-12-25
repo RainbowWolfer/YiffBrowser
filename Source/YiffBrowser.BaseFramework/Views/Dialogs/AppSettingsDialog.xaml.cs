@@ -149,6 +149,9 @@ public class AppSettingsDialogViewModel(
 		AvailablePostsPerPagePresets = BuildPostsPerPagePresets();
 		RaisePropertyChanged(nameof(AvailablePostsPerPagePresets));
 
+		AvailableCommentsPerPagePresets = BuildCommentsPerPagePresets();
+		RaisePropertyChanged(nameof(AvailableCommentsPerPagePresets));
+
 		foreach (ShortcutScopeFilterOption option in ShortcutScopeFilters) {
 			option.RefreshDisplay();
 		}
@@ -171,6 +174,15 @@ public class AppSettingsDialogViewModel(
 		new(150, "150"),
 		new(200, "200"),
 		new(AppSettingsModel.MaxPostsPerPage, localizationService.Format(LocKeys.Settings_Browsing_PostsPerPage_PresetMax, AppSettingsModel.MaxPostsPerPage)),
+	];
+
+	private IReadOnlyList<PostsPerPagePreset> BuildCommentsPerPagePresets() => [
+		new(20, "20"),
+		new(AppSettingsModel.DefaultCommentsPerPage, localizationService.Format(LocKeys.Settings_Browsing_CommentsPerPage_PresetDefault, AppSettingsModel.DefaultCommentsPerPage)),
+		new(50, "50"),
+		new(75, "75"),
+		new(100, "100"),
+		new(AppSettingsModel.MaxCommentsPerPage, localizationService.Format(LocKeys.Settings_Browsing_CommentsPerPage_PresetMax, AppSettingsModel.MaxCommentsPerPage)),
 	];
 
 	public string StorageModeTitle => AppFolderConfig.IsPortableMode
@@ -330,6 +342,8 @@ public class AppSettingsDialogViewModel(
 
 	public IReadOnlyList<PostsPerPagePreset> AvailablePostsPerPagePresets { get; private set; } = [];
 
+	public IReadOnlyList<PostsPerPagePreset> AvailableCommentsPerPagePresets { get; private set; } = [];
+
 	public int PostsPerPage {
 		get => GetProperty(() => PostsPerPage);
 		set {
@@ -340,11 +354,29 @@ public class AppSettingsDialogViewModel(
 		}
 	}
 
+	public int CommentsPerPage {
+		get => GetProperty(() => CommentsPerPage);
+		set {
+			int clamped = Math.Clamp(value, AppSettingsModel.MinCommentsPerPage, AppSettingsModel.MaxCommentsPerPage);
+			if (SetProperty(() => CommentsPerPage, clamped) && Model is not null) {
+				Model.CommentsPerPage = clamped;
+			}
+		}
+	}
+
 	private DelegateCommand<PostsPerPagePreset>? applyPostsPerPagePresetCommand;
 	public IDelegateCommand ApplyPostsPerPagePresetCommand => applyPostsPerPagePresetCommand ??= new(ApplyPostsPerPagePreset);
 	private void ApplyPostsPerPagePreset(PostsPerPagePreset? preset) {
 		if (preset != null) {
 			PostsPerPage = preset.Value;
+		}
+	}
+
+	private DelegateCommand<PostsPerPagePreset>? applyCommentsPerPagePresetCommand;
+	public IDelegateCommand ApplyCommentsPerPagePresetCommand => applyCommentsPerPagePresetCommand ??= new(ApplyCommentsPerPagePreset);
+	private void ApplyCommentsPerPagePreset(PostsPerPagePreset? preset) {
+		if (preset != null) {
+			CommentsPerPage = preset.Value;
 		}
 	}
 
@@ -438,6 +470,7 @@ public class AppSettingsDialogViewModel(
 		isLanguageCommitted = false;
 
 		AvailablePostsPerPagePresets = BuildPostsPerPagePresets();
+		AvailableCommentsPerPagePresets = BuildCommentsPerPagePresets();
 		DialogTitle = localizationService.Format(LocKeys.Settings_DialogTitle, AppConfig.DisplayAppName);
 
 		if (Parameter is string tabName && string.Equals(tabName, "Shortcuts", StringComparison.OrdinalIgnoreCase)) {
@@ -456,6 +489,8 @@ public class AppSettingsDialogViewModel(
 		suppressLanguagePreview = false;
 		PostsPerPage = AppSettingsModel.NormalizePostsPerPage(Model.PostsPerPage);
 		Model.PostsPerPage = PostsPerPage;
+		CommentsPerPage = AppSettingsModel.NormalizeCommentsPerPage(Model.CommentsPerPage);
+		Model.CommentsPerPage = CommentsPerPage;
 		ProxyMode = Model.ProxyMode;
 		FileNameTemplate = Model.FileNameTemplate.IsBlank() ? "<id>" : Model.FileNameTemplate;
 		EnableMediaCache = Model.EnableMediaCache;
@@ -725,6 +760,7 @@ public class AppSettingsDialogViewModel(
 		try {
 			Model.Language = SelectedLanguage;
 			Model.PostsPerPage = AppSettingsModel.NormalizePostsPerPage(PostsPerPage);
+			Model.CommentsPerPage = AppSettingsModel.NormalizeCommentsPerPage(CommentsPerPage);
 			Model.ProxyMode = ProxyMode;
 			Model.FileNameTemplate = FileNameTemplate;
 			Model.EnableMediaCache = EnableMediaCache;

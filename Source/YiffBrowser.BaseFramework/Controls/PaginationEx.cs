@@ -1,4 +1,4 @@
-﻿using HandyControl.Controls;
+﻿﻿using HandyControl.Controls;
 using RW.Icons;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,6 +12,18 @@ using YiffBrowser.Strings;
 namespace YiffBrowser.BaseFramework.Controls;
 
 public class PaginationEx : Pagination {
+
+	public bool AllowOpenInNewTab {
+		get => (bool)GetValue(AllowOpenInNewTabProperty);
+		set => SetValue(AllowOpenInNewTabProperty, value);
+	}
+
+	public static readonly DependencyProperty AllowOpenInNewTabProperty = DependencyProperty.Register(
+		nameof(AllowOpenInNewTab),
+		typeof(bool),
+		typeof(PaginationEx),
+		new PropertyMetadata(true)
+	);
 
 	/// <summary>
 	/// Raised when the user requests opening a specific page in a new tab via right-click context menu
@@ -48,12 +60,18 @@ public class PaginationEx : Pagination {
 	}
 
 	private void PaginationEx_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
+		if (!AllowOpenInNewTab) {
+			return;
+		}
 		if (e.ChangedButton == MouseButton.Middle && TryResolvePageButton(e.OriginalSource as DependencyObject, out _, out _)) {
 			e.Handled = true;
 		}
 	}
 
 	private void PaginationEx_PreviewMouseUp(object sender, MouseButtonEventArgs e) {
+		if (!AllowOpenInNewTab) {
+			return;
+		}
 		if (e.ChangedButton == MouseButton.Middle && TryResolvePageButton(e.OriginalSource as DependencyObject, out int page, out _)) {
 			e.Handled = true;
 			OpenPageInNewTabRequested?.Invoke(page, false);
@@ -61,6 +79,9 @@ public class PaginationEx : Pagination {
 	}
 
 	private void PaginationEx_PreviewMouseRightButtonUp(object sender, MouseButtonEventArgs e) {
+		if (!AllowOpenInNewTab) {
+			return;
+		}
 		if (!TryResolvePageButton(e.OriginalSource as DependencyObject, out int page, out ButtonBase? button) || button == null) {
 			return;
 		}

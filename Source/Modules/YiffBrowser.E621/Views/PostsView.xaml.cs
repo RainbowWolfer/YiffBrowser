@@ -50,14 +50,19 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		DataContext = viewModel;
 
 		Pagination.OpenPageInNewTabRequested += OnPaginationOpenPageInNewTabRequested;
+		PostsListBox.NearBottomScrolled += OnPostsListBoxNearBottomScrolled;
 	}
 
 	public void Dispose() {
+		PostsListBox.NearBottomScrolled -= OnPostsListBoxNearBottomScrolled;
 		Pagination.OpenPageInNewTabRequested -= OnPaginationOpenPageInNewTabRequested;
 		VideoDisplayer.ReleaseIn(this);
 		PostDetailView.DisposeIn(this);
 		viewModel.Dispose();
 	}
+
+	private void OnPostsListBoxNearBottomScrolled(object? sender, EventArgs e) =>
+		viewModel.OnNearBottomScrolled();
 
 	private void OnPaginationOpenPageInNewTabRequested(int page, bool activate) =>
 		viewModel.OpenSpecificPageInNewTab(page, activate);
@@ -376,8 +381,132 @@ internal class PostsViewModel(
 	/// <summary>e621 refuses numbered pages past this.</summary>
 	public const int SiteMaxPage = E621API.MaxNumberedPages;
 	public static double SiteMaxPageDouble = SiteMaxPage;
+	public const int InfiniteScrollBatchPauseThreshold = 15;
 
 	private bool lastPageWasFull;
+	private int loadedStartPage = 1;
+	private int loadedEndPage = 1;
+	private int continuousAutoAppendedPages;
+	private ListPaginationMode activePaginationMode = ListPaginationMode.Paginator;
+	private readonly Dictionary<int, int> postPageById = [];
+	private CancellationTokenSource? appendPageCts;
+
+	public ListPaginationMode PostsPaginationMode =>
+		Enum.IsDefined(typeof(ListPaginationMode), appSettingsService.Model.PostsPaginationMode)
+			? appSettingsService.Model.PostsPaginationMode
+			: ListPaginationMode.Paginator;
+
+	public bool IsPaginatorMode => PostsPaginationMode == ListPaginationMode.Paginator;
+	public bool IsInfiniteScrollMode => PostsPaginationMode == ListPaginationMode.InfiniteScroll;
+
+	public int LoadedStartPage => loadedStartPage;
+	public int LoadedEndPage => loadedEndPage;
+
+	public string CurrentPageDisplayText =>
+		IsInfiniteScrollMode && loadedEndPage > loadedStartPage
+			? LocalizationService.Instance.Format(LocKeys.E621_Posts_PageRangeFormat, loadedStartPage, loadedEndPage)
+			: CurrentPage.ToString();
+
+	public string DownloadCurrentOrLoadedHeader =>
+		LocalizationService.Instance.GetString(
+			IsInfiniteScrollMode ? LocKeys.E621_Posts_DownloadLoadedPosts : LocKeys.E621_Posts_DownloadCurrentPage);
+
+	public string DownloadOverlayTitle =>
+		DownloadMode == DownloadMode.DownloadCurrentPage && IsInfiniteScrollMode
+			? LocalizationService.Instance.GetString(LocKeys.E621_Posts_DownloadLoadedPosts)
+			: DownloadMode.GetEnumDisplay();
+
+	public bool IsAppendingPosts {
+		get => GetProperty(() => IsAppendingPosts);
+		private set {
+			if (SetProperty(() => IsAppendingPosts, value)) {
+				RaiseInfiniteScrollUi();
+			}
+		}
+	}
+
+	public bool LastAppendFailed {
+		get => GetProperty(() => LastAppendFailed);
+		private set {
+			if (SetProperty(() => LastAppendFailed, value)) {
+				RaiseInfiniteScrollUi();
+			}
+		}
+	}
+
+	public bool IsFooterKeyboardFocused {
+		get => GetProperty(() => IsFooterKeyboardFocused);
+		private set => SetProperty(() => IsFooterKeyboardFocused, value);
+	}
+
+	public bool HasMorePagesToAppend {
+		get {
+			if (Items.Count == 0 && TabItem?.Posts.Count == 0) {
+				return false;
+			}
+			int nextPage = loadedEndPage + 1;
+			if (UsesLocalOrderedPagination) {
+				return MaxPage > 0 && nextPage <= MaxPage;
+			}
+			if (!lastPageWasFull) {
+				return false;
+			}
+			int maxAllowed = MaxPage > 0 ? MaxPage : (IsMaxPageKnown ? 1 : SiteMaxPage);
+			return nextPage <= maxAllowed;
+		}
+	}
+
+	public bool IsInfiniteBatchPaused =>
+		IsInfiniteScrollMode
+		&& HasMorePagesToAppend
+		&& continuousAutoAppendedPages >= InfiniteScrollBatchPauseThreshold;
+
+	public bool ShowInfiniteScrollFooter =>
+		IsInfiniteScrollMode
+		&& Items.Count > 0
+		&& (HasMorePagesToAppend || IsAppendingPosts || LastAppendFailed);
+
+	public bool CanClickInfiniteScrollFooter =>
+		ShowInfiniteScrollFooter && !IsAppendingPosts;
+
+	public string InfiniteScrollFooterText {
+		get {
+			LocalizationService loc = LocalizationService.Instance;
+			if (IsAppendingPosts) {
+				return loc.GetString(LocKeys.E621_Posts_LoadingMorePosts);
+			}
+			if (LastAppendFailed) {
+				return loc.GetString(LocKeys.E621_Posts_LoadMorePostsFailed);
+			}
+			if (IsInfiniteBatchPaused) {
+				int pagesLoaded = Math.Max(1, loadedEndPage - loadedStartPage + 1);
+				return loc.Format(LocKeys.E621_Posts_InfiniteBatchLimitContinue, pagesLoaded);
+			}
+			return loc.GetString(LocKeys.E621_Posts_LoadMorePosts);
+		}
+	}
+
+	private AsyncCommand? loadMorePostsCommand;
+	public ICommand LoadMorePostsCommand => loadMorePostsCommand ??= new AsyncCommand(
+		() => AppendNextPageAsync(manualTrigger: true),
+		() => CanClickInfiniteScrollFooter);
+
+	private void RaiseInfiniteScrollUi() {
+		RaisePropertyChanged(() => PostsPaginationMode);
+		RaisePropertyChanged(() => IsPaginatorMode);
+		RaisePropertyChanged(() => IsInfiniteScrollMode);
+		RaisePropertyChanged(() => LoadedStartPage);
+		RaisePropertyChanged(() => LoadedEndPage);
+		RaisePropertyChanged(() => CurrentPageDisplayText);
+		RaisePropertyChanged(() => DownloadCurrentOrLoadedHeader);
+		RaisePropertyChanged(() => DownloadOverlayTitle);
+		RaisePropertyChanged(() => HasMorePagesToAppend);
+		RaisePropertyChanged(() => IsInfiniteBatchPaused);
+		RaisePropertyChanged(() => ShowInfiniteScrollFooter);
+		RaisePropertyChanged(() => CanClickInfiniteScrollFooter);
+		RaisePropertyChanged(() => InfiniteScrollFooterText);
+		loadMorePostsCommand?.RaiseCanExecuteChanged();
+	}
 
 	private bool UsesLocalOrderedPagination => IsPoolTab || IsSetTab || IsCollectionTab;
 
@@ -393,7 +522,8 @@ internal class PostsViewModel(
 			if (IsMaxPageKnown) {
 				return 1;
 			}
-			return Math.Clamp(CurrentPage + (lastPageWasFull ? 1 : 0), 1, SiteMaxPage);
+			int highestPage = Math.Max(CurrentPage, loadedEndPage);
+			return Math.Clamp(highestPage + (lastPageWasFull ? 1 : 0), 1, SiteMaxPage);
 		}
 	}
 
@@ -404,6 +534,7 @@ internal class PostsViewModel(
 			int clamped = NumberHelper.Clamp(value, 1, upperBound);
 			int previous = GetProperty(() => CurrentPage);
 			SetProperty(() => CurrentPage, clamped);
+			RaisePropertyChanged(() => CurrentPageDisplayText);
 			RaisePropertyChanged(() => CanGoLeft);
 			RaisePropertyChanged(() => CanGoRight);
 			RaisePropertyChanged(() => PaginationMaxPage);
@@ -518,10 +649,28 @@ internal class PostsViewModel(
 		}
 	}
 
+	internal int ResolveActiveViewportPage(PostCardListBox? listBox = null) {
+		if (CurrentPost != null && postPageById.TryGetValue(CurrentPost.ID, out int detailPage) && detailPage >= 1) {
+			return detailPage;
+		}
+		PostCardListBox? resolvedListBox = listBox ?? PostsListBoxService?.Object;
+		if (resolvedListBox?.GetFirstVisibleCard() is { Post.ID: int visiblePostId }
+			&& postPageById.TryGetValue(visiblePostId, out int visiblePage)
+			&& visiblePage >= 1) {
+			return visiblePage;
+		}
+		return CurrentPage;
+	}
+
 	internal TabSessionState CaptureSessionState(PostTabItem tabItem, DependencyObject hostRoot) {
+		PostCardListBox? listBox = PostsListBoxService?.Object;
+		int sessionPage = IsInfiniteScrollMode && loadedEndPage > loadedStartPage
+			? ResolveActiveViewportPage(listBox)
+			: CurrentPage;
+
 		TabSessionState state = new() {
 			Tags = tabItem.Tags,
-			CurrentPage = CurrentPage,
+			CurrentPage = sessionPage,
 			Kind = (int)tabItem.Kind,
 			PoolId = tabItem.PoolId,
 			SetId = tabItem.SetId,
@@ -537,7 +686,8 @@ internal class PostsViewModel(
 			return state;
 		}
 
-		if (PostsListBoxService?.Object is { } listBox && FindScrollViewer(listBox) is { } sv && sv.VerticalOffset > 0.5) {
+		bool sameAsStartPage = sessionPage == loadedStartPage;
+		if (sameAsStartPage && listBox != null && FindScrollViewer(listBox) is { } sv && sv.VerticalOffset > 0.5) {
 			state.ListScrollOffset = sv.VerticalOffset;
 		}
 
@@ -782,7 +932,11 @@ internal class PostsViewModel(
 
 	public DownloadMode DownloadMode {
 		get => GetProperty(() => DownloadMode);
-		set => SetProperty(() => DownloadMode, value);
+		set {
+			if (SetProperty(() => DownloadMode, value)) {
+				RaisePropertyChanged(() => DownloadOverlayTitle);
+			}
+		}
 	}
 
 	public DownloadConfigViewModel? DownloadConfig {
@@ -833,6 +987,7 @@ internal class PostsViewModel(
 			RaisePropertyChanged(() => NextPageBackgroundTabHeader);
 			RaisePropertyChanged(() => JumpPageNewTabHeader);
 			RaisePropertyChanged(() => JumpPageBackgroundTabHeader);
+			RaiseInfiniteScrollUi();
 			RaisePropertyChanged(() => EmptyTip);
 			RaiseMaintenanceProperties();
 			RaiseCollectionHeader();
@@ -860,7 +1015,10 @@ internal class PostsViewModel(
 
 		ModuleType = postTabItem.ViewParameter.ModuleType;
 
+		activePaginationMode = PostsPaginationMode;
 		CurrentPage = postTabItem.InitialPage;
+		loadedStartPage = CurrentPage;
+		loadedEndPage = CurrentPage;
 
 		RaiseCollectionHeader();
 		RaiseMaintenanceProperties();
@@ -1002,6 +1160,11 @@ internal class PostsViewModel(
 		}
 		UnsubscribeTagLists();
 		UnsubscribeCollections();
+		if (appendPageCts is { } aCts) {
+			appendPageCts = null;
+			aCts.Cancel();
+			aCts.Dispose();
+		}
 		if (paginationLoadingCts is { } pCts) {
 			paginationLoadingCts = null;
 			pCts.Cancel();
@@ -1022,6 +1185,7 @@ internal class PostsViewModel(
 		Items.Clear();
 		SelectedItems.Clear();
 		VisiblePosts.Clear();
+		postPageById.Clear();
 	}
 
 	private void SubscribeTagLists() {
@@ -1242,6 +1406,36 @@ internal class PostsViewModel(
 
 			foreach (PostCardControl card in Items) {
 				card.GifAutoPlayType = args.Model.GifAutoPlayType;
+			}
+
+			ListPaginationMode newMode = PostsPaginationMode;
+			if (activePaginationMode != newMode) {
+				activePaginationMode = newMode;
+				IsFooterKeyboardFocused = false;
+				LastAppendFailed = false;
+				if (appendPageCts is { } aCts) {
+					appendPageCts = null;
+					aCts.Cancel();
+					aCts.Dispose();
+				}
+				IsAppendingPosts = false;
+
+				if (newMode == ListPaginationMode.InfiniteScroll) {
+					loadedStartPage = CurrentPage;
+					loadedEndPage = CurrentPage;
+					continuousAutoAppendedPages = 0;
+					RaiseInfiniteScrollUi();
+				} else {
+					if (loadedEndPage > loadedStartPage) {
+						int targetPage = ResolveActiveViewportPage();
+						CurrentPage = targetPage;
+						Refresh(reloadPageCount: false, resetScroll: true);
+						return;
+					}
+					RaiseInfiniteScrollUi();
+				}
+			} else {
+				RaiseInfiniteScrollUi();
 			}
 
 			QueueTagListSync();
@@ -1810,6 +2004,11 @@ internal class PostsViewModel(
 		if (disposed) {
 			return;
 		}
+		if (appendPageCts is { } oldAppendCts) {
+			appendPageCts = null;
+			oldAppendCts.Cancel();
+			oldAppendCts.Dispose();
+		}
 		if (paginationLoadingCts is { } oldCts) {
 			paginationLoadingCts = null;
 			oldCts.Cancel();
@@ -1819,6 +2018,13 @@ internal class PostsViewModel(
 		CancellationToken token = paginationLoadingCts.Token;
 
 		StopMaintenanceAutoRetry();
+		IsAppendingPosts = false;
+		LastAppendFailed = false;
+		IsFooterKeyboardFocused = false;
+		continuousAutoAppendedPages = 0;
+		activePaginationMode = PostsPaginationMode;
+		loadedStartPage = CurrentPage;
+		loadedEndPage = CurrentPage;
 		TabItem.LoadingStatus.Initialize();
 		IsMultiSelecting = false;
 		if (resetScroll) {
@@ -1832,6 +2038,7 @@ internal class PostsViewModel(
 			Items.Clear();
 			TabItem.Posts.Clear();
 			VisiblePosts.Clear();
+			postPageById.Clear();
 
 			int pageLimit = ResolvePostsPerPage();
 			loadedPageLimit = pageLimit;
@@ -1869,9 +2076,12 @@ internal class PostsViewModel(
 					continue;
 				}
 
+				postPageById[post.ID] = CurrentPage;
 				TabItem.Posts.Add(post);
 			}
 
+			loadedStartPage = CurrentPage;
+			loadedEndPage = CurrentPage;
 			SyncCardsWithTagLists();
 
 			if (PostsListBoxService?.Object is { } list) {
@@ -1880,6 +2090,7 @@ internal class PostsViewModel(
 			DownloadIndexVersion++;
 			RaiseCollectionHeader();
 			RaiseSelectionCommandsCanExecuteChanged();
+			RaiseInfiniteScrollUi();
 			RaisePropertyChanged(() => IsEmptyResult);
 			if (Items.Count == 0) {
 				EmptyTip = SearchTipsHelper.GetRandom(EmptyTip);
@@ -2119,7 +2330,207 @@ internal class PostsViewModel(
 		return null;
 	}
 
+	internal void OnNearBottomScrolled() {
+		if (!IsInfiniteScrollMode
+			|| disposed
+			|| IsAppendingPosts
+			|| TabItem?.LoadingStatus.ShowLoading == true
+			|| LastAppendFailed
+			|| IsInfiniteBatchPaused
+			|| !HasMorePagesToAppend) {
+			return;
+		}
+
+		_ = AppendNextPageAsync(manualTrigger: false);
+	}
+
+	internal async Task<bool> AppendNextPageAsync(bool manualTrigger = false, bool advanceKeyboardCursorOnComplete = false) {
+		if (disposed
+			|| !IsInfiniteScrollMode
+			|| IsAppendingPosts
+			|| TabItem == null
+			|| TabItem.LoadingStatus.ShowLoading
+			|| !HasMorePagesToAppend) {
+			return false;
+		}
+
+		if (manualTrigger) {
+			continuousAutoAppendedPages = 0;
+		} else if (IsInfiniteBatchPaused || LastAppendFailed) {
+			return false;
+		}
+
+		if (appendPageCts is { } oldCts) {
+			appendPageCts = null;
+			oldCts.Cancel();
+			oldCts.Dispose();
+		}
+		CancellationTokenSource cts = paginationLoadingCts != null
+			? CancellationTokenSource.CreateLinkedTokenSource(paginationLoadingCts.Token)
+			: new CancellationTokenSource();
+		appendPageCts = cts;
+		CancellationToken token = cts.Token;
+
+		int nextPage = loadedEndPage + 1;
+		int pageLimit = loadedPageLimit > 0 ? loadedPageLimit : ResolvePostsPerPage();
+		int previousItemsCount = Items.Count;
+		IsAppendingPosts = true;
+		LastAppendFailed = false;
+		try {
+			E621Post[] posts = await FetchSpecificPagePostsAsync(nextPage, pageLimit, token);
+			token.ThrowIfCancellationRequested();
+
+			HashSet<int> existingIds = [.. TabItem.Posts.Select(p => p.ID)];
+			int addedCount = 0;
+			foreach (E621Post post in posts) {
+				if (post.HasNoValidURLs()) {
+					continue;
+				}
+				if (existingIds.Add(post.ID)) {
+					postPageById[post.ID] = nextPage;
+					TabItem.Posts.Add(post);
+					addedCount++;
+				}
+			}
+
+			loadedEndPage = nextPage;
+			if (!manualTrigger) {
+				continuousAutoAppendedPages++;
+			}
+
+			if (!UsesLocalOrderedPagination) {
+				lastPageWasFull = posts.Length >= pageLimit;
+				if (!lastPageWasFull) {
+					int actualFinalPage = posts.Length == 0 ? Math.Max(1, nextPage - 1) : nextPage;
+					if (MaxPage == 0 || actualFinalPage < MaxPage) {
+						MaxPage = actualFinalPage;
+					}
+					IsMaxPageKnown = true;
+				}
+			}
+
+			if (addedCount > 0) {
+				SyncCardsWithTagLists();
+				UpdateMultiSelectingText();
+				RaiseSelectionCommandsCanExecuteChanged();
+				PostsListBoxService?.Object?.ScheduleRefreshDownloadVisibility();
+			}
+
+			IsFooterKeyboardFocused = false;
+			RaisePropertyChanged(() => PaginationMaxPage);
+			RaiseInfiniteScrollUi();
+			TabItem.ParentViewModel.ScheduleSessionSave();
+
+			if (advanceKeyboardCursorOnComplete && Items.Count > previousItemsCount && PostsListBoxService?.Object is { } listBox) {
+				_ = ResolveUiDispatcher()?.BeginInvoke(() => {
+					if (!disposed && CurrentPost == null) {
+						if (!listBox.MoveKeyboardCursor(NavDirection.Down)) {
+							listBox.SetKeyboardCursorIndex(previousItemsCount, bringIntoView: true, focusContainer: true);
+						}
+					}
+				}, DispatcherPriority.Loaded);
+			}
+
+			return addedCount > 0;
+		} catch (OperationCanceledException) {
+			return false;
+		} catch (Exception ex) {
+			Log.Warn(ex, "Failed to append posts page {Page}", nextPage);
+			if (!token.IsCancellationRequested) {
+				LastAppendFailed = true;
+				TabItem.ParentViewModel.ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_Posts_LoadErrorTitle));
+			}
+			return false;
+		} finally {
+			if (ReferenceEquals(appendPageCts, cts)) {
+				IsAppendingPosts = false;
+				RaiseInfiniteScrollUi();
+			}
+		}
+	}
+
+	private async Task<E621Post[]> FetchSpecificPagePostsAsync(int page, int pageLimit, CancellationToken token) {
+		if (TabItem.Kind == PostTabKind.Pool) {
+			int[] ids = TabItem.Pool?.PostIDs?.ToArray() ?? [];
+			return await FetchOrderedIdsSliceAsync(ids, page, pageLimit, token);
+		}
+		if (TabItem.Kind == PostTabKind.Set) {
+			int[] ids = TabItem.PostSet?.PostIds?.ToArray() ?? [];
+			return await FetchOrderedIdsSliceAsync(ids, page, pageLimit, token);
+		}
+		if (TabItem.Kind == PostTabKind.Collection) {
+			int[] ids = !string.IsNullOrWhiteSpace(TabItem.CollectionId)
+				? (LocalCollectionService.Get(ModuleType).FindById(TabItem.CollectionId)?.PostIds.ToArray() ?? [])
+				: TabItem.PinnedPostIds.ToArray();
+			return await FetchOrderedIdsSliceAsync(ids, page, pageLimit, token);
+		}
+
+		return await TabItem.Api.GetPostsByTagsAsync(new E621PostParameters {
+			Tags = TabItem.Tags,
+			Page = page,
+			PageLimit = pageLimit,
+		}, token);
+	}
+
+	private async Task<E621Post[]> FetchOrderedIdsSliceAsync(int[] ids, int page, int pageLimit, CancellationToken token) {
+		int skip = Math.Max(0, (page - 1) * pageLimit);
+		int[] pageIds = ids.Skip(skip).Take(pageLimit).ToArray();
+		if (pageIds.Length == 0) {
+			await Task.Yield();
+			return [];
+		}
+		return await TabItem.Api.GetPostsByIdsAsync(pageIds, token);
+	}
+
+	internal bool TryAdvanceFromBottomByKeyboard(PostCardListBox listBox) {
+		if (!IsInfiniteScrollMode) {
+			return false;
+		}
+
+		if (listBox.ScrollViewer is { } sv) {
+			LeftHandNavigationHelper.ScrollBy(sv, 0, LeftHandNavigationHelper.DirectionalScrollStep);
+		}
+
+		if (!HasMorePagesToAppend && !LastAppendFailed) {
+			return false;
+		}
+
+		if (!IsInfiniteBatchPaused && !LastAppendFailed) {
+			if (!IsAppendingPosts) {
+				_ = AppendNextPageAsync(manualTrigger: false, advanceKeyboardCursorOnComplete: true);
+			}
+			return true;
+		}
+
+		if (ShowInfiniteScrollFooter) {
+			IsFooterKeyboardFocused = true;
+			if (listBox.ScrollViewer is { } viewer) {
+				LeftHandNavigationHelper.ScrollToBottom(viewer);
+			}
+			return true;
+		}
+
+		return false;
+	}
+
+	internal bool TryStepUpFromFooterByKeyboard(PostCardListBox listBox) {
+		if (!IsFooterKeyboardFocused) {
+			return false;
+		}
+		IsFooterKeyboardFocused = false;
+		if (listBox.KeyboardCursorIndex >= 0 && listBox.KeyboardCursorIndex < listBox.Items.Count) {
+			listBox.SetKeyboardCursorIndex(listBox.KeyboardCursorIndex, bringIntoView: true, focusContainer: true);
+		} else if (listBox.Items.Count > 0) {
+			listBox.SetKeyboardCursorIndex(listBox.Items.Count - 1, bringIntoView: true, focusContainer: true);
+		}
+		return true;
+	}
+
 	internal bool OpenFocusedPost() {
+		if (IsFooterKeyboardFocused && CanClickInfiniteScrollFooter) {
+			_ = AppendNextPageAsync(manualTrigger: true, advanceKeyboardCursorOnComplete: true);
+			return true;
+		}
 		if (GetFocusedPostCard() is { Post: { } post }) {
 			ViewPostDetailDirect(post);
 			return true;
@@ -2221,10 +2632,43 @@ internal class PostsViewModel(
 		}
 		int targetIndex = index + 1;
 		if (targetIndex >= list.Count) {
+			if (IsInfiniteScrollMode) {
+				if (HasMorePagesToAppend) {
+					_ = AdvanceToNextPostAcrossPageBoundaryAsync(CurrentPost.ID);
+				} else if (!IsAppendingPosts) {
+					TabItem?.ParentViewModel.ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_Posts_EndOfPosts));
+				}
+				return;
+			}
 			targetIndex = 0;
 		}
 
 		ViewPostDetailDirect(list[targetIndex]);
+	}
+
+	private async Task AdvanceToNextPostAcrossPageBoundaryAsync(int triggerPostId) {
+		if (IsAppendingPosts) {
+			return;
+		}
+		bool appended = await AppendNextPageAsync(manualTrigger: true);
+		if (disposed || CurrentPost?.ID != triggerPostId) {
+			return;
+		}
+
+		IList<E621Post> updated = NavigationPosts;
+		int idx = -1;
+		for (int i = 0; i < updated.Count; i++) {
+			if (updated[i].ID == triggerPostId) {
+				idx = i;
+				break;
+			}
+		}
+
+		if (appended && idx >= 0 && idx + 1 < updated.Count) {
+			ViewPostDetailDirect(updated[idx + 1]);
+		} else if (!HasMorePagesToAppend) {
+			TabItem?.ParentViewModel.ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_Posts_EndOfPosts));
+		}
 	}
 	[MemberNotNullWhen(true, nameof(CurrentPost))]
 	private bool CanNextPost() => CurrentPost != null && NavigationPosts.Count > 0;
@@ -2250,6 +2694,9 @@ internal class PostsViewModel(
 		}
 		int targetIndex = index - 1;
 		if (targetIndex < 0) {
+			if (IsInfiniteScrollMode) {
+				return;
+			}
 			targetIndex = list.Count - 1;
 		}
 

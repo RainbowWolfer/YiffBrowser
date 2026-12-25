@@ -323,6 +323,23 @@ public class SiteMaintenanceTests {
 		public Dock TabDock { get; set; } = Dock.Top;
 		public double PostItemHeight { get; set; } = 220;
 		public double PostItemWidth { get; set; } = 200;
+		public YiffBrowser.BaseFramework.Enums.ListPaginationMode PostsPaginationMode { get; set; } = YiffBrowser.BaseFramework.Enums.ListPaginationMode.Paginator;
+		public bool IsPostsPaginatorMode {
+			get => PostsPaginationMode == YiffBrowser.BaseFramework.Enums.ListPaginationMode.Paginator;
+			set {
+				if (value) {
+					PostsPaginationMode = YiffBrowser.BaseFramework.Enums.ListPaginationMode.Paginator;
+				}
+			}
+		}
+		public bool IsPostsInfiniteScrollMode {
+			get => PostsPaginationMode == YiffBrowser.BaseFramework.Enums.ListPaginationMode.InfiniteScroll;
+			set {
+				if (value) {
+					PostsPaginationMode = YiffBrowser.BaseFramework.Enums.ListPaginationMode.InfiniteScroll;
+				}
+			}
+		}
 		public IReadOnlyList<PostItemWidthOption> PostItemWidthOptions { get; } = [];
 		public PostItemWidthOption SelectedPostItemWidthOption { get; set; } = new("Default", 200);
 	}

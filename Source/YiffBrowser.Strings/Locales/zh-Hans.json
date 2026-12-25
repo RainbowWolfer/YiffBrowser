@@ -67,6 +67,10 @@
 			"Overlay": "黑色遮罩",
 			"Blur": "模糊遮挡"
 		},
+		"ListPaginationMode": {
+			"Paginator": "分页器",
+			"InfiniteScroll": "无限滑动"
+		},
 		"DownloadItemState": {
 			"Pending": "等待中",
 			"Downloading": "下载中",
@@ -473,6 +477,7 @@
 			"LastViewedPost": "上次查看的帖子",
 			"Locate": "定位",
 			"ViewConfig": "视图设置",
+			"PaginationMode": "浏览模式",
 			"PostItemWidth": "卡片宽度",
 			"WidthExtraSmall": "极小",
 			"WidthSmall": "小",
@@ -482,7 +487,14 @@
 			"Download": "下载",
 			"DownloadSelected": "下载所选",
 			"DownloadCurrentPage": "下载当前页",
+			"DownloadLoadedPosts": "下载已加载帖子",
 			"CustomDownload": "自定义下载",
+			"LoadMorePosts": "加载更多帖子",
+			"LoadingMorePosts": "正在加载更多帖子...",
+			"LoadMorePostsFailed": "加载更多帖子失败 — 点击重试",
+			"InfiniteBatchLimitContinue": "已连续加载 {0} 页 — 点击继续加载",
+			"EndOfPosts": "已到达列表末尾",
+			"PageRangeFormat": "{0}–{1}",
 			"ToggleSelection": "切换多选",
 			"MoreSelectionOptions": "更多选择操作",
 			"InvertSelection": "反选",
@@ -719,7 +731,13 @@
 			"NoCommentsYet": "暂无评论",
 			"LoadMoreComments": "加载更多评论",
 			"LoadingMoreComments": "正在加载更多评论...",
+			"LoadMoreCommentsRetry": "加载更多评论失败 — 点击重试",
 			"LoadMoreFailedToast": "加载更多评论失败",
+			"CommentsPageFormat": "{0} / {1}",
+			"CommentsPageUnknownMaxFormat": "第 {0} 页",
+			"CommentsPreviousPageToolTip": "上一页评论",
+			"CommentsNextPageToolTip": "下一页评论",
+			"CommentsJumpPageToolTip": "跳转到指定评论页",
 			"ErrorLoading": "加载出错",
 			"SignInToComment": "登录后即可发表评论或投票",
 			"CommentPlaceholder": "写下你的评论...（Ctrl+Enter 发送）",
@@ -1562,9 +1580,23 @@
 		"Browsing": {
 			"Tab": "浏览",
 			"SectionPagination": "分页",
+			"PostsPaginationMode": {
+				"Title": "帖子列表浏览模式",
+				"Hint": "分页器按页翻阅；无限滑动在滚动到底部时自动追加下一页。"
+			},
 			"PostsPerPage": {
 				"Title": "每页帖子数量",
 				"Hint": "每页加载的帖子数（1–320，默认 75），下次加载或刷新时生效。",
+				"PresetDefault": "{0}（默认）",
+				"PresetMax": "{0}（API 上限）"
+			},
+			"CommentsPaginationMode": {
+				"Title": "评论区浏览模式",
+				"Hint": "分页器逐页翻阅评论；无限滑动连续向下追加更多评论。"
+			},
+			"CommentsPerPage": {
+				"Title": "每页评论数量",
+				"Hint": "每页或每次追加加载的评论数（10–320，默认 25）。",
 				"PresetDefault": "{0}（默认）",
 				"PresetMax": "{0}（API 上限）"
 			},

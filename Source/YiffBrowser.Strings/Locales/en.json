@@ -67,6 +67,10 @@
 			"Overlay": "Black overlay",
 			"Blur": "Blur"
 		},
+		"ListPaginationMode": {
+			"Paginator": "Paginator",
+			"InfiniteScroll": "Infinite scroll"
+		},
 		"DownloadItemState": {
 			"Pending": "Pending",
 			"Downloading": "Downloading",
@@ -473,6 +477,7 @@
 			"LastViewedPost": "Last Viewed Post",
 			"Locate": "Locate",
 			"ViewConfig": "View Config",
+			"PaginationMode": "Browsing Mode",
 			"PostItemWidth": "Post Item Width",
 			"WidthExtraSmall": "Extra Small",
 			"WidthSmall": "Small",
@@ -482,7 +487,14 @@
 			"Download": "Download",
 			"DownloadSelected": "Download Selected",
 			"DownloadCurrentPage": "Download Current Page",
+			"DownloadLoadedPosts": "Download Loaded Posts",
 			"CustomDownload": "Custom Download",
+			"LoadMorePosts": "Load more posts",
+			"LoadingMorePosts": "Loading more posts...",
+			"LoadMorePostsFailed": "Failed to load more posts — click to retry",
+			"InfiniteBatchLimitContinue": "Loaded {0} pages — click to continue loading",
+			"EndOfPosts": "Reached the end of results",
+			"PageRangeFormat": "{0}–{1}",
 			"ToggleSelection": "Toggle Selection",
 			"MoreSelectionOptions": "More Selection Options",
 			"InvertSelection": "Toggle Selection",
@@ -719,7 +731,13 @@
 			"NoCommentsYet": "No comments yet",
 			"LoadMoreComments": "Load more comments",
 			"LoadingMoreComments": "Loading more comments...",
+			"LoadMoreCommentsRetry": "Failed to load comments — click to retry",
 			"LoadMoreFailedToast": "Failed to load more comments",
+			"CommentsPageFormat": "{0} / {1}",
+			"CommentsPageUnknownMaxFormat": "Page {0}",
+			"CommentsPreviousPageToolTip": "Previous comments page",
+			"CommentsNextPageToolTip": "Next comments page",
+			"CommentsJumpPageToolTip": "Jump to comments page",
 			"ErrorLoading": "Error Loading",
 			"SignInToComment": "Sign in to post or vote on comments",
 			"CommentPlaceholder": "Write a comment... (Ctrl+Enter to post)",
@@ -1562,9 +1580,23 @@
 		"Browsing": {
 			"Tab": "Browsing",
 			"SectionPagination": "PAGINATION",
+			"PostsPaginationMode": {
+				"Title": "Posts browsing mode",
+				"Hint": "Paginator flips one page at a time; Infinite scroll automatically appends pages as you scroll."
+			},
 			"PostsPerPage": {
 				"Title": "Posts per page",
 				"Hint": "Posts fetched per page (1–320, default 75). Applies on next load or refresh.",
+				"PresetDefault": "{0} (Default)",
+				"PresetMax": "{0} (API max)"
+			},
+			"CommentsPaginationMode": {
+				"Title": "Comments browsing mode",
+				"Hint": "Paginator browses comments page by page; Infinite scroll continuously appends older comments."
+			},
+			"CommentsPerPage": {
+				"Title": "Comments per page",
+				"Hint": "Comments fetched per page or append batch (10–320, default 25).",
 				"PresetDefault": "{0} (Default)",
 				"PresetMax": "{0} (API max)"
 			},

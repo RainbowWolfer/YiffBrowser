@@ -173,7 +173,8 @@
 											Command="{Binding PreviousPageCommand}"
 											IsEnabled="{Binding CanGoLeft}"
 											PreviewMouseDown="PreviousPageButton_PreviewMouseDown"
-											PreviewMouseUp="PreviousPageButton_PreviewMouseUp">
+											PreviewMouseUp="PreviousPageButton_PreviewMouseUp"
+											Visibility="{Binding IsPaginatorMode, Converter={StaticResource Boolean2VisibilityConverter}}">
 											<icons:IconView Icon="ChevronLeft_Regular"/>
 											<Button.ContextMenu>
 												<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
@@ -192,7 +193,7 @@
 											bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.Shortcut_Action_Posts_JumpPage_Title}}"
 											PreviewMouseDown="CurrentPageButton_PreviewMouseDown"
 											PreviewMouseUp="CurrentPageButton_PreviewMouseUp">
-											<TextBlock d:Text="99" FontSize="16" Text="{Binding CurrentPage}"/>
+											<TextBlock d:Text="99" FontSize="16" Text="{Binding CurrentPageDisplayText}"/>
 											<Button.ContextMenu>
 												<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
 													<MenuItem bf:IconExtension.Icon="Open_Regular" Command="{Binding Source={StaticResource ViewModel}, Path=Data.OpenCurrentPageInNewTabCommand}" Header="{Binding Source={StaticResource ViewModel}, Path=Data.CurrentPageNewTabHeader}"/>
@@ -209,7 +210,8 @@
 											bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.Shortcut_Action_Posts_NextPage_Title}}"
 											Command="{Binding NextPageCommand}"
 											PreviewMouseDown="NextPageButton_PreviewMouseDown"
-											PreviewMouseUp="NextPageButton_PreviewMouseUp">
+											PreviewMouseUp="NextPageButton_PreviewMouseUp"
+											Visibility="{Binding IsPaginatorMode, Converter={StaticResource Boolean2VisibilityConverter}}">
 											<icons:IconView Icon="ChevronRight_Regular"/>
 											<Button.ContextMenu>
 												<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
@@ -231,7 +233,7 @@
 											<wpf:MenuButton.ContextMenu>
 												<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
 													<MenuItem bf:IconExtension.Icon="CheckboxChecked_Regular" Command="{Binding DownloadSelectedCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadSelected}}"/>
-													<MenuItem bf:IconExtension.Icon="Image_Regular" Command="{Binding DownloadCurrentPageCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadCurrentPage}}"/>
+													<MenuItem bf:IconExtension.Icon="Image_Regular" Command="{Binding DownloadCurrentPageCommand}" Header="{Binding DownloadCurrentOrLoadedHeader}"/>
 													<Separator/>
 													<MenuItem bf:IconExtension.Icon="Settings_Regular" Command="{Binding CustomDownloadCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_CustomDownload}}"/>
 												</ContextMenu>
@@ -278,15 +280,15 @@
 										<Border Style="{DynamicResource ButtonPopupBorder}">
 											<wpf:SpacingStackPanel Style="{DynamicResource CustomVerticalPanel2}">
 
+												<wpf:TitleContent Title="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_PaginationMode}}">
+													<hc:ButtonGroup Style="{DynamicResource ButtonGroupSolid}" Orientation="Vertical">
+														<RadioButton Content="{loc:Tr Key={x:Static str:LocKeys.Enum_ListPaginationMode_Paginator}}" IsChecked="{Binding ViewConfigService.IsPostsPaginatorMode, Mode=TwoWay}"/>
+														<RadioButton Content="{loc:Tr Key={x:Static str:LocKeys.Enum_ListPaginationMode_InfiniteScroll}}" IsChecked="{Binding ViewConfigService.IsPostsInfiniteScrollMode, Mode=TwoWay}"/>
+													</hc:ButtonGroup>
+												</wpf:TitleContent>
+
 												<wpf:TitleContent Title="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_PostItemWidth}}">
 													<c1:PostItemWidthOptionSelector PostItemWidthOptions="{Binding ViewConfigService.PostItemWidthOptions}" SelectedPostItemWidthOption="{Binding ViewConfigService.SelectedPostItemWidthOption}"/>
-													<!--<hc:ButtonGroup Style="{DynamicResource ButtonGroupSolid}" Orientation="Vertical">
-														<RadioButton Content="Extra Small"/>
-														<RadioButton Content="Small"/>
-														<RadioButton Content="Default"/>
-														<RadioButton Content="Large"/>
-														<RadioButton Content="Extra Large"/>
-													</hc:ButtonGroup>-->
 												</wpf:TitleContent>
 
 											</wpf:SpacingStackPanel>
@@ -343,7 +345,50 @@
 																PanningMode="VerticalOnly"
 																Stylus.IsFlicksEnabled="False"
 																VerticalScrollBarVisibility="Auto">
-																<ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+																<StackPanel>
+																	<ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+																	<Border
+																		x:Name="PostsInfiniteScrollFooter"
+																		Padding="12,10,12,14"
+																		Visibility="{Binding DataContext.ShowInfiniteScrollFooter, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Boolean2VisibilityConverter}}">
+																		<Button
+																			x:Name="PostsLoadMoreFooterButton"
+																			Height="36"
+																			MinWidth="240"
+																			MaxWidth="440"
+																			Padding="18,0"
+																			HorizontalAlignment="Center"
+																			Command="{Binding DataContext.LoadMorePostsCommand, RelativeSource={RelativeSource TemplatedParent}}"
+																			Focusable="False"
+																			FocusVisualStyle="{x:Null}"
+																			IsEnabled="{Binding DataContext.CanClickInfiniteScrollFooter, RelativeSource={RelativeSource TemplatedParent}}">
+																			<Button.Style>
+																				<Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+																					<Style.Triggers>
+																						<DataTrigger Binding="{Binding DataContext.IsFooterKeyboardFocused, RelativeSource={RelativeSource TemplatedParent}}" Value="True">
+																							<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+																							<Setter Property="BorderThickness" Value="2"/>
+																						</DataTrigger>
+																					</Style.Triggers>
+																				</Style>
+																			</Button.Style>
+																			<StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
+																				<hc:CircleProgressBar
+																					Width="16"
+																					Height="16"
+																					Margin="0,0,8,0"
+																					VerticalAlignment="Center"
+																					ArcThickness="2"
+																					IsIndeterminate="{Binding DataContext.IsAppendingPosts, RelativeSource={RelativeSource TemplatedParent}}"
+																					Visibility="{Binding DataContext.IsAppendingPosts, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+																				<TextBlock
+																					VerticalAlignment="Center"
+																					FontSize="14"
+																					Text="{Binding DataContext.InfiniteScrollFooterText, RelativeSource={RelativeSource TemplatedParent}}"/>
+																			</StackPanel>
+																		</Button>
+																	</Border>
+																</StackPanel>
 															</hc:ScrollViewer>
 														</Border>
 													</ControlTemplate>
@@ -1032,7 +1077,7 @@
 						<Border Grid.Row="0">
 							<DockPanel Margin="4,4,4,0">
 								<Border Margin="6,0">
-									<TextBlock VerticalAlignment="Center" FontWeight="Bold" Text="{loc:EnumText Path=DownloadMode}"/>
+									<TextBlock VerticalAlignment="Center" FontWeight="Bold" Text="{Binding DownloadOverlayTitle}"/>
 								</Border>
 								<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}" HorizontalAlignment="Right">
 									<Button

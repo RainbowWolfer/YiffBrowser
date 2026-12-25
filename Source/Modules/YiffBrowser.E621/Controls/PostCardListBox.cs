@@ -31,6 +31,7 @@ public class PostCardListBox : VariableSizedWrapGridView {
 
 	public ScrollViewer? ScrollViewer => scrollViewer;
 	public int KeyboardCursorIndex => keyboardCursorIndex;
+	public event EventHandler? NearBottomScrolled;
 
 	public PostCardListBox() {
 		SizeChanged += (_, _) => ScheduleRefreshDownloadVisibility();
@@ -74,7 +75,15 @@ public class PostCardListBox : VariableSizedWrapGridView {
 		ScheduleRefreshDownloadVisibility();
 	}
 
-	private void ScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e) => RefreshDownloadVisibility();
+	private void ScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e) {
+		RefreshDownloadVisibility();
+		if (e.VerticalChange > 0 && e.ExtentHeight > 0) {
+			const double threshold = 320.0;
+			if (e.VerticalOffset + e.ViewportHeight >= e.ExtentHeight - threshold) {
+				NearBottomScrolled?.Invoke(this, EventArgs.Empty);
+			}
+		}
+	}
 
 	internal void ScheduleRefreshDownloadVisibility() {
 		if (refreshVisibilityScheduled) {
@@ -251,6 +260,11 @@ public class PostCardListBox : VariableSizedWrapGridView {
 		return bestIndex;
 	}
 
+	internal PostCardControl? GetFirstVisibleCard() {
+		int idx = FindFirstVisibleItemIndex();
+		return idx >= 0 && idx < Items.Count ? Items[idx] as PostCardControl : null;
+	}
+
 	public void RefreshDownloadVisibility() {
 		scrollViewer ??= GetTemplateChild("PART_ScrollViewer") as ScrollViewer
 			?? LeftHandNavigationHelper.FindFirstVisibleDescendant<ScrollViewer>(this);
@@ -258,33 +272,41 @@ public class PostCardListBox : VariableSizedWrapGridView {
 			return;
 		}
 
+		double retentionMargin = Math.Max(1400.0, scrollViewer.ViewportHeight * 2.0);
 		foreach (object? item in Items) {
 			if (item is not PostCardControl card) {
 				continue;
 			}
 
 			if (ItemContainerGenerator.ContainerFromItem(card) is not FrameworkElement container) {
-				card.SetInViewport(false);
+				card.SetViewportBand(visible: false, inRetention: false);
 				continue;
 			}
 
-			card.SetInViewport(IsInViewport(container, scrollViewer));
+			(bool inActive, bool inRetention) = ClassifyViewportBand(container, scrollViewer, retentionMargin);
+			card.SetViewportBand(inActive, inRetention);
 		}
 	}
 
-	private static bool IsInViewport(FrameworkElement element, ScrollViewer viewer) {
+	private static (bool InActive, bool InRetention) ClassifyViewportBand(FrameworkElement element, ScrollViewer viewer, double retentionMargin) {
 		if (!element.IsVisible || element.ActualWidth < 1 || element.ActualHeight < 1) {
-			return false;
+			return (false, false);
 		}
 
 		try {
 			GeneralTransform transform = element.TransformToAncestor(viewer);
 			Rect bounds = transform.TransformBounds(new Rect(0, 0, element.ActualWidth, element.ActualHeight));
-			Rect viewport = new(0, 0, viewer.ViewportWidth, viewer.ViewportHeight);
-			viewport.Inflate(0, 400);
-			return viewport.IntersectsWith(bounds);
+			Rect activeViewport = new(0, 0, viewer.ViewportWidth, viewer.ViewportHeight);
+			activeViewport.Inflate(0, 400);
+			if (activeViewport.IntersectsWith(bounds)) {
+				return (true, true);
+			}
+
+			Rect retentionViewport = new(0, 0, viewer.ViewportWidth, viewer.ViewportHeight);
+			retentionViewport.Inflate(0, retentionMargin);
+			return (false, retentionViewport.IntersectsWith(bounds));
 		} catch (InvalidOperationException) {
-			return false;
+			return (false, false);
 		}
 	}
 

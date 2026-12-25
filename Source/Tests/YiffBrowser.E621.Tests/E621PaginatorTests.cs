@@ -17,6 +17,8 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Xunit;
 using YiffBrowser.BaseFramework;
+using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Interfaces;
 using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Models;
@@ -66,19 +68,153 @@ public class E621PaginatorTests {
 		Assert.Equal(expected, AppSettingsModel.NormalizePostsPerPage(input));
 	}
 
+	[Theory]
+	[InlineData(0, 25)]
+	[InlineData(-5, 25)]
+	[InlineData(5, 10)]
+	[InlineData(10, 10)]
+	[InlineData(25, 25)]
+	[InlineData(75, 75)]
+	[InlineData(320, 320)]
+	[InlineData(500, 320)]
+	public void NormalizeCommentsPerPage_DefaultsZeroAndClampsRange(int input, int expected) {
+		Assert.Equal(expected, AppSettingsModel.NormalizeCommentsPerPage(input));
+	}
+
 	[Fact]
-	public void AppSettingsModel_LegacyJsonWithoutPostsPerPage_DefaultsTo75() {
+	public void AppSettingsModel_LegacyJsonWithoutPostsPerPage_DefaultsTo75_AndPaginatorModes() {
 		AppSettingsModel legacy = JsonConvert.DeserializeObject<AppSettingsModel>("{}")!;
 		Assert.Equal(AppSettingsModel.DefaultPostsPerPage, legacy.PostsPerPage);
+		Assert.Equal(AppSettingsModel.DefaultCommentsPerPage, legacy.CommentsPerPage);
+		Assert.Equal(ListPaginationMode.Paginator, legacy.PostsPaginationMode);
+		Assert.Equal(ListPaginationMode.Paginator, legacy.CommentsPaginationMode);
 
-		AppSettingsModel explicitZero = JsonConvert.DeserializeObject<AppSettingsModel>("{\"PostsPerPage\":0}")!;
+		AppSettingsModel explicitZero = JsonConvert.DeserializeObject<AppSettingsModel>("{\"PostsPerPage\":0,\"CommentsPerPage\":0}")!;
 		Assert.Equal(AppSettingsModel.DefaultPostsPerPage, AppSettingsModel.NormalizePostsPerPage(explicitZero.PostsPerPage));
+		Assert.Equal(AppSettingsModel.DefaultCommentsPerPage, AppSettingsModel.NormalizeCommentsPerPage(explicitZero.CommentsPerPage));
+	}
+
+	[Theory]
+	[InlineData(0, 25, 1, null, false, 1)]
+	[InlineData(0, 25, 1, null, true, 2)]
+	[InlineData(12, 25, 1, 1, false, 1)]
+	[InlineData(24, 25, 1, null, false, 1)]
+	[InlineData(25, 25, 1, null, true, 1)]
+	[InlineData(26, 25, 1, null, true, 2)]
+	[InlineData(139, 25, 1, null, true, 6)]
+	[InlineData(139, 25, 4, 4, false, 4)]
+	[InlineData(24, 25, 1, null, true, 2)]
+	[InlineData(20, 25, 2, null, true, 3)]
+	public void CalculateCommentsMaxPage_HandlesCounts_ExactMultiples_AndKnownBounds(
+		int postCommentCount,
+		int pageSize,
+		int currentPage,
+		int? knownExactMaxPage,
+		bool lastPageWasFull,
+		int expected
+	) {
+		int actual = PostDetailDockView.CalculateCommentsMaxPage(
+			postCommentCount,
+			pageSize,
+			currentPage,
+			knownExactMaxPage,
+			lastPageWasFull);
+		Assert.Equal(expected, actual);
+	}
+
+	[Fact]
+	public void ViewConfigService_PostsPaginationMode_SyncsBidirectionallyWithAppSettings() {
+		WpfTestApplicationHost.Run(() => {
+			InMemorySettingsService settings = new();
+			InMemoryProfileService profile = new();
+			EventAggregator aggregator = new();
+			int eventCount = 0;
+			aggregator.GetEvent<AppSettingsChangedEvent>().Subscribe(_ => eventCount++);
+
+			ViewConfigService service = new(settings, profile, aggregator);
+			((RW.Base.WPF.Interfaces.IAppInitialize)service).AppInitialize(null!);
+
+			Assert.Equal(ListPaginationMode.Paginator, service.PostsPaginationMode);
+			Assert.True(service.IsPostsPaginatorMode);
+			Assert.False(service.IsPostsInfiniteScrollMode);
+
+			service.IsPostsInfiniteScrollMode = true;
+			Assert.Equal(ListPaginationMode.InfiniteScroll, settings.Model.PostsPaginationMode);
+			Assert.True(service.IsPostsInfiniteScrollMode);
+			Assert.False(service.IsPostsPaginatorMode);
+			Assert.Equal(1, eventCount);
+
+			settings.Model.PostsPaginationMode = ListPaginationMode.Paginator;
+			aggregator.GetEvent<AppSettingsChangedEvent>().Publish(new AppSettingsChangedEventArgs(settings.Model));
+			Assert.Equal(ListPaginationMode.Paginator, service.PostsPaginationMode);
+			Assert.True(service.IsPostsPaginatorMode);
+			Assert.Equal(2, eventCount);
+		});
+	}
+
+	[Fact]
+	public void PostImageLoader_SuspendOffscreen_ReleasesCacheSubscription_UntilReinitialized() {
+		string previewUrl = $"https://static1.e621.net/data/preview/test_{Guid.NewGuid():N}.jpg";
+		string sampleUrl = $"https://static1.e621.net/data/sample/test_{Guid.NewGuid():N}.jpg";
+		YiffBrowser.E621.Models.E621.E621Post post = new() {
+			ID = 987654,
+			Preview = new YiffBrowser.E621.Models.E621.Preview { URL = previewUrl },
+			Sample = new YiffBrowser.E621.Models.E621.Sample { URL = sampleUrl },
+		};
+
+		using PostImageLoader loader = new(post);
+		typeof(BitmapCacheItem).GetProperty(nameof(BitmapCacheItem.HasCompleted))!.SetValue(loader.Preview, true);
+		typeof(BitmapCacheItem).GetProperty(nameof(BitmapCacheItem.HasCompleted))!.SetValue(loader.Sample, true);
+
+		Assert.True(loader.IsSubscribed);
+		Assert.False(BitmapCacheService.CanEvict(previewUrl));
+		Assert.False(BitmapCacheService.CanEvict(sampleUrl));
+
+		loader.SuspendOffscreen();
+		Assert.False(loader.IsSubscribed);
+		Assert.True(BitmapCacheService.CanEvict(previewUrl));
+		Assert.True(BitmapCacheService.CanEvict(sampleUrl));
+
+		loader.EnsureSubscribed();
+		Assert.True(loader.IsSubscribed);
+		Assert.False(BitmapCacheService.CanEvict(previewUrl));
+		Assert.False(BitmapCacheService.CanEvict(sampleUrl));
+	}
+
+	[Fact]
+	public void PostsView_And_PostDetailDockView_XamlStructure_MeetsDualPaginationContracts() {
+		string repoRoot = FindRepoRoot();
+		System.Xml.Linq.XNamespace xNs = "http://schemas.microsoft.com/winfx/2006/xaml";
+
+		string postsXamlPath = Path.Combine(repoRoot, "Source", "Modules", "YiffBrowser.E621", "Views", "PostsView.xaml");
+		System.Xml.Linq.XDocument postsDoc = System.Xml.Linq.XDocument.Load(postsXamlPath);
+
+		System.Xml.Linq.XElement prevBtn = Assert.Single(postsDoc.Descendants(), e => (string?)e.Attribute(xNs + "Name") == "PreviousPageButton");
+		System.Xml.Linq.XElement nextBtn = Assert.Single(postsDoc.Descendants(), e => (string?)e.Attribute(xNs + "Name") == "NextPageButton");
+		Assert.Contains("IsPaginatorMode", (string?)prevBtn.Attribute("Visibility") ?? string.Empty);
+		Assert.Contains("IsPaginatorMode", (string?)nextBtn.Attribute("Visibility") ?? string.Empty);
+
+		System.Xml.Linq.XElement currentBtn = Assert.Single(postsDoc.Descendants(), e => (string?)e.Attribute(xNs + "Name") == "CurrentPageButton");
+		System.Xml.Linq.XElement currentText = Assert.Single(currentBtn.Descendants(), e => e.Name.LocalName == "TextBlock");
+		Assert.Equal("{Binding CurrentPageDisplayText}", (string?)currentText.Attribute("Text"));
+
+		System.Xml.Linq.XElement infiniteFooter = Assert.Single(postsDoc.Descendants(), e => (string?)e.Attribute(xNs + "Name") == "PostsInfiniteScrollFooter");
+		System.Xml.Linq.XElement footerSpinner = Assert.Single(infiniteFooter.Descendants(), e => e.Name.LocalName == "CircleProgressBar");
+		Assert.DoesNotContain("True", (string?)footerSpinner.Attribute("IsIndeterminate") ?? string.Empty);
+
+		string dockXamlPath = Path.Combine(repoRoot, "Source", "Modules", "YiffBrowser.E621", "Views", "PostDetailDockView.xaml");
+		System.Xml.Linq.XDocument dockDoc = System.Xml.Linq.XDocument.Load(dockXamlPath);
+		System.Xml.Linq.XElement commentsPaginatorBar = Assert.Single(dockDoc.Descendants(), e => (string?)e.Attribute(xNs + "Name") == "CommentsPaginatorBar");
+		Assert.Contains("ShowCommentsPaginatorBar", (string?)commentsPaginatorBar.Attribute("Visibility") ?? string.Empty);
 	}
 
 	[Fact]
 	public void SettingsPackageService_RoundTripsAndClampsPostsPerPage() {
 		InMemorySettingsService srcSettings = new();
 		srcSettings.Model.PostsPerPage = 150;
+		srcSettings.Model.CommentsPerPage = 50;
+		srcSettings.Model.PostsPaginationMode = ListPaginationMode.InfiniteScroll;
+		srcSettings.Model.CommentsPaginationMode = ListPaginationMode.InfiniteScroll;
 		InMemoryProfileService srcProfile = new();
 		InMemoryVideoControlsService srcVideo = new();
 		ShortcutService srcShortcuts = new(srcSettings);
@@ -97,14 +233,21 @@ public class E621PaginatorTests {
 		importer.ImportPackage(parsed, SettingsPackageSections.GeneralSettings, ListImportMode.MergeDeduplicate);
 
 		Assert.Equal(150, dstSettings.Model.PostsPerPage);
+		Assert.Equal(50, dstSettings.Model.CommentsPerPage);
+		Assert.Equal(ListPaginationMode.InfiniteScroll, dstSettings.Model.PostsPaginationMode);
+		Assert.Equal(ListPaginationMode.InfiniteScroll, dstSettings.Model.CommentsPaginationMode);
 
 		parsed.GeneralSettings!.PostsPerPage = 999;
+		parsed.GeneralSettings.CommentsPerPage = 999;
 		importer.ImportPackage(parsed, SettingsPackageSections.GeneralSettings, ListImportMode.MergeDeduplicate);
 		Assert.Equal(AppSettingsModel.MaxPostsPerPage, dstSettings.Model.PostsPerPage);
+		Assert.Equal(AppSettingsModel.MaxCommentsPerPage, dstSettings.Model.CommentsPerPage);
 
 		parsed.GeneralSettings.PostsPerPage = 0;
+		parsed.GeneralSettings.CommentsPerPage = 0;
 		importer.ImportPackage(parsed, SettingsPackageSections.GeneralSettings, ListImportMode.MergeDeduplicate);
 		Assert.Equal(AppSettingsModel.DefaultPostsPerPage, dstSettings.Model.PostsPerPage);
+		Assert.Equal(AppSettingsModel.DefaultCommentsPerPage, dstSettings.Model.CommentsPerPage);
 	}
 
 	[Fact]
@@ -205,6 +348,28 @@ public class E621PaginatorTests {
 					host.UpdateLayout();
 					Assert.Equal(200, vm.PostsPerPage);
 					Assert.Equal(200, vm.Model.PostsPerPage);
+
+					System.Windows.Controls.ComboBox? postsModeCombo = FindByAutomationId<System.Windows.Controls.ComboBox>(host, "PostsPaginationModeComboBox");
+					System.Windows.Controls.ComboBox? commentsModeCombo = FindByAutomationId<System.Windows.Controls.ComboBox>(host, "CommentsPaginationModeComboBox");
+					NumericUpDown? commentsUpDown = FindByAutomationId<NumericUpDown>(host, "CommentsPerPageUpDown");
+					Assert.NotNull(postsModeCombo);
+					Assert.NotNull(commentsModeCombo);
+					Assert.NotNull(commentsUpDown);
+					Assert.Equal(ListPaginationMode.Paginator, postsModeCombo.SelectedValue);
+					Assert.Equal(ListPaginationMode.Paginator, commentsModeCombo.SelectedValue);
+					Assert.Equal(25d, commentsUpDown.Value);
+
+					postsModeCombo.SelectedValue = ListPaginationMode.InfiniteScroll;
+					commentsModeCombo.SelectedValue = ListPaginationMode.InfiniteScroll;
+					PostsPerPagePreset commentPreset50 = vm.AvailableCommentsPerPagePresets.Single(p => p.Value == 50);
+					vm.ApplyCommentsPerPagePresetCommand.Execute(commentPreset50);
+					host.UpdateLayout();
+
+					Assert.Equal(ListPaginationMode.InfiniteScroll, vm.Model.PostsPaginationMode);
+					Assert.Equal(ListPaginationMode.InfiniteScroll, vm.Model.CommentsPaginationMode);
+					Assert.Equal(50, vm.CommentsPerPage);
+					Assert.Equal(50, vm.Model.CommentsPerPage);
+					Assert.Equal(50d, commentsUpDown.Value);
 
 					string? previewPath = Environment.GetEnvironmentVariable("YIFFBROWSER_RENDER_BROWSING_PREVIEW");
 					if (!string.IsNullOrWhiteSpace(previewPath)) {

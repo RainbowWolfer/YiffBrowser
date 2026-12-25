@@ -348,7 +348,14 @@ public sealed class SettingsPackageService(
 		dst.EnableTrayIcon = src.EnableTrayIcon;
 		dst.ThemeMode = src.ThemeMode;
 		dst.Language = string.IsNullOrWhiteSpace(src.Language) ? AppLanguageCodes.Auto : src.Language.Trim();
+		dst.PostsPaginationMode = Enum.IsDefined(typeof(Enums.ListPaginationMode), src.PostsPaginationMode)
+			? src.PostsPaginationMode
+			: Enums.ListPaginationMode.Paginator;
 		dst.PostsPerPage = AppSettingsModel.NormalizePostsPerPage(src.PostsPerPage);
+		dst.CommentsPaginationMode = Enum.IsDefined(typeof(Enums.ListPaginationMode), src.CommentsPaginationMode)
+			? src.CommentsPaginationMode
+			: Enums.ListPaginationMode.Paginator;
+		dst.CommentsPerPage = AppSettingsModel.NormalizeCommentsPerPage(src.CommentsPerPage);
 		dst.PostItemWidth = src.PostItemWidth;
 		dst.ShowImageNotes = src.ShowImageNotes;
 		dst.DownloadFolderPath = src.DownloadFolderPath ?? string.Empty;

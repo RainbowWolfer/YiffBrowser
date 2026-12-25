@@ -1,9 +1,13 @@
 ﻿using DevExpress.Mvvm;
+using RW.Base.WPF.Events;
 using RW.Base.WPF.Interfaces;
 using RW.Common;
 using System.Collections.ObjectModel;
+using System.Windows;
 using System.Windows.Controls;
 using YiffBrowser.BaseFramework;
+using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.Strings;
 
@@ -16,12 +20,20 @@ internal interface IViewConfigService {
 	double PostItemHeight { get; set; }
 	double PostItemWidth { get; set; }
 
+	ListPaginationMode PostsPaginationMode { get; set; }
+	bool IsPostsPaginatorMode { get; set; }
+	bool IsPostsInfiniteScrollMode { get; set; }
+
 	IReadOnlyList<PostItemWidthOption> PostItemWidthOptions { get; }
 	PostItemWidthOption SelectedPostItemWidthOption { get; set; }
 
 }
 
-internal class ViewConfigService(IAppSettingsService appSettingsService, IAppProfileService appProfileService) : BindableBase, IViewConfigService, IAppInitialize {
+internal class ViewConfigService(
+	IAppSettingsService appSettingsService,
+	IAppProfileService appProfileService,
+	IEventAggregator eventAggregator
+) : BindableBase, IViewConfigService, IAppInitialize {
 
 	string IAppInitialize.Description => "";
 	int IPriority.Priority => IntPriority.Normal;
@@ -49,6 +61,39 @@ internal class ViewConfigService(IAppSettingsService appSettingsService, IAppPro
 		set => SetProperty(() => PostItemWidth, value);
 	}
 
+	public ListPaginationMode PostsPaginationMode {
+		get => GetProperty(() => PostsPaginationMode);
+		set {
+			if (SetProperty(() => PostsPaginationMode, value)) {
+				RaisePropertyChanged(() => IsPostsPaginatorMode);
+				RaisePropertyChanged(() => IsPostsInfiniteScrollMode);
+				if (!isInitializing && appSettingsService.Model.PostsPaginationMode != value) {
+					appSettingsService.Model.PostsPaginationMode = value;
+					appSettingsService.SaveSettings();
+					eventAggregator.GetEvent<AppSettingsChangedEvent>().Publish(new AppSettingsChangedEventArgs(appSettingsService.Model));
+				}
+			}
+		}
+	}
+
+	public bool IsPostsPaginatorMode {
+		get => PostsPaginationMode == ListPaginationMode.Paginator;
+		set {
+			if (value) {
+				PostsPaginationMode = ListPaginationMode.Paginator;
+			}
+		}
+	}
+
+	public bool IsPostsInfiniteScrollMode {
+		get => PostsPaginationMode == ListPaginationMode.InfiniteScroll;
+		set {
+			if (value) {
+				PostsPaginationMode = ListPaginationMode.InfiniteScroll;
+			}
+		}
+	}
+
 	public ObservableCollection<PostItemWidthOption> PostItemWidthOptions { get; } = [];
 	IReadOnlyList<PostItemWidthOption> IViewConfigService.PostItemWidthOptions => PostItemWidthOptions;
 
@@ -72,9 +117,13 @@ internal class ViewConfigService(IAppSettingsService appSettingsService, IAppPro
 		try {
 			int savedDock = appProfileService.Model.TabDock;
 			TabDock = Enum.IsDefined(typeof(Dock), savedDock) ? (Dock)savedDock : Dock.Top;
+			ListPaginationMode savedMode = appSettingsService.Model.PostsPaginationMode;
+			PostsPaginationMode = Enum.IsDefined(typeof(ListPaginationMode), savedMode) ? savedMode : ListPaginationMode.Paginator;
 		} finally {
 			isInitializing = false;
 		}
+
+		eventAggregator.GetEvent<AppSettingsChangedEvent>().Subscribe(OnAppSettingsChanged);
 
 		PostItemHeight = 50;
 		PostItemWidth = 396;
@@ -91,11 +140,28 @@ internal class ViewConfigService(IAppSettingsService appSettingsService, IAppPro
 		SelectedPostItemWidthOption = option;
 	}
 
+	private void OnAppSettingsChanged(AppSettingsChangedEventArgs args) {
+		void SyncMode() {
+			ListPaginationMode mode = Enum.IsDefined(typeof(ListPaginationMode), args.Model.PostsPaginationMode)
+				? args.Model.PostsPaginationMode
+				: ListPaginationMode.Paginator;
+			if (PostsPaginationMode != mode) {
+				bool prev = isInitializing;
+				isInitializing = true;
+				try {
+					PostsPaginationMode = mode;
+				} finally {
+					isInitializing = prev;
+				}
+			}
+		}
 
-
-
-
-
+		if (Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess()) {
+			_ = dispatcher.BeginInvoke(SyncMode);
+		} else {
+			SyncMode();
+		}
+	}
 }
 
 public record class PostItemWidthOption(string Name, double Value, string? NameKey = null);

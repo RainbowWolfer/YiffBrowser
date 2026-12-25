@@ -299,6 +299,7 @@
 									InputMethod.IsInputMethodEnabled="False"
 									ScrollViewer.CanContentScroll="True"
 									ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+									ScrollViewer.ScrollChanged="CommentsListBox_ScrollChanged"
 									VirtualizingPanel.IsVirtualizing="True"
 									VirtualizingPanel.ScrollUnit="Pixel"
 									VirtualizingPanel.VirtualizationMode="Standard"
@@ -391,6 +392,123 @@
 						</Grid>
 
 						<StackPanel Grid.Row="1">
+							<!-- Paginator mode sticky bar (shown only when Comments mode is Paginator and > 1 page) -->
+							<Border
+								x:Name="CommentsPaginatorBar"
+								Padding="8,4"
+								Background="{DynamicResource RegionBrush}"
+								BorderBrush="{DynamicResource BorderBrush}"
+								BorderThickness="0,1,0,0"
+								Visibility="{Binding ShowCommentsPaginatorBar, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<Grid>
+									<wpf:SpacingStackPanel
+										Style="{StaticResource CustomHorizontalPanel2}"
+										HorizontalAlignment="Center"
+										IsEnabled="{Binding IsNotLoadingComments}">
+										<Button
+											x:Name="CommentsPrevPageButton"
+											Width="28"
+											Height="28"
+											Click="CommentsPrevPage_Click"
+											Focusable="False"
+											FocusVisualStyle="{x:Null}"
+											IsEnabled="{Binding CanGoPreviousCommentsPage}"
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_CommentsPreviousPageToolTip}}">
+											<Button.Style>
+												<Style TargetType="Button" BasedOn="{StaticResource Button.Custom.Icon}">
+													<Style.Triggers>
+														<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
+															<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+															<Setter Property="BorderThickness" Value="1.5"/>
+														</DataTrigger>
+													</Style.Triggers>
+												</Style>
+											</Button.Style>
+											<icons:IconView FontSize="14" Icon="ChevronLeft_Regular"/>
+										</Button>
+
+										<Button
+											x:Name="CommentsPageIndicatorButton"
+											Height="28"
+											MinWidth="64"
+											Padding="10,0"
+											Focusable="False"
+											FocusVisualStyle="{x:Null}"
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_CommentsJumpPageToolTip}}">
+											<Button.Style>
+												<Style TargetType="Button" BasedOn="{StaticResource Button.Custom.Icon}">
+													<Style.Triggers>
+														<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
+															<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+															<Setter Property="BorderThickness" Value="1.5"/>
+														</DataTrigger>
+													</Style.Triggers>
+												</Style>
+											</Button.Style>
+											<TextBlock
+												d:Text="1 / 6"
+												FontSize="12"
+												FontWeight="SemiBold"
+												Text="{Binding CommentsPageButtonText}"/>
+										</Button>
+
+										<Button
+											x:Name="CommentsNextPageButton"
+											Width="28"
+											Height="28"
+											Click="CommentsNextPage_Click"
+											Focusable="False"
+											FocusVisualStyle="{x:Null}"
+											IsEnabled="{Binding CanGoNextCommentsPage}"
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_CommentsNextPageToolTip}}">
+											<Button.Style>
+												<Style TargetType="Button" BasedOn="{StaticResource Button.Custom.Icon}">
+													<Style.Triggers>
+														<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
+															<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+															<Setter Property="BorderThickness" Value="1.5"/>
+														</DataTrigger>
+													</Style.Triggers>
+												</Style>
+											</Button.Style>
+											<icons:IconView FontSize="14" Icon="ChevronRight_Regular"/>
+										</Button>
+									</wpf:SpacingStackPanel>
+
+									<wpf:ButtonPopup
+										x:Name="CommentsPaginationPopup"
+										Placement="Top"
+										SourceButton="{Binding ElementName=CommentsPageIndicatorButton}"
+										VerticalOffset="-6">
+										<Border Style="{StaticResource ButtonPopupBorder}">
+											<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel2}">
+												<bf:PaginationEx
+													x:Name="CommentsPaginationControl"
+													AllowOpenInNewTab="False"
+													IsEnabled="{Binding IsNotLoadingComments}"
+													IsJumpEnabled="False"
+													MaxPageCount="{Binding CommentsMaxPage}"
+													MaxPageInterval="2"
+													PageIndex="{Binding CommentsPaginatorIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+													PageUpdated="CommentsPaginationControl_PageUpdated"/>
+
+												<hc:NumericUpDown
+													MinWidth="56"
+													Minimum="1"
+													Maximum="{Binding CommentsMaxPageDouble}"
+													Value="{Binding CommentsJumpInputPage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+
+												<Button
+													x:Name="CommentsJumpPageButton"
+													Click="CommentsJumpPage_Click"
+													Content="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_Jump}}"
+													IsEnabled="{Binding CanJumpCommentsPage}"/>
+											</wpf:SpacingStackPanel>
+										</Border>
+									</wpf:ButtonPopup>
+								</Grid>
+							</Border>
+
 							<!-- Logged-out compact status bar -->
 							<Border
 								Padding="10,7"
