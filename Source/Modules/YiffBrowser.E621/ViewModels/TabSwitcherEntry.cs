@@ -193,7 +193,6 @@ internal sealed class TabSwitcherEntry : BindableBase {
 		private set {
 			if (SetProperty(() => DetailImageSource, value)) {
 				RaisePropertyChanged(() => ShowDetailLoadingSpinner);
-				RaisePropertyChanged(() => ShowDetailEmptyPlaceholder);
 			}
 		}
 	}
@@ -203,13 +202,11 @@ internal sealed class TabSwitcherEntry : BindableBase {
 		private set {
 			if (SetProperty(() => IsDetailImageLoading, value)) {
 				RaisePropertyChanged(() => ShowDetailLoadingSpinner);
-				RaisePropertyChanged(() => ShowDetailEmptyPlaceholder);
 			}
 		}
 	}
 
 	public bool ShowDetailLoadingSpinner => IsViewingDetail && isPreviewActive && IsDetailImageLoading && DetailImageSource == null;
-	public bool ShowDetailEmptyPlaceholder => IsViewingDetail && !IsDetailImageLoading && DetailImageSource == null;
 
 	public bool IsDetailBlacklisted {
 		get => GetProperty(() => IsDetailBlacklisted);
@@ -337,15 +334,13 @@ internal sealed class TabSwitcherEntry : BindableBase {
 		DeactivatePreview();
 		isPreviewActive = true;
 
+		LoadGridPreviews();
 		if (DetailPost is { } detailPost) {
 			EvaluateDetailBlacklist(detailPost);
 			LoadDetailPreview(detailPost);
-		} else {
-			LoadGridPreviews();
 		}
 
 		RaisePropertyChanged(() => ShowDetailLoadingSpinner);
-		RaisePropertyChanged(() => ShowDetailEmptyPlaceholder);
 	}
 
 	internal void DeactivatePreview() {

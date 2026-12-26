@@ -104,6 +104,10 @@ public sealed class TabSwitcherPreviewTests {
 		Assert.True(detailEntry.HasDetailArtist);
 		Assert.False(detailEntry.IsDetailVideo);
 		Assert.Equal(IconNameEnum.Image_Regular, detailEntry.Icon);
+		Assert.Equal(4, detailEntry.GridPreviewTiles.Count);
+		detailEntry.ActivatePreview();
+		detailEntry.DeactivatePreview();
+		Assert.False(detailEntry.ShowDetailLoadingSpinner);
 
 		PostTabItem gridTab = CreateLightweightTab();
 		TabSwitcherEntry gridEntry = new(gridTab, tabNumber: 1, isCurrent: true);

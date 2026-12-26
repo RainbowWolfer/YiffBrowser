@@ -229,11 +229,10 @@
 				</Grid.Background>
 
 				<Border
-					MaxWidth="860"
-					MinHeight="500"
-					MaxHeight="740"
+					Width="780"
+					Height="640"
 					Margin="24"
-					HorizontalAlignment="Stretch"
+					HorizontalAlignment="Center"
 					VerticalAlignment="Center"
 					BorderThickness="1"
 					BorderBrush="{DynamicResource BorderBrush}"
@@ -292,10 +291,10 @@
 						</Border>
 
 						<!-- Two-Column Body: MRU List (Left) + Preview Pane (Right) -->
-						<Grid Grid.Row="1" MinHeight="320">
+						<Grid Grid.Row="1">
 							<Grid.ColumnDefinitions>
 								<ColumnDefinition Width="*"/>
-								<ColumnDefinition Width="*"/>
+								<ColumnDefinition Width="320"/>
 							</Grid.ColumnDefinitions>
 
 							<ListBox x:Name="TabSwitcherListBox"
@@ -442,7 +441,7 @@
 							<!-- Right Preview Pane -->
 							<Border
 								Grid.Column="1"
-								Padding="14"
+								Padding="12"
 								BorderThickness="1,0,0,0"
 								BorderBrush="{DynamicResource BorderBrush}"
 								Background="{DynamicResource SecondaryRegionBrush}">
@@ -458,20 +457,109 @@
 										</Style>
 									</Grid.Style>
 									<Grid.RowDefinitions>
-										<RowDefinition Height="*"/>
+										<RowDefinition Height="176"/>
 										<RowDefinition Height="Auto"/>
+										<RowDefinition Height="*"/>
 									</Grid.RowDefinitions>
 
-									<!-- Upper Full-Height Visual Viewport (Detail Sample OR 2x2 Grid Mosaic) -->
+									<!-- Row 0: Fixed-Size Top 2x2 Tab Cover Mosaic (Always Shown, Never Stretched Blurry) -->
 									<wpf:ClippingBorder
 										Grid.Row="0"
 										BorderThickness="1"
 										BorderBrush="{DynamicResource BorderBrush}"
 										Background="{DynamicResource ThirdlyRegionBrush}"
-										CornerRadius="8">
+										CornerRadius="6">
+										<ItemsControl
+											HorizontalAlignment="Stretch"
+											VerticalAlignment="Stretch"
+											HorizontalContentAlignment="Stretch"
+											VerticalContentAlignment="Stretch"
+											ItemsSource="{Binding GridPreviewTiles}">
+											<ItemsControl.Template>
+												<ControlTemplate TargetType="ItemsControl">
+													<ItemsPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+												</ControlTemplate>
+											</ItemsControl.Template>
+											<ItemsControl.ItemsPanel>
+												<ItemsPanelTemplate>
+													<UniformGrid Columns="2" Rows="2"/>
+												</ItemsPanelTemplate>
+											</ItemsControl.ItemsPanel>
+											<ItemsControl.ItemTemplate>
+												<DataTemplate>
+													<wpf:ClippingBorder Margin="0.5" Background="{DynamicResource RegionBrush}">
+														<Grid Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
+															<Image
+																HorizontalAlignment="Center"
+																VerticalAlignment="Center"
+																RenderOptions.BitmapScalingMode="HighQuality"
+																Source="{Binding ImageSource, Converter={StaticResource NullImageSourceConverter}}"
+																Stretch="UniformToFill">
+																<Image.Style>
+																	<Style TargetType="Image">
+																		<Style.Triggers>
+																			<DataTrigger Binding="{Binding IsBlacklisted}" Value="True">
+																				<Setter Property="Effect">
+																					<Setter.Value>
+																						<BlurEffect KernelType="Gaussian" Radius="20"/>
+																					</Setter.Value>
+																				</Setter>
+																			</DataTrigger>
+																		</Style.Triggers>
+																	</Style>
+																</Image.Style>
+															</Image>
+															<Border Background="#4D000000" Visibility="{Binding IsBlacklisted, Converter={StaticResource Boolean2VisibilityConverter}}">
+																<icons:IconView
+																	HorizontalAlignment="Center"
+																	VerticalAlignment="Center"
+																	FontSize="16"
+																	Foreground="White"
+																	Icon="Block"
+																	Opacity="0.82"/>
+															</Border>
+														</Grid>
+													</wpf:ClippingBorder>
+												</DataTemplate>
+											</ItemsControl.ItemTemplate>
+										</ItemsControl>
+									</wpf:ClippingBorder>
+
+									<!-- Row 1: Fixed-Position Tab Title & Summary -->
+									<StackPanel Grid.Row="1" Margin="0,10,0,0">
+										<TextBlock
+											FontSize="14"
+											FontWeight="SemiBold"
+											Foreground="{DynamicResource PrimaryTextBrush}"
+											Text="{Binding Title}"
+											TextTrimming="CharacterEllipsis"
+											ToolTip="{Binding Title}"/>
+
+										<TextBlock
+											Margin="0,3,0,0"
+											FontSize="12"
+											Opacity="0.72"
+											Text="{Binding DetailSummary}"
+											TextTrimming="CharacterEllipsis"/>
+									</StackPanel>
+
+									<!-- Row 2: Lower Area — Filled with Current Post Detail Sample Only When Viewing Detail; Left Cleanly Empty Otherwise -->
+									<wpf:ClippingBorder
+										Grid.Row="2"
+										Margin="0,12,0,0"
+										BorderThickness="1"
+										BorderBrush="{DynamicResource BorderBrush}"
+										Background="{DynamicResource RegionBrush}"
+										CornerRadius="6"
+										Visibility="{Binding IsViewingDetail, Converter={StaticResource Boolean2VisibilityConverter}}">
 										<Grid>
-											<!-- Mode 1: Active Post Detail Sample / Video Frame Preview -->
-											<Grid Background="{DynamicResource RegionBrush}" Visibility="{Binding IsViewingDetail, Converter={StaticResource Boolean2VisibilityConverter}}">
+											<Grid.RowDefinitions>
+												<RowDefinition Height="*"/>
+												<RowDefinition Height="Auto"/>
+											</Grid.RowDefinitions>
+
+											<!-- Sample / Video Frame Viewport -->
+											<Grid Grid.Row="0" ClipToBounds="True">
 												<Grid Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
 													<Image
 														HorizontalAlignment="Center"
@@ -485,7 +573,7 @@
 																	<DataTrigger Binding="{Binding IsDetailBlacklisted}" Value="True">
 																		<Setter Property="Effect">
 																			<Setter.Value>
-																				<BlurEffect KernelType="Gaussian" Radius="34"/>
+																				<BlurEffect KernelType="Gaussian" Radius="30"/>
 																			</Setter.Value>
 																		</Setter>
 																	</DataTrigger>
@@ -497,8 +585,8 @@
 													<!-- Blacklist Scrim & Badge Overlay -->
 													<Grid Background="#59000000" Visibility="{Binding IsDetailBlacklisted, Converter={StaticResource Boolean2VisibilityConverter}}">
 														<Border
-															MaxWidth="340"
-															Padding="12,7"
+															MaxWidth="260"
+															Padding="10,6"
 															HorizontalAlignment="Center"
 															VerticalAlignment="Center"
 															BorderThickness="1"
@@ -507,13 +595,13 @@
 															CornerRadius="6">
 															<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 																<icons:IconView
-																	Margin="0,0,7,0"
+																	Margin="0,0,6,0"
 																	VerticalAlignment="Center"
 																	FontSize="14"
 																	Foreground="{DynamicResource WarningBrush}"
 																	Icon="Block"/>
 																<TextBlock
-																	MaxWidth="280"
+																	MaxWidth="210"
 																	VerticalAlignment="Center"
 																	FontSize="12"
 																	FontWeight="SemiBold"
@@ -526,18 +614,18 @@
 
 													<!-- Video Overlay Pill -->
 													<Border
-														Margin="8"
-														Padding="7,3"
+														Margin="6"
+														Padding="6,2"
 														HorizontalAlignment="Right"
 														VerticalAlignment="Top"
 														BorderThickness="1"
 														BorderBrush="#38FFFFFF"
 														Background="#C414151B"
-														CornerRadius="5"
+														CornerRadius="4"
 														Visibility="{Binding IsDetailVideo, Converter={StaticResource Boolean2VisibilityConverter}}">
 														<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 															<icons:IconView
-																Margin="0,0,5,0"
+																Margin="0,0,4,0"
 																VerticalAlignment="Center"
 																FontSize="12"
 																Foreground="White"
@@ -555,218 +643,83 @@
 
 												<!-- Loading Spinner (strictly bound to active bool) -->
 												<hc:CircleProgressBar
-													Width="28"
-													Height="28"
+													Width="24"
+													Height="24"
 													HorizontalAlignment="Center"
 													VerticalAlignment="Center"
 													IsIndeterminate="{Binding ShowDetailLoadingSpinner}"
 													Visibility="{Binding ShowDetailLoadingSpinner, Converter={StaticResource Boolean2VisibilityConverter}}"/>
-
-												<!-- Empty Fallback when no URL exists -->
-												<StackPanel
-													HorizontalAlignment="Center"
-													VerticalAlignment="Center"
-													Visibility="{Binding ShowDetailEmptyPlaceholder, Converter={StaticResource Boolean2VisibilityConverter}}">
-													<icons:IconView
-														HorizontalAlignment="Center"
-														FontSize="28"
-														Icon="{Binding Icon}"
-														Opacity="0.35"/>
-													<TextBlock
-														Margin="0,8,0,0"
-														HorizontalAlignment="Center"
-														FontSize="12"
-														Opacity="0.5"
-														Text="{loc:Tr Key={x:Static str:LocKeys.E621_TabSwitcher_NoPreviewYet}}"/>
-												</StackPanel>
 											</Grid>
 
-											<!-- Mode 2: Normal Grid Tab 2x2 Cover Mosaic -->
-											<Grid Visibility="{Binding IsGridMode, Converter={StaticResource Boolean2VisibilityConverter}}">
-												<ItemsControl
-													HorizontalAlignment="Stretch"
-													VerticalAlignment="Stretch"
-													HorizontalContentAlignment="Stretch"
-													VerticalContentAlignment="Stretch"
-													ItemsSource="{Binding GridPreviewTiles}"
-													Visibility="{Binding HasAnyGridPreview, Converter={StaticResource Boolean2VisibilityConverter}}">
-													<ItemsControl.Template>
-														<ControlTemplate TargetType="ItemsControl">
-															<ItemsPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-														</ControlTemplate>
-													</ItemsControl.Template>
-													<ItemsControl.ItemsPanel>
-														<ItemsPanelTemplate>
-															<UniformGrid Columns="2" Rows="2"/>
-														</ItemsPanelTemplate>
-													</ItemsControl.ItemsPanel>
-													<ItemsControl.ItemTemplate>
-														<DataTemplate>
-															<wpf:ClippingBorder Margin="0.5" Background="{DynamicResource RegionBrush}">
-																<Grid Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-																	<Image
-																		HorizontalAlignment="Center"
-																		VerticalAlignment="Center"
-																		RenderOptions.BitmapScalingMode="HighQuality"
-																		Source="{Binding ImageSource, Converter={StaticResource NullImageSourceConverter}}"
-																		Stretch="UniformToFill">
-																		<Image.Style>
-																			<Style TargetType="Image">
-																				<Style.Triggers>
-																					<DataTrigger Binding="{Binding IsBlacklisted}" Value="True">
-																						<Setter Property="Effect">
-																							<Setter.Value>
-																								<BlurEffect KernelType="Gaussian" Radius="24"/>
-																							</Setter.Value>
-																						</Setter>
-																					</DataTrigger>
-																				</Style.Triggers>
-																			</Style>
-																		</Image.Style>
-																	</Image>
-																	<Border Background="#4D000000" Visibility="{Binding IsBlacklisted, Converter={StaticResource Boolean2VisibilityConverter}}">
-																		<icons:IconView
-																			HorizontalAlignment="Center"
-																			VerticalAlignment="Center"
-																			FontSize="16"
-																			Foreground="White"
-																			Icon="Block"
-																			Opacity="0.82"/>
-																	</Border>
-																</Grid>
-															</wpf:ClippingBorder>
-														</DataTemplate>
-													</ItemsControl.ItemTemplate>
-												</ItemsControl>
+											<!-- Compact Post Detail Footer Strip -->
+											<Border
+												Grid.Row="1"
+												Padding="8,5"
+												BorderThickness="0,1,0,0"
+												BorderBrush="{DynamicResource BorderBrush}"
+												Background="{DynamicResource ThirdlyRegionBrush}">
+												<DockPanel LastChildFill="True">
+													<StackPanel
+														VerticalAlignment="Center"
+														DockPanel.Dock="Left"
+														Orientation="Horizontal">
+														<TextBlock
+															VerticalAlignment="Center"
+															FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+															FontSize="12"
+															FontWeight="SemiBold"
+															Foreground="{DynamicResource PrimaryTextBrush}"
+															Text="{Binding DetailPostIdText}"/>
 
-												<StackPanel
-													HorizontalAlignment="Center"
-													VerticalAlignment="Center"
-													Visibility="{Binding HasAnyGridPreview, Converter={StaticResource Boolean2VisibilityReConverter}}">
-													<icons:IconView
-														HorizontalAlignment="Center"
-														FontSize="28"
-														Icon="{Binding Icon}"
-														Opacity="0.35"/>
+														<Border
+															Margin="6,0,0,0"
+															Padding="4,1"
+															VerticalAlignment="Center"
+															BorderThickness="1"
+															BorderBrush="{Binding DetailRatingBorderBrush}"
+															Background="{Binding DetailRatingBackground}"
+															CornerRadius="3"
+															ToolTip="{Binding DetailRatingToolTip}">
+															<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+																<icons:IconView
+																	VerticalAlignment="Center"
+																	FontSize="10"
+																	Foreground="{Binding DetailRatingForeground}"
+																	Icon="{Binding DetailRatingIcon}"/>
+																<TextBlock
+																	Margin="2,0,0,0"
+																	VerticalAlignment="Center"
+																	FontSize="10"
+																	FontWeight="Bold"
+																	Foreground="{Binding DetailRatingForeground}"
+																	Text="{Binding DetailRatingShortText}"/>
+															</StackPanel>
+														</Border>
+
+														<TextBlock
+															Margin="6,0,0,0"
+															VerticalAlignment="Center"
+															FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+															FontSize="10"
+															Opacity="0.78"
+															Text="{Binding DetailFormatResolutionText}"
+															Visibility="{Binding HasDetailFormatInfo, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+													</StackPanel>
+
 													<TextBlock
-														Margin="0,8,0,0"
-														HorizontalAlignment="Center"
-														FontSize="12"
-														Opacity="0.5"
-														Text="{loc:Tr Key={x:Static str:LocKeys.E621_TabSwitcher_NoPreviewYet}}"/>
-												</StackPanel>
-											</Grid>
+														Margin="8,0,0,0"
+														HorizontalAlignment="Right"
+														VerticalAlignment="Center"
+														FontSize="10"
+														Opacity="0.82"
+														Text="{Binding DetailArtistText}"
+														TextTrimming="CharacterEllipsis"
+														ToolTip="{Binding DetailArtistText}"
+														Visibility="{Binding HasDetailArtist, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+												</DockPanel>
+											</Border>
 										</Grid>
 									</wpf:ClippingBorder>
-
-									<!-- Unified Bottom Compact Info Bar -->
-									<StackPanel Grid.Row="1" Margin="0,12,0,0">
-										<TextBlock
-											FontSize="14"
-											FontWeight="SemiBold"
-											Foreground="{DynamicResource PrimaryTextBrush}"
-											Text="{Binding Title}"
-											TextTrimming="CharacterEllipsis"
-											ToolTip="{Binding Title}"/>
-
-										<TextBlock
-											Margin="0,3,0,0"
-											FontSize="12"
-											Opacity="0.72"
-											Text="{Binding DetailSummary}"
-											TextTrimming="CharacterEllipsis"/>
-
-										<!-- Active Post Detail Metadata Strip (#ID / Rating / Format & Dimensions / Artist) -->
-										<DockPanel
-											Margin="0,8,0,0"
-											LastChildFill="True"
-											Visibility="{Binding IsViewingDetail, Converter={StaticResource Boolean2VisibilityConverter}}">
-											<StackPanel
-												VerticalAlignment="Center"
-												DockPanel.Dock="Left"
-												Orientation="Horizontal">
-												<Border
-													Padding="6,2"
-													VerticalAlignment="Center"
-													BorderThickness="1"
-													BorderBrush="{DynamicResource BorderBrush}"
-													Background="{DynamicResource RegionBrush}"
-													CornerRadius="4">
-													<TextBlock
-														VerticalAlignment="Center"
-														FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
-														FontSize="12"
-														FontWeight="SemiBold"
-														Foreground="{DynamicResource PrimaryTextBrush}"
-														Text="{Binding DetailPostIdText}"/>
-												</Border>
-
-												<Border
-													Margin="5,0,0,0"
-													Padding="5,2"
-													VerticalAlignment="Center"
-													BorderThickness="1"
-													BorderBrush="{Binding DetailRatingBorderBrush}"
-													Background="{Binding DetailRatingBackground}"
-													CornerRadius="4"
-													ToolTip="{Binding DetailRatingToolTip}">
-													<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-														<icons:IconView
-															VerticalAlignment="Center"
-															FontSize="12"
-															Foreground="{Binding DetailRatingForeground}"
-															Icon="{Binding DetailRatingIcon}"/>
-														<TextBlock
-															Margin="3,0,0,0"
-															VerticalAlignment="Center"
-															FontSize="12"
-															FontWeight="Bold"
-															Foreground="{Binding DetailRatingForeground}"
-															Text="{Binding DetailRatingShortText}"/>
-													</StackPanel>
-												</Border>
-
-												<Border
-													Margin="5,0,0,0"
-													Padding="6,2"
-													VerticalAlignment="Center"
-													BorderThickness="1"
-													BorderBrush="{DynamicResource BorderBrush}"
-													Background="{DynamicResource RegionBrush}"
-													CornerRadius="4"
-													Visibility="{Binding HasDetailFormatInfo, Converter={StaticResource Boolean2VisibilityConverter}}">
-													<TextBlock
-														VerticalAlignment="Center"
-														FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
-														FontSize="10"
-														Opacity="0.88"
-														Text="{Binding DetailFormatResolutionText}"/>
-												</Border>
-											</StackPanel>
-
-											<StackPanel
-												Margin="8,0,0,0"
-												HorizontalAlignment="Right"
-												VerticalAlignment="Center"
-												Orientation="Horizontal"
-												ToolTip="{Binding DetailArtistText}"
-												Visibility="{Binding HasDetailArtist, Converter={StaticResource Boolean2VisibilityConverter}}">
-												<icons:IconView
-													Margin="0,0,4,0"
-													VerticalAlignment="Center"
-													FontSize="12"
-													Icon="Person_Regular"
-													Opacity="0.72"/>
-												<TextBlock
-													MaxWidth="136"
-													VerticalAlignment="Center"
-													FontSize="12"
-													Opacity="0.86"
-													Text="{Binding DetailArtistText}"
-													TextTrimming="CharacterEllipsis"/>
-											</StackPanel>
-										</DockPanel>
-									</StackPanel>
 								</Grid>
 							</Border>
 						</Grid>
