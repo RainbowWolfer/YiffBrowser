@@ -8,6 +8,7 @@ using RW.Common;
 using RW.Common.Helpers;
 using RW.Common.WPF.Controls;
 using RW.Common.WPF.Helpers;
+using RW.Common.WPF.Utilities.Timers;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Diagnostics;
@@ -66,6 +67,17 @@ internal partial class PostsView : UserControl, IPostTabContent {
 
 	private void OnPaginationOpenPageInNewTabRequested(int page, bool activate) =>
 		viewModel.OpenSpecificPageInNewTab(page, activate);
+
+	private void PageStatsPopup_Opened(object? sender, EventArgs e) {
+		if (PageStatsPopup?.Child is FrameworkElement child && PageStatsButton != null) {
+			child.UpdateLayout();
+			if (child.ActualWidth > PageStatsButton.ActualWidth) {
+				PageStatsPopup.HorizontalOffset = PageStatsButton.ActualWidth - child.ActualWidth;
+			} else {
+				PageStatsPopup.HorizontalOffset = 0;
+			}
+		}
+	}
 
 	private void PreviousPageButton_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
 		if (e.ChangedButton == MouseButton.Middle && viewModel.CanGoLeft) {
@@ -568,7 +580,10 @@ internal class PostsViewModel(
 			RaisePropertyChanged(() => CurrentPageDisplayText);
 			RaisePropertyChanged(() => CanGoLeft);
 			RaisePropertyChanged(() => CanGoRight);
+			previousPageCommand?.RaiseCanExecuteChanged();
+			nextPageCommand?.RaiseCanExecuteChanged();
 			RaisePropertyChanged(() => PaginationMaxPage);
+			RaisePropertyChanged(() => PageStatsPopupTitle);
 			RaisePropertyChanged(() => PreviousPageNewTabHeader);
 			RaisePropertyChanged(() => PreviousPageBackgroundTabHeader);
 			RaisePropertyChanged(() => CurrentPageNewTabHeader);
@@ -604,8 +619,10 @@ internal class PostsViewModel(
 		get => GetProperty(() => PaginationInputPage);
 		set {
 			SetProperty(() => PaginationInputPage, value);
+			RaisePropertyChanged(() => CanJumpPage);
 			RaisePropertyChanged(() => JumpPageNewTabHeader);
 			RaisePropertyChanged(() => JumpPageBackgroundTabHeader);
+			jumpCommand?.RaiseCanExecuteChanged();
 			openJumpPageInNewTabCommand?.RaiseCanExecuteChanged();
 			openJumpPageInBackgroundTabCommand?.RaiseCanExecuteChanged();
 		}
@@ -983,9 +1000,126 @@ internal class PostsViewModel(
 	}
 
 	private CancellationTokenSource? paginationLoadingCts;
+	private readonly PageRequestCooldownGate requestCooldownGate = new(PageRequestCooldownGate.DefaultCooldownMs);
+	private DispatcherTimerController? refreshCooldownTimer;
+	private DispatcherTimerController? scheduledPageRefreshTimer;
+	private (bool ReloadPageCount, bool ResetScroll)? pendingScheduledRefresh;
 	private TagListsService? tagLists;
 	private HiddenPostsService? hiddenPosts;
 	private LocalCollectionService? collectionService;
+
+	public PageStatsSnapshot PageStats {
+		get => GetProperty(() => PageStats) ?? PageStatsSnapshot.Empty;
+		private set {
+			SetProperty(() => PageStats, value);
+			RaisePageStatsUi();
+		}
+	}
+
+	public bool HasFetchedPagePosts => PageStats.FetchedCount > 0;
+	public bool HasPageBlacklistedPosts => PageStats.BlacklistedCount > 0;
+	public bool HasPageHighlightedPosts => PageStats.HighlightedCount > 0;
+	public bool HasPageManuallyHiddenPosts => PageStats.ManuallyHiddenCount > 0;
+	public bool HasPageExemptPosts => PageStats.ExemptCount > 0;
+	public bool HasPageDownloadedPosts => PageStats.DownloadedCount > 0;
+	public bool HasPageMatchedHighlightRules => PageStats.MatchedHighlights.Count > 0;
+	public bool HasPageMatchedBlacklistRules => PageStats.MatchedBlacklistRules.Count > 0;
+
+	public string PageStatsPostsLabel =>
+		PageStats.VisibleCount != PageStats.FetchedCount
+			? LocalizationService.Instance.Format(LocKeys.E621_Posts_PageStats_CountFractionFormat, PageStats.VisibleCount, PageStats.FetchedCount)
+			: PageStats.VisibleCount.ToString();
+
+	public string PageStatsPopupTitle {
+		get {
+			LocalizationService loc = LocalizationService.Instance;
+			if (IsCollectionTab && MaxPage <= 1) {
+				return loc.GetString(LocKeys.E621_Posts_PageStats_TitleCollection);
+			}
+			if (IsInfiniteScrollMode && loadedEndPage > loadedStartPage) {
+				return loc.Format(LocKeys.E621_Posts_PageStats_TitleRangeFormat, loadedStartPage, loadedEndPage);
+			}
+			return loc.Format(LocKeys.E621_Posts_PageStats_TitlePageFormat, CurrentPage);
+		}
+	}
+
+	public string PageStatsBlacklistedDetailText {
+		get {
+			if (PageStats.BlacklistedCount <= 0) {
+				return "0";
+			}
+			LocalizationService loc = LocalizationService.Instance;
+			return AppSettingsService.Instance.Model.BlacklistDisplayMode == BlacklistDisplayMode.Hide
+				? loc.Format(LocKeys.E621_Posts_PageStats_BlacklistedModeHiddenFormat, PageStats.BlacklistedCount)
+				: loc.Format(LocKeys.E621_Posts_PageStats_BlacklistedModeCoveredFormat, PageStats.BlacklistedCount);
+		}
+	}
+
+	private DelegateCommand<HighlightBadge?>? inspectPageHighlightRuleCommand;
+	public IDelegateCommand InspectPageHighlightRuleCommand => inspectPageHighlightRuleCommand ??= new(badge => {
+		if (badge != null) {
+			TabItem?.ParentViewModel.ShowTagsManagementHighlight(badge.GroupId, badge.RuleId);
+		}
+	}, b => b != null);
+
+	private DelegateCommand? openPageTagsManagementCommand;
+	public IDelegateCommand OpenPageTagsManagementCommand => openPageTagsManagementCommand ??= new(() => {
+		int targetTab = PageStats.BlacklistedCount > 0
+			? 0
+			: PageStats.HighlightedCount > 0
+				? 1
+				: PageStats.ManuallyHiddenCount > 0
+					? 2
+					: PageStats.ExemptCount > 0
+						? 3
+						: 0;
+		TabItem?.ParentViewModel.ShowTagsManagementTab(targetTab);
+	});
+
+	private void RaisePageStatsUi() {
+		RaisePropertyChanged(() => HasFetchedPagePosts);
+		RaisePropertyChanged(() => HasPageBlacklistedPosts);
+		RaisePropertyChanged(() => HasPageHighlightedPosts);
+		RaisePropertyChanged(() => HasPageManuallyHiddenPosts);
+		RaisePropertyChanged(() => HasPageExemptPosts);
+		RaisePropertyChanged(() => HasPageDownloadedPosts);
+		RaisePropertyChanged(() => HasPageMatchedHighlightRules);
+		RaisePropertyChanged(() => HasPageMatchedBlacklistRules);
+		RaisePropertyChanged(() => PageStatsPostsLabel);
+		RaisePropertyChanged(() => PageStatsPopupTitle);
+		RaisePropertyChanged(() => PageStatsBlacklistedDetailText);
+	}
+
+	internal void UpdatePageStats() {
+		if (disposed || TabItem?.Posts == null || TabItem.Posts.Count == 0) {
+			PageStats = PageStatsSnapshot.Empty;
+			return;
+		}
+
+		ModuleTagListsState? state = TagListsService.TryGet(ModuleType)?.EnsureLoaded();
+		HiddenPostsService? hiddenSvc = IoC.Container != null ? HiddenPostsService.Get(ModuleType) : null;
+		ExemptPostsService? exemptSvc = ExemptPostsService.TryGet(ModuleType);
+		bool bypassHidden = HiddenPostsService.ShouldBypassHiddenFilter(TabItem.Kind, TabItem.Tags);
+		BlacklistDisplayMode mode = AppSettingsService.Instance?.Model.BlacklistDisplayMode ?? BlacklistDisplayMode.Overlay;
+
+		PageStats = PageStatsCalculator.Compute(
+			fetchedPosts: TabItem.Posts,
+			tagListsState: state,
+			blacklistMode: mode,
+			bypassHiddenFilter: bypassHidden,
+			isManuallyHidden: hiddenSvc != null ? hiddenSvc.IsHidden : null,
+			isExempt: exemptSvc != null ? exemptSvc.IsExempt : null,
+			isDownloaded: IsPostDownloaded);
+	}
+
+	public bool IsRefreshCoolingDown {
+		get => GetProperty(() => IsRefreshCoolingDown);
+		private set {
+			if (SetProperty(() => IsRefreshCoolingDown, value)) {
+				refreshCommand?.RaiseCanExecuteChanged();
+			}
+		}
+	}
 
 	protected override void OnInitializeInRuntime() {
 		base.OnInitializeInRuntime();
@@ -1019,6 +1153,7 @@ internal class PostsViewModel(
 			RaisePropertyChanged(() => JumpPageNewTabHeader);
 			RaisePropertyChanged(() => JumpPageBackgroundTabHeader);
 			RaiseInfiniteScrollUi();
+			RaisePageStatsUi();
 			RaisePropertyChanged(() => EmptyTip);
 			RaiseMaintenanceProperties();
 			RaiseCollectionHeader();
@@ -1083,6 +1218,7 @@ internal class PostsViewModel(
 			wanted.Add(post);
 		}
 		SyncObservablePosts(VisiblePosts, wanted);
+		UpdatePageStats();
 		TagListsVersion++;
 	}
 
@@ -1193,6 +1329,11 @@ internal class PostsViewModel(
 		}
 		UnsubscribeTagLists();
 		UnsubscribeCollections();
+		refreshCooldownTimer?.Dispose();
+		refreshCooldownTimer = null;
+		scheduledPageRefreshTimer?.Dispose();
+		scheduledPageRefreshTimer = null;
+		pendingScheduledRefresh = null;
 		if (appendPageCts is { } aCts) {
 			appendPageCts = null;
 			aCts.Cancel();
@@ -1362,6 +1503,7 @@ internal class PostsViewModel(
 				Items[i].ApplyTagLists(wanted[i].Appearance);
 			}
 
+			UpdatePageStats();
 			TagListsVersion++;
 			return;
 		}
@@ -1408,6 +1550,7 @@ internal class PostsViewModel(
 			}
 		}
 
+		UpdatePageStats();
 		TagListsVersion++;
 	}
 
@@ -1559,6 +1702,7 @@ internal class PostsViewModel(
 			}
 
 			DownloadIndexVersion++;
+			UpdatePageStats();
 		} finally {
 			isRefreshingDownloadedBadges = false;
 		}
@@ -1601,9 +1745,9 @@ internal class PostsViewModel(
 	//}
 
 	private DelegateCommand? previousPageCommand;
-	public ICommand PreviousPageCommand => previousPageCommand ??= new DelegateCommand(PreviousPage);
+	public ICommand PreviousPageCommand => previousPageCommand ??= new DelegateCommand(PreviousPage, () => CanGoLeft);
 	private DelegateCommand? nextPageCommand;
-	public ICommand NextPageCommand => nextPageCommand ??= new DelegateCommand(NextPage);
+	public ICommand NextPageCommand => nextPageCommand ??= new DelegateCommand(NextPage, () => CanGoRight);
 
 	private DelegateCommand? openPreviousPageInNewTabCommand;
 	public IDelegateCommand OpenPreviousPageInNewTabCommand => openPreviousPageInNewTabCommand ??= new(() => OpenPreviousPageInNewTab(true), () => CanGoLeft);
@@ -1661,8 +1805,11 @@ internal class PostsViewModel(
 	}
 
 	private void PreviousPage() {
+		if (!CanGoLeft) {
+			return;
+		}
 		CurrentPage -= 1;
-		Refresh(reloadPageCount: false, resetScroll: true);
+		RequestUserRefresh(reloadPageCount: false, resetScroll: true, isSamePageRefresh: false);
 	}
 
 	private void NextPage() {
@@ -1672,7 +1819,7 @@ internal class PostsViewModel(
 		}
 
 		CurrentPage += 1;
-		Refresh(reloadPageCount: false, resetScroll: true);
+		RequestUserRefresh(reloadPageCount: false, resetScroll: true, isSamePageRefresh: false);
 	}
 
 	private DelegateCommand? selectAllCommand;
@@ -2083,7 +2230,9 @@ internal class PostsViewModel(
 	private PostCardControl? FindCard(E621Post? post) => post == null ? null : Items.FirstOrDefault(x => x.Post.ID == post.ID);
 
 	private DelegateCommand? refreshCommand;
-	public ICommand RefreshCommand => refreshCommand ??= new DelegateCommand(() => Refresh(reloadPageCount: true, resetScroll: true));
+	public ICommand RefreshCommand => refreshCommand ??= new DelegateCommand(
+		() => RequestUserRefresh(reloadPageCount: true, resetScroll: true, isSamePageRefresh: true),
+		() => !IsRefreshCoolingDown);
 
 	/// <summary>Tags and page limit the current <see cref="MaxPage"/> was fetched for; null when not attempted.</summary>
 	private string? pageCountTagsKey;
@@ -2094,6 +2243,123 @@ internal class PostsViewModel(
 	private CancellationTokenSource? pageCountCts;
 
 	private void Refresh() => Refresh(reloadPageCount: false, resetScroll: false);
+
+	private void CancelActivePostLoads(bool cancelPageCount = false) {
+		if (appendPageCts is { } oldAppendCts) {
+			appendPageCts = null;
+			oldAppendCts.Cancel();
+			oldAppendCts.Dispose();
+		}
+		if (paginationLoadingCts is { } oldCts) {
+			paginationLoadingCts = null;
+			oldCts.Cancel();
+			oldCts.Dispose();
+		}
+		if (cancelPageCount && pageCountCts is { } oldCountCts) {
+			pageCountCts = null;
+			oldCountCts.Cancel();
+			oldCountCts.Dispose();
+			IsLoadingPagination = false;
+		}
+	}
+
+	private void StartRefreshCooldownIndicator(TimeSpan duration) {
+		refreshCooldownTimer?.Dispose();
+		refreshCooldownTimer = null;
+
+		Dispatcher? dispatcher = ResolveUiDispatcher();
+		if (isHeadlessHost || dispatcher == null || duration <= TimeSpan.Zero) {
+			IsRefreshCoolingDown = false;
+			return;
+		}
+
+		IsRefreshCoolingDown = true;
+		refreshCooldownTimer = new DispatcherTimerController(
+			DispatcherPriority.Normal,
+			duration,
+			() => {
+				refreshCooldownTimer?.Stop();
+				IsRefreshCoolingDown = false;
+			},
+			dispatcher);
+		refreshCooldownTimer.Start();
+	}
+
+	private void CancelScheduledTrailingRefresh() {
+		scheduledPageRefreshTimer?.Dispose();
+		scheduledPageRefreshTimer = null;
+		pendingScheduledRefresh = null;
+	}
+
+	internal void RequestUserRefresh(bool reloadPageCount, bool resetScroll, bool isSamePageRefresh) {
+		if (disposed) {
+			return;
+		}
+
+		PageRequestGateDecision decision = requestCooldownGate.TryAcquire(isSamePageRefresh, out TimeSpan remaining);
+		if (decision == PageRequestGateDecision.RejectedByCooldown) {
+			return;
+		}
+
+		if (decision == PageRequestGateDecision.ExecuteImmediately) {
+			CancelScheduledTrailingRefresh();
+			StartRefreshCooldownIndicator(remaining);
+			ExecuteRefreshCore(reloadPageCount, resetScroll);
+			return;
+		}
+
+		// Page changed within the 0.5s cooldown window: immediately abort obsolete network loads
+		// and coalesce the rapid page flips into a single request at the end of the 0.5s window.
+		CancelActivePostLoads(cancelPageCount: reloadPageCount);
+		StopMaintenanceAutoRetry();
+		IsAppendingPosts = false;
+		LastAppendFailed = false;
+		IsFooterKeyboardFocused = false;
+		continuousAutoAppendedPages = 0;
+		activePaginationMode = PostsPaginationMode;
+		loadedStartPage = CurrentPage;
+		loadedEndPage = CurrentPage;
+		TabItem.LoadingStatus.Initialize();
+		if (resetScroll) {
+			ScrollListToTop(immediateOnly: true);
+		}
+		RaiseInfiniteScrollUi();
+		RaisePageStatsUi();
+
+		bool mergedReloadCount = reloadPageCount || (pendingScheduledRefresh?.ReloadPageCount ?? false);
+		bool mergedResetScroll = resetScroll || (pendingScheduledRefresh?.ResetScroll ?? false);
+		pendingScheduledRefresh = (mergedReloadCount, mergedResetScroll);
+
+		if (scheduledPageRefreshTimer != null) {
+			return;
+		}
+
+		Dispatcher? dispatcher = ResolveUiDispatcher();
+		if (isHeadlessHost || dispatcher == null) {
+			pendingScheduledRefresh = null;
+			requestCooldownGate.MarkDispatchedNow();
+			ExecuteRefreshCore(mergedReloadCount, mergedResetScroll);
+			return;
+		}
+
+		scheduledPageRefreshTimer = new DispatcherTimerController(
+			DispatcherPriority.Normal,
+			remaining,
+			() => {
+				scheduledPageRefreshTimer?.Dispose();
+				scheduledPageRefreshTimer = null;
+				if (disposed || pendingScheduledRefresh is not { } pending) {
+					pendingScheduledRefresh = null;
+					return;
+				}
+				pendingScheduledRefresh = null;
+				requestCooldownGate.MarkDispatchedNow();
+				StartRefreshCooldownIndicator(TimeSpan.FromMilliseconds(PageRequestCooldownGate.DefaultCooldownMs));
+				ExecuteRefreshCore(pending.ReloadPageCount, pending.ResetScroll);
+			},
+			dispatcher);
+		scheduledPageRefreshTimer.Start();
+	}
 
 	private async Task LoadPageCountAsync(int pageLimit) {
 		if (pageCountCts is { } oldCts) {
@@ -2127,22 +2393,25 @@ internal class PostsViewModel(
 		}
 	}
 
-	private async void Refresh(bool reloadPageCount, bool resetScroll = false) {
+	private void Refresh(bool reloadPageCount, bool resetScroll = false) {
 		if (disposed) {
 			return;
 		}
-		if (appendPageCts is { } oldAppendCts) {
-			appendPageCts = null;
-			oldAppendCts.Cancel();
-			oldAppendCts.Dispose();
+		CancelScheduledTrailingRefresh();
+		requestCooldownGate.MarkDispatchedNow();
+		StartRefreshCooldownIndicator(TimeSpan.FromMilliseconds(PageRequestCooldownGate.DefaultCooldownMs));
+		ExecuteRefreshCore(reloadPageCount, resetScroll);
+	}
+
+	private async void ExecuteRefreshCore(bool reloadPageCount, bool resetScroll = false) {
+		if (disposed) {
+			return;
 		}
-		if (paginationLoadingCts is { } oldCts) {
-			paginationLoadingCts = null;
-			oldCts.Cancel();
-			oldCts.Dispose();
-		}
-		paginationLoadingCts = new CancellationTokenSource();
-		CancellationToken token = paginationLoadingCts.Token;
+		CancelActivePostLoads(cancelPageCount: reloadPageCount);
+		CancellationTokenSource cts = new();
+		paginationLoadingCts = cts;
+		CancellationToken token = cts.Token;
+		int requestPage = CurrentPage;
 
 		StopMaintenanceAutoRetry();
 		IsAppendingPosts = false;
@@ -2150,8 +2419,8 @@ internal class PostsViewModel(
 		IsFooterKeyboardFocused = false;
 		continuousAutoAppendedPages = 0;
 		activePaginationMode = PostsPaginationMode;
-		loadedStartPage = CurrentPage;
-		loadedEndPage = CurrentPage;
+		loadedStartPage = requestPage;
+		loadedEndPage = requestPage;
 		TabItem.LoadingStatus.Initialize();
 		IsMultiSelecting = false;
 		if (resetScroll) {
@@ -2166,6 +2435,7 @@ internal class PostsViewModel(
 			TabItem.Posts.Clear();
 			VisiblePosts.Clear();
 			postPageById.Clear();
+			UpdatePageStats();
 
 			int pageLimit = ResolvePostsPerPage();
 			loadedPageLimit = pageLimit;
@@ -2180,10 +2450,15 @@ internal class PostsViewModel(
 			} else {
 				posts = await TabItem.Api.GetPostsByTagsAsync(new E621PostParameters() {
 					Tags = TabItem.Tags,
-					Page = CurrentPage,
+					Page = requestPage,
 					PageLimit = pageLimit,
 				}, token);
+				if (disposed || token.IsCancellationRequested || !ReferenceEquals(paginationLoadingCts, cts)) {
+					return;
+				}
 				lastPageWasFull = posts.Length >= pageLimit;
+				RaisePropertyChanged(() => CanGoRight);
+				nextPageCommand?.RaiseCanExecuteChanged();
 				RaisePropertyChanged(() => PaginationMaxPage);
 
 				// Page count is a separate /posts/count.json call that rarely changes between
@@ -2195,7 +2470,9 @@ internal class PostsViewModel(
 				}
 			}
 
-			token.ThrowIfCancellationRequested();
+			if (disposed || token.IsCancellationRequested || !ReferenceEquals(paginationLoadingCts, cts)) {
+				return;
+			}
 
 			foreach (E621Post post in posts) {
 				token.ThrowIfCancellationRequested();
@@ -2203,12 +2480,12 @@ internal class PostsViewModel(
 					continue;
 				}
 
-				postPageById[post.ID] = CurrentPage;
+				postPageById[post.ID] = requestPage;
 				TabItem.Posts.Add(post);
 			}
 
-			loadedStartPage = CurrentPage;
-			loadedEndPage = CurrentPage;
+			loadedStartPage = requestPage;
+			loadedEndPage = requestPage;
 			SyncCardsWithTagLists();
 
 			if (PostsListBoxService?.Object is { } list) {
@@ -2218,6 +2495,8 @@ internal class PostsViewModel(
 			RaiseCollectionHeader();
 			RaiseSelectionCommandsCanExecuteChanged();
 			RaiseInfiniteScrollUi();
+			RaisePropertyChanged(() => CanGoRight);
+			nextPageCommand?.RaiseCanExecuteChanged();
 			RaisePropertyChanged(() => IsEmptyResult);
 			if (Items.Count == 0) {
 				EmptyTip = SearchTipsHelper.GetRandom(EmptyTip);
@@ -2248,18 +2527,23 @@ internal class PostsViewModel(
 				}
 			}
 		} catch (OperationCanceledException) {
-			if (!token.IsCancellationRequested) {
+			if (!disposed && !token.IsCancellationRequested && ReferenceEquals(paginationLoadingCts, cts)) {
 				TabItem.LoadingStatus.Done();
 			}
 		} catch (Exception ex) {
 			Debug.WriteLine(ex);
-			if (!token.IsCancellationRequested) {
+			if (!disposed && !token.IsCancellationRequested && ReferenceEquals(paginationLoadingCts, cts)) {
 				TabItem.LoadingStatus.ErrorClose(ex);
 				RaiseMaintenanceProperties();
 				if (TabItem.LoadingStatus.IsServerOutage) {
 					StartMaintenanceAutoRetry(TabItem.LoadingStatus.RetryAfterSeconds);
 				}
 			}
+		} finally {
+			if (ReferenceEquals(paginationLoadingCts, cts)) {
+				paginationLoadingCts = null;
+			}
+			cts.Dispose();
 		}
 	}
 
@@ -2860,7 +3144,7 @@ internal class PostsViewModel(
 	private DelegateCommand<FunctionEventArgs<int>>? pageUpdatedCommand;
 	public IDelegateCommand PageUpdatedCommand => pageUpdatedCommand ??= new(PageUpdated);
 	private void PageUpdated(FunctionEventArgs<int> args) {
-		Refresh(reloadPageCount: false, resetScroll: true);
+		RequestUserRefresh(reloadPageCount: false, resetScroll: true, isSamePageRefresh: false);
 		PaginationButtonPopupService?.Object?.Hide();
 	}
 
@@ -2895,7 +3179,7 @@ internal class PostsViewModel(
 	private void Jump() {
 		if (CanJump()) {
 			CurrentPage = PaginationInputPage;
-			Refresh(reloadPageCount: false, resetScroll: true);
+			RequestUserRefresh(reloadPageCount: false, resetScroll: true, isSamePageRefresh: false);
 			PaginationButtonPopupService?.Object?.Hide();
 		}
 	}

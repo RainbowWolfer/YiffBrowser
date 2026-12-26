@@ -236,6 +236,28 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 
 	internal bool TryEndReadingNote() => EndReading();
 
+	internal bool IsPointerOverInteractiveOverlay() {
+		if (Notes.Any(n => n.IsReading)) {
+			return true;
+		}
+		return HasHoveredDescendant<ImageNoteControl>(this)
+			|| HasHoveredDescendant<Controls.LoadingProgresControl>(this);
+	}
+
+	private static bool HasHoveredDescendant<T>(DependencyObject root) where T : UIElement {
+		int count = VisualTreeHelper.GetChildrenCount(root);
+		for (int i = 0; i < count; i++) {
+			DependencyObject child = VisualTreeHelper.GetChild(root, i);
+			if (child is T typed && typed.IsVisible && typed.IsMouseOver) {
+				return true;
+			}
+			if (HasHoveredDescendant<T>(child)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	internal void ZoomIn() => ImageViewer.ZoomIn();
 	internal void ZoomOut() => ImageViewer.ZoomOut();
 	internal void PanBy(double deltaX, double deltaY) => ImageViewer.PanBy(deltaX, deltaY);

@@ -821,7 +821,7 @@
 						<c:TagsListView x:Name="TagsPanel" ModuleType="{Binding ParentViewModel.ModuleType}" Post="{Binding Post}" Tags="{Binding Post.Tags}"/>
 					</Border>
 
-					<Border x:Name="CenterMediaHost" Grid.Column="1" ClipToBounds="True" InputMethod.IsInputMethodEnabled="False">
+					<Border x:Name="CenterMediaHost" Grid.Column="1" Background="Transparent" ClipToBounds="True" InputMethod.IsInputMethodEnabled="False">
 						<Grid>
 							<Border ClipToBounds="True">
 								<Border.Style>

@@ -40,6 +40,28 @@ internal partial class E621MainViewModel {
 		}
 	}
 
+	public void ShowTagsManagementTab(int tabIndex) {
+		TagsManagementPanelItem panel = DockPanelManager.ShowSingle<TagsManagementPanelItem>();
+		SelectedDockPanelItem = panel;
+		IsDockPanelCollapsed = false;
+		if (panel.Content.DataContext is TagsManagementPanelViewModel vm) {
+			switch (tabIndex) {
+				case 1:
+					vm.FocusHighlightRule();
+					break;
+				case 2:
+					vm.FocusHiddenPosts();
+					break;
+				case 3:
+					vm.FocusExemptPosts();
+					break;
+				default:
+					vm.SelectedTabIndex = 0;
+					break;
+			}
+		}
+	}
+
 
 
 
