@@ -441,6 +441,53 @@ internal partial class E621MainViewModel(
 		}
 	}
 
+	internal bool CloseTabSwitcherEntry(TabSwitcherEntry? targetEntry = null) {
+		if (!IsTabSwitcherVisible) {
+			return false;
+		}
+
+		TabSwitcherEntry? entry = targetEntry ?? SelectedTabSwitcherItem;
+		if (entry == null || !Tabs.Contains(entry.Tab)) {
+			return false;
+		}
+
+		int removedSwitcherIndex = TabSwitcherItems.IndexOf(entry);
+		PostTabItem? previousSelectedTab = SelectedTabSwitcherItem?.Tab;
+		bool closedWasSelected = ReferenceEquals(previousSelectedTab, entry.Tab);
+
+		entry.DeactivatePreview();
+		if (entry.Tab.ParentViewModel != null) {
+			CloseTabCommand.Execute(entry.Tab);
+		} else {
+			Tabs.Remove(entry.Tab);
+			tabActivationHistory.Forget([entry.Tab]);
+			if (TabSelectedIndex >= Tabs.Count) {
+				TabSelectedIndex = Tabs.Count - 1;
+			}
+		}
+
+		if (Tabs.Count <= 1) {
+			IsTabSwitcherVisible = false;
+			return true;
+		}
+
+		RebuildTabSwitcherItems();
+		if (TabSwitcherItems.Count == 0) {
+			IsTabSwitcherVisible = false;
+			return true;
+		}
+
+		if (!closedWasSelected && previousSelectedTab != null
+			&& TabSwitcherItems.FirstOrDefault(x => ReferenceEquals(x.Tab, previousSelectedTab)) is { } preserved) {
+			SelectedTabSwitcherItem = preserved;
+		} else {
+			int nextIndex = Math.Clamp(removedSwitcherIndex, 0, TabSwitcherItems.Count - 1);
+			SelectedTabSwitcherItem = TabSwitcherItems[nextIndex];
+		}
+
+		return true;
+	}
+
 	private void RebuildTabSwitcherItems() {
 		foreach (TabSwitcherEntry existing in TabSwitcherItems) {
 			existing.DeactivatePreview();

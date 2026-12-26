@@ -1,3 +1,5 @@
+using DevExpress.Mvvm;
+using RW.Base.WPF.ViewModelServices;
 using RW.Icons;
 using System.Runtime.CompilerServices;
 using Xunit;
@@ -187,5 +189,91 @@ public sealed class TabSwitcherPreviewTests {
 		Assert.Equal(gifWithoutSample.File.URL, gifTarget!.UrlString);
 		Assert.NotNull(gifFallback);
 		Assert.Equal(gifWithoutSample.Preview.URL, gifFallback!.UrlString);
+	}
+
+	[Fact]
+	public void ComputeMosaicSlot_AdaptsCleanlyFor1To4Posts() {
+		// Newly constructed tile never exposes invalid 0 RowSpan/ColumnSpan before Bind runs
+		TabSwitcherGridTile freshTile = new();
+		Assert.Equal(1, freshTile.GridRowSpan);
+		Assert.Equal(1, freshTile.GridColumnSpan);
+
+		// 1 post: tile 0 spans entire 2x2 frame; tiles 1..3 hidden
+		Assert.Equal((0, 0, 2, 2, true), TabSwitcherEntry.ComputeMosaicSlot(0, 1));
+		Assert.False(TabSwitcherEntry.ComputeMosaicSlot(1, 1).Visible);
+		Assert.False(TabSwitcherEntry.ComputeMosaicSlot(2, 1).Visible);
+		Assert.False(TabSwitcherEntry.ComputeMosaicSlot(3, 1).Visible);
+
+		// 2 posts: left and right 2x1 columns
+		Assert.Equal((0, 0, 2, 1, true), TabSwitcherEntry.ComputeMosaicSlot(0, 2));
+		Assert.Equal((0, 1, 2, 1, true), TabSwitcherEntry.ComputeMosaicSlot(1, 2));
+		Assert.False(TabSwitcherEntry.ComputeMosaicSlot(2, 2).Visible);
+
+		// 3 posts: left 2x1 hero + right 2x 1x1 stack
+		Assert.Equal((0, 0, 2, 1, true), TabSwitcherEntry.ComputeMosaicSlot(0, 3));
+		Assert.Equal((0, 1, 1, 1, true), TabSwitcherEntry.ComputeMosaicSlot(1, 3));
+		Assert.Equal((1, 1, 1, 1, true), TabSwitcherEntry.ComputeMosaicSlot(2, 3));
+		Assert.False(TabSwitcherEntry.ComputeMosaicSlot(3, 3).Visible);
+
+		// 4 posts: classic 2x2 quadrants
+		Assert.Equal((0, 0, 1, 1, true), TabSwitcherEntry.ComputeMosaicSlot(0, 4));
+		Assert.Equal((0, 1, 1, 1, true), TabSwitcherEntry.ComputeMosaicSlot(1, 4));
+		Assert.Equal((1, 0, 1, 1, true), TabSwitcherEntry.ComputeMosaicSlot(2, 4));
+		Assert.Equal((1, 1, 1, 1, true), TabSwitcherEntry.ComputeMosaicSlot(3, 4));
+	}
+
+	[Fact]
+	public void CloseTabSwitcherEntry_ClosesInPlace_PreservesOrAdvancesSelection_AndAutoClosesAtOneTab() {
+		Exception? failure = null;
+		Thread sta = new(() => {
+			try {
+				E621MainViewModel vm = new(null!, null!, null!, null!, null!, null!, null!, null!);
+				((ISupportServices)vm).ServiceContainer.RegisterService(
+					nameof(E621MainViewModel.SearchPopupService),
+					new TypedUIObjectService());
+
+				PostTabItem tab1 = CreateLightweightTab();
+				PostTabItem tab2 = CreateLightweightTab();
+				PostTabItem tab3 = CreateLightweightTab();
+				PostTabItem tab4 = CreateLightweightTab();
+				vm.Tabs.Add(tab1);
+				vm.Tabs.Add(tab2);
+				vm.Tabs.Add(tab3);
+				vm.Tabs.Add(tab4);
+				vm.TabSelectedIndex = 0;
+
+				Assert.True(vm.StepTabSwitcher(+1));
+				Assert.True(vm.IsTabSwitcherVisible);
+				Assert.Equal(4, vm.TabSwitcherItems.Count);
+
+				// Initially index 1 is selected; closing a non-selected entry (index 3) preserves selection on index 1's tab
+				PostTabItem selectedBefore = vm.SelectedTabSwitcherItem!.Tab;
+				TabSwitcherEntry nonSelected = vm.TabSwitcherItems[3];
+				Assert.True(vm.CloseTabSwitcherEntry(nonSelected));
+				Assert.True(vm.IsTabSwitcherVisible);
+				Assert.Equal(3, vm.TabSwitcherItems.Count);
+				Assert.Same(selectedBefore, vm.SelectedTabSwitcherItem!.Tab);
+
+				// Closing the currently selected entry advances selection to the item that moved into slot 1
+				PostTabItem expectedNext = vm.TabSwitcherItems[2].Tab;
+				Assert.True(vm.CloseTabSwitcherEntry());
+				Assert.True(vm.IsTabSwitcherVisible);
+				Assert.Equal(2, vm.TabSwitcherItems.Count);
+				Assert.Same(expectedNext, vm.SelectedTabSwitcherItem!.Tab);
+
+				// Closing once more leaves only 1 tab, which automatically dismisses the switcher overlay
+				Assert.True(vm.CloseTabSwitcherEntry());
+				Assert.Single(vm.Tabs);
+				Assert.False(vm.IsTabSwitcherVisible);
+			} catch (Exception ex) {
+				failure = ex;
+			}
+		});
+		sta.SetApartmentState(ApartmentState.STA);
+		sta.Start();
+		sta.Join();
+		if (failure != null) {
+			throw new AggregateException(failure);
+		}
 	}
 }

@@ -249,6 +249,13 @@ internal sealed class E621ShortcutDispatcher {
 				tabSwitcherHoldModifiers = ModifierKeys.None;
 				return true;
 			}
+			if (isKey && key == Key.Delete) {
+				vm.CloseTabSwitcherEntry();
+				if (!vm.IsTabSwitcherVisible) {
+					tabSwitcherHoldModifiers = ModifierKeys.None;
+				}
+				return true;
+			}
 			if ((isKey && key is Key.Return or Key.Space) || matchesAction(ShortcutActions.NavConfirm)) {
 				tabSwitcherHoldModifiers = ModifierKeys.None;
 				vm.CommitTabSwitcher();

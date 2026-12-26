@@ -1,4 +1,5 @@
 using RW.Base.WPF.Extensions;
+using RW.Common.WPF.Helpers;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -211,6 +212,11 @@ public partial class E621MainView : UserControl {
 		}
 	}
 
+	private const int TabSwitcherWheelStepThreshold = 120;
+	private TabSwitcherEntry? leftPressedSwitcherEntry;
+	private TabSwitcherEntry? middlePressedSwitcherEntry;
+	private int tabSwitcherWheelDeltaAccumulator;
+
 	private void TabSwitcherBackdrop_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
 		if (DataContext is E621MainViewModel vm && vm.IsTabSwitcherVisible) {
 			vm.CancelTabSwitcher();
@@ -222,11 +228,77 @@ public partial class E621MainView : UserControl {
 		e.Handled = true;
 	}
 
+	private void TabSwitcherOverlay_PreviewMouseWheel(object sender, MouseWheelEventArgs e) {
+		if (DataContext is not E621MainViewModel { IsTabSwitcherVisible: true } vm || e.Delta == 0) {
+			return;
+		}
+
+		if ((tabSwitcherWheelDeltaAccumulator > 0 && e.Delta < 0)
+			|| (tabSwitcherWheelDeltaAccumulator < 0 && e.Delta > 0)) {
+			tabSwitcherWheelDeltaAccumulator = 0;
+		}
+
+		tabSwitcherWheelDeltaAccumulator += e.Delta;
+		while (Math.Abs(tabSwitcherWheelDeltaAccumulator) >= TabSwitcherWheelStepThreshold) {
+			int step = tabSwitcherWheelDeltaAccumulator < 0 ? +1 : -1;
+			tabSwitcherWheelDeltaAccumulator += step * TabSwitcherWheelStepThreshold;
+			vm.StepTabSwitcher(step);
+		}
+
+		e.Handled = true;
+	}
+
+	private static bool IsClickInsideRowActionButton(object? originalSource) =>
+		(originalSource as DependencyObject)?.FindVisualParent<Button>() != null;
+
+	private void TabSwitcherItem_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
+		if (IsClickInsideRowActionButton(e.OriginalSource)) {
+			leftPressedSwitcherEntry = null;
+			return;
+		}
+		leftPressedSwitcherEntry = (sender as ListBoxItem)?.DataContext as TabSwitcherEntry;
+	}
+
 	private void TabSwitcherItem_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) {
+		TabSwitcherEntry? pressed = leftPressedSwitcherEntry;
+		leftPressedSwitcherEntry = null;
+		if (IsClickInsideRowActionButton(e.OriginalSource)) {
+			return;
+		}
 		if (sender is ListBoxItem { DataContext: TabSwitcherEntry entry }
+			&& ReferenceEquals(pressed, entry)
 			&& DataContext is E621MainViewModel vm
 			&& vm.IsTabSwitcherVisible) {
 			vm.CommitTabSwitcher(entry);
+			e.Handled = true;
+		}
+	}
+
+	private void TabSwitcherItem_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
+		if (e.ChangedButton == MouseButton.Middle && sender is ListBoxItem { DataContext: TabSwitcherEntry entry }) {
+			middlePressedSwitcherEntry = entry;
+			e.Handled = true;
+		}
+	}
+
+	private void TabSwitcherItem_PreviewMouseUp(object sender, MouseButtonEventArgs e) {
+		if (e.ChangedButton != MouseButton.Middle) {
+			return;
+		}
+		TabSwitcherEntry? pressed = middlePressedSwitcherEntry;
+		middlePressedSwitcherEntry = null;
+		if (sender is ListBoxItem { DataContext: TabSwitcherEntry entry }
+			&& ReferenceEquals(pressed, entry)
+			&& DataContext is E621MainViewModel { IsTabSwitcherVisible: true } vm) {
+			vm.CloseTabSwitcherEntry(entry);
+			e.Handled = true;
+		}
+	}
+
+	private void TabSwitcherItemCloseButton_Click(object sender, RoutedEventArgs e) {
+		if (sender is Button { DataContext: TabSwitcherEntry entry }
+			&& DataContext is E621MainViewModel { IsTabSwitcherVisible: true } vm) {
+			vm.CloseTabSwitcherEntry(entry);
 			e.Handled = true;
 		}
 	}
@@ -241,6 +313,12 @@ public partial class E621MainView : UserControl {
 		} else if (e.PropertyName == nameof(E621MainViewModel.SelectedTabSwitcherItem)
 			&& viewModel.SelectedTabSwitcherItem is { } selectedEntry) {
 			TabSwitcherListBox.ScrollIntoView(selectedEntry);
+		}
+
+		if (e.PropertyName == nameof(E621MainViewModel.IsTabSwitcherVisible)) {
+			tabSwitcherWheelDeltaAccumulator = 0;
+			leftPressedSwitcherEntry = null;
+			middlePressedSwitcherEntry = null;
 		}
 
 		if (e.PropertyName is nameof(E621MainViewModel.TabSelectedIndex)

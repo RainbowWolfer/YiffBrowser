@@ -26,6 +26,11 @@ namespace YiffBrowser.E621.ViewModels;
 internal sealed class TabSwitcherGridTile : BindableBase {
 	private BitmapCacheItem? subscribedItem;
 
+	public int PostId {
+		get => GetProperty(() => PostId);
+		private set => SetProperty(() => PostId, value);
+	}
+
 	public ImageSource? ImageSource {
 		get => GetProperty(() => ImageSource);
 		private set => SetProperty(() => ImageSource, value);
@@ -38,12 +43,64 @@ internal sealed class TabSwitcherGridTile : BindableBase {
 		private set => SetProperty(() => IsBlacklisted, value);
 	}
 
-	public void Bind(E621Post? post, bool isBlacklisted) {
-		Unbind();
-		IsBlacklisted = isBlacklisted;
+	public bool IsActiveDetailTile {
+		get => GetProperty(() => IsActiveDetailTile);
+		private set => SetProperty(() => IsActiveDetailTile, value);
+	}
 
-		string? url = post?.Preview?.URL;
-		if (post == null || url.IsBlank()) {
+	public int GridRow {
+		get => GetProperty(() => GridRow);
+		private set => SetProperty(() => GridRow, value);
+	}
+
+	public int GridColumn {
+		get => GetProperty(() => GridColumn);
+		private set => SetProperty(() => GridColumn, value);
+	}
+
+	public int GridRowSpan {
+		get => Math.Max(1, GetProperty(() => GridRowSpan));
+		private set => SetProperty(() => GridRowSpan, Math.Max(1, value));
+	}
+
+	public int GridColumnSpan {
+		get => Math.Max(1, GetProperty(() => GridColumnSpan));
+		private set => SetProperty(() => GridColumnSpan, Math.Max(1, value));
+	}
+
+	public bool IsSlotVisible {
+		get => GetProperty(() => IsSlotVisible);
+		private set {
+			if (SetProperty(() => IsSlotVisible, value)) {
+				RaisePropertyChanged(() => SlotVisibility);
+			}
+		}
+	}
+
+	public Visibility SlotVisibility => IsSlotVisible ? Visibility.Visible : Visibility.Collapsed;
+
+	public void Bind(
+		E621Post? post,
+		bool isBlacklisted,
+		int gridRow,
+		int gridColumn,
+		int gridRowSpan,
+		int gridColumnSpan,
+		bool isSlotVisible,
+		bool isActiveDetailTile
+	) {
+		Unbind();
+		PostId = post?.ID ?? 0;
+		IsBlacklisted = isBlacklisted;
+		GridRow = gridRow;
+		GridColumn = gridColumn;
+		GridRowSpan = Math.Max(1, gridRowSpan);
+		GridColumnSpan = Math.Max(1, gridColumnSpan);
+		IsSlotVisible = isSlotVisible;
+		IsActiveDetailTile = isActiveDetailTile;
+
+		string? url = isSlotVisible ? post?.Preview?.URL : null;
+		if (post == null || !isSlotVisible || url.IsBlank()) {
 			ImageSource = null;
 			RaisePropertyChanged(() => HasImage);
 			return;
@@ -539,15 +596,59 @@ internal sealed class TabSwitcherEntry : BindableBase {
 			selected.Add((post, blacklisted));
 		}
 
+		int? activeDetailPostId = DetailPost?.ID;
+		int count = selected.Count;
 		for (int i = 0; i < GridPreviewTiles.Count; i++) {
-			if (i < selected.Count) {
-				GridPreviewTiles[i].Bind(selected[i].Post, selected[i].IsBlacklisted);
+			(int row, int col, int rowSpan, int colSpan, bool visible) = ComputeMosaicSlot(i, count);
+			if (i < count && visible) {
+				bool isActiveTile = count >= 2 && activeDetailPostId is int detailId && selected[i].Post.ID == detailId;
+				GridPreviewTiles[i].Bind(
+					selected[i].Post,
+					selected[i].IsBlacklisted,
+					row,
+					col,
+					rowSpan,
+					colSpan,
+					isSlotVisible: true,
+					isActiveDetailTile: isActiveTile);
 			} else {
-				GridPreviewTiles[i].Bind(null, isBlacklisted: false);
+				GridPreviewTiles[i].Bind(
+					post: null,
+					isBlacklisted: false,
+					row,
+					col,
+					rowSpan,
+					colSpan,
+					isSlotVisible: false,
+					isActiveDetailTile: false);
 			}
 		}
 
-		HasAnyGridPreview = selected.Count > 0;
+		HasAnyGridPreview = count > 0;
+	}
+
+	internal static (int Row, int Column, int RowSpan, int ColumnSpan, bool Visible) ComputeMosaicSlot(int tileIndex, int totalVisibleCount) {
+		if (tileIndex < 0 || tileIndex >= 4 || totalVisibleCount <= 0) {
+			return (Math.Clamp(tileIndex / 2, 0, 1), Math.Clamp(tileIndex % 2, 0, 1), 1, 1, false);
+		}
+
+		return totalVisibleCount switch {
+			1 => tileIndex == 0
+				? (0, 0, 2, 2, true)
+				: (0, 0, 1, 1, false),
+			2 => tileIndex switch {
+				0 => (0, 0, 2, 1, true),
+				1 => (0, 1, 2, 1, true),
+				_ => (0, 0, 1, 1, false),
+			},
+			3 => tileIndex switch {
+				0 => (0, 0, 2, 1, true),
+				1 => (0, 1, 1, 1, true),
+				2 => (1, 1, 1, 1, true),
+				_ => (0, 0, 1, 1, false),
+			},
+			_ => (tileIndex / 2, tileIndex % 2, 1, 1, true),
+		};
 	}
 
 	private IReadOnlyList<E621Post> ResolveGridCandidatePosts() {
