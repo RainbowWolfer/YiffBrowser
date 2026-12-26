@@ -33,6 +33,7 @@
 		<wpf:CommandProxy x:Key="EditTagsCommand" Command="{Binding EditTagsCommand}"/>
 		<wpf:CommandProxy x:Key="CopyTabTagsCommand" Command="{Binding CopyTabTagsCommand}"/>
 		<wpf:CommandProxy x:Key="NewTabCommand" Command="{Binding NewTabCommand}"/>
+		<wpf:CommandProxy x:Key="StepTabSwitcherCommand" Command="{Binding StepTabSwitcherCommand}"/>
 		<wpf:CommandProxy x:Key="CloseAllTabsCommand" Command="{Binding CloseAllTabsCommand}"/>
 		<wpf:CommandProxy x:Key="CloseAllBeforeTabsCommand" Command="{Binding CloseAllBeforeTabsCommand}"/>
 		<wpf:CommandProxy x:Key="CloseAllAfterTabsCommand" Command="{Binding CloseAllAfterTabsCommand}"/>
@@ -109,6 +110,11 @@
 			<c:TabControlEx.HeaderContextMenu>
 				<ContextMenu>
 					<MenuItem bf:IconExtension.Icon="TabAdd_Regular" Command="{StaticResource NewTabCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_NewTab}}"/>
+					<MenuItem
+						bf:IconExtension.Icon="History_Regular"
+						bf:ShortcutUI.ActionId="Global.TabSwitcherNext"
+						Command="{StaticResource StepTabSwitcherCommand}"
+						Header="{loc:Tr Key={x:Static str:LocKeys.E621_TabSwitcher_Title}}"/>
 					<MenuItem bf:IconExtension.Icon="Delete_Regular" Command="{StaticResource CloseAllTabsCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CloseAll}}"/>
 
 					<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_RecentClosed}}" ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}" ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>

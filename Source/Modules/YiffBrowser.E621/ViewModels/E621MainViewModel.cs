@@ -348,7 +348,16 @@ internal partial class E621MainViewModel(
 
 	public TabSwitcherEntry? SelectedTabSwitcherItem {
 		get => GetProperty(() => SelectedTabSwitcherItem);
-		set => SetProperty(() => SelectedTabSwitcherItem, value);
+		set {
+			TabSwitcherEntry? previous = GetProperty(() => SelectedTabSwitcherItem);
+			if (ReferenceEquals(previous, value)) {
+				return;
+			}
+			previous?.DeactivatePreview();
+			if (SetProperty(() => SelectedTabSwitcherItem, value) && IsTabSwitcherVisible) {
+				value?.ActivatePreview();
+			}
+		}
 	}
 
 	public bool IsTabSwitcherVisible {
@@ -356,12 +365,19 @@ internal partial class E621MainViewModel(
 		private set {
 			if (SetProperty(() => IsTabSwitcherVisible, value)) {
 				RaisePropertyChanged(() => HasWindowModalOverlay);
+				if (value) {
+					SelectedTabSwitcherItem?.ActivatePreview();
+				} else {
+					foreach (TabSwitcherEntry entry in TabSwitcherItems) {
+						entry.DeactivatePreview();
+					}
+				}
 			}
 		}
 	}
 
 	private DelegateCommand? stepTabSwitcherCommand;
-	public ICommand StepTabSwitcherCommand => stepTabSwitcherCommand ??= new DelegateCommand(() => StepTabSwitcher(+1));
+	public ICommand StepTabSwitcherCommand => stepTabSwitcherCommand ??= new DelegateCommand(() => StepTabSwitcher(+1), () => Tabs.Count > 1);
 
 	internal bool StepTabSwitcher(int delta) {
 		if (Tabs.Count <= 1) {
@@ -426,6 +442,9 @@ internal partial class E621MainViewModel(
 	}
 
 	private void RebuildTabSwitcherItems() {
+		foreach (TabSwitcherEntry existing in TabSwitcherItems) {
+			existing.DeactivatePreview();
+		}
 		TabSwitcherItems.Clear();
 		PostTabItem? active = ActiveTab;
 		List<PostTabItem> ordered = tabActivationHistory.OrderByMostRecent(Tabs, active);
@@ -881,6 +900,7 @@ internal partial class E621MainViewModel(
 
 	private void Tabs_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) {
 		BackToTabsCommand.RaiseCanExecuteChanged();
+		stepTabSwitcherCommand?.RaiseCanExecuteChanged();
 		RaisePropertyChanged(() => Tabs);
 		SyncGroupLayoutAndSections(scheduleSave: false);
 		NotifyTabOverviewChanged();
@@ -1414,6 +1434,10 @@ internal partial class E621MainViewModel(
 		}
 		downloadIconFeedbackTimer?.Stop();
 		downloadToastTimer?.Stop();
+		foreach (TabSwitcherEntry entry in TabSwitcherItems) {
+			entry.DeactivatePreview();
+		}
+		TabSwitcherItems.Clear();
 		SearchPopupViewModel?.Dispose();
 		EditTabSearchPopupViewModel?.Dispose();
 		DockPanelManager.DisposeAll();
@@ -1422,45 +1446,4 @@ internal partial class E621MainViewModel(
 		}
 		Tabs.Clear();
 	}
-}
-
-internal sealed class TabSwitcherEntry(PostTabItem tab, int tabNumber, bool isCurrent, bool isLastTab = false) {
-	public PostTabItem Tab { get; } = tab;
-	public int TabNumber { get; } = tabNumber;
-	public bool IsCurrent { get; } = isCurrent;
-	public string Title => Tab.Title;
-	public bool HasGroup => Tab.IsInGroup;
-	public string GroupName => Tab.GroupDisplayName;
-	public System.Windows.Media.SolidColorBrush GroupAccentBrush => Tab.GroupAccentBrush;
-	public System.Windows.Media.SolidColorBrush GroupPillForegroundBrush => Tab.GroupPillForegroundBrush;
-	public string ShortcutHint => TabNumber <= 8
-		? $"Ctrl+{TabNumber}"
-		: isLastTab
-			? "Ctrl+9"
-			: string.Empty;
-	public bool HasShortcutHint => !string.IsNullOrEmpty(ShortcutHint);
-	public string PageBadge => Tab.CurrentPage > 1 ? $"P.{Tab.CurrentPage}" : string.Empty;
-	public bool HasPageBadge => Tab.CurrentPage > 1;
-	public string DetailSummary => Tab.Kind switch {
-		PostTabKind.Pool => LocalizationService.Instance.Format(LocKeys.E621_TabSwitcher_SummaryPool, TabNumber, Tab.CurrentPage),
-		PostTabKind.Set => LocalizationService.Instance.Format(LocKeys.E621_TabSwitcher_SummarySet, TabNumber, Tab.CurrentPage),
-		PostTabKind.Relations => LocalizationService.Instance.Format(LocKeys.E621_TabSwitcher_SummaryRelations, TabNumber),
-		PostTabKind.Collection => Tab.CollectionId != null
-			? LocalizationService.Instance.Format(LocKeys.E621_TabSwitcher_SummaryCollection, TabNumber, Tab.Posts.Count)
-			: LocalizationService.Instance.Format(LocKeys.E621_TabSwitcher_SummaryPinned, TabNumber, Tab.Posts.Count),
-		_ => LocalizationService.Instance.Format(LocKeys.E621_TabSwitcher_SummarySearch, TabNumber, Tab.CurrentPage, Tab.Posts.Count),
-	};
-	public IconNameEnum Icon => Tab.IsVideoPlaying
-		? IconNameEnum.Speaker1_Regular
-		: Tab.IsViewingVideoDetail
-			? IconNameEnum.Video_Regular
-			: Tab.IsViewingImageDetail
-				? IconNameEnum.Image_Regular
-				: Tab.Kind switch {
-					PostTabKind.Pool => IconNameEnum.BookOpen_Regular,
-					PostTabKind.Set => IconNameEnum.Tag_Regular,
-					PostTabKind.Relations => IconNameEnum.BranchForkHint_Regular,
-					PostTabKind.Collection => IconNameEnum.Bookmark_Regular,
-					_ => IconNameEnum.Search_Regular,
-				};
 }

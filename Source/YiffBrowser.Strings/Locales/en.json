@@ -290,7 +290,10 @@
 			"SummaryRelations": "Tab #{0} · Relations Graph",
 			"SummaryCollection": "Tab #{0} · Collection · {1, plural, one {# post} other {# posts}}",
 			"SummaryPinned": "Tab #{0} · Pinned · {1, plural, one {# post} other {# posts}}",
-			"SummarySearch": "Tab #{0} · Page {1} · {2, plural, one {# post} other {# posts}}"
+			"SummarySearch": "Tab #{0} · Page {1} · {2, plural, one {# post} other {# posts}}",
+			"BlacklistedBadge": "Blacklisted",
+			"BlacklistedWithRuleFormat": "Blacklisted · {0}",
+			"NoPreviewYet": "No preview available yet"
 		},
 		"Rail": {
 			"SwitchSiteToolTip": "Click to switch site",

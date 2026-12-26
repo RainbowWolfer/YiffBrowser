@@ -17,6 +17,11 @@ internal sealed class HiddenPostsService {
 	public static HiddenPostsService Get(ModuleType moduleType) =>
 		Services.GetOrAdd(moduleType, static type => new HiddenPostsService(type));
 
+	public static HiddenPostsService? TryGet(ModuleType moduleType) =>
+		IoC.Container == null
+			? (Services.TryGetValue(moduleType, out HiddenPostsService? existing) ? existing : null)
+			: Get(moduleType);
+
 	public static void FlushAllPendingSaves() {
 		foreach (HiddenPostsService service in Services.Values) {
 			service.FlushPendingSave();

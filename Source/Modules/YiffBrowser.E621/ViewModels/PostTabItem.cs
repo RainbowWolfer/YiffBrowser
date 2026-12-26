@@ -199,6 +199,13 @@ internal class PostTabItem : BindableBase, IDisposable {
 
 	public bool ShowPageBadge => CurrentPage > 1;
 
+	public E621Post? DetailPost {
+		get => GetProperty(() => DetailPost);
+		private set => SetProperty(() => DetailPost, value);
+	}
+
+	public bool IsViewingDetail => DetailPost != null;
+
 	public bool IsVideoPlaying {
 		get => GetProperty(() => IsVideoPlaying);
 		private set => SetProperty(() => IsVideoPlaying, value);
@@ -215,6 +222,8 @@ internal class PostTabItem : BindableBase, IDisposable {
 	}
 
 	internal void UpdateDetailIndicator(E621Post? post, bool videoPlaying) {
+		DetailPost = post;
+		RaisePropertyChanged(() => IsViewingDetail);
 		E621FileType type = post?.GetFileType() ?? E621FileType.Unknown;
 		bool isVideo = type.IsVideo();
 		bool isImage = type.IsImage();

@@ -1045,6 +1045,34 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		}
 	}
 
+	internal static BitmapSource? TryGetTabVideoSnapshot(DependencyObject? root, int expectedPostId) {
+		if (root == null || expectedPostId <= 0) {
+			return null;
+		}
+		VideoDisplayer? displayer = FindForPostIn(root, expectedPostId);
+		if (displayer == null || displayer.isBlockedByBlacklist) {
+			return null;
+		}
+		return displayer.OverlaySnapshotBitmap ?? displayer.TryCaptureVideoFrameSnapshot() ?? displayer.PreviewBitmap;
+	}
+
+	private static VideoDisplayer? FindForPostIn(DependencyObject root, int expectedPostId) {
+		if (root is VideoDisplayer match && match.Post?.ID == expectedPostId) {
+			return match;
+		}
+		if (root is not Visual && root is not System.Windows.Media.Media3D.Visual3D) {
+			return null;
+		}
+		int count = VisualTreeHelper.GetChildrenCount(root);
+		for (int i = 0; i < count; i++) {
+			DependencyObject child = VisualTreeHelper.GetChild(root, i);
+			if (FindForPostIn(child, expectedPostId) is { } found) {
+				return found;
+			}
+		}
+		return null;
+	}
+
 	internal static event Action<Window, KeyEventArgs>? ForwardedKeyDown;
 	internal static event Action<Window, KeyEventArgs>? ForwardedKeyUp;
 	internal static event Action<Window, MouseButtonEventArgs>? ForwardedMouseDown;
