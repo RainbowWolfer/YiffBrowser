@@ -19,10 +19,10 @@ description: >-
 ```powershell
 dotnet build Source\YiffBrowser\YiffBrowser.csproj -c Debug --nologo
 if ($LASTEXITCODE -eq 0) {
-	dotnet test YiffBrowser.slnx -c Debug --nologo --verbosity minimal
+	dotnet test YiffBrowser.slnx -c Debug --blame-hang-timeout 10s --nologo --verbosity minimal
 }
 ```
-- 必须确保 **0 个警告、0 个错误** 且全部 xUnit 单测 **100% 通过**。
+- 必须确保 **0 个警告、0 个错误** 且全部 xUnit 单测 **100% 通过**（务必保留 `--blame-hang-timeout 10s` 防止 STA 测试死锁挂起；新增 WPF 测试窗口/`Popup` 必须经 `WpfTestApplicationHost.CloakWindow` / `CloakPopup` 包装，禁止在测试中调用 `Activate()` 抢占主力机前台焦点）。
 
 ## 2. 启动 Debug 实例并附加双 WPF MCP
 

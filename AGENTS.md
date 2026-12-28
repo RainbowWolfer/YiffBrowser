@@ -102,7 +102,7 @@
    - 若靶机离线回退本机测试，编译前须先备份 `AppProfile.json` 再停止旧进程。
 2. **构建与单测门禁**（注意 `YiffBrowser.csproj` 输出目录为仓库根目录 `bin\Debug\net10.0-windows10.0.19041.0\`）：
    - `dotnet build Source\YiffBrowser\YiffBrowser.csproj -c Debug --nologo`（**0 警告、0 错误**）
-   - `dotnet test YiffBrowser.slnx -c Debug --nologo --verbosity minimal`（**100% 通过**）
+   - `dotnet test YiffBrowser.slnx -c Debug --blame-hang-timeout 10s --nologo --verbosity minimal`（**100% 通过**；新增 WPF 测试窗口/弹窗必须经 `WpfTestApplicationHost.CloakWindow` / `CloakPopup` 包装并禁调 `Window.Activate()`，确保零闪窗、零抢前台焦点）
 3. **双 WPF MCP 真机实测**：
    - **首选路径（Surface 靶机在线）**：先停靶机旧 `YiffBrowser` 实例，用 `robocopy` 将 `bin\Debug\net10.0-windows10.0.19041.0` 增量同步至 `Z:\Apps\YiffBrowser`，通过 `surface-wpfbuddy` 启动并由 `surface-visual-tree` 附加进程完成交互、触屏手势实测（`wpf_touch_gesture`）、`0` 绑定错误校验与截图目视检查（`mode='screen'` 前先 `wpf_focus_window`），全程零抢占主力机键鼠焦点。
    - **回退路径（Surface 靶机离线）**：先备份主力机 `AppProfile.json`，用本机 `wpfbuddy-mcp` 与 `wpf-visual-tree` 实测，验证完毕后清理脏数据/恢复会话并保持最新版运行交还用户。
