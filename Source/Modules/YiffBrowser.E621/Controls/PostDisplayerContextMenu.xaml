@@ -73,7 +73,12 @@
 
 	<MenuItem f:ShortcutUI.ActionId="Detail.ToggleLeftPanel" Command="{Binding Displayer.DataContext.ToggleLeftPanelCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_ToggleLeftPanel}}"/>
 	<MenuItem f:ShortcutUI.ActionId="Detail.ToggleRightPanel" Command="{Binding Displayer.DataContext.ToggleRightPanelCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_ToggleRightPanel}}"/>
-	<MenuItem f:ShortcutUI.ActionId="Detail.ToggleSlidePanel" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_ToggleSlidePanel}}" IsCheckable="True" IsChecked="{Binding Displayer.DataContext.ShowSlidePanel, Mode=TwoWay}"/>
+	<MenuItem f:ShortcutUI.ActionId="Detail.ToggleSlidePanel" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_ToggleSlidePanel}}" IsCheckable="True" IsChecked="{Binding Displayer.DataContext.EffectiveShowSlidePanel, Mode=TwoWay}"/>
+	<MenuItem
+		f:IconExtension.Icon="{Binding Displayer.DataContext.ImmersiveFullscreenMenuIcon}"
+		f:ShortcutUI.ActionId="Global.ToggleImmersiveFullscreen"
+		Command="{Binding Displayer.DataContext.ToggleImmersiveFullscreenCommand}"
+		Header="{Binding Displayer.DataContext.ImmersiveFullscreenMenuHeader}"/>
 
 	<Separator Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 

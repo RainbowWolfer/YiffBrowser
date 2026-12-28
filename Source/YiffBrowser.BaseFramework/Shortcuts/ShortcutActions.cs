@@ -7,6 +7,7 @@ public static class ShortcutActions {
 	// Global
 	public const string GlobalBossKey = "Global.BossKey";
 	public const string GlobalToggleFullscreen = "Global.ToggleFullscreen";
+	public const string GlobalToggleImmersiveFullscreen = "Global.ToggleImmersiveFullscreen";
 	public const string GlobalCheatSheet = "Global.CheatSheet";
 	public const string GlobalSearch = "Global.Search";
 	public const string GlobalEditTabTags = "Global.EditTabTags";
@@ -162,6 +163,7 @@ public static class ShortcutRegistry {
 		// ==================== GLOBAL ====================
 		new(ShortcutActions.GlobalBossKey, ShortcutScope.Global, "Quick Blur / Boss Key", "Instantly blur and hide the current window.", K(Key.F9), K(Key.Oem3)),
 		new(ShortcutActions.GlobalToggleFullscreen, ShortcutScope.Global, "Toggle Fullscreen", "Enter or exit borderless fullscreen mode for the current window.", K(Key.F11)),
+		new(ShortcutActions.GlobalToggleImmersiveFullscreen, ShortcutScope.Global, "Toggle Immersive Fullscreen", "Enter or exit distraction-free fullscreen showing only the main media or content area.", K(Key.F12)),
 		new(ShortcutActions.GlobalCheatSheet, ShortcutScope.Global, "Shortcut Cheat Sheet", "Show or hide the live keyboard shortcut reference overlay.", K(Key.F1), K(Key.OemQuestion, ModifierKeys.Shift)),
 		new(ShortcutActions.GlobalSearch, ShortcutScope.Global, "Open Search", "Open and focus the tag search popup.", K(Key.F, ModifierKeys.Control), K(Key.OemQuestion)),
 		new(ShortcutActions.GlobalEditTabTags, ShortcutScope.Global, "Edit Current Tab Tags", "Open the inline tag editor popup for the active search tab.", K(Key.F2)),

@@ -298,6 +298,7 @@ public partial class App : ApplicationBase {
 		window.StateChanged += (_, _) => ScheduleCaptureWindowStates();
 		window.IsVisibleChanged += (_, _) => ScheduleCaptureWindowStates();
 		window.FullScreenChanged += (_, _) => ScheduleCaptureWindowStates();
+		window.ImmersiveFullScreenChanged += (_, _) => ScheduleCaptureWindowStates();
 		window.Activated += Window_Activated;
 	}
 
@@ -307,6 +308,7 @@ public partial class App : ApplicationBase {
 		}
 
 		AppProfileService.Model.LastFocusedModule = mainWindow.ModuleType.ToString();
+		MainWindow = mainWindow;
 		ScheduleCaptureWindowStates();
 	}
 
@@ -352,6 +354,7 @@ public partial class App : ApplicationBase {
 			Height = height,
 			WindowState = persistedState.ToString(),
 			IsFullScreen = window.IsFullScreen,
+			IsImmersiveFullScreen = window.IsImmersiveFullScreen,
 			RestoreLeft = left,
 			RestoreTop = top,
 			RestoreWidth = width,
@@ -367,20 +370,31 @@ public partial class App : ApplicationBase {
 				.GroupBy(w => w.Module, StringComparer.OrdinalIgnoreCase)
 				.ToDictionary(g => g.Key, g => g.Last(), StringComparer.OrdinalIgnoreCase);
 
+			string? lastFocused = AppProfileService.Model.LastFocusedModule;
+			List<ModuleType> orderedModules = [.. ModuleTypeExtensions.ActiveModules
+				.OrderByDescending(t => lastFocused.IsNotBlank() && string.Equals(t.ToString(), lastFocused, StringComparison.OrdinalIgnoreCase) ? 1 : 0)];
+
 			List<E621MainWindow> openWindows = [];
-			foreach (ModuleType type in ModuleTypeExtensions.ActiveModules) {
+			for (int i = 0; i < orderedModules.Count; i++) {
+				ModuleType type = orderedModules[i];
 				if (!savedByModule.TryGetValue(type.ToString(), out ModuleWindowState? state) || !state.IsOpen) {
 					continue;
 				}
 
 				E621MainWindow window = EnsureWindow(type);
 				ApplyWindowGeometry(window, state);
+				bool isPrimaryFocusCandidate = openWindows.Count == 0;
+				if (!isPrimaryFocusCandidate) {
+					window.ShowActivated = false;
+				}
 				window.Show();
+				if (!isPrimaryFocusCandidate) {
+					window.ShowActivated = true;
+				}
 				ApplyWindowState(window, state);
 				openWindows.Add(window);
 			}
 
-			string? lastFocused = AppProfileService.Model.LastFocusedModule;
 			E621MainWindow? focusWindow = null;
 			if (lastFocused.IsNotBlank()) {
 				focusWindow = openWindows.FirstOrDefault(w =>
@@ -410,9 +424,13 @@ public partial class App : ApplicationBase {
 			} else {
 				focusWindow.Activate();
 				focusWindow.Focus();
+				if (focusWindow.IsFullScreen) {
+					focusWindow.ReassertFullScreenBounds();
+				}
 			}
 
 			AppProfileService.Model.LastFocusedModule = focusWindow.ModuleType.ToString();
+			MainWindow = focusWindow;
 		} finally {
 			isRestoringWindows = false;
 		}
@@ -450,8 +468,8 @@ public partial class App : ApplicationBase {
 
 	private static void ApplyWindowState(E621MainWindow window, ModuleWindowState state) {
 		window.WindowState = ParsePersistedWindowState(state.WindowState);
-		if (state.IsFullScreen) {
-			window.SetFullScreen(true);
+		if (state.IsFullScreen || state.IsImmersiveFullScreen) {
+			window.SetFullScreenMode(fullScreen: true, immersive: state.IsImmersiveFullScreen);
 		}
 	}
 

@@ -333,14 +333,146 @@ public class RegressionFixesTests {
 		const string legacyJson = """{"Module":"Floofgens","IsOpen":true,"WindowState":"Maximized","RestoreWidth":1200,"RestoreHeight":750}""";
 		ModuleWindowState legacy = JsonConvert.DeserializeObject<ModuleWindowState>(legacyJson)!;
 		Assert.False(legacy.IsFullScreen);
+		Assert.False(legacy.IsImmersiveFullScreen);
 		Assert.Equal("Maximized", legacy.WindowState);
 
 		legacy.IsFullScreen = true;
+		legacy.IsImmersiveFullScreen = true;
 		string serialized = JsonConvert.SerializeObject(legacy);
 		ModuleWindowState reloaded = JsonConvert.DeserializeObject<ModuleWindowState>(serialized)!;
 		Assert.True(reloaded.IsFullScreen);
+		Assert.True(reloaded.IsImmersiveFullScreen);
 		Assert.Equal(1200, reloaded.RestoreWidth);
 		Assert.Equal(750, reloaded.RestoreHeight);
+	}
+
+	[Fact]
+	public void WindowBase_ImmersiveFullScreen_CrossSwitchesWithStandardFullScreen_AndRestoresBounds() {
+		RunOnSta(() => {
+			Border child = new();
+			int unloadCount = 0;
+			child.Unloaded += (_, _) => unloadCount++;
+
+			WindowBase window = new() {
+				WindowStartupLocation = WindowStartupLocation.Manual,
+				Left = 140,
+				Top = 150,
+				Width = 860,
+				Height = 640,
+				ResizeMode = ResizeMode.CanResizeWithGrip,
+				ShowActivated = false,
+				ShowInTaskbar = false,
+				Opacity = 0,
+				Content = child,
+			};
+			try {
+				List<bool> fsEvents = [];
+				List<bool> immersiveEvents = [];
+				window.FullScreenChanged += (_, v) => fsEvents.Add(v);
+				window.ImmersiveFullScreenChanged += (_, v) => immersiveEvents.Add(v);
+
+				window.Show();
+				Assert.False(window.IsFullScreen);
+				Assert.False(window.IsImmersiveFullScreen);
+
+				// Normal -> F12 Immersive
+				window.ToggleImmersiveFullScreen();
+				Assert.True(window.IsFullScreen);
+				Assert.True(window.IsImmersiveFullScreen);
+				Assert.Equal(0, unloadCount);
+
+				// F12 -> F11 Standard in-place (no fullscreen exit/re-enter!)
+				window.ToggleFullScreen();
+				Assert.True(window.IsFullScreen);
+				Assert.False(window.IsImmersiveFullScreen);
+				Assert.Equal([true], fsEvents);
+				Assert.Equal([true, false], immersiveEvents);
+
+				// F11 -> F12 Immersive in-place
+				window.ToggleImmersiveFullScreen();
+				Assert.True(window.IsFullScreen);
+				Assert.True(window.IsImmersiveFullScreen);
+				Assert.Equal([true], fsEvents);
+				Assert.Equal([true, false, true], immersiveEvents);
+
+				// Original pre-fullscreen normal bounds remain preserved across F11 <-> F12 switches
+				Rect persisted = window.GetPersistedNormalBounds();
+				Assert.Equal(140, persisted.Left, 1.0);
+				Assert.Equal(150, persisted.Top, 1.0);
+				Assert.Equal(860, persisted.Width, 1.0);
+				Assert.Equal(640, persisted.Height, 1.0);
+
+				// F12 -> F12 exits back to Normal window
+				window.ToggleImmersiveFullScreen();
+				Assert.False(window.IsFullScreen);
+				Assert.False(window.IsImmersiveFullScreen);
+				Assert.Equal([true, false], fsEvents);
+				Assert.Equal([true, false, true, false], immersiveEvents);
+				Assert.Equal(0, unloadCount);
+			} finally {
+				window.Close();
+			}
+		});
+	}
+
+	[Fact]
+	public void GridDefinitionExtension_ExpandedOverride_CollapsesAndTemporarilyRevealsWithoutMutatingModel() {
+		RunOnSta(() => {
+			YiffBrowser.BaseFramework.ViewModels.GridDefinitionModel model = new(true, 150, new GridLength(240, GridUnitType.Pixel));
+			ColumnDefinition col = new();
+			YiffBrowser.BaseFramework.Extensions.GridDefinitionExtension.SetModel(col, model);
+
+			Assert.Equal(240, col.Width.Value, 0.5);
+			Assert.Equal(150, col.MinWidth, 0.5);
+
+			// F12 default suppression: collapses column to 0px without mutating model.IsExpanded or model.LastSize
+			YiffBrowser.BaseFramework.Extensions.GridDefinitionExtension.SetExpandedOverride(col, false);
+			Assert.Equal(0, col.Width.Value, 0.5);
+			Assert.Equal(0, col.MinWidth, 0.5);
+			Assert.True(model.IsExpanded);
+			Assert.Equal(240, model.LastSize.Value, 0.5);
+
+			// F12 temporary reveal on an originally-collapsed model
+			YiffBrowser.BaseFramework.ViewModels.GridDefinitionModel rightModel = new(false, 150, new GridLength(310, GridUnitType.Pixel));
+			ColumnDefinition rightCol = new();
+			YiffBrowser.BaseFramework.Extensions.GridDefinitionExtension.SetModel(rightCol, rightModel);
+			Assert.Equal(0, rightCol.Width.Value, 0.5);
+
+			YiffBrowser.BaseFramework.Extensions.GridDefinitionExtension.SetExpandedOverride(rightCol, true);
+			Assert.Equal(310, rightCol.Width.Value, 0.5);
+			Assert.Equal(150, rightCol.MinWidth, 0.5);
+			Assert.False(rightModel.IsExpanded);
+
+			// Exiting F12 clears ExpandedOverride -> restores exact original states
+			YiffBrowser.BaseFramework.Extensions.GridDefinitionExtension.SetExpandedOverride(col, null);
+			YiffBrowser.BaseFramework.Extensions.GridDefinitionExtension.SetExpandedOverride(rightCol, null);
+			Assert.Equal(240, col.Width.Value, 0.5);
+			Assert.Equal(0, rightCol.Width.Value, 0.5);
+			Assert.True(model.IsExpanded);
+			Assert.False(rightModel.IsExpanded);
+		});
+	}
+
+	[Fact]
+	public void ImmersiveExitHotzone_MatchesOnlyTopRightCorner() {
+		Assert.True(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveExitHotzone(new Point(1900, 12), 1920));
+		Assert.True(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveExitHotzone(new Point(1830, 56), 1920));
+		Assert.False(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveExitHotzone(new Point(1700, 12), 1920));
+		Assert.False(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveExitHotzone(new Point(1900, 120), 1920));
+		Assert.False(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveExitHotzone(new Point(20, 12), 1920));
+	}
+
+	[Fact]
+	public void ScrollViewerEx_ScrollToElement_IgnoresCollapsedOrUnparentedTabElement() {
+		RunOnSta(() => {
+			YiffBrowser.E621.Controls.ScrollViewerEx scrollViewer = new() {
+				Visibility = Visibility.Collapsed,
+			};
+			Border detachedElement = new() { Width = 80, Height = 28 };
+
+			Exception? ex = Record.Exception(() => scrollViewer.ScrollToElement(detachedElement, 10, Dock.Top));
+			Assert.Null(ex);
+		});
 	}
 
 	[Theory]

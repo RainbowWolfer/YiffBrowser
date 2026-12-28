@@ -50,6 +50,7 @@
 		<wpf:CommandProxy x:Key="CopyPostImageCommand" Command="{Binding CopyPostImageCommand}"/>
 		<wpf:CommandProxy x:Key="ToggleExemptPostCommand" Command="{Binding ToggleExemptPostCommand}"/>
 		<wpf:CommandProxy x:Key="ToggleHidePostCommand" Command="{Binding ToggleHidePostCommand}"/>
+		<wpf:CommandProxy x:Key="ToggleImmersiveFullscreenCommand" Command="{Binding ToggleImmersiveFullscreenCommand}"/>
 		<wpf:CommandProxy x:Key="InspectPageHighlightRuleCommand" Command="{Binding InspectPageHighlightRuleCommand}"/>
 
 	</Control.Resources>
@@ -74,7 +75,7 @@
 								BorderBrush="{DynamicResource BorderBrush}"
 								Background="{DynamicResource RegionBrush}"
 								DockPanel.Dock="Top"
-								Visibility="{Binding CollectionHeaderVisible, Converter={StaticResource Boolean2VisibilityConverter}}">
+								Visibility="{Binding EffectiveCollectionHeaderVisible, Converter={StaticResource Boolean2VisibilityConverter}}">
 								<DockPanel LastChildFill="True">
 									<Button
 										Height="28"
@@ -118,7 +119,7 @@
 								</DockPanel>
 							</Border>
 
-							<Border Padding="4" Background="{DynamicResource RegionBrush}" DockPanel.Dock="Top">
+							<Border Padding="4" Background="{DynamicResource RegionBrush}" DockPanel.Dock="Top" Visibility="{Binding IsImmersiveFullScreen, Converter={StaticResource Boolean2VisibilityReConverter}}">
 
 								<Grid>
 									<Grid.ColumnDefinitions>
@@ -775,7 +776,6 @@
 							<Grid>
 								<c1:PostCardListBox x:Name="PostsListBox"
 									Padding="2"
-									BorderThickness="0,1,0,0"
 									BorderBrush="{DynamicResource BorderBrush}"
 									bf:SelectorExtension.SelectedItems="{Binding SelectedItems}"
 									AllowSelection="{Binding IsMultiSelecting}"
@@ -796,6 +796,7 @@
 									<ItemsControl.Style>
 										<Style TargetType="{x:Type bf:VariableSizedWrapGridView}">
 											<Setter Property="Stylus.IsFlicksEnabled" Value="False"/>
+											<Setter Property="BorderThickness" Value="0,1,0,0"/>
 											<Setter Property="Template">
 												<Setter.Value>
 													<ControlTemplate TargetType="{x:Type bf:VariableSizedWrapGridView}">
@@ -869,6 +870,9 @@
 												</DataTrigger>
 												<DataTrigger Binding="{Binding IsMultiSelecting}" Value="False">
 													<Setter Property="SelectionMode" Value="Single"/>
+												</DataTrigger>
+												<DataTrigger Binding="{Binding IsImmersiveFullScreen}" Value="True">
+													<Setter Property="BorderThickness" Value="0"/>
 												</DataTrigger>
 											</Style.Triggers>
 										</Style>
@@ -1043,6 +1047,14 @@
 															CommandParameter="{Binding}"
 															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_HidePost}}"
 															Tag="HidePostMenuItem"/>
+
+														<Separator/>
+
+														<MenuItem
+															bf:IconExtension.Icon="{Binding Source={StaticResource ViewModel}, Path=Data.ImmersiveFullscreenMenuIcon}"
+															bf:ShortcutUI.ActionId="Global.ToggleImmersiveFullscreen"
+															Command="{StaticResource ToggleImmersiveFullscreenCommand}"
+															Header="{Binding Source={StaticResource ViewModel}, Path=Data.ImmersiveFullscreenMenuHeader}"/>
 													</ContextMenu>
 												</Setter.Value>
 											</Setter>

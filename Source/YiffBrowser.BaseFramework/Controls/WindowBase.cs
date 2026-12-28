@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Extensions;
 using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Shortcuts;
@@ -23,7 +24,19 @@ public class WindowBase : Window {
 
 	public bool IsFullScreen => (bool)GetValue(IsFullScreenProperty);
 
+	private static readonly DependencyPropertyKey IsImmersiveFullScreenPropertyKey = DependencyProperty.RegisterReadOnly(
+		nameof(IsImmersiveFullScreen),
+		typeof(bool),
+		typeof(WindowBase),
+		new PropertyMetadata(false)
+	);
+
+	public static readonly DependencyProperty IsImmersiveFullScreenProperty = IsImmersiveFullScreenPropertyKey.DependencyProperty;
+
+	public bool IsImmersiveFullScreen => (bool)GetValue(IsImmersiveFullScreenProperty);
+
 	public event EventHandler<bool>? FullScreenChanged;
+	public event EventHandler<bool>? ImmersiveFullScreenChanged;
 
 	private WindowState savedWindowState;
 	private WindowStyle savedWindowStyle = WindowStyle.SingleBorderWindow;
@@ -116,10 +129,45 @@ public class WindowBase : Window {
 		&& rect.Width >= 100
 		&& rect.Height >= 100;
 
-	public void ToggleFullScreen() => SetFullScreen(!IsFullScreen);
+	public void ToggleFullScreen() {
+		if (!IsFullScreen) {
+			SetFullScreenMode(fullScreen: true, immersive: false);
+		} else if (IsImmersiveFullScreen) {
+			SetFullScreenMode(fullScreen: true, immersive: false);
+		} else {
+			SetFullScreenMode(fullScreen: false, immersive: false);
+		}
+	}
 
-	public void SetFullScreen(bool enable) {
-		if (IsFullScreen == enable || isTransitioningFullScreen) {
+	public void ToggleImmersiveFullScreen() {
+		if (!IsImmersiveFullScreen) {
+			SetFullScreenMode(fullScreen: true, immersive: true);
+		} else {
+			SetFullScreenMode(fullScreen: false, immersive: false);
+		}
+	}
+
+	public void SetFullScreen(bool enable) => SetFullScreenMode(enable, immersive: false);
+
+	public void SetImmersiveFullScreen(bool enable) => SetFullScreenMode(enable, immersive: enable);
+
+	public void SetFullScreenMode(bool fullScreen, bool immersive = false) {
+		bool targetFull = fullScreen;
+		bool targetImmersive = fullScreen && immersive;
+		if ((IsFullScreen == targetFull && IsImmersiveFullScreen == targetImmersive) || isTransitioningFullScreen) {
+			return;
+		}
+
+		bool wasFull = IsFullScreen;
+		bool wasImmersive = IsImmersiveFullScreen;
+		bool fullChanged = wasFull != targetFull;
+		bool immersiveChanged = wasImmersive != targetImmersive;
+
+		if (!fullChanged) {
+			SetValue(IsImmersiveFullScreenPropertyKey, targetImmersive);
+			if (immersiveChanged) {
+				ImmersiveFullScreenChanged?.Invoke(this, targetImmersive);
+			}
 			return;
 		}
 
@@ -128,7 +176,7 @@ public class WindowBase : Window {
 		try {
 			nint hwnd = WindowHandle != 0 ? WindowHandle : new WindowInteropHelper(this).Handle;
 
-			if (enable) {
+			if (targetFull) {
 				preFullScreenWindowState = WindowState == WindowState.Minimized
 					? lastNonMinimizedState
 					: (WindowState == WindowState.Maximized ? WindowState.Maximized : WindowState.Normal);
@@ -144,6 +192,7 @@ public class WindowBase : Window {
 
 					NativeRect monitorRect = GetCurrentMonitorPixelBounds(hwnd);
 					SetValue(IsFullScreenPropertyKey, true);
+					SetValue(IsImmersiveFullScreenPropertyKey, targetImmersive);
 
 					SetWindowLongAuto(hwnd, GwlStyle, (nint)((long)savedHwndStyle & ~FullScreenStripStyle));
 					SetWindowLongAuto(hwnd, GwlExStyle, (nint)((long)savedHwndExStyle & ~FullScreenStripExStyle));
@@ -165,6 +214,7 @@ public class WindowBase : Window {
 
 					Rect monitorDipBounds = GetCurrentMonitorDipBounds();
 					SetValue(IsFullScreenPropertyKey, true);
+					SetValue(IsImmersiveFullScreenPropertyKey, targetImmersive);
 					WindowStyle = WindowStyle.None;
 					WindowState = WindowState.Normal;
 					Left = monitorDipBounds.Left;
@@ -178,6 +228,7 @@ public class WindowBase : Window {
 				}
 				transitioned = true;
 			} else {
+				SetValue(IsImmersiveFullScreenPropertyKey, false);
 				SetValue(IsFullScreenPropertyKey, false);
 
 				if (usedNativeFullScreen && hwnd != 0) {
@@ -235,7 +286,50 @@ public class WindowBase : Window {
 		}
 
 		if (transitioned) {
-			FullScreenChanged?.Invoke(this, enable);
+			if (targetFull && usedNativeFullScreen) {
+				_ = Dispatcher.BeginInvoke(ReassertFullScreenBounds, DispatcherPriority.ApplicationIdle);
+			}
+			if (fullChanged) {
+				FullScreenChanged?.Invoke(this, targetFull);
+			}
+			if (immersiveChanged) {
+				ImmersiveFullScreenChanged?.Invoke(this, targetImmersive);
+			}
+		}
+	}
+
+	public void ReassertFullScreenBounds() {
+		if (!IsFullScreen || isTransitioningFullScreen || !usedNativeFullScreen || !IsVisible) {
+			return;
+		}
+
+		nint hwnd = WindowHandle != 0 ? WindowHandle : new WindowInteropHelper(this).Handle;
+		if (hwnd == 0) {
+			return;
+		}
+
+		isTransitioningFullScreen = true;
+		try {
+			nint currentStyle = GetWindowLongAuto(hwnd, GwlStyle);
+			if (((long)currentStyle & FullScreenStripStyle) != 0) {
+				SetWindowLongAuto(hwnd, GwlStyle, (nint)((long)currentStyle & ~FullScreenStripStyle));
+			}
+			nint currentExStyle = GetWindowLongAuto(hwnd, GwlExStyle);
+			if (((long)currentExStyle & FullScreenStripExStyle) != 0) {
+				SetWindowLongAuto(hwnd, GwlExStyle, (nint)((long)currentExStyle & ~FullScreenStripExStyle));
+			}
+
+			NativeRect monitorRect = GetCurrentMonitorPixelBounds(hwnd);
+			SetWindowPos(
+				hwnd,
+				0,
+				monitorRect.Left,
+				monitorRect.Top,
+				Math.Max(100, monitorRect.Right - monitorRect.Left),
+				Math.Max(100, monitorRect.Bottom - monitorRect.Top),
+				SwpNoOwnerZOrder | SwpFrameChanged);
+		} finally {
+			isTransitioningFullScreen = false;
 		}
 	}
 
@@ -522,10 +616,17 @@ public class WindowBase : Window {
 		if (!e.Handled && IsFullScreen) {
 			Key key = ShortcutGesture.ResolveEventKey(e);
 			ModifierKeys mods = ShortcutGesture.NormalizeModifiers(Keyboard.Modifiers);
+			bool matchesImmersive = ShortcutService.Instance?.MatchesKey(ShortcutActions.GlobalToggleImmersiveFullscreen, key, mods, e.IsRepeat)
+				?? (key == Key.F12 && mods == ModifierKeys.None);
+			if (matchesImmersive) {
+				ToggleImmersiveFullScreen();
+				e.Handled = true;
+				return;
+			}
 			bool matchesToggle = ShortcutService.Instance?.MatchesKey(ShortcutActions.GlobalToggleFullscreen, key, mods, e.IsRepeat)
 				?? (key == Key.F11 && mods == ModifierKeys.None);
 			if (matchesToggle) {
-				SetFullScreen(false);
+				ToggleFullScreen();
 				e.Handled = true;
 			}
 		}
@@ -541,6 +642,15 @@ public class WindowBase : Window {
 		if (!ShortcutInputGuard.IsLiveInputElement(Keyboard.FocusedElement as DependencyObject)
 			|| (WindowHandle != 0 && GetFocus() is nint f && (f == 0 || (f != WindowHandle && IsChild(WindowHandle, f) && !IsWindowVisible(f))))) {
 			EnsureValidKeyboardFocus();
+		}
+	}
+
+	protected override void OnActivated(EventArgs e) {
+		base.OnActivated(e);
+
+		if (IsFullScreen && !isTransitioningFullScreen && usedNativeFullScreen) {
+			ReassertFullScreenBounds();
+			_ = Dispatcher.BeginInvoke(ReassertFullScreenBounds, DispatcherPriority.Input);
 		}
 	}
 

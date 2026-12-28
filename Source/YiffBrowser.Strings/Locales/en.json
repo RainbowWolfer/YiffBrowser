@@ -278,6 +278,9 @@
 			"BossKeyResumeNoKey": "Click anywhere or press Back to resume",
 			"EnteredFullscreenToast": "Entered fullscreen mode",
 			"ExitFullscreenHintToast": "Press {0} to exit fullscreen",
+			"StandardFullscreenMenu": "Standard Fullscreen",
+			"ImmersiveFullscreenMenu": "Immersive Fullscreen",
+			"ExitImmersiveFullscreen": "Exit Immersive Fullscreen",
 			"DownloadsQueuedToast": "{0, plural, one {# post added to downloads} other {# posts added to downloads}}"
 		},
 		"TabSwitcher": {
@@ -1491,6 +1494,7 @@
 			"Global": {
 				"BossKey": { "Title": "Quick Blur / Boss Key", "Desc": "Instantly blur and hide the current window." },
 				"ToggleFullscreen": { "Title": "Toggle Fullscreen", "Desc": "Enter or exit borderless fullscreen mode for the current window." },
+				"ToggleImmersiveFullscreen": { "Title": "Toggle Immersive Fullscreen", "Desc": "Enter or exit distraction-free fullscreen showing only the main media or content area." },
 				"CheatSheet": { "Title": "Shortcut Cheat Sheet", "Desc": "Show or hide the live keyboard shortcut reference overlay." },
 				"Search": { "Title": "Open Search", "Desc": "Open and focus the tag search popup." },
 				"EditTabTags": { "Title": "Edit Current Tab Tags", "Desc": "Open the inline tag editor popup for the active search tab." },

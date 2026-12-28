@@ -62,7 +62,7 @@
 						</Style.Triggers>
 					</Style>
 				</DockPanel.Style>
-				<local:MainRailView DockPanel.Dock="Left"/>
+				<local:MainRailView x:Name="MainRail" DockPanel.Dock="Left" Visibility="{Binding IsImmersiveFullScreen, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 
 				<Border>
 					<Grid>
@@ -77,8 +77,8 @@
 								<RowDefinition x:Name="BottomRow"
 									MaxHeight="600"
 									ex:E621MainViewExtension.DockPanelHeight="{Binding DockPanelHeight, Mode=TwoWay}"
-									ex:E621MainViewExtension.DockPanelShow="{Binding DockPanelManager.HasDockPanels}"
-									ex:E621MainViewExtension.IsDockPanelCollapsed="{Binding IsDockPanelCollapsed}"/>
+									ex:E621MainViewExtension.DockPanelShow="{Binding EffectiveDockPanelShow}"
+									ex:E621MainViewExtension.IsDockPanelCollapsed="{Binding EffectiveIsDockPanelCollapsed}"/>
 							</Grid.RowDefinitions>
 
 							<Grid Grid.Row="0">
@@ -86,9 +86,9 @@
 								<ContentControl x:Name="TabOverviewHost" Visibility="{Binding IsTabOverviewVisible, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 							</Grid>
 
-							<local:MainDockView Grid.Row="1"/>
+							<local:MainDockView Grid.Row="1" Visibility="{Binding EffectiveDockPanelShow, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
-							<Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource BorderBrush}"/>
+							<Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource BorderBrush}" Visibility="{Binding IsImmersiveFullScreen, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 
 							<GridSplitter
 								Grid.Row="1"
@@ -101,8 +101,8 @@
 
 								<GridSplitter.Visibility>
 									<MultiBinding Converter="{StaticResource BooleanArr2VisibilityConverter}">
-										<Binding Path="DockPanelManager.HasDockPanels"/>
-										<Binding Path="IsDockPanelCollapsed" Converter="{StaticResource Boolean2BooleanReConverter}"/>
+										<Binding Path="EffectiveDockPanelShow"/>
+										<Binding Path="EffectiveIsDockPanelCollapsed" Converter="{StaticResource Boolean2BooleanReConverter}"/>
 									</MultiBinding>
 								</GridSplitter.Visibility>
 
@@ -119,7 +119,7 @@
 
 						</Grid>
 
-						<local:MainStatusBarView Grid.Row="1"/>
+						<local:MainStatusBarView Grid.Row="1" Visibility="{Binding IsImmersiveFullScreen, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 					</Grid>
 				</Border>
 			</DockPanel>
@@ -855,6 +855,38 @@
 				CloseRequested="ShortcutCheatSheetOverlay_CloseRequested"
 				OpenSettingsRequested="ShortcutCheatSheetOverlay_OpenSettingsRequested"
 				Visibility="{Binding IsShortcutCheatSheetVisible, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+
+			<!-- Top-Right Screen-Edge Floating Exit Pill for Immersive Fullscreen (F12) -->
+			<Popup x:Name="ImmersiveExitPopup"
+				d:IsOpen="False"
+				AllowsTransparency="True"
+				Focusable="False"
+				Placement="Relative"
+				PlacementTarget="{Binding ElementName=MainRoot}"
+				PopupAnimation="Fade"
+				StaysOpen="True">
+				<Border x:Name="ImmersiveExitPopupBorder"
+					Margin="4"
+					Background="{DynamicResource SecondaryRegionBrush}"
+					BorderBrush="{DynamicResource BorderBrush}"
+					BorderThickness="1"
+					CornerRadius="6"
+					MouseEnter="ImmersiveExitPopupBorder_MouseEnter"
+					MouseLeave="ImmersiveExitPopupBorder_MouseLeave"
+					Opacity="0.92"
+					SnapsToDevicePixels="True">
+					<Button x:Name="ImmersiveExitButton"
+						Style="{StaticResource Button.Custom.Icon}"
+						Width="36"
+						Height="36"
+						bf:ShortcutUI.ToolTipActionId="Global.ToggleImmersiveFullscreen"
+						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Main_ExitImmersiveFullscreen}}"
+						Command="{Binding ExitImmersiveFullscreenCommand}"
+						Focusable="False">
+						<icons:IconView FontSize="16" Icon="FullScreenMinimize_Regular"/>
+					</Button>
+				</Border>
+			</Popup>
 		</Grid>
 	</hc:ConfettiCannonContainer>
 

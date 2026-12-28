@@ -18,12 +18,32 @@ public static class GridDefinitionExtension {
 		new PropertyMetadata(null, OnModelChanged)
 	);
 
+	public static bool? GetExpandedOverride(DependencyObject obj) => (bool?)obj.GetValue(ExpandedOverrideProperty);
+
+	public static void SetExpandedOverride(DependencyObject obj, bool? value) => obj.SetValue(ExpandedOverrideProperty, value);
+
+	public static readonly DependencyProperty ExpandedOverrideProperty = DependencyProperty.RegisterAttached(
+		"ExpandedOverride",
+		typeof(bool?),
+		typeof(GridDefinitionExtension),
+		new PropertyMetadata(null, OnExpandedOverrideChanged)
+	);
+
+	private static void OnExpandedOverrideChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (GetModel(d) is { } model) {
+			Update(d, model);
+		}
+	}
+
 	private static readonly DependencyProperty SizeListenerProperty = DependencyProperty.RegisterAttached(
 		"SizeListener",
 		typeof(EventHandler),
 		typeof(GridDefinitionExtension),
 		new PropertyMetadata(null)
 	);
+
+	private static bool ResolveEffectiveExpanded(DependencyObject d, GridDefinitionModel model) =>
+		GetExpandedOverride(d) ?? model.IsExpanded;
 
 	private static void OnModelChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
 		if (e.OldValue is GridDefinitionModel oldModel) {
@@ -36,7 +56,7 @@ public static class GridDefinitionExtension {
 		model.PropertyChanged += (s, args) => {
 			if (args.PropertyName == nameof(GridDefinitionModel.IsExpanded)) {
 				Update(d, model);
-			} else if (args.PropertyName == nameof(GridDefinitionModel.LastSize) && model.IsExpanded) {
+			} else if (args.PropertyName == nameof(GridDefinitionModel.LastSize) && ResolveEffectiveExpanded(d, model)) {
 				ApplyExpandedSize(d, model);
 			}
 		};
@@ -50,7 +70,8 @@ public static class GridDefinitionExtension {
 			DependencyPropertyDescriptor? desc = DependencyPropertyDescriptor.FromProperty(ColumnDefinition.WidthProperty, typeof(ColumnDefinition));
 			if (desc != null) {
 				EventHandler handler = (_, _) => {
-					if (model.IsExpanded && columnDefinition.Width.IsAbsolute && columnDefinition.Width.Value > 0
+					if (ResolveEffectiveExpanded(columnDefinition, model)
+						&& columnDefinition.Width.IsAbsolute && columnDefinition.Width.Value > 0
 						&& (!model.LastSize.IsAbsolute || Math.Abs(model.LastSize.Value - columnDefinition.Width.Value) > 0.5)) {
 						model.LastSize = columnDefinition.Width;
 					}
@@ -62,7 +83,8 @@ public static class GridDefinitionExtension {
 			DependencyPropertyDescriptor? desc = DependencyPropertyDescriptor.FromProperty(RowDefinition.HeightProperty, typeof(RowDefinition));
 			if (desc != null) {
 				EventHandler handler = (_, _) => {
-					if (model.IsExpanded && rowDefinition.Height.IsAbsolute && rowDefinition.Height.Value > 0
+					if (ResolveEffectiveExpanded(rowDefinition, model)
+						&& rowDefinition.Height.IsAbsolute && rowDefinition.Height.Value > 0
 						&& (!model.LastSize.IsAbsolute || Math.Abs(model.LastSize.Value - rowDefinition.Height.Value) > 0.5)) {
 						model.LastSize = rowDefinition.Height;
 					}
@@ -98,8 +120,9 @@ public static class GridDefinitionExtension {
 	}
 
 	private static void Update(DependencyObject d, GridDefinitionModel model) {
+		bool expanded = ResolveEffectiveExpanded(d, model);
 		if (d is ColumnDefinition columnDefinition) {
-			if (model.IsExpanded) {
+			if (expanded) {
 				columnDefinition.MinWidth = model.Min;
 				columnDefinition.Width = model.LastSize;
 			} else {
@@ -113,7 +136,7 @@ public static class GridDefinitionExtension {
 				columnDefinition.Width = new GridLength(0, GridUnitType.Pixel);
 			}
 		} else if (d is RowDefinition rowDefinition) {
-			if (model.IsExpanded) {
+			if (expanded) {
 				rowDefinition.MinHeight = model.Min;
 				rowDefinition.Height = model.LastSize;
 			} else {

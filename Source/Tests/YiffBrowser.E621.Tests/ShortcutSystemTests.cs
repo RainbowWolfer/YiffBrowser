@@ -261,6 +261,8 @@ public class ShortcutSystemTests {
 
 		Assert.True(service.MatchesKey(ShortcutActions.GlobalToggleFullscreen, Key.F11, ModifierKeys.None));
 		Assert.Equal("F11", service.GetDisplayText(ShortcutActions.GlobalToggleFullscreen));
+		Assert.True(service.MatchesKey(ShortcutActions.GlobalToggleImmersiveFullscreen, Key.F12, ModifierKeys.None));
+		Assert.Equal("F12", service.GetDisplayText(ShortcutActions.GlobalToggleImmersiveFullscreen));
 		Assert.Empty(service.FindConflicts());
 	}
 

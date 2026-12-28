@@ -671,6 +671,18 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 			menu.Items.Add(toggleReveal);
 		}
 
+		if (viewModel.TabItem?.ParentViewModel is { } mainVm) {
+			menu.Items.Add(new Separator());
+			bool immersive = mainVm.IsImmersiveFullScreen;
+			MenuItem immersiveItem = CreateMenuItem(
+				loc.GetString(immersive ? LocKeys.E621_Main_ExitImmersiveFullscreen : LocKeys.E621_Main_ImmersiveFullscreenMenu),
+				immersive ? IconNameEnum.FullScreenMinimize_Regular : IconNameEnum.FullScreenMaximize_Regular,
+				ShortcutActions.GlobalToggleImmersiveFullscreen
+			);
+			immersiveItem.Click += (_, _) => mainVm.ToggleImmersiveFullscreen();
+			menu.Items.Add(immersiveItem);
+		}
+
 		if (fromKeyboard && anchor != null) {
 			menu.PlacementTarget = anchor;
 			menu.Placement = PlacementMode.Bottom;

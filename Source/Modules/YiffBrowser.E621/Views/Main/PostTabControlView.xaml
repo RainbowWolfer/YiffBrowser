@@ -76,6 +76,7 @@
 			dd:DragDrop.MinimumHorizontalDragDistance="10"
 			dd:DragDrop.MinimumVerticalDragDistance="10"
 			Background="{DynamicResource RegionBrush}"
+			IsTabHeaderHidden="{Binding IsImmersiveFullScreen}"
 			SelectedIndex="{Binding TabSelectedIndex, Mode=TwoWay}"
 			SelectedItems="{Binding SelectedTabBarItems, Mode=OneWayToSource}"
 			TabStripPlacement="{Binding ViewConfigService.TabDock}"

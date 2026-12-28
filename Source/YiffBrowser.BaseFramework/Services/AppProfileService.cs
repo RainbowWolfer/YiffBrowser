@@ -125,6 +125,7 @@ public class ModuleWindowState {
 	/// <summary>Normal or Maximized (Minimized is never persisted as a launch target).</summary>
 	public string WindowState { get; set; } = nameof(System.Windows.WindowState.Normal);
 	public bool IsFullScreen { get; set; }
+	public bool IsImmersiveFullScreen { get; set; }
 	public double RestoreLeft { get; set; }
 	public double RestoreTop { get; set; }
 	public double RestoreWidth { get; set; } = 1270;

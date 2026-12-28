@@ -530,6 +530,10 @@ internal partial class E621MainViewModel(
 		if (!DockPanelManager.HasDockPanels) {
 			return;
 		}
+		if (IsImmersiveFullScreen) {
+			ImmersiveShowBottomDock = !ImmersiveShowBottomDock;
+			return;
+		}
 		IsDockPanelCollapsed = !IsDockPanelCollapsed;
 	}
 
@@ -544,8 +548,74 @@ internal partial class E621MainViewModel(
 		internal set {
 			if (SetProperty(() => IsFullScreen, value)) {
 				RaisePropertyChanged(() => FullscreenButtonIcon);
+				RaisePropertyChanged(() => IsStandardFullScreen);
 			}
 		}
+	}
+
+	public bool IsImmersiveFullScreen {
+		get => GetProperty(() => IsImmersiveFullScreen);
+		internal set {
+			if (SetProperty(() => IsImmersiveFullScreen, value)) {
+				ResetImmersivePanelReveals();
+				if (value && IsTabOverviewVisible && Tabs.Count > 0 && BackToTabsCommand.CanExecute(null)) {
+					BackToTabsCommand.Execute(null);
+				}
+				RaisePropertyChanged(() => FullscreenButtonIcon);
+				RaisePropertyChanged(() => IsStandardFullScreen);
+				RaiseDockEffectiveProperties();
+			}
+		}
+	}
+
+	public bool IsStandardFullScreen => IsFullScreen && !IsImmersiveFullScreen;
+
+	public bool ImmersiveShowLeftPanel {
+		get => GetProperty(() => ImmersiveShowLeftPanel);
+		internal set => SetProperty(() => ImmersiveShowLeftPanel, value);
+	}
+
+	public bool ImmersiveShowRightPanel {
+		get => GetProperty(() => ImmersiveShowRightPanel);
+		internal set => SetProperty(() => ImmersiveShowRightPanel, value);
+	}
+
+	public bool ImmersiveShowSlidePanel {
+		get => GetProperty(() => ImmersiveShowSlidePanel);
+		internal set => SetProperty(() => ImmersiveShowSlidePanel, value);
+	}
+
+	public bool ImmersiveShowBottomDock {
+		get => GetProperty(() => ImmersiveShowBottomDock);
+		internal set {
+			if (SetProperty(() => ImmersiveShowBottomDock, value)) {
+				RaiseDockEffectiveProperties();
+			}
+		}
+	}
+
+	public bool EffectiveDockPanelShow =>
+		DockPanelManager.HasDockPanels && (!IsImmersiveFullScreen || ImmersiveShowBottomDock);
+
+	public bool EffectiveIsDockPanelCollapsed =>
+		IsImmersiveFullScreen ? !ImmersiveShowBottomDock : IsDockPanelCollapsed;
+
+	private void ResetImmersivePanelReveals() {
+		ImmersiveShowLeftPanel = false;
+		ImmersiveShowRightPanel = false;
+		ImmersiveShowSlidePanel = false;
+		ImmersiveShowBottomDock = false;
+	}
+
+	private void RaiseDockEffectiveProperties() {
+		RaisePropertyChanged(() => EffectiveDockPanelShow);
+		RaisePropertyChanged(() => EffectiveIsDockPanelCollapsed);
+		expandDockPanelCommand?.RaiseCanExecuteChanged();
+	}
+
+	internal void SyncFullScreenState(WindowBase window) {
+		IsFullScreen = window.IsFullScreen;
+		IsImmersiveFullScreen = window.IsImmersiveFullScreen;
 	}
 
 	public IconNameEnum FullscreenButtonIcon => IsFullScreen ? IconNameEnum.FullScreenMinimize_Regular : IconNameEnum.FullScreenMaximize_Regular;
@@ -557,15 +627,39 @@ internal partial class E621MainViewModel(
 			return;
 		}
 
-		bool entering = !window.IsFullScreen;
+		bool enteringFromWindowed = !window.IsFullScreen;
 		window.ToggleFullScreen();
-		IsFullScreen = window.IsFullScreen;
-		if (entering && window.IsFullScreen) {
+		SyncFullScreenState(window);
+		if (enteringFromWindowed && window.IsFullScreen && !window.IsImmersiveFullScreen) {
 			string key = ShortcutService.Instance?.GetDisplayText(ShortcutActions.GlobalToggleFullscreen) ?? "F11";
 			string message = string.IsNullOrWhiteSpace(key)
 				? LocalizationService.Instance.GetString(LocKeys.E621_Main_EnteredFullscreenToast)
 				: LocalizationService.Instance.Format(LocKeys.E621_Main_ExitFullscreenHintToast, key);
 			ShowToast(message);
+		}
+	}
+
+	private DelegateCommand? toggleImmersiveFullscreenCommand;
+	public ICommand ToggleImmersiveFullscreenCommand => toggleImmersiveFullscreenCommand ??= new DelegateCommand(ToggleImmersiveFullscreen);
+	internal void ToggleImmersiveFullscreen() {
+		if (UserControl?.Object is not { } uc || Window.GetWindow(uc) is not WindowBase window) {
+			return;
+		}
+
+		window.ToggleImmersiveFullScreen();
+		SyncFullScreenState(window);
+	}
+
+	private DelegateCommand? exitImmersiveFullscreenCommand;
+	public ICommand ExitImmersiveFullscreenCommand => exitImmersiveFullscreenCommand ??= new DelegateCommand(ExitImmersiveFullscreen);
+	internal void ExitImmersiveFullscreen() {
+		if (UserControl?.Object is not { } uc || Window.GetWindow(uc) is not WindowBase window) {
+			return;
+		}
+
+		if (window.IsImmersiveFullScreen) {
+			window.SetFullScreenMode(fullScreen: false, immersive: false);
+			SyncFullScreenState(window);
 		}
 	}
 
@@ -774,7 +868,7 @@ internal partial class E621MainViewModel(
 		get => GetProperty(() => IsDockPanelCollapsed);
 		set {
 			if (SetProperty(() => IsDockPanelCollapsed, value)) {
-				expandDockPanelCommand?.RaiseCanExecuteChanged();
+				RaiseDockEffectiveProperties();
 				ScheduleDockLayoutSave();
 			}
 		}

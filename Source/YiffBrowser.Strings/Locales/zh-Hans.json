@@ -278,6 +278,9 @@
 			"BossKeyResumeNoKey": "点击任意位置或按返回键恢复",
 			"EnteredFullscreenToast": "已进入全屏模式",
 			"ExitFullscreenHintToast": "按 {0} 退出全屏",
+			"StandardFullscreenMenu": "标准全屏",
+			"ImmersiveFullscreenMenu": "完整全屏",
+			"ExitImmersiveFullscreen": "退出完整全屏",
 			"DownloadsQueuedToast": "已将 {0} 个帖子加入下载队列"
 		},
 		"TabSwitcher": {
@@ -1491,6 +1494,7 @@
 			"Global": {
 				"BossKey": { "Title": "快速模糊 / 老板键", "Desc": "立即模糊并隐藏当前窗口。" },
 				"ToggleFullscreen": { "Title": "切换全屏", "Desc": "进入或退出当前窗口的无边框全屏模式。" },
+				"ToggleImmersiveFullscreen": { "Title": "切换完整全屏", "Desc": "进入或退出仅保留主画面区域的无干扰完整全屏模式。" },
 				"CheatSheet": { "Title": "快捷键速查表", "Desc": "显示或隐藏实时键盘快捷键参考浮层。" },
 				"Search": { "Title": "打开搜索", "Desc": "打开并聚焦标签搜索弹窗。" },
 				"EditTabTags": { "Title": "编辑当前标签页搜索词", "Desc": "直接弹出当前搜索标签页的标签编辑框。" },

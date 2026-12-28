@@ -52,6 +52,7 @@ internal sealed class RelationsGraphViewModel(
 	private bool loadedHasResult;
 	private bool hasCompletedInitialLoad;
 	private bool disposed;
+	private E621MainViewModel? subscribedMainViewModel;
 
 	internal bool HasCompletedInitialLoad => hasCompletedInitialLoad;
 
@@ -94,6 +95,8 @@ internal sealed class RelationsGraphViewModel(
 	}
 
 	public ModuleType ModuleType => TabItem?.ViewParameter?.ModuleType ?? ModuleType.E621;
+
+	public bool IsImmersiveFullScreen => subscribedMainViewModel?.IsImmersiveFullScreen == true;
 
 	public Visibility GraphVisibility {
 		get => GetProperty(() => GraphVisibility);
@@ -192,6 +195,7 @@ internal sealed class RelationsGraphViewModel(
 	public void Initialize(PostTabItem postTabItem) {
 		InitDefaultVisibility();
 		TabItem = postTabItem;
+		AttachMainViewModel(postTabItem.ParentViewModel);
 		HeaderTitle = postTabItem.Title;
 		Orientation = postTabItem.RestoredSession?.RelationsLayout == (int)RelationGraphOrientation.LeftRight
 			? RelationGraphOrientation.LeftRight
@@ -226,6 +230,7 @@ internal sealed class RelationsGraphViewModel(
 			return;
 		}
 		disposed = true;
+		DetachMainViewModel();
 
 		if (loadCts is { } oldCts) {
 			loadCts = null;
@@ -251,6 +256,28 @@ internal sealed class RelationsGraphViewModel(
 		if (PostsHost != null) {
 			PostsHost.CurrentPostChanged -= OnCurrentPostChanged;
 			PostsHost.Dispose();
+		}
+	}
+
+	private void AttachMainViewModel(E621MainViewModel? mainViewModel) {
+		DetachMainViewModel();
+		subscribedMainViewModel = mainViewModel;
+		if (subscribedMainViewModel != null) {
+			subscribedMainViewModel.PropertyChanged += OnMainViewModelPropertyChanged;
+		}
+		RaisePropertyChanged(nameof(IsImmersiveFullScreen));
+	}
+
+	private void DetachMainViewModel() {
+		if (subscribedMainViewModel != null) {
+			subscribedMainViewModel.PropertyChanged -= OnMainViewModelPropertyChanged;
+			subscribedMainViewModel = null;
+		}
+	}
+
+	private void OnMainViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) {
+		if (e.PropertyName == nameof(E621MainViewModel.IsImmersiveFullScreen)) {
+			RaisePropertyChanged(nameof(IsImmersiveFullScreen));
 		}
 	}
 

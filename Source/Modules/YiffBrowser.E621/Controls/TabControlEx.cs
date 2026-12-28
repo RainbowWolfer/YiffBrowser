@@ -86,6 +86,24 @@ internal class TabControlEx : TabControl {
 		new PropertyMetadata(null)
 	);
 
+	public bool IsTabHeaderHidden {
+		get => (bool)GetValue(IsTabHeaderHiddenProperty);
+		set => SetValue(IsTabHeaderHiddenProperty, value);
+	}
+
+	public static readonly DependencyProperty IsTabHeaderHiddenProperty = DependencyProperty.Register(
+		nameof(IsTabHeaderHidden),
+		typeof(bool),
+		typeof(TabControlEx),
+		new PropertyMetadata(false, OnIsTabHeaderHiddenChanged)
+	);
+
+	private static void OnIsTabHeaderHiddenChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is TabControlEx tabControl && e.NewValue is false) {
+			tabControl.ScrollActiveTabIntoViewSoon();
+		}
+	}
+
 	private TabItemEx? _lastClickedItem;
 	private bool _isHandlingInternalSelection; // 逻辑锁
 	private bool _isSynchronizingContainerSelection;
@@ -278,11 +296,18 @@ internal class TabControlEx : TabControl {
 		}
 
 		SynchronizeContainerSelectionStates();
+		ScrollActiveTabIntoViewSoon();
+	}
 
+	private void ScrollActiveTabIntoViewSoon() {
 		_ = Dispatcher.BeginInvoke(new Action(() => {
 			SynchronizeContainerSelectionStates();
-			if (ItemContainerGenerator.ContainerFromItem(SelectedItem) is FrameworkElement container) {
-				scrollViewer?.ScrollToElement(container, 10, TabStripPlacement);
+			if (!IsTabHeaderHidden
+				&& scrollViewer is { IsVisible: true } sv
+				&& SelectedItem != null
+				&& ItemContainerGenerator.ContainerFromItem(SelectedItem) is FrameworkElement { IsVisible: true } container
+				&& container.IsDescendantOf(sv)) {
+				sv.ScrollToElement(container, 10, TabStripPlacement);
 			}
 		}), DispatcherPriority.Loaded);
 	}

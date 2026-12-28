@@ -24,17 +24,25 @@ internal partial class E621MainViewModel {
 		}
 	}
 
+	private void RevealDockPanelForUserAction() {
+		if (IsImmersiveFullScreen) {
+			ImmersiveShowBottomDock = true;
+		} else {
+			IsDockPanelCollapsed = false;
+		}
+	}
+
 	private DelegateCommand? openTagsManagementPanelCommand;
 	public IDelegateCommand OpenTagsManagementPanelCommand => openTagsManagementPanelCommand ??= new(OpenTagsManagementPanel);
 	private void OpenTagsManagementPanel() {
 		SelectedDockPanelItem = DockPanelManager.ShowSingle<TagsManagementPanelItem>();
-		IsDockPanelCollapsed = false;
+		RevealDockPanelForUserAction();
 	}
 
 	public void ShowTagsManagementHighlight(string? groupId = null, string? ruleId = null) {
 		TagsManagementPanelItem panel = DockPanelManager.ShowSingle<TagsManagementPanelItem>();
 		SelectedDockPanelItem = panel;
-		IsDockPanelCollapsed = false;
+		RevealDockPanelForUserAction();
 		if (panel.Content.DataContext is TagsManagementPanelViewModel vm) {
 			vm.FocusHighlightRule(groupId, ruleId);
 		}
@@ -43,7 +51,7 @@ internal partial class E621MainViewModel {
 	public void ShowTagsManagementTab(int tabIndex) {
 		TagsManagementPanelItem panel = DockPanelManager.ShowSingle<TagsManagementPanelItem>();
 		SelectedDockPanelItem = panel;
-		IsDockPanelCollapsed = false;
+		RevealDockPanelForUserAction();
 		if (panel.Content.DataContext is TagsManagementPanelViewModel vm) {
 			switch (tabIndex) {
 				case 1:
@@ -82,39 +90,52 @@ internal partial class E621MainViewModel {
 		SelectedDockPanelItem = DockPanelManager.ShowSingle<SearchPanelItem>();
 		SearchPopupService.Object.Hide();
 		CloseEditTabTagsPopup();
-		IsDockPanelCollapsed = false;
+		RevealDockPanelForUserAction();
 	}
 
 	public void ShowSearchPopup(string[]? tags = null) {
 		CloseEditTabTagsPopup();
-		SearchPopupService.Object.Show();
+		if (SearchPopupService.Object is { } popup) {
+			if (IsImmersiveFullScreen && UserControl?.Object is { IsVisible: true } uc) {
+				popup.PlacementTarget = uc;
+				popup.Placement = System.Windows.Controls.Primitives.PlacementMode.Relative;
+				popup.HorizontalOffset = Math.Max(16, (uc.ActualWidth - 400) * 0.5);
+				popup.VerticalOffset = 24;
+			} else if (popup.SourceButton != null) {
+				popup.PlacementTarget = popup.SourceButton;
+				popup.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+				popup.HorizontalOffset = 0;
+				popup.VerticalOffset = 4;
+			}
+			popup.Show();
+		}
 		void Fill() => SearchPopupViewModel?.Prefill(tags);
 
 		Fill();
-		DispatcherService.Dispatcher.BeginInvoke(Fill, DispatcherPriority.Loaded);
+		_ = DispatcherService.Dispatcher.BeginInvoke(Fill, DispatcherPriority.Loaded);
 	}
 
 	public void ShowSearchHistoryPanel() {
 		SelectedDockPanelItem = DockPanelManager.ShowSingle<SearchHistoryPanelItem>();
 		SearchPopupService.Object.Hide();
 		CloseEditTabTagsPopup();
-		IsDockPanelCollapsed = false;
+		RevealDockPanelForUserAction();
 	}
 
 	public void ShowClosedTabsPanel() {
 		SelectedDockPanelItem = DockPanelManager.ShowSingle<ClosedTabsPanelItem>();
-		IsDockPanelCollapsed = false;
+		RevealDockPanelForUserAction();
 	}
 
 	public void ShowCollectionsPanel() {
 		SelectedDockPanelItem = DockPanelManager.ShowSingle<CollectionsPanelItem>();
-		IsDockPanelCollapsed = false;
+		RevealDockPanelForUserAction();
 	}
 
 	public void ShowPoolsPanel(int catalogIndex = 0) {
 		PoolsPanelItem panel = DockPanelManager.ShowSingle<PoolsPanelItem>();
 		SelectedDockPanelItem = panel;
-		IsDockPanelCollapsed = false;
+		RevealDockPanelForUserAction();
 		if (panel.Content.DataContext is PoolsPanelViewModel vm) {
 			vm.ShowCatalog(catalogIndex);
 		}
@@ -135,25 +156,31 @@ internal partial class E621MainViewModel {
 
 	private DelegateCommand? collapseDockPanelCommand;
 	public IDelegateCommand CollapseDockPanelCommand => collapseDockPanelCommand ??= new(CollapseDockPanel);
-	private void CollapseDockPanel() => IsDockPanelCollapsed = true;
+	private void CollapseDockPanel() {
+		if (IsImmersiveFullScreen) {
+			ImmersiveShowBottomDock = false;
+		} else {
+			IsDockPanelCollapsed = true;
+		}
+	}
 
 	private DelegateCommand? expandDockPanelCommand;
 	public IDelegateCommand ExpandDockPanelCommand => expandDockPanelCommand ??= new(ExpandDockPanel, CanExpandDockPanel);
 	private void ExpandDockPanel() {
 		if (CanExpandDockPanel()) {
-			IsDockPanelCollapsed = false;
+			RevealDockPanelForUserAction();
 		}
 	}
-	private bool CanExpandDockPanel() => IsDockPanelCollapsed;
+	private bool CanExpandDockPanel() => EffectiveIsDockPanelCollapsed;
 
 	private DelegateCommand? dockPanelGridSplitterDoubleClickCommand;
 	public IDelegateCommand DockPanelGridSplitterDoubleClickCommand => dockPanelGridSplitterDoubleClickCommand ??= new(DockPanelGridSplitterDoubleClick);
-	private void DockPanelGridSplitterDoubleClick() => IsDockPanelCollapsed = true;
+	private void DockPanelGridSplitterDoubleClick() => CollapseDockPanel();
 
 
 	private DelegateCommand? dockPanelTabItemHeaderDoubleClickCommand;
 	public IDelegateCommand DockPanelTabItemHeaderDoubleClickCommand => dockPanelTabItemHeaderDoubleClickCommand ??= new(DockPanelTabItemHeaderDoubleClick);
-	private void DockPanelTabItemHeaderDoubleClick() => IsDockPanelCollapsed = !IsDockPanelCollapsed;
+	private void DockPanelTabItemHeaderDoubleClick() => ToggleDockCollapse();
 
 	private void EnsureDockLayoutListening() {
 		if (dockLayoutListening) {
@@ -161,7 +188,13 @@ internal partial class E621MainViewModel {
 		}
 
 		dockLayoutListening = true;
-		DockPanelManager.DockPanels.CollectionChanged += (_, _) => ScheduleDockLayoutSave();
+		DockPanelManager.DockPanels.CollectionChanged += (_, _) => {
+			if (!DockPanelManager.HasDockPanels && ImmersiveShowBottomDock) {
+				ImmersiveShowBottomDock = false;
+			}
+			RaiseDockEffectiveProperties();
+			ScheduleDockLayoutSave();
+		};
 	}
 
 	private void RestoreDockLayout() {

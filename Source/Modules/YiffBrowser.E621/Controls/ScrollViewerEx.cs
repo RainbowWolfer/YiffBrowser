@@ -62,7 +62,7 @@ internal class ScrollViewerEx : HandyControl.Controls.ScrollViewer {
 	}
 
 	public void ScrollToElement(FrameworkElement element, double margin, Dock dock) {
-		if (element == null) {
+		if (element == null || !IsVisible || !element.IsVisible || !element.IsDescendantOf(this)) {
 			return;
 		}
 

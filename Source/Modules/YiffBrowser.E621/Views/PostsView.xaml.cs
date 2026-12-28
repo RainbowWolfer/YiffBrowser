@@ -9,8 +9,10 @@ using RW.Common.Helpers;
 using RW.Common.WPF.Controls;
 using RW.Common.WPF.Helpers;
 using RW.Common.WPF.Utilities.Timers;
+using RW.Icons;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Windows;
@@ -383,6 +385,7 @@ internal class PostsViewModel(
 	private string cachedApiHost = string.Empty;
 	private bool isHeadlessHost;
 	private bool disposed;
+	private E621MainViewModel? subscribedMainViewModel;
 
 	internal Dispatcher? UiDispatcherOverride { get; set; }
 
@@ -590,6 +593,7 @@ internal class PostsViewModel(
 			RaisePropertyChanged(() => CurrentPageBackgroundTabHeader);
 			RaisePropertyChanged(() => NextPageNewTabHeader);
 			RaisePropertyChanged(() => NextPageBackgroundTabHeader);
+			RaisePropertyChanged(() => ImmersiveFullscreenMenuHeader);
 			openPreviousPageInNewTabCommand?.RaiseCanExecuteChanged();
 			openPreviousPageInBackgroundTabCommand?.RaiseCanExecuteChanged();
 			openNextPageInNewTabCommand?.RaiseCanExecuteChanged();
@@ -1150,6 +1154,7 @@ internal class PostsViewModel(
 			RaisePropertyChanged(() => CurrentPageBackgroundTabHeader);
 			RaisePropertyChanged(() => NextPageNewTabHeader);
 			RaisePropertyChanged(() => NextPageBackgroundTabHeader);
+			RaisePropertyChanged(() => ImmersiveFullscreenMenuHeader);
 			RaisePropertyChanged(() => JumpPageNewTabHeader);
 			RaisePropertyChanged(() => JumpPageBackgroundTabHeader);
 			RaiseInfiniteScrollUi();
@@ -1178,6 +1183,7 @@ internal class PostsViewModel(
 	public void Initialize(PostTabItem postTabItem, bool autoRefresh, bool headless = false) {
 		isHeadlessHost = headless;
 		TabItem = postTabItem;
+		AttachMainViewModel(postTabItem.ParentViewModel);
 
 		ModuleType = postTabItem.ViewParameter.ModuleType;
 
@@ -1237,6 +1243,48 @@ internal class PostsViewModel(
 		|| (IsSetTab && TabItem?.PostSet != null)
 		|| IsLocalCollectionTab
 		|| (IsAdHocPinnedTab && TabItem?.PinnedPostIds.Count > 1);
+
+	public bool IsImmersiveFullScreen => subscribedMainViewModel?.IsImmersiveFullScreen == true;
+
+	public bool EffectiveCollectionHeaderVisible => CollectionHeaderVisible && !IsImmersiveFullScreen;
+
+	public IconNameEnum ImmersiveFullscreenMenuIcon =>
+		IsImmersiveFullScreen ? IconNameEnum.FullScreenMinimize_Regular : IconNameEnum.FullScreenMaximize_Regular;
+
+	public string ImmersiveFullscreenMenuHeader =>
+		LocalizationService.Instance.GetString(IsImmersiveFullScreen ? LocKeys.E621_Main_ExitImmersiveFullscreen : LocKeys.E621_Main_ImmersiveFullscreenMenu);
+
+	private DelegateCommand? toggleImmersiveFullscreenCommand;
+	public IDelegateCommand ToggleImmersiveFullscreenCommand => toggleImmersiveFullscreenCommand ??= new(() => subscribedMainViewModel?.ToggleImmersiveFullscreen());
+
+	private void AttachMainViewModel(E621MainViewModel? mainViewModel) {
+		DetachMainViewModel();
+		subscribedMainViewModel = mainViewModel;
+		if (subscribedMainViewModel != null) {
+			subscribedMainViewModel.PropertyChanged += OnMainViewModelPropertyChanged;
+		}
+		RaiseImmersiveMenuProperties();
+	}
+
+	private void DetachMainViewModel() {
+		if (subscribedMainViewModel != null) {
+			subscribedMainViewModel.PropertyChanged -= OnMainViewModelPropertyChanged;
+			subscribedMainViewModel = null;
+		}
+	}
+
+	private void OnMainViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e) {
+		if (e.PropertyName == nameof(E621MainViewModel.IsImmersiveFullScreen)) {
+			RaiseImmersiveMenuProperties();
+		}
+	}
+
+	private void RaiseImmersiveMenuProperties() {
+		RaisePropertyChanged(() => IsImmersiveFullScreen);
+		RaisePropertyChanged(() => EffectiveCollectionHeaderVisible);
+		RaisePropertyChanged(() => ImmersiveFullscreenMenuIcon);
+		RaisePropertyChanged(() => ImmersiveFullscreenMenuHeader);
+	}
 
 	public string CollectionTitle {
 		get {
@@ -1304,6 +1352,7 @@ internal class PostsViewModel(
 		RaisePropertyChanged(() => IsLocalCollectionTab);
 		RaisePropertyChanged(() => IsAdHocPinnedTab);
 		RaisePropertyChanged(() => CollectionHeaderVisible);
+		RaisePropertyChanged(() => EffectiveCollectionHeaderVisible);
 		RaisePropertyChanged(() => CollectionTitle);
 		RaisePropertyChanged(() => CollectionMeta);
 		RaisePropertyChanged(() => CollectionDescription);
@@ -1316,6 +1365,7 @@ internal class PostsViewModel(
 			return;
 		}
 		disposed = true;
+		DetachMainViewModel();
 		StopMaintenanceAutoRetry();
 		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.RemoveHandler(
 			LocalizationService.Instance,
@@ -2998,6 +3048,16 @@ internal class PostsViewModel(
 
 	internal bool OpenJumpPagePopup() {
 		if (PaginationButtonPopupService?.Object is { } popup) {
+			if (popup.SourceButton is { IsVisible: false } hiddenButton && Window.GetWindow(hiddenButton) is { } hostWin) {
+				popup.PlacementTarget = hostWin;
+				popup.Placement = System.Windows.Controls.Primitives.PlacementMode.Relative;
+				popup.HorizontalOffset = Math.Max(16, (hostWin.ActualWidth - 420) * 0.5);
+				popup.VerticalOffset = 24;
+			} else if (popup.SourceButton != null) {
+				popup.PlacementTarget = popup.SourceButton;
+				popup.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+				popup.VerticalOffset = 8;
+			}
 			popup.Show();
 			return true;
 		}
@@ -3153,6 +3213,9 @@ internal class PostsViewModel(
 	public IDelegateCommand PaginationButtonPopupLoadedCommand => paginationButtonPopupLoadedCommand ??= new(PaginationButtonPopupLoaded);
 	private void PaginationButtonPopupLoaded() {
 		if (PaginationButtonPopupService?.Object is not { } popup) {
+			return;
+		}
+		if (popup.SourceButton is { IsVisible: false }) {
 			return;
 		}
 

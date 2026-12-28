@@ -2,6 +2,7 @@ using DevExpress.Mvvm;
 using RW.Base.WPF.ViewModelServices;
 using RW.Common.WPF.Helpers;
 using RW.Common.WPF.Utilities.Timers;
+using RW.Icons;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
@@ -22,6 +23,7 @@ using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
+using YiffBrowser.E621.ViewModels;
 using YiffBrowser.E621.Views.Subs;
 using YiffBrowser.Strings;
 
@@ -939,11 +941,37 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 	public GridDefinitionModel LeftSideGrid { get; } = new(true, 150, new GridLength(220, GridUnitType.Pixel));
 	public GridDefinitionModel RightSideGrid { get; } = new(false, 150, new GridLength(300, GridUnitType.Pixel));
 
+	private E621MainViewModel? subscribedMainViewModel;
+
+	internal E621MainViewModel? MainViewModel => subscribedMainViewModel ?? ParentViewModel?.TabItem?.ParentViewModel;
+
+	public bool IsImmersiveFullScreen => MainViewModel?.IsImmersiveFullScreen == true;
+
+	public bool? LeftPanelExpandedOverride => MainViewModel is { IsImmersiveFullScreen: true } main ? main.ImmersiveShowLeftPanel : null;
+
+	public bool? RightPanelExpandedOverride => MainViewModel is { IsImmersiveFullScreen: true } main ? main.ImmersiveShowRightPanel : null;
+
+	public bool EffectiveLeftPanelExpanded => LeftPanelExpandedOverride ?? LeftSideGrid.IsExpanded;
+
+	public bool EffectiveRightPanelExpanded => RightPanelExpandedOverride ?? RightSideGrid.IsExpanded;
+
 	public bool ShowSlidePanel {
 		get => GetProperty(() => ShowSlidePanel);
 		set {
 			if (SetProperty(() => ShowSlidePanel, value)) {
+				RaisePropertyChanged(() => EffectiveShowSlidePanel);
 				SaveLayoutPreference();
+			}
+		}
+	}
+
+	public bool EffectiveShowSlidePanel {
+		get => MainViewModel is { IsImmersiveFullScreen: true } main ? main.ImmersiveShowSlidePanel : ShowSlidePanel;
+		set {
+			if (MainViewModel is { IsImmersiveFullScreen: true } main) {
+				main.ImmersiveShowSlidePanel = value;
+			} else {
+				ShowSlidePanel = value;
 			}
 		}
 	}
@@ -1010,6 +1038,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		RaisePropertyChanged(() => ReloadPostToolTip);
 		RaisePropertyChanged(() => ExemptPostMenuHeader);
 		RaisePropertyChanged(() => HidePostMenuHeader);
+		RaisePropertyChanged(() => ImmersiveFullscreenMenuHeader);
 	}
 
 	private void AttachLayoutListeners() {
@@ -1031,7 +1060,11 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 	}
 
 	private void OnSideGridPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) {
-		if (e.PropertyName is nameof(GridDefinitionModel.IsExpanded) or nameof(GridDefinitionModel.LastSize)) {
+		if (e.PropertyName == nameof(GridDefinitionModel.IsExpanded)) {
+			RaisePropertyChanged(() => EffectiveLeftPanelExpanded);
+			RaisePropertyChanged(() => EffectiveRightPanelExpanded);
+			SaveLayoutPreference();
+		} else if (e.PropertyName == nameof(GridDefinitionModel.LastSize)) {
 			SaveLayoutPreference();
 		}
 	}
@@ -1144,6 +1177,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 
 		DetachUserService();
 		DetachTagListsService();
+		DetachMainViewModel();
 
 		Post = null;
 
@@ -1153,6 +1187,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		}
 
 		ParentViewModel = postsViewModel;
+		AttachMainViewModel(postsViewModel.TabItem?.ParentViewModel);
 		AttachUserService();
 		AttachTagListsService();
 		AttachShowNotesPreference();
@@ -1202,9 +1237,55 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		DetachUserService();
 		DetachTagListsService();
 		DetachShowNotesPreference();
+		DetachMainViewModel();
 		DetachLayoutListeners();
 		Post = null;
 	}
+
+	private void AttachMainViewModel(E621MainViewModel? mainViewModel) {
+		DetachMainViewModel();
+		subscribedMainViewModel = mainViewModel;
+		if (subscribedMainViewModel != null) {
+			subscribedMainViewModel.PropertyChanged += OnMainViewModelPropertyChanged;
+		}
+		RaiseImmersivePanelProperties();
+	}
+
+	private void DetachMainViewModel() {
+		if (subscribedMainViewModel != null) {
+			subscribedMainViewModel.PropertyChanged -= OnMainViewModelPropertyChanged;
+			subscribedMainViewModel = null;
+		}
+	}
+
+	private void OnMainViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) {
+		if (e.PropertyName is nameof(E621MainViewModel.IsImmersiveFullScreen)
+			or nameof(E621MainViewModel.ImmersiveShowLeftPanel)
+			or nameof(E621MainViewModel.ImmersiveShowRightPanel)
+			or nameof(E621MainViewModel.ImmersiveShowSlidePanel)) {
+			RaiseImmersivePanelProperties();
+		}
+	}
+
+	private void RaiseImmersivePanelProperties() {
+		RaisePropertyChanged(() => IsImmersiveFullScreen);
+		RaisePropertyChanged(() => LeftPanelExpandedOverride);
+		RaisePropertyChanged(() => RightPanelExpandedOverride);
+		RaisePropertyChanged(() => EffectiveLeftPanelExpanded);
+		RaisePropertyChanged(() => EffectiveRightPanelExpanded);
+		RaisePropertyChanged(() => EffectiveShowSlidePanel);
+		RaisePropertyChanged(() => ImmersiveFullscreenMenuIcon);
+		RaisePropertyChanged(() => ImmersiveFullscreenMenuHeader);
+	}
+
+	public IconNameEnum ImmersiveFullscreenMenuIcon =>
+		IsImmersiveFullScreen ? IconNameEnum.FullScreenMinimize_Regular : IconNameEnum.FullScreenMaximize_Regular;
+
+	public string ImmersiveFullscreenMenuHeader =>
+		LocalizationService.Instance.GetString(IsImmersiveFullScreen ? LocKeys.E621_Main_ExitImmersiveFullscreen : LocKeys.E621_Main_ImmersiveFullscreenMenu);
+
+	private DelegateCommand? toggleImmersiveFullscreenCommand;
+	public IDelegateCommand ToggleImmersiveFullscreenCommand => toggleImmersiveFullscreenCommand ??= new(() => MainViewModel?.ToggleImmersiveFullscreen());
 
 	private void AttachTagListsService() {
 		if (ParentViewModel == null) {
@@ -1329,7 +1410,13 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 
 	public int CommentsTabRequest => ParentViewModel?.CommentsTabRequestVersion ?? 0;
 
-	public void EnsureRightDockVisible() => RightSideGrid.IsExpanded = true;
+	public void EnsureRightDockVisible() {
+		if (MainViewModel is { IsImmersiveFullScreen: true } main) {
+			main.ImmersiveShowRightPanel = true;
+		} else {
+			RightSideGrid.IsExpanded = true;
+		}
+	}
 
 	public void Focus() => DispatcherService?.Dispatcher.BeginInvoke(() => {
 		if (UserControlService?.Object is not { IsVisible: true } root) {
@@ -1595,11 +1682,25 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 
 	private DelegateCommand? toggleLeftPanelCommand;
 	public IDelegateCommand ToggleLeftPanelCommand => toggleLeftPanelCommand ??= new(ToggleLeftPanel);
-	private void ToggleLeftPanel() => LeftSideGrid.IsExpanded = !LeftSideGrid.IsExpanded;
+	private void ToggleLeftPanel() {
+		if (MainViewModel is { IsImmersiveFullScreen: true } main) {
+			main.ImmersiveShowLeftPanel = !main.ImmersiveShowLeftPanel;
+		} else {
+			LeftSideGrid.IsExpanded = !LeftSideGrid.IsExpanded;
+		}
+	}
 
 	private DelegateCommand? toggleRightPanelCommand;
 	public IDelegateCommand ToggleRightPanelCommand => toggleRightPanelCommand ??= new(ToggleRightPanel);
-	private void ToggleRightPanel() => RightSideGrid.IsExpanded = !RightSideGrid.IsExpanded;
+	private void ToggleRightPanel() {
+		if (MainViewModel is { IsImmersiveFullScreen: true } main) {
+			main.ImmersiveShowRightPanel = !main.ImmersiveShowRightPanel;
+		} else {
+			RightSideGrid.IsExpanded = !RightSideGrid.IsExpanded;
+		}
+	}
+
+	public void ToggleSlidePanel() => EffectiveShowSlidePanel = !EffectiveShowSlidePanel;
 
 	private DelegateCommand<HighlightBadge?>? searchHighlightRuleCommand;
 	public IDelegateCommand SearchHighlightRuleCommand => searchHighlightRuleCommand ??= new(SearchHighlightRule, b => b is { HasSearchableTags: true });

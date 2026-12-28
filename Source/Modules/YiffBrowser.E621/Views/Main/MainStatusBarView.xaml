@@ -24,6 +24,9 @@
 	d:DesignHeight="24"
 	d:DesignWidth="752"
 	mc:Ignorable="d">
+	<UserControl.Resources>
+		<wpf:BindingProxy x:Key="ViewModel" Data="{Binding}"/>
+	</UserControl.Resources>
 	<Border
 		Padding="6,4"
 		BorderThickness="0,2,0,0"
@@ -359,6 +362,20 @@
 						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.Shortcut_Action_Global_ToggleFullscreen_Title}}"
 						Command="{Binding ToggleFullscreenCommand}">
 						<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="{Binding FullscreenButtonIcon}" Opacity="0.8"/>
+						<Button.ContextMenu>
+							<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
+								<MenuItem
+									bf:IconExtension.Icon="{Binding Source={StaticResource ViewModel}, Path=Data.FullscreenButtonIcon}"
+									bf:ShortcutUI.ActionId="Global.ToggleFullscreen"
+									Command="{Binding Source={StaticResource ViewModel}, Path=Data.ToggleFullscreenCommand}"
+									Header="{loc:Tr Key={x:Static str:LocKeys.E621_Main_StandardFullscreenMenu}}"/>
+								<MenuItem
+									bf:IconExtension.Icon="FullScreenMaximize_Regular"
+									bf:ShortcutUI.ActionId="Global.ToggleImmersiveFullscreen"
+									Command="{Binding Source={StaticResource ViewModel}, Path=Data.ToggleImmersiveFullscreenCommand}"
+									Header="{loc:Tr Key={x:Static str:LocKeys.E621_Main_ImmersiveFullscreenMenu}}"/>
+							</ContextMenu>
+						</Button.ContextMenu>
 					</Button>
 
 					<Button

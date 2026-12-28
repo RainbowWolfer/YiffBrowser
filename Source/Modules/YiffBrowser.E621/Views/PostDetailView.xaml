@@ -63,7 +63,7 @@
 	<Grid>
 		<DockPanel>
 
-			<Border Padding="4" Background="{DynamicResource RegionBrush}" DockPanel.Dock="Top">
+			<Border Padding="4" Background="{DynamicResource RegionBrush}" DockPanel.Dock="Top" Visibility="{Binding IsImmersiveFullScreen, Converter={StaticResource Boolean2VisibilityReConverter}}">
 				<DockPanel>
 					<Border DockPanel.Dock="Right">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}">
@@ -94,7 +94,7 @@
 								Padding="0"
 								bf:ShortcutUI.ToolTipActionId="Detail.ToggleSlidePanel"
 								bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_ToggleSlidePanel}}"
-								IsChecked="{Binding ShowSlidePanel}">
+								IsChecked="{Binding EffectiveShowSlidePanel, Mode=TwoWay}">
 								<icons:IconView Icon="TableStackAbove_Regular"/>
 							</ToggleButton>
 
@@ -742,7 +742,7 @@
 				BorderThickness="0,1,0,0"
 				BorderBrush="{DynamicResource BorderBrush}"
 				DockPanel.Dock="Top"
-				Visibility="{Binding ElementName=SlidePanelToggleButton, Path=IsChecked, Converter={StaticResource Boolean2VisibilityConverter}}">
+				Visibility="{Binding EffectiveShowSlidePanel, Converter={StaticResource Boolean2VisibilityConverter}}">
 
 				<bf:ListBoxEx x:Name="SlidePanelListBox"
 					d:SelectedIndex="0"
@@ -809,15 +809,29 @@
 
 			</Border>
 
-			<Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource BorderBrush}">
+			<Border BorderBrush="{DynamicResource BorderBrush}">
+				<Border.Style>
+					<Style TargetType="Border">
+						<Setter Property="BorderThickness" Value="0,1,0,0"/>
+						<Style.Triggers>
+							<MultiDataTrigger>
+								<MultiDataTrigger.Conditions>
+									<Condition Binding="{Binding IsImmersiveFullScreen}" Value="True"/>
+									<Condition Binding="{Binding EffectiveShowSlidePanel}" Value="False"/>
+								</MultiDataTrigger.Conditions>
+								<Setter Property="BorderThickness" Value="0"/>
+							</MultiDataTrigger>
+						</Style.Triggers>
+					</Style>
+				</Border.Style>
 				<Grid>
 					<Grid.ColumnDefinitions>
-						<ColumnDefinition MaxWidth="300" bf:GridDefinitionExtension.Model="{Binding LeftSideGrid}"/>
+						<ColumnDefinition MaxWidth="300" bf:GridDefinitionExtension.ExpandedOverride="{Binding LeftPanelExpandedOverride}" bf:GridDefinitionExtension.Model="{Binding LeftSideGrid}"/>
 						<ColumnDefinition Width="*"/>
-						<ColumnDefinition MaxWidth="500" bf:GridDefinitionExtension.Model="{Binding RightSideGrid}"/>
+						<ColumnDefinition MaxWidth="500" bf:GridDefinitionExtension.ExpandedOverride="{Binding RightPanelExpandedOverride}" bf:GridDefinitionExtension.Model="{Binding RightSideGrid}"/>
 					</Grid.ColumnDefinitions>
 
-					<Border x:Name="LeftSidePanelHost" Grid.Column="0" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource BorderBrush}" InputMethod.IsInputMethodEnabled="False">
+					<Border x:Name="LeftSidePanelHost" Grid.Column="0" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource BorderBrush}" InputMethod.IsInputMethodEnabled="False" Visibility="{Binding EffectiveLeftPanelExpanded, Converter={StaticResource Boolean2VisibilityConverter}}">
 						<c:TagsListView x:Name="TagsPanel" ModuleType="{Binding ParentViewModel.ModuleType}" Post="{Binding Post}" Tags="{Binding Post.Tags}"/>
 					</Border>
 
@@ -863,7 +877,7 @@
 						</Grid>
 					</Border>
 
-					<Border x:Name="RightSidePanelHost" Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}" InputMethod.IsInputMethodEnabled="False">
+					<Border x:Name="RightSidePanelHost" Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}" InputMethod.IsInputMethodEnabled="False" Visibility="{Binding EffectiveRightPanelExpanded, Converter={StaticResource Boolean2VisibilityConverter}}">
 						<local:PostDetailDockView
 							x:Name="RightDockView"
 							CommentsTabRequest="{Binding ParentViewModel.CommentsTabRequestVersion}"
@@ -879,14 +893,16 @@
 						Margin="0,0,-5,0"
 						HorizontalAlignment="Right"
 						Panel.ZIndex="2"
-						Background="Transparent"/>
+						Background="Transparent"
+						Visibility="{Binding EffectiveLeftPanelExpanded, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 					<GridSplitter
 						Grid.Column="2"
 						Width="10"
 						Margin="-5,0,0,0"
 						HorizontalAlignment="Left"
 						Panel.ZIndex="2"
-						Background="Transparent"/>
+						Background="Transparent"
+						Visibility="{Binding EffectiveRightPanelExpanded, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 				</Grid>
 			</Border>

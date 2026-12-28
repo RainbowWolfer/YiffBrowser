@@ -214,13 +214,16 @@ internal sealed class E621ShortcutDispatcher {
 			return false;
 		}
 
-		// 1.5. Always allow F11 / modifier-based fullscreen toggle regardless of active overlays, context menus, or text inputs.
-		if (matchesAction(ShortcutActions.GlobalToggleFullscreen)
+		// 1.5. Always allow F11 / F12 / modifier-based fullscreen toggles regardless of active overlays, context menus, or text inputs.
+		if ((matchesAction(ShortcutActions.GlobalToggleFullscreen) || matchesAction(ShortcutActions.GlobalToggleImmersiveFullscreen))
 			&& (!isKey || !ShortcutInputGuard.IsTextInputElement(focused) || (key >= Key.F1 && key <= Key.F24) || mods != ModifierKeys.None)) {
 			if (LeftHandNavigationHelper.FindOpenContextMenu() is { } activeMenu) {
 				activeMenu.IsOpen = false;
 			}
-			return ExecuteGlobalAction(vm, ShortcutActions.GlobalToggleFullscreen, mods);
+			string actionId = matchesAction(ShortcutActions.GlobalToggleImmersiveFullscreen)
+				? ShortcutActions.GlobalToggleImmersiveFullscreen
+				: ShortcutActions.GlobalToggleFullscreen;
+			return ExecuteGlobalAction(vm, actionId, mods);
 		}
 
 		// 2. Boss Key / Panic Blur mode.
@@ -368,7 +371,7 @@ internal sealed class E621ShortcutDispatcher {
 			}
 			if (activeDetailView?.DataContext is PostDetailViewModel detailVm) {
 				detailVm.ToggleLeftPanelCommand.Execute(null);
-				if (!detailVm.LeftSideGrid.IsExpanded
+				if (!detailVm.EffectiveLeftPanelExpanded
 					&& (IsDescendantOrSelf(focused, activeDetailView.LeftRegionHost)
 						|| ReferenceEquals(activeRegionHighlight, activeDetailView.LeftRegionHost))) {
 					ClearRegionHighlight();
@@ -379,7 +382,7 @@ internal sealed class E621ShortcutDispatcher {
 		}
 		if (matchesAction(ShortcutActions.DetailToggleRightPanel) && activeDetailView?.DataContext is PostDetailViewModel rightDetailVm) {
 			rightDetailVm.ToggleRightPanelCommand.Execute(null);
-			if (!rightDetailVm.RightSideGrid.IsExpanded
+			if (!rightDetailVm.EffectiveRightPanelExpanded
 				&& (IsDescendantOrSelf(focused, activeDetailView.RightRegionHost)
 					|| ReferenceEquals(activeRegionHighlight, activeDetailView.RightRegionHost))) {
 				ClearRegionHighlight();
@@ -692,6 +695,9 @@ internal sealed class E621ShortcutDispatcher {
 			case ShortcutActions.GlobalToggleFullscreen:
 				vm.ToggleFullscreenCommand.Execute(null);
 				return true;
+			case ShortcutActions.GlobalToggleImmersiveFullscreen:
+				vm.ToggleImmersiveFullscreenCommand.Execute(null);
+				return true;
 			case ShortcutActions.GlobalCheatSheet:
 				vm.IsShortcutCheatSheetVisible = !vm.IsShortcutCheatSheetVisible;
 				return true;
@@ -782,7 +788,7 @@ internal sealed class E621ShortcutDispatcher {
 				return true;
 			case ShortcutActions.GlobalToggleDockCollapse:
 				vm.ToggleDockCollapse();
-				if (vm.IsDockPanelCollapsed) {
+				if (vm.EffectiveIsDockPanelCollapsed) {
 					DependencyObject? currentFocused = Keyboard.FocusedElement as DependencyObject;
 					if (LeftHandNavigationHelper.FindAncestor<MainDockView>(currentFocused) != null
 						|| (activeRegionHighlight != null && LeftHandNavigationHelper.FindAncestor<MainDockView>(activeRegionHighlight) != null)) {
@@ -922,7 +928,7 @@ internal sealed class E621ShortcutDispatcher {
 				vm.ToggleRightPanelCommand.Execute(null);
 				return true;
 			case ShortcutActions.DetailToggleSlidePanel:
-				vm.ShowSlidePanel = !vm.ShowSlidePanel;
+				vm.ToggleSlidePanel();
 				return true;
 			case ShortcutActions.DetailToggleSlideshow:
 				vm.ToggleSlideshowCommand.Execute(null);
@@ -1256,11 +1262,11 @@ internal sealed class E621ShortcutDispatcher {
 		if (activeDetailView != null) {
 			// Natural visual Left -> Center -> Right order so Tab always moves left-to-right!
 			if (activeDetailView.DataContext is PostDetailViewModel detailVm) {
-				if (detailVm.LeftSideGrid.IsExpanded && activeDetailView.LeftRegionHost.ActualWidth > 10) {
+				if (detailVm.EffectiveLeftPanelExpanded && activeDetailView.LeftRegionHost.ActualWidth > 10) {
 					list.Add((activeDetailView.LeftRegionHost, activeDetailView.LeftRegionHost));
 				}
 				list.Add((activeDetailView.CenterRegionHost, activeDetailView.CenterRegionHost));
-				if (detailVm.RightSideGrid.IsExpanded && activeDetailView.RightRegionHost.ActualWidth > 10) {
+				if (detailVm.EffectiveRightPanelExpanded && activeDetailView.RightRegionHost.ActualWidth > 10) {
 					list.Add((activeDetailView.RightRegionHost, activeDetailView.RightRegionHost));
 				}
 			} else {
@@ -1274,7 +1280,7 @@ internal sealed class E621ShortcutDispatcher {
 			list.Add((mainView.TabOverviewHost, null));
 		}
 
-		if (vm.DockPanelManager.HasDockPanels && !vm.IsDockPanelCollapsed) {
+		if (vm.EffectiveDockPanelShow && !vm.EffectiveIsDockPanelCollapsed) {
 			MainDockView? dockView = LeftHandNavigationHelper.FindFirstVisibleDescendant<MainDockView>(mainView);
 			if (dockView != null) {
 				Border? dockBorder = dockView.Content as Border;
@@ -1398,13 +1404,13 @@ internal sealed class E621ShortcutDispatcher {
 
 	private FrameworkElement? FindFocusedSideOrDockPanel(DependencyObject? focused, PostDetailView? activeDetailView) {
 		bool isLeftExpanded = activeDetailView != null
-			&& activeDetailView.DataContext is PostDetailViewModel { LeftSideGrid.IsExpanded: true }
+			&& activeDetailView.DataContext is PostDetailViewModel { EffectiveLeftPanelExpanded: true }
 			&& activeDetailView.LeftRegionHost.ActualWidth > 10;
 		bool isRightExpanded = activeDetailView != null
-			&& activeDetailView.DataContext is PostDetailViewModel { RightSideGrid.IsExpanded: true }
+			&& activeDetailView.DataContext is PostDetailViewModel { EffectiveRightPanelExpanded: true }
 			&& activeDetailView.RightRegionHost.ActualWidth > 10;
 		E621MainViewModel? mainVm = mainView.DataContext as E621MainViewModel;
-		bool isDockExpanded = mainVm is { DockPanelManager.HasDockPanels: true, IsDockPanelCollapsed: false };
+		bool isDockExpanded = mainVm is { EffectiveDockPanelShow: true, EffectiveIsDockPanelCollapsed: false };
 		bool isBookmarksVisible = mainVm is { IsTabOverviewVisible: true, ShowBookmarksPanel: true };
 
 		if (activeRegionHighlight != null && activeDetailView != null) {

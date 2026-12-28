@@ -432,12 +432,14 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		subscribedHostWindow = host;
 		if (subscribedHostWindow != null) {
 			subscribedHostWindow.FullScreenChanged += HostWindow_FullScreenChanged;
+			subscribedHostWindow.ImmersiveFullScreenChanged += HostWindow_FullScreenChanged;
 		}
 	}
 
 	private void UnsubscribeHostWindow() {
 		if (subscribedHostWindow != null) {
 			subscribedHostWindow.FullScreenChanged -= HostWindow_FullScreenChanged;
+			subscribedHostWindow.ImmersiveFullScreenChanged -= HostWindow_FullScreenChanged;
 			subscribedHostWindow = null;
 		}
 	}
@@ -1076,6 +1078,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	internal static event Action<Window, KeyEventArgs>? ForwardedKeyDown;
 	internal static event Action<Window, KeyEventArgs>? ForwardedKeyUp;
 	internal static event Action<Window, MouseButtonEventArgs>? ForwardedMouseDown;
+	internal static event Action<Window>? ForwardedPointerActivity;
 	internal event EventHandler? ViewportPointerActivity;
 
 	private Window? hookedSurfaceWindow;
@@ -1184,6 +1187,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				hookedSurfaceWindow.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
 				hookedSurfaceWindow.PreviewMouseMove -= FlyleafWindow_PreviewMouseMove;
 				hookedSurfaceWindow.PreviewMouseWheel -= FlyleafWindow_PreviewMouseWheel;
+				hookedSurfaceWindow.PreviewTouchDown -= FlyleafWindow_PreviewTouchDown;
 				hookedSurfaceWindow.IsVisibleChanged -= FlyleafWindow_IsVisibleChanged;
 				hookedSurfaceWindow.ContextMenu = null;
 				hookedSurfaceWindow = null;
@@ -1197,6 +1201,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				hookedSurfaceWindow.PreviewMouseDown += FlyleafWindow_PreviewMouseDown;
 				hookedSurfaceWindow.PreviewMouseMove += FlyleafWindow_PreviewMouseMove;
 				hookedSurfaceWindow.PreviewMouseWheel += FlyleafWindow_PreviewMouseWheel;
+				hookedSurfaceWindow.PreviewTouchDown += FlyleafWindow_PreviewTouchDown;
 				hookedSurfaceWindow.IsVisibleChanged += FlyleafWindow_IsVisibleChanged;
 				hookedSurfaceWindow.ContextMenu = CreateContextMenu();
 				if (isCursorAutoHidden) {
@@ -1217,6 +1222,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				hookedOverlayWindow.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
 				hookedOverlayWindow.PreviewMouseMove -= FlyleafWindow_PreviewMouseMove;
 				hookedOverlayWindow.PreviewMouseWheel -= FlyleafWindow_PreviewMouseWheel;
+				hookedOverlayWindow.PreviewTouchDown -= FlyleafWindow_PreviewTouchDown;
 				hookedOverlayWindow.IsVisibleChanged -= FlyleafWindow_IsVisibleChanged;
 				hookedOverlayWindow = null;
 			}
@@ -1227,6 +1233,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 				hookedOverlayWindow.PreviewMouseDown += FlyleafWindow_PreviewMouseDown;
 				hookedOverlayWindow.PreviewMouseMove += FlyleafWindow_PreviewMouseMove;
 				hookedOverlayWindow.PreviewMouseWheel += FlyleafWindow_PreviewMouseWheel;
+				hookedOverlayWindow.PreviewTouchDown += FlyleafWindow_PreviewTouchDown;
 				hookedOverlayWindow.IsVisibleChanged += FlyleafWindow_IsVisibleChanged;
 				if (isCursorAutoHidden) {
 					ApplyWindowCursor(hookedOverlayWindow, hidden: true);
@@ -1245,6 +1252,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			hookedSurfaceWindow.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
 			hookedSurfaceWindow.PreviewMouseMove -= FlyleafWindow_PreviewMouseMove;
 			hookedSurfaceWindow.PreviewMouseWheel -= FlyleafWindow_PreviewMouseWheel;
+			hookedSurfaceWindow.PreviewTouchDown -= FlyleafWindow_PreviewTouchDown;
 			hookedSurfaceWindow.IsVisibleChanged -= FlyleafWindow_IsVisibleChanged;
 			hookedSurfaceWindow.ContextMenu = null;
 			hookedSurfaceWindow = null;
@@ -1256,6 +1264,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			hookedOverlayWindow.PreviewMouseDown -= FlyleafWindow_PreviewMouseDown;
 			hookedOverlayWindow.PreviewMouseMove -= FlyleafWindow_PreviewMouseMove;
 			hookedOverlayWindow.PreviewMouseWheel -= FlyleafWindow_PreviewMouseWheel;
+			hookedOverlayWindow.PreviewTouchDown -= FlyleafWindow_PreviewTouchDown;
 			hookedOverlayWindow.IsVisibleChanged -= FlyleafWindow_IsVisibleChanged;
 			hookedOverlayWindow = null;
 		}
@@ -1273,8 +1282,15 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		}
 	}
 
-	private void FlyleafWindow_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
+	private void NotifyHostPointerActivity() {
 		ViewportPointerActivity?.Invoke(this, EventArgs.Empty);
+		if (ResolveHostWindow() is { } hostWindow) {
+			ForwardedPointerActivity?.Invoke(hostWindow);
+		}
+	}
+
+	private void FlyleafWindow_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
+		NotifyHostPointerActivity();
 		if (ShortcutGesture.ToShortcutMouseButton(e.ChangedButton) != ShortcutMouseButton.None
 			&& ResolveHostWindow() is { } hostWindow) {
 			ForwardedMouseDown?.Invoke(hostWindow, e);
@@ -1282,10 +1298,13 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	}
 
 	private void FlyleafWindow_PreviewMouseMove(object sender, MouseEventArgs e) =>
-		ViewportPointerActivity?.Invoke(this, EventArgs.Empty);
+		NotifyHostPointerActivity();
 
 	private void FlyleafWindow_PreviewMouseWheel(object sender, MouseWheelEventArgs e) =>
-		ViewportPointerActivity?.Invoke(this, EventArgs.Empty);
+		NotifyHostPointerActivity();
+
+	private void FlyleafWindow_PreviewTouchDown(object? sender, TouchEventArgs e) =>
+		NotifyHostPointerActivity();
 
 	internal void TogglePlayPause() {
 		if (Player is null || isBlockedByBlacklist) {

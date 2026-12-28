@@ -37,7 +37,8 @@
 				BorderThickness="0,0,0,1"
 				BorderBrush="{DynamicResource BorderBrush}"
 				Background="{DynamicResource RegionBrush}"
-				DockPanel.Dock="Top">
+				DockPanel.Dock="Top"
+				Visibility="{Binding IsImmersiveFullScreen, Converter={StaticResource Boolean2VisibilityReConverter}}">
 				<Grid>
 					<StackPanel VerticalAlignment="Center">
 						<TextBlock FontWeight="Bold" Text="{Binding HeaderTitle}"/>
