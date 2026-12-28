@@ -79,6 +79,11 @@
 			"Error": "出错",
 			"Canceled": "已取消"
 		},
+		"DetailPrefetchMode": {
+			"Off": "关闭",
+			"ImagesOnly": "仅图片与 GIF",
+			"ImagesAndVideos": "图片、GIF 与视频"
+		},
 		"FileCollisionBehaviorType": {
 			"Skip": "跳过",
 			"SkipIfSameSize": "大小相同时跳过",
@@ -1682,6 +1687,10 @@
 			"PreviewQuality": {
 				"Title": "预览画质",
 				"Hint": "缩略图 (Preview) 仅加载小图；高清采样 (Sample) 会在缩略图后自动升档。"
+			},
+			"DetailPrefetch": {
+				"Title": "详情页相邻预加载",
+				"Hint": "查看帖子详情时在后台静默预取前后相邻帖子。"
 			},
 			"GifAutoPlay": {
 				"Title": "GIF 预览自动播放",

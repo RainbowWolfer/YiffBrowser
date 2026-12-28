@@ -79,6 +79,11 @@
 			"Error": "Error",
 			"Canceled": "Canceled"
 		},
+		"DetailPrefetchMode": {
+			"Off": "Off",
+			"ImagesOnly": "Images & GIFs only",
+			"ImagesAndVideos": "Images, GIFs & videos"
+		},
 		"FileCollisionBehaviorType": {
 			"Skip": "Skip",
 			"SkipIfSameSize": "Skip if same size",
@@ -1682,6 +1687,10 @@
 			"PreviewQuality": {
 				"Title": "Preview quality",
 				"Hint": "Preview loads thumbnails only; Sample upgrades after preview."
+			},
+			"DetailPrefetch": {
+				"Title": "Adjacent post prefetch",
+				"Hint": "Preload nearby posts in the background while viewing post detail."
 			},
 			"GifAutoPlay": {
 				"Title": "GIF preview auto-play",

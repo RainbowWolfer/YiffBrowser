@@ -112,6 +112,7 @@ public sealed class LocalizationIntegrityTests {
 		Type[] allUiEnums = [
 			typeof(AppThemeMode),
 			typeof(BlacklistDisplayMode),
+			typeof(DetailPrefetchMode),
 			typeof(DownloadItemState),
 			typeof(FileCollisionBehaviorType),
 			typeof(GifAutoPlayType),

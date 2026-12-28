@@ -1,4 +1,5 @@
 using DevExpress.Mvvm;
+using RW.Base.WPF.Events;
 using RW.Base.WPF.ViewModelServices;
 using RW.Common.WPF.Helpers;
 using RW.Common.WPF.Utilities.Timers;
@@ -14,6 +15,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
@@ -84,17 +86,23 @@ public partial class PostDetailView : UserControl {
 
 	private void PostDetailView_Loaded(object sender, RoutedEventArgs e) {
 		AttachViewModelListener(ViewModel);
+		ViewModel?.SetDetailViewActive(IsVisible);
 		SyncSlidePanelSelectionFromViewModel(animate: false);
 		UpdateCursorAutoHideTimerState();
 	}
 
 	private void PostDetailView_Unloaded(object sender, RoutedEventArgs e) {
+		ViewModel?.SetDetailViewActive(false);
 		StopCursorAutoHideTimerAndRestore();
 		AttachViewModelListener(null);
 	}
 
 	private void PostDetailView_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e) {
+		if (e.OldValue is PostDetailViewModel oldViewModel) {
+			oldViewModel.SetDetailViewActive(false);
+		}
 		AttachViewModelListener(e.NewValue as PostDetailViewModel);
+		ViewModel?.SetDetailViewActive(IsLoaded && IsVisible);
 		pendingSlideImmediateCenter = true;
 		SyncSlidePanelSelectionFromViewModel(animate: false);
 	}
@@ -210,6 +218,7 @@ public partial class PostDetailView : UserControl {
 	}
 
 	private void PostDetailView_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) {
+		ViewModel?.SetDetailViewActive(IsLoaded && IsVisible);
 		if (IsVisible) {
 			pendingSlideImmediateCenter = true;
 			SyncSlidePanelSelectionFromViewModel(animate: false);
@@ -763,14 +772,22 @@ public enum PostDisplayType {
 	Video,
 }
 
-internal class PostDetailViewModel(IVideoControlsService videoControlsService, IAppProfileService appProfileService) : ViewModelBase, IDisposable {
+internal class PostDetailViewModel(
+	IVideoControlsService videoControlsService,
+	IAppProfileService appProfileService,
+	IEventAggregator? eventAggregator = null
+) : ViewModelBase, IDisposable {
+	private readonly PostDetailPrefetchCoordinator prefetchCoordinator = new();
 	private E621UserService? userService;
 	private TagListsService? tagListsService;
 	private HiddenPostsService? hiddenPostsService;
 	private ExemptPostsService? exemptPostsService;
+	private ObservableCollection<E621Post>? subscribedVisiblePosts;
 	private CancellationTokenSource? reloadDetailCts;
 	private bool interactionBusy;
 	private bool showNotesSubscribed;
+	private bool appSettingsSubscribed;
+	private bool isDetailViewActive;
 	private bool isRestoringLayout;
 	private bool layoutSubscribed;
 	private DispatcherTimer? slideshowTimer;
@@ -918,6 +935,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 			RaisePropertyChanged(() => IsCurrentPostHidden);
 			RaisePropertyChanged(() => HidePostMenuHeader);
 			RaiseInteractionCommands();
+			RefreshPrefetch();
 		}
 	}
 
@@ -1025,10 +1043,86 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 			ApplyLayoutState(appProfileService.Model.PostDetailLayout);
 		}
 		AttachLayoutListeners();
+		AttachAppSettingsListener();
 		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
 			LocalizationService.Instance,
 			nameof(ILocalizationService.LanguageChanged),
 			OnLanguageChanged);
+	}
+
+	internal void SetDetailViewActive(bool isActive) {
+		if (isDetailViewActive == isActive) {
+			return;
+		}
+		isDetailViewActive = isActive;
+		RefreshPrefetch();
+	}
+
+	private void AttachAppSettingsListener() {
+		if (!appSettingsSubscribed && eventAggregator != null) {
+			appSettingsSubscribed = true;
+			eventAggregator.GetEvent<AppSettingsChangedEvent>().Subscribe(OnAppSettingsChanged);
+		}
+	}
+
+	private void DetachAppSettingsListener() {
+		if (appSettingsSubscribed && eventAggregator != null) {
+			appSettingsSubscribed = false;
+			eventAggregator.GetEvent<AppSettingsChangedEvent>().Unsubscribe(OnAppSettingsChanged);
+		}
+	}
+
+	private void OnAppSettingsChanged(AppSettingsChangedEventArgs args) {
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher != null && !dispatcher.CheckAccess()) {
+			_ = dispatcher.BeginInvoke(RefreshPrefetchForSettingsChange, DispatcherPriority.Background);
+			return;
+		}
+		RefreshPrefetchForSettingsChange();
+	}
+
+	private void RefreshPrefetchForSettingsChange() {
+		if (isDetailViewActive && Post != null) {
+			RefreshPrefetch();
+		} else {
+			prefetchCoordinator.RefreshForSettingsChange();
+		}
+	}
+
+	private void AttachVisiblePostsListener(ObservableCollection<E621Post>? collection) {
+		DetachVisiblePostsListener();
+		subscribedVisiblePosts = collection;
+		if (subscribedVisiblePosts != null) {
+			subscribedVisiblePosts.CollectionChanged += OnVisiblePostsCollectionChanged;
+		}
+	}
+
+	private void DetachVisiblePostsListener() {
+		if (subscribedVisiblePosts != null) {
+			subscribedVisiblePosts.CollectionChanged -= OnVisiblePostsCollectionChanged;
+			subscribedVisiblePosts = null;
+		}
+	}
+
+	private void OnVisiblePostsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => RefreshPrefetch();
+
+	private bool ShouldSkipPrefetch(E621Post candidate) {
+		if (tagListsService != null && tagListsService.Evaluate(candidate).IsBlacklisted && !tagListsService.IsRevealed(candidate.ID)) {
+			return true;
+		}
+		return false;
+	}
+
+	private void RefreshPrefetch() {
+		if (!isDetailViewActive || Post is not { } currentPost || ParentViewModel is not { } postsVm) {
+			prefetchCoordinator.Update(Post, null, wrapAround: false, isViewActive: false, shouldSkip: null);
+			return;
+		}
+
+		IList<E621Post> nav = postsVm.NavigationPosts;
+		IReadOnlyList<E621Post> list = nav as IReadOnlyList<E621Post> ?? [.. nav];
+		bool wrapAround = !postsVm.IsInfiniteScrollMode;
+		prefetchCoordinator.Update(currentPost, list, wrapAround, isViewActive: true, ShouldSkipPrefetch);
 	}
 
 	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
@@ -1178,6 +1272,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		DetachUserService();
 		DetachTagListsService();
 		DetachMainViewModel();
+		DetachVisiblePostsListener();
 
 		Post = null;
 
@@ -1191,6 +1286,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		AttachUserService();
 		AttachTagListsService();
 		AttachShowNotesPreference();
+		AttachVisiblePostsListener(postsViewModel.VisiblePosts);
 		ParentViewModel.AttachDetailViewModel(this);
 		ParentViewModel.CurrentPostChanged += PostsViewModel_CurrentPostChanged;
 		ParentViewModel.SelectionChanged += PostsViewModel_SelectionChanged;
@@ -1198,6 +1294,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		Post = postsViewModel.CurrentPost;
 		RefreshHighlights();
 		RaiseInteractionCommands();
+		RefreshPrefetch();
 		if (Post != null) {
 			Focus();
 		}
@@ -1224,9 +1321,12 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 			LocalizationService.Instance,
 			nameof(ILocalizationService.LanguageChanged),
 			OnLanguageChanged);
+		isDetailViewActive = false;
+		prefetchCoordinator.Dispose();
 		StopSlideshow();
 		CancelReloadDetailCts();
 		pulseResetTimer?.Stop();
+		DetachVisiblePostsListener();
 		if (ParentViewModel is not null) {
 			ParentViewModel.DetachDetailViewModel(this);
 			ParentViewModel.CurrentPostChanged -= PostsViewModel_CurrentPostChanged;
@@ -1237,6 +1337,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		DetachUserService();
 		DetachTagListsService();
 		DetachShowNotesPreference();
+		DetachAppSettingsListener();
 		DetachMainViewModel();
 		DetachLayoutListeners();
 		Post = null;
@@ -1321,16 +1422,21 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		}
 	}
 
-	private void OnTagListsChanged(object? sender, EventArgs e) => RefreshHighlights();
+	private void OnTagListsChanged(object? sender, EventArgs e) {
+		RefreshHighlights();
+		RefreshPrefetch();
+	}
 
 	private void OnHiddenPostsChanged(object? sender, EventArgs e) {
 		RaisePropertyChanged(() => IsCurrentPostHidden);
 		RaisePropertyChanged(() => HidePostMenuHeader);
+		RefreshPrefetch();
 	}
 
 	private void OnExemptPostsChanged(object? sender, EventArgs e) {
 		RaisePropertyChanged(() => IsCurrentPostExempt);
 		RaisePropertyChanged(() => ExemptPostMenuHeader);
+		RefreshPrefetch();
 	}
 
 	public bool IsCurrentPostExempt => Post != null && ParentViewModel != null && ExemptPostsService.TryGet(ParentViewModel.ModuleType)?.IsExempt(Post.ID) == true;

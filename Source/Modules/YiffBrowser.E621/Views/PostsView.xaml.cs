@@ -3124,7 +3124,7 @@ internal class PostsViewModel(
 	}
 
 
-	private IList<E621Post> NavigationPosts => VisiblePosts.Count > 0 ? VisiblePosts : TabItem.Posts;
+	internal IList<E621Post> NavigationPosts => VisiblePosts.Count > 0 ? VisiblePosts : TabItem.Posts;
 
 	private DelegateCommand? nextPostCommand;
 	public IDelegateCommand NextPostCommand => nextPostCommand ??= new(NextPost, CanNextPost);

@@ -80,6 +80,8 @@ public class AppSettingsModel {
 
 	public PreviewQuality PreviewQuality { get; set; } = PreviewQuality.Sample;
 
+	public DetailPrefetchMode DetailPrefetchMode { get; set; } = DetailPrefetchMode.ImagesAndVideos;
+
 	/// <summary>Off by default. When on, preview/sample/file bytes are kept under <see cref="MediaCacheFolder"/>.</summary>
 	public bool EnableMediaCache { get; set; }
 

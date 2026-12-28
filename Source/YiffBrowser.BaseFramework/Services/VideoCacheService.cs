@@ -81,7 +81,34 @@ public static class VideoCacheService {
 }
 
 public class VideoCacheItem(string? url, long fileSize) {
-	public event TypedEventHandler<VideoCacheItem, CacheLoadingModel>? Updated;
+	private TypedEventHandler<VideoCacheItem, CacheLoadingModel>? updated;
+	private int subscriberCount;
+
+	public event TypedEventHandler<VideoCacheItem, CacheLoadingModel>? Updated {
+		add {
+			if (value == null) {
+				return;
+			}
+			lock (stateLock) {
+				updated += value;
+				subscriberCount++;
+			}
+		}
+		remove {
+			if (value == null) {
+				return;
+			}
+			bool becameEvictable;
+			lock (stateLock) {
+				updated -= value;
+				subscriberCount = Math.Max(0, subscriberCount - 1);
+				becameEvictable = CanEvict_NoLock;
+			}
+			if (becameEvictable) {
+				MediaMemoryCache.ScheduleTrim();
+			}
+		}
+	}
 
 	public bool IsNull => UrlString is null;
 	public string? UrlString { get; } = url;
@@ -261,7 +288,13 @@ public class VideoCacheItem(string? url, long fileSize) {
 		Raise(new CacheLoadingModel(true, false, false, progress));
 	}
 
-	private void Raise(CacheLoadingModel model) => Updated?.Invoke(this, model);
+	private void Raise(CacheLoadingModel model) {
+		TypedEventHandler<VideoCacheItem, CacheLoadingModel>? handlers;
+		lock (stateLock) {
+			handlers = updated;
+		}
+		handlers?.Invoke(this, model);
+	}
 
 	/// <summary>Drops the file so the next <see cref="Initialize"/> downloads it again.</summary>
 	public void DiscardDisk() {
@@ -331,21 +364,63 @@ public class VideoCacheItem(string? url, long fileSize) {
 		}
 	}
 
-	internal bool IsInUse => Volatile.Read(ref pinCount) > 0 || Updated != null || IsLoading;
+	private bool IsInUse_NoLock => Volatile.Read(ref pinCount) > 0 || subscriberCount > 0 || IsLoading;
+	private bool CanEvict_NoLock => !IsNull && HasCompleted && !IsInUse_NoLock && memoryBytes != null;
+
+	internal bool IsInUse {
+		get {
+			lock (stateLock) {
+				return IsInUse_NoLock;
+			}
+		}
+	}
 
 	/// <summary>Only RAM copies count; disk-cached videos are played from their file.</summary>
-	internal bool CanEvict => !IsNull && HasCompleted && !IsInUse && memoryBytes != null;
+	internal bool CanEvict {
+		get {
+			lock (stateLock) {
+				return CanEvict_NoLock;
+			}
+		}
+	}
+
+	/// <summary>
+	/// Cancels an in-flight load only when no player is subscribed and no pin lease is held.
+	/// Completed cache entries and active player loads are left untouched.
+	/// </summary>
+	public void CancelIfUnreferenced() {
+		CancellationTokenSource? ctsToCancel;
+		lock (stateLock) {
+			if (!IsLoading || HasCompleted || subscriberCount > 0 || Volatile.Read(ref pinCount) > 0) {
+				return;
+			}
+
+			generation++;
+			IsLoading = false;
+			lastProgress = 0;
+			ctsToCancel = loadCts;
+			loadCts = null;
+		}
+
+		if (ctsToCancel != null) {
+			try {
+				ctsToCancel.Cancel();
+			} catch (ObjectDisposedException) {
+			}
+			ctsToCancel.Dispose();
+		}
+	}
 
 	/// <summary>
 	/// Called when a view that used this video goes away for good. Drops the RAM copy, or stops an
 	/// unfinished download, unless another player still uses it. Disk-cached videos hold no RAM.
 	/// </summary>
 	public void ReleaseIfUnused() {
-		if (IsNull || Volatile.Read(ref pinCount) > 0 || Updated != null) {
-			return;
+		bool shouldClear;
+		lock (stateLock) {
+			shouldClear = !IsNull && Volatile.Read(ref pinCount) == 0 && subscriberCount == 0 && (IsLoading || memoryBytes != null);
 		}
-
-		if (IsLoading || memoryBytes != null) {
+		if (shouldClear) {
 			Clear();
 		}
 	}

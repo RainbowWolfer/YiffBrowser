@@ -276,6 +276,30 @@ public class BitmapCacheItem(string? url) {
 		CancelAndDisposeCts(ctsToCancel);
 	}
 
+	/// <summary>
+	/// Cancels an in-flight load only when no view is subscribed and no pin lease is held.
+	/// Completed entries and active view loads are left untouched.
+	/// </summary>
+	public void CancelIfUnreferenced() {
+		CancellationTokenSource? ctsToCancel;
+		lock (stateLock) {
+			if (!IsLoading || HasCompleted || subscriberCount > 0 || Volatile.Read(ref pinCount) > 0) {
+				return;
+			}
+
+			generation++;
+			IsLoading = false;
+			lastProgress = 0;
+			lastBytesReceived = 0;
+			lastTotalBytes = 0;
+			lastStage = CacheLoadingStage.Pending;
+			ctsToCancel = loadCts;
+			loadCts = null;
+		}
+
+		CancelAndDisposeCts(ctsToCancel);
+	}
+
 	private async Task LoadAsync(Uri uri, int startedGeneration, MediaDownloadPriority priority, CancellationToken token) {
 		bool retriedDisk = false;
 
