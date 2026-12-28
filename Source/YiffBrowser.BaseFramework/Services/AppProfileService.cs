@@ -192,6 +192,8 @@ public class ImageViewportState {
 	public double NormalizedY { get; set; } = 0.5;
 	/// <summary>Rotation angle in degrees (0, 90, 180, 270).</summary>
 	public double Rotation { get; set; }
+	public bool FlipHorizontal { get; set; }
+	public bool FlipVertical { get; set; }
 }
 
 [JsonObject]
@@ -204,6 +206,7 @@ public class PostDetailLayoutState {
 	public int RightDockTabIndex { get; set; }
 	public double SlideshowIntervalSeconds { get; set; } = 5;
 	public bool SlideshowShuffle { get; set; }
+	public ImageFitMode ImageFitMode { get; set; } = ImageFitMode.FitWindow;
 
 	public PostDetailLayoutState Clone() => new() {
 		LeftSideExpanded = LeftSideExpanded,
@@ -214,6 +217,7 @@ public class PostDetailLayoutState {
 		RightDockTabIndex = RightDockTabIndex,
 		SlideshowIntervalSeconds = SlideshowIntervalSeconds,
 		SlideshowShuffle = SlideshowShuffle,
+		ImageFitMode = ImageFitMode,
 	};
 }
 

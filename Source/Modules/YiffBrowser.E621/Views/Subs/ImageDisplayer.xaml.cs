@@ -53,6 +53,43 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		new PropertyMetadata(null, OnRestoreStateChanged)
 	);
 
+	public ImageFitMode DefaultFitMode {
+		get => (ImageFitMode)GetValue(DefaultFitModeProperty);
+		set => SetValue(DefaultFitModeProperty, value);
+	}
+
+	public static readonly DependencyProperty DefaultFitModeProperty = DependencyProperty.Register(
+		nameof(DefaultFitMode),
+		typeof(ImageFitMode),
+		typeof(ImageDisplayer),
+		new FrameworkPropertyMetadata(ImageFitMode.FitWindow, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnDefaultFitModeChanged)
+	);
+
+	private static void OnDefaultFitModeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is ImageDisplayer displayer) {
+			displayer.RaisePropertyChanged(nameof(IsFitWidthMode));
+			displayer.RaisePropertyChanged(nameof(IsFitWindowMode));
+			displayer.RaisePropertyChanged(nameof(IsActualSizeMode));
+		}
+	}
+
+	public bool IsFitWindowMode => DefaultFitMode == ImageFitMode.FitWindow;
+	public bool IsFitWidthMode => DefaultFitMode == ImageFitMode.FitWidth;
+	public bool IsActualSizeMode => DefaultFitMode == ImageFitMode.ActualSize;
+
+	public bool IsFlippedHorizontal {
+		get => ImageViewer.IsFlippedHorizontal;
+		set => ImageViewer.IsFlippedHorizontal = value;
+	}
+
+	public bool IsFlippedVertical {
+		get => ImageViewer.IsFlippedVertical;
+		set => ImageViewer.IsFlippedVertical = value;
+	}
+
+	private void RaisePropertyChanged(string propertyName) =>
+		PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
 	private static void OnRestoreStateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
 		if (d is ImageDisplayer displayer) {
 			displayer.TryApplyRestoreState();
@@ -200,6 +237,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 	public ImageDisplayer() {
 		LoadingStatus = new LoadingStatus();
 		InitializeComponent();
+		ImageViewer.FlipChanged += ImageViewer_FlipChanged;
 		Loaded += (_, _) => {
 			HookShowNotesPreference(true);
 			WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
@@ -263,10 +301,36 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 	internal void PanBy(double deltaX, double deltaY) => ImageViewer.PanBy(deltaX, deltaY);
 	internal void PanBySmooth(double deltaX, double deltaY) => ImageViewer.PanBySmooth(deltaX, deltaY);
 	internal void ToggleFitOrActual() => ImageViewer.ToggleFitOrActual();
-	internal void FitToWindow() => ImageViewer.Initialize();
+	internal void FitToWindow() {
+		if (DefaultFitMode != ImageFitMode.FitWindow) {
+			DefaultFitMode = ImageFitMode.FitWindow;
+		} else {
+			ImageViewer.FitToWindow();
+		}
+	}
+	internal void ToggleFitWidthMode() {
+		if (DefaultFitMode == ImageFitMode.FitWidth) {
+			DefaultFitMode = ImageFitMode.FitWindow;
+		} else {
+			DefaultFitMode = ImageFitMode.FitWidth;
+			ImageViewer.FitWidth(alignTop: true);
+		}
+	}
 	internal void ActualSize() => ImageViewer.Actual();
 	internal void RotateLeft() => ImageViewer.RotateLeft();
 	internal void RotateRight() => ImageViewer.RotateRight();
+	internal void ToggleFlipHorizontal() => ImageViewer.ToggleFlipHorizontal();
+	internal void ToggleFlipVertical() => ImageViewer.ToggleFlipVertical();
+
+	private void ImageViewer_FlipChanged(object? sender, EventArgs e) {
+		RaisePropertyChanged(nameof(IsFlippedHorizontal));
+		RaisePropertyChanged(nameof(IsFlippedVertical));
+		if (DataContext is PostDetailViewModel detailVm) {
+			detailVm.NotifyActiveImageFlipChanged(ImageViewer.IsFlippedHorizontal, ImageViewer.IsFlippedVertical);
+		}
+		lastNoteImageRect = Rect.Empty;
+		RelayoutNotes();
+	}
 	internal bool OpenContextMenu() => LeftHandNavigationHelper.TryOpenContextMenu(ImageViewer, System.Windows.Controls.Primitives.PlacementMode.Center);
 
 	private void ImageDisplayer_PreviewKeyDown(object sender, KeyEventArgs e) {
@@ -580,10 +644,19 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 	}
 
 	private DelegateCommand? fitToWindowCommand;
-	public IDelegateCommand FitToWindowCommand => fitToWindowCommand ??= new(ImageViewer.Initialize);
+	public IDelegateCommand FitToWindowCommand => fitToWindowCommand ??= new(FitToWindow);
+
+	private DelegateCommand? toggleFitWidthCommand;
+	public IDelegateCommand ToggleFitWidthCommand => toggleFitWidthCommand ??= new(ToggleFitWidthMode);
 
 	private DelegateCommand? actualSizeCommand;
-	public IDelegateCommand ActualSizeCommand => actualSizeCommand ??= new(ImageViewer.Actual);
+	public IDelegateCommand ActualSizeCommand => actualSizeCommand ??= new(ActualSize);
+
+	private DelegateCommand? flipHorizontalCommand;
+	public IDelegateCommand FlipHorizontalCommand => flipHorizontalCommand ??= new(ToggleFlipHorizontal);
+
+	private DelegateCommand? flipVerticalCommand;
+	public IDelegateCommand FlipVerticalCommand => flipVerticalCommand ??= new(ToggleFlipVertical);
 
 	private DelegateCommand? copyImageCommand;
 	public IDelegateCommand CopyImageCommand => copyImageCommand ??= new(CopyImage, CanCopyImage);
@@ -769,6 +842,8 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 
 		double sx = image.Width / noteOriginalWidth;
 		double sy = image.Height / noteOriginalHeight;
+		bool flipH = ImageViewer.IsFlippedHorizontal;
+		bool flipV = ImageViewer.IsFlippedVertical;
 
 		while (Notes.Count > noteSource.Length) {
 			Notes.RemoveAt(Notes.Count - 1);
@@ -776,8 +851,10 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 
 		for (int i = 0; i < noteSource.Length; i++) {
 			E621Note note = noteSource[i];
-			double left = image.X + (note.X * sx);
-			double top = image.Y + (note.Y * sy);
+			double mappedX = flipH ? Math.Max(0, noteOriginalWidth - note.X - note.Width) : note.X;
+			double mappedY = flipV ? Math.Max(0, noteOriginalHeight - note.Y - note.Height) : note.Y;
+			double left = image.X + (mappedX * sx);
+			double top = image.Y + (mappedY * sy);
 			double width = Math.Max(8, note.Width * sx);
 			double height = Math.Max(8, note.Height * sy);
 			string body = i < notePlainTexts.Length ? notePlainTexts[i] : NoteText.ToPlainText(note.Body);

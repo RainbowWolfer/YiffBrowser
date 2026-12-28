@@ -31,6 +31,7 @@
 		<wpf:CommandProxy x:Key="EditHighlightRuleCommand" Command="{Binding EditHighlightRuleCommand}"/>
 		<DataTemplate x:Key="PostDisplayImageTemplate">
 			<subs:ImageDisplayer
+				DefaultFitMode="{Binding ImageFitMode, Mode=TwoWay}"
 				IsLoadingNotes="{Binding IsLoadingNotes, Mode=OneWayToSource}"
 				ModuleType="{Binding ParentViewModel.ModuleType}"
 				Post="{Binding Post}"
@@ -67,6 +68,121 @@
 				<DockPanel>
 					<Border DockPanel.Dock="Right">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}">
+
+							<Grid Visibility="{Binding IsImageDisplay, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<Button x:Name="ImageViewModeButton"
+									AutomationProperties.AutomationId="ImageViewModeButton"
+									Style="{StaticResource Button.Custom.Icon}"
+									Width="30"
+									Height="30"
+									Padding="0"
+									ToolTip="{Binding ImageViewModeToolTip}">
+									<icons:IconView Icon="{Binding ImageViewModeIcon}">
+										<icons:IconView.Style>
+											<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
+												<Style.Triggers>
+													<DataTrigger Binding="{Binding IsImageViewModeActive}" Value="True">
+														<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+													</DataTrigger>
+												</Style.Triggers>
+											</Style>
+										</icons:IconView.Style>
+									</icons:IconView>
+								</Button>
+
+								<wpf:ButtonPopup Placement="Bottom" SourceButton="{Binding ElementName=ImageViewModeButton}" VerticalOffset="4">
+									<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="220">
+										<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+											<bf:HorizontalIconText
+												FontSize="12"
+												FontWeight="SemiBold"
+												IconName="AutoFitWidth_Regular"
+												Spacing="6"
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_ImageViewMode}}"/>
+
+											<ToggleButton
+												HorizontalContentAlignment="Stretch"
+												Padding="8,5"
+												bf:ButtonPopupExtension.CloseOnClick="True"
+												Command="{Binding SetImageFitModeCommand}"
+												CommandParameter="FitWindow"
+												IsChecked="{Binding IsFitWindowMode, Mode=OneWay}">
+												<DockPanel>
+													<TextBlock
+														Margin="12,0,0,0"
+														VerticalAlignment="Center"
+														DockPanel.Dock="Right"
+														FontSize="12"
+														Opacity="0.6"
+														Text="{Binding FitWindowShortcutText}"/>
+													<bf:HorizontalIconText IconName="ZoomFit_Regular" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.Enum_ImageFitMode_FitWindow}}"/>
+												</DockPanel>
+											</ToggleButton>
+
+											<ToggleButton
+												HorizontalContentAlignment="Stretch"
+												Padding="8,5"
+												bf:ButtonPopupExtension.CloseOnClick="True"
+												Command="{Binding SetImageFitModeCommand}"
+												CommandParameter="FitWidth"
+												IsChecked="{Binding IsFitWidthMode, Mode=OneWay}">
+												<DockPanel>
+													<TextBlock
+														Margin="12,0,0,0"
+														VerticalAlignment="Center"
+														DockPanel.Dock="Right"
+														FontSize="12"
+														Opacity="0.6"
+														Text="{Binding FitWidthShortcutText}"/>
+													<bf:HorizontalIconText IconName="AutoFitWidth_Regular" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.Enum_ImageFitMode_FitWidth}}"/>
+												</DockPanel>
+											</ToggleButton>
+
+											<ToggleButton
+												HorizontalContentAlignment="Stretch"
+												Padding="8,5"
+												bf:ButtonPopupExtension.CloseOnClick="True"
+												Command="{Binding SetImageFitModeCommand}"
+												CommandParameter="ActualSize"
+												IsChecked="{Binding IsActualSizeMode, Mode=OneWay}">
+												<DockPanel>
+													<TextBlock
+														Margin="12,0,0,0"
+														VerticalAlignment="Center"
+														DockPanel.Dock="Right"
+														FontSize="12"
+														Opacity="0.6"
+														Text="{Binding ActualSizeShortcutText}"/>
+													<bf:HorizontalIconText IconName="FullScreenMaximize_Regular" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.Enum_ImageFitMode_ActualSize}}"/>
+												</DockPanel>
+											</ToggleButton>
+
+											<Border Height="1" Margin="0,2" Background="{DynamicResource BorderBrush}"/>
+
+											<UniformGrid Columns="2">
+												<ToggleButton
+													Margin="0,0,3,0"
+													Padding="6,5"
+													bf:ShortcutUI.ToolTipActionId="Image.FlipHorizontal"
+													bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_FlipHorizontal}}"
+													Command="{Binding ToggleImageFlipHorizontalCommand}"
+													IsChecked="{Binding IsActiveImageFlippedHorizontal, Mode=OneWay}">
+													<bf:HorizontalIconText IconName="FlipHorizontal_Regular" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_FlipHorizontal}}"/>
+												</ToggleButton>
+												<ToggleButton
+													Margin="3,0,0,0"
+													Padding="6,5"
+													bf:ShortcutUI.ToolTipActionId="Image.FlipVertical"
+													bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_FlipVertical}}"
+													Command="{Binding ToggleImageFlipVerticalCommand}"
+													IsChecked="{Binding IsActiveImageFlippedVertical, Mode=OneWay}">
+													<bf:HorizontalIconText IconName="FlipVertical_Regular" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_FlipVertical}}"/>
+												</ToggleButton>
+											</UniformGrid>
+										</wpf:SpacingStackPanel>
+									</Border>
+								</wpf:ButtonPopup>
+							</Grid>
 
 							<ToggleButton
 								Width="30"

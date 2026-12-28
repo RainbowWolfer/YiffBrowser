@@ -104,9 +104,12 @@ public static class ShortcutActions {
 	public const string ImagePanRight = "Image.PanRight";
 	public const string ImageToggleFitActual = "Image.ToggleFitActual";
 	public const string ImageFitToWindow = "Image.FitToWindow";
+	public const string ImageFitWidth = "Image.FitWidth";
 	public const string ImageActualSize = "Image.ActualSize";
 	public const string ImageRotateLeft = "Image.RotateLeft";
 	public const string ImageRotateRight = "Image.RotateRight";
+	public const string ImageFlipHorizontal = "Image.FlipHorizontal";
+	public const string ImageFlipVertical = "Image.FlipVertical";
 	public const string ImageCopyImage = "Image.CopyImage";
 
 	// Video Player
@@ -241,9 +244,12 @@ public static class ShortcutRegistry {
 		new(ShortcutActions.ImagePanRight, ShortcutScope.ImageViewer, "Pan Right", "Pan right while zoomed into an image.", K(Key.D, ModifierKeys.Shift), K(Key.Right, ModifierKeys.Shift), SupportsRepeat: true),
 		new(ShortcutActions.ImageToggleFitActual, ShortcutScope.ImageViewer, "Toggle Fit / Actual Size", "Switch between Fit to Window and 100% Actual Size.", K(Key.R), K(Key.D0)),
 		new(ShortcutActions.ImageFitToWindow, ShortcutScope.ImageViewer, "Fit to Window", "Reset zoom and center the image to fit the viewport.", K(Key.R, ModifierKeys.Alt)),
+		new(ShortcutActions.ImageFitWidth, ShortcutScope.ImageViewer, "Toggle Fit Width (Comic Mode)", "Fit image to viewport width aligned to the top across posts.", K(Key.R, ModifierKeys.Shift)),
 		new(ShortcutActions.ImageActualSize, ShortcutScope.ImageViewer, "Actual Size (100%)", "Zoom image to 1:1 native pixel size.", K(Key.D0, ModifierKeys.Control)),
 		new(ShortcutActions.ImageRotateLeft, ShortcutScope.ImageViewer, "Rotate Left 90°", "Rotate the image counter-clockwise by 90 degrees.", K(Key.Z)),
 		new(ShortcutActions.ImageRotateRight, ShortcutScope.ImageViewer, "Rotate Right 90°", "Rotate the image clockwise by 90 degrees.", K(Key.X)),
+		new(ShortcutActions.ImageFlipHorizontal, ShortcutScope.ImageViewer, "Flip Horizontally", "Mirror the current image left to right.", K(Key.H)),
+		new(ShortcutActions.ImageFlipVertical, ShortcutScope.ImageViewer, "Flip Vertically", "Mirror the current image top to bottom.", K(Key.H, ModifierKeys.Shift)),
 		new(ShortcutActions.ImageCopyImage, ShortcutScope.ImageViewer, "Copy Image", "Copy the current image bitmap to the clipboard.", K(Key.C, ModifierKeys.Control | ModifierKeys.Shift)),
 
 		// ==================== VIDEO PLAYER ====================

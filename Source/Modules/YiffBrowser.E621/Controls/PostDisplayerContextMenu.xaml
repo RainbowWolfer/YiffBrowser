@@ -83,16 +83,38 @@
 	<Separator Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 
 	<MenuItem
-		f:IconExtension.Icon="FullScreenMaximize_Regular"
+		f:IconExtension.Icon="ZoomFit_Regular"
 		f:ShortcutUI.ActionId="Image.FitToWindow"
 		Command="{Binding ImageDisplayer.FitToWindowCommand}"
 		Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_FitToWindow}}"
+		IsChecked="{Binding ImageDisplayer.IsFitWindowMode, Mode=OneWay}"
+		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+	<MenuItem
+		f:IconExtension.Icon="AutoFitWidth_Regular"
+		f:ShortcutUI.ActionId="Image.FitWidth"
+		Command="{Binding ImageDisplayer.ToggleFitWidthCommand}"
+		Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_FitWidth}}"
+		IsChecked="{Binding ImageDisplayer.IsFitWidthMode, Mode=OneWay}"
 		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 	<MenuItem
 		f:IconExtension.Icon="FullScreenMaximize_Regular"
 		f:ShortcutUI.ActionId="Image.ActualSize"
 		Command="{Binding ImageDisplayer.ActualSizeCommand}"
 		Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_ActualSize}}"
+		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+	<MenuItem
+		f:IconExtension.Icon="FlipHorizontal_Regular"
+		f:ShortcutUI.ActionId="Image.FlipHorizontal"
+		Command="{Binding ImageDisplayer.FlipHorizontalCommand}"
+		Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_FlipHorizontal}}"
+		IsChecked="{Binding ImageDisplayer.IsFlippedHorizontal, Mode=OneWay}"
+		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+	<MenuItem
+		f:IconExtension.Icon="FlipVertical_Regular"
+		f:ShortcutUI.ActionId="Image.FlipVertical"
+		Command="{Binding ImageDisplayer.FlipVerticalCommand}"
+		Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_FlipVertical}}"
+		IsChecked="{Binding ImageDisplayer.IsFlippedVertical, Mode=OneWay}"
 		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 
 	<Separator Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}"/>

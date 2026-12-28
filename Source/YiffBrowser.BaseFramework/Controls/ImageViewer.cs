@@ -7,6 +7,7 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
@@ -39,6 +40,7 @@ public class ImageViewer : Control, IDisposable {
 
 	private Panel? _panelMain;
 	private ImageExtend? _imageMain;
+	private ScaleTransform? _flipTransform;
 
 	private Thickness _imgActualMargin;
 	private double _imgActualRotate;
@@ -126,6 +128,45 @@ public class ImageViewer : Control, IDisposable {
 
 	internal static readonly DependencyProperty ImageRotateProperty = DependencyProperty.Register(
 		nameof(ImageRotate), typeof(double), typeof(ImageViewer), new PropertyMetadata(0d));
+
+	public static readonly DependencyProperty DefaultFitModeProperty = DependencyProperty.Register(
+		nameof(DefaultFitMode), typeof(ImageFitMode), typeof(ImageViewer), new PropertyMetadata(ImageFitMode.FitWindow, OnDefaultFitModeChanged));
+
+	public static readonly DependencyProperty IsFlippedHorizontalProperty = DependencyProperty.Register(
+		nameof(IsFlippedHorizontal), typeof(bool), typeof(ImageViewer), new PropertyMetadata(false, OnFlipChanged));
+
+	public static readonly DependencyProperty IsFlippedVerticalProperty = DependencyProperty.Register(
+		nameof(IsFlippedVertical), typeof(bool), typeof(ImageViewer), new PropertyMetadata(false, OnFlipChanged));
+
+	public ImageFitMode DefaultFitMode {
+		get => (ImageFitMode)GetValue(DefaultFitModeProperty);
+		set => SetValue(DefaultFitModeProperty, value);
+	}
+
+	public bool IsFlippedHorizontal {
+		get => (bool)GetValue(IsFlippedHorizontalProperty);
+		set => SetValue(IsFlippedHorizontalProperty, value);
+	}
+
+	public bool IsFlippedVertical {
+		get => (bool)GetValue(IsFlippedVerticalProperty);
+		set => SetValue(IsFlippedVerticalProperty, value);
+	}
+
+	public event EventHandler? FlipChanged;
+
+	private static void OnDefaultFitModeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is ImageViewer viewer && viewer._isLoaded && viewer.HasImage && viewer.ActualWidth >= 1 && viewer.ActualHeight >= 1) {
+			viewer.ApplyDefaultFitMode();
+		}
+	}
+
+	private static void OnFlipChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is ImageViewer viewer) {
+			viewer.ApplyFlipTransform();
+			viewer.FlipChanged?.Invoke(viewer, EventArgs.Empty);
+		}
+	}
 
 	[ValueSerializer(typeof(MouseGestureValueSerializer))]
 	[TypeConverter(typeof(MouseGestureConverter))]
@@ -256,6 +297,8 @@ public class ImageViewer : Control, IDisposable {
 		BeginAnimation(ImageRotateProperty, null);
 		ImageRotate = 0;
 		_imgActualRotate = 0;
+		IsFlippedHorizontal = false;
+		IsFlippedVertical = false;
 		ImageScale = 1;
 		ImageMargin = default;
 		_imgActualScale = 1;
@@ -272,6 +315,8 @@ public class ImageViewer : Control, IDisposable {
 				NormalizedX = _pendingRestoreViewport.NormalizedX,
 				NormalizedY = _pendingRestoreViewport.NormalizedY,
 				Rotation = _pendingRestoreViewport.Rotation,
+				FlipHorizontal = _pendingRestoreViewport.FlipHorizontal,
+				FlipVertical = _pendingRestoreViewport.FlipVertical,
 			};
 		}
 
@@ -280,7 +325,7 @@ public class ImageViewer : Control, IDisposable {
 		}
 
 		double rotation = ((_imgActualRotate % 360) + 360) % 360;
-		if (IsApproximatelyFitted() && Math.Abs(rotation) < 0.01) {
+		if (IsApproximatelyFitted() && Math.Abs(rotation) < 0.01 && !IsFlippedHorizontal && !IsFlippedVertical) {
 			return null;
 		}
 
@@ -295,6 +340,8 @@ public class ImageViewer : Control, IDisposable {
 			NormalizedX = normX,
 			NormalizedY = normY,
 			Rotation = rotation,
+			FlipHorizontal = IsFlippedHorizontal,
+			FlipVertical = IsFlippedVertical,
 		};
 	}
 
@@ -322,6 +369,8 @@ public class ImageViewer : Control, IDisposable {
 		double rotation = ((viewport.Rotation % 360) + 360) % 360;
 		_imgActualRotate = rotation;
 		ImageRotate = rotation;
+		IsFlippedHorizontal = viewport.FlipHorizontal;
+		IsFlippedVertical = viewport.FlipVertical;
 
 		double fit = GetFitScale();
 		double relativeScale = double.IsFinite(viewport.RelativeScale) ? Math.Max(1, viewport.RelativeScale) : 1;
@@ -348,9 +397,22 @@ public class ImageViewer : Control, IDisposable {
 			RotateTransform t = new();
 			BindingOperations.SetBinding(t, RotateTransform.AngleProperty, new Binding(ImageRotateProperty.Name) { Source = this });
 			_imageMain.LayoutTransform = t;
+
+			_flipTransform = new ScaleTransform(1, 1);
+			_imageMain.RenderTransformOrigin = new Point(0.5, 0.5);
+			_imageMain.RenderTransform = _flipTransform;
+			ApplyFlipTransform();
 		} else {
 			throw new ArgumentNullException(nameof(_imageMain));
 		}
+	}
+
+	private void ApplyFlipTransform() {
+		if (_flipTransform == null) {
+			return;
+		}
+		_flipTransform.ScaleX = IsFlippedHorizontal ? -1 : 1;
+		_flipTransform.ScaleY = IsFlippedVertical ? -1 : 1;
 	}
 
 	private static void OnImageScaleChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
@@ -390,11 +452,98 @@ public class ImageViewer : Control, IDisposable {
 			return;
 		}
 
+		ApplyDefaultFitMode();
+	}
+
+	private void ApplyDefaultFitMode() {
+		switch (DefaultFitMode) {
+			case ImageFitMode.FitWidth:
+				FitWidth(alignTop: true);
+				break;
+			case ImageFitMode.ActualSize:
+				ApplyActualSizeImmediate(alignTopIfTall: true);
+				break;
+			default:
+				FitToWindow();
+				break;
+		}
+	}
+
+	public void FitToWindow() {
+		if (!HasImage || ActualWidth < 1 || ActualHeight < 1) {
+			_needsFit = true;
+			return;
+		}
+
 		_needsFit = false;
 		CancelViewAnimation();
 		ImageScale = GetFitScale();
 		ImageMargin = CenteredMargin();
 		SyncActualFromCurrent();
+	}
+
+	public void FitWidth(bool alignTop = true) {
+		if (!HasImage || ActualWidth < 1 || ActualHeight < 1) {
+			_needsFit = true;
+			return;
+		}
+
+		_needsFit = false;
+		CancelViewAnimation();
+		(double orientedW, double orientedH) = GetOrientedDimensions();
+		(double scale, Thickness margin) = ComputeFitWidthLayout(orientedW, orientedH, new Size(ActualWidth, ActualHeight), alignTop);
+		ImageScale = scale;
+		ImageMargin = margin;
+		SyncActualFromCurrent();
+	}
+
+	private void ApplyActualSizeImmediate(bool alignTopIfTall) {
+		if (!HasImage || ActualWidth < 1 || ActualHeight < 1) {
+			_needsFit = true;
+			return;
+		}
+
+		_needsFit = false;
+		CancelViewAnimation();
+		(double orientedW, double orientedH) = GetOrientedDimensions();
+		ImageScale = ClampScale(1);
+		double left = (ActualWidth - ImageWidth) / 2;
+		double top = (alignTopIfTall && ImageHeight > ActualHeight)
+			? 0
+			: (ActualHeight - ImageHeight) / 2;
+		ImageMargin = ClampMargin(new Thickness(left, top, 0, 0));
+		SyncActualFromCurrent();
+	}
+
+	public static (double Scale, Thickness Margin) ComputeFitWidthLayout(
+		double orientedWidth,
+		double orientedHeight,
+		Size viewport,
+		bool alignTop = true
+	) {
+		if (orientedWidth < 1 || orientedHeight < 1 || viewport.Width < 1 || viewport.Height < 1) {
+			return (1, default);
+		}
+
+		double fit = Math.Min(viewport.Width / orientedWidth, viewport.Height / orientedHeight);
+		double maxScale = Math.Max(MaxScaleOfOriginal, fit * 8);
+		if (maxScale < fit) {
+			maxScale = fit;
+		}
+
+		double rawFitWidth = viewport.Width / orientedWidth;
+		double scale = Math.Clamp(rawFitWidth, fit, maxScale);
+		double displayedW = orientedWidth * scale;
+		double displayedH = orientedHeight * scale;
+
+		double left = displayedW <= viewport.Width
+			? (viewport.Width - displayedW) / 2
+			: Math.Clamp((viewport.Width - displayedW) / 2, viewport.Width - displayedW, 0);
+		double top = displayedH <= viewport.Height
+			? (viewport.Height - displayedH) / 2
+			: (alignTop ? 0 : Math.Clamp((viewport.Height - displayedH) / 2, viewport.Height - displayedH, 0));
+
+		return (scale, new Thickness(left, top, 0, 0));
 	}
 
 	public void Actual() {
@@ -429,11 +578,38 @@ public class ImageViewer : Control, IDisposable {
 	}
 
 	public void ToggleFitOrActual() {
+		if (DefaultFitMode == ImageFitMode.FitWidth) {
+			if (IsApproximatelyFitWidth()) {
+				FitToWindow();
+			} else {
+				FitWidth(alignTop: true);
+			}
+			return;
+		}
+
+		if (DefaultFitMode == ImageFitMode.ActualSize) {
+			if (IsApproximatelyFitted()) {
+				Actual();
+			} else {
+				FitToWindow();
+			}
+			return;
+		}
+
 		if (IsApproximatelyFitted()) {
 			Actual();
 		} else {
-			Initialize();
+			FitToWindow();
 		}
+	}
+
+	public void ToggleFlipHorizontal() => IsFlippedHorizontal = !IsFlippedHorizontal;
+
+	public void ToggleFlipVertical() => IsFlippedVertical = !IsFlippedVertical;
+
+	public void ResetFlip() {
+		IsFlippedHorizontal = false;
+		IsFlippedVertical = false;
 	}
 
 	public void ZoomIn() => ZoomAt(ViewportCenter(), ZoomPerNotch);
@@ -516,7 +692,8 @@ public class ImageViewer : Control, IDisposable {
 			previousSize,
 			new Size(ActualWidth, ActualHeight),
 			ImageScale,
-			ImageMargin);
+			ImageMargin,
+			DefaultFitMode);
 
 		ImageScale = nextScale;
 		ImageMargin = nextMargin;
@@ -529,7 +706,23 @@ public class ImageViewer : Control, IDisposable {
 		Size previousViewport,
 		Size newViewport,
 		double currentScale,
-		Thickness currentMargin) {
+		Thickness currentMargin) => ComputeResizedViewport(
+			orientedWidth,
+			orientedHeight,
+			previousViewport,
+			newViewport,
+			currentScale,
+			currentMargin,
+			ImageFitMode.FitWindow);
+
+	public static (double Scale, Thickness Margin) ComputeResizedViewport(
+		double orientedWidth,
+		double orientedHeight,
+		Size previousViewport,
+		Size newViewport,
+		double currentScale,
+		Thickness currentMargin,
+		ImageFitMode defaultFitMode) {
 		if (orientedWidth < 1 || orientedHeight < 1 || newViewport.Width < 1 || newViewport.Height < 1) {
 			return (currentScale, currentMargin);
 		}
@@ -541,9 +734,43 @@ public class ImageViewer : Control, IDisposable {
 		}
 
 		if (previousViewport.Width < 1 || previousViewport.Height < 1) {
+			if (defaultFitMode == ImageFitMode.FitWidth) {
+				return ComputeFitWidthLayout(orientedWidth, orientedHeight, newViewport, alignTop: true);
+			}
 			double fittedW = orientedWidth * newFit;
 			double fittedH = orientedHeight * newFit;
 			return (newFit, new Thickness((newViewport.Width - fittedW) / 2, (newViewport.Height - fittedH) / 2, 0, 0));
+		}
+
+		if (defaultFitMode == ImageFitMode.FitWidth) {
+			double oldFitForWidth = Math.Min(previousViewport.Width / orientedWidth, previousViewport.Height / orientedHeight);
+			double oldMaxScale = Math.Max(MaxScaleOfOriginal, oldFitForWidth * 8);
+			double oldFitWidth = Math.Clamp(previousViewport.Width / orientedWidth, oldFitForWidth, Math.Max(oldFitForWidth, oldMaxScale));
+			bool wasFitWidth = oldFitWidth > 0 && Math.Abs(currentScale - oldFitWidth) <= Math.Max(oldFitWidth * FitEpsilon, 0.001);
+			if (wasFitWidth) {
+				(double nextFitWidthScale, Thickness alignedMargin) = ComputeFitWidthLayout(orientedWidth, orientedHeight, newViewport, alignTop: true);
+				double nextW = orientedWidth * nextFitWidthScale;
+				double nextH = orientedHeight * nextFitWidthScale;
+				if (nextH <= newViewport.Height) {
+					return (nextFitWidthScale, alignedMargin);
+				}
+
+				double oldH = orientedHeight * currentScale;
+				bool wasPinnedAtTop = Math.Abs(currentMargin.Top) <= 1.0;
+				double nextTop;
+				if (wasPinnedAtTop) {
+					nextTop = 0;
+				} else {
+					double anchorY = oldH > 0.001
+						? Math.Clamp(((previousViewport.Height / 2) - currentMargin.Top) / oldH, 0, 1)
+						: 0;
+					nextTop = Math.Clamp((newViewport.Height / 2) - (anchorY * nextH), newViewport.Height - nextH, 0);
+				}
+				double nextLeft = nextW <= newViewport.Width
+					? (newViewport.Width - nextW) / 2
+					: Math.Clamp(alignedMargin.Left, newViewport.Width - nextW, 0);
+				return (nextFitWidthScale, new Thickness(nextLeft, nextTop, 0, 0));
+			}
 		}
 
 		double oldFit = Math.Min(previousViewport.Width / orientedWidth, previousViewport.Height / orientedHeight);
@@ -907,6 +1134,15 @@ public class ImageViewer : Control, IDisposable {
 	private bool IsApproximatelyFitted() {
 		double fit = GetFitScale();
 		return fit > 0 && Math.Abs(ImageScale - fit) <= Math.Max(fit * FitEpsilon, 0.001);
+	}
+
+	private bool IsApproximatelyFitWidth() {
+		if (!HasImage || ActualWidth < 1 || ActualHeight < 1) {
+			return false;
+		}
+		(double orientedW, _) = GetOrientedDimensions();
+		double fitWidth = ClampScale(ActualWidth / orientedW);
+		return fitWidth > 0 && Math.Abs(ImageScale - fitWidth) <= Math.Max(fitWidth * FitEpsilon, 0.001);
 	}
 
 	private Thickness CenteredMargin() => new(

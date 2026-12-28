@@ -28,6 +28,7 @@
 				<Grid>
 					<bf:ImageViewer x:Name="ImageViewer"
 						BorderThickness="0"
+						DefaultFitMode="{Binding DefaultFitMode}"
 						MouseDoubleClick="ImageViewer_MouseDoubleClick"
 						MouseUp="ImageViewer_MouseUp"/>
 					<ItemsControl

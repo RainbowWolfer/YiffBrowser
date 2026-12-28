@@ -1025,6 +1025,9 @@ internal sealed class E621ShortcutDispatcher {
 			case ShortcutActions.ImageFitToWindow:
 				displayer.FitToWindow();
 				return true;
+			case ShortcutActions.ImageFitWidth:
+				displayer.ToggleFitWidthMode();
+				return true;
 			case ShortcutActions.ImageActualSize:
 				displayer.ActualSize();
 				return true;
@@ -1033,6 +1036,12 @@ internal sealed class E621ShortcutDispatcher {
 				return true;
 			case ShortcutActions.ImageRotateRight:
 				displayer.RotateRight();
+				return true;
+			case ShortcutActions.ImageFlipHorizontal:
+				displayer.ToggleFlipHorizontal();
+				return true;
+			case ShortcutActions.ImageFlipVertical:
+				displayer.ToggleFlipVertical();
 				return true;
 			case ShortcutActions.ImageCopyImage:
 				if (displayer.CopyImageCommand.CanExecute(null)) {

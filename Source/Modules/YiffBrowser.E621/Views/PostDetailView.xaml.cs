@@ -15,6 +15,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Localization;
@@ -917,8 +918,11 @@ internal class PostDetailViewModel(
 				SlideshowProgress = 0;
 			}
 			ClearInteractionPulses();
+			IsActiveImageFlippedHorizontal = false;
+			IsActiveImageFlippedVertical = false;
 			RaisePropertyChanged(() => FileType);
 			RaisePropertyChanged(() => DisplayType);
+			RaisePropertyChanged(() => IsImageDisplay);
 			RaisePropertyChanged(() => HasNotes);
 			IsLoadingNotes = false;
 			RaisePropertyChanged(() => IsCurrentPostSelected);
@@ -955,6 +959,110 @@ internal class PostDetailViewModel(
 	public E621FileType FileType => Post?.GetFileType() ?? E621FileType.Unknown;
 
 	public PostDisplayType DisplayType => FileType.GetPostDisplayType();
+
+	public bool IsImageDisplay => DisplayType == PostDisplayType.Image;
+
+	public ImageFitMode ImageFitMode {
+		get => GetProperty(() => ImageFitMode);
+		set {
+			ImageFitMode normalized = Enum.IsDefined(value) ? value : ImageFitMode.FitWindow;
+			if (SetProperty(() => ImageFitMode, normalized)) {
+				RaiseImageViewModeProperties();
+				SaveLayoutPreference();
+			}
+		}
+	}
+
+	public bool IsFitWindowMode => ImageFitMode == ImageFitMode.FitWindow;
+	public bool IsFitWidthMode => ImageFitMode == ImageFitMode.FitWidth;
+	public bool IsActualSizeMode => ImageFitMode == ImageFitMode.ActualSize;
+
+	public bool IsActiveImageFlippedHorizontal {
+		get => GetProperty(() => IsActiveImageFlippedHorizontal);
+		private set {
+			if (SetProperty(() => IsActiveImageFlippedHorizontal, value)) {
+				RaisePropertyChanged(() => IsImageViewModeActive);
+			}
+		}
+	}
+
+	public bool IsActiveImageFlippedVertical {
+		get => GetProperty(() => IsActiveImageFlippedVertical);
+		private set {
+			if (SetProperty(() => IsActiveImageFlippedVertical, value)) {
+				RaisePropertyChanged(() => IsImageViewModeActive);
+			}
+		}
+	}
+
+	public bool IsImageViewModeActive =>
+		ImageFitMode != ImageFitMode.FitWindow || IsActiveImageFlippedHorizontal || IsActiveImageFlippedVertical;
+
+	public IconNameEnum ImageViewModeIcon =>
+		ImageFitMode == ImageFitMode.FitWidth ? IconNameEnum.AutoFitWidth_Regular : IconNameEnum.ZoomFit_Regular;
+
+	public string FitWindowShortcutText => ShortcutUI.FormatPrimary(ShortcutActions.ImageFitToWindow);
+	public string FitWidthShortcutText => ShortcutUI.FormatPrimary(ShortcutActions.ImageFitWidth);
+	public string ActualSizeShortcutText => ShortcutUI.FormatPrimary(ShortcutActions.ImageActualSize);
+
+	public string ImageViewModeToolTip {
+		get {
+			LocalizationService loc = LocalizationService.Instance;
+			string modeName = loc.GetEnumDisplay(ImageFitMode);
+			return $"{loc.GetString(LocKeys.E621_Detail_ImageViewMode)} · {modeName}";
+		}
+	}
+
+	internal void NotifyActiveImageFlipChanged(bool flippedHorizontal, bool flippedVertical) {
+		IsActiveImageFlippedHorizontal = flippedHorizontal;
+		IsActiveImageFlippedVertical = flippedVertical;
+	}
+
+	private void RaiseImageViewModeProperties() {
+		RaisePropertyChanged(() => IsFitWindowMode);
+		RaisePropertyChanged(() => IsFitWidthMode);
+		RaisePropertyChanged(() => IsActualSizeMode);
+		RaisePropertyChanged(() => IsImageViewModeActive);
+		RaisePropertyChanged(() => ImageViewModeIcon);
+		RaisePropertyChanged(() => ImageViewModeToolTip);
+		RaisePropertyChanged(() => FitWindowShortcutText);
+		RaisePropertyChanged(() => FitWidthShortcutText);
+		RaisePropertyChanged(() => ActualSizeShortcutText);
+	}
+
+	private DelegateCommand<string?>? setImageFitModeCommand;
+	public IDelegateCommand SetImageFitModeCommand => setImageFitModeCommand ??= new(param => {
+		if (Enum.TryParse(param, ignoreCase: true, out ImageFitMode mode)) {
+			ImageFitMode = mode;
+			if (UserControlService?.Object is { } root && FindVisualChild<ImageDisplayer>(root) is { } displayer) {
+				switch (mode) {
+					case ImageFitMode.FitWidth:
+						displayer.ImageViewer.FitWidth(alignTop: true);
+						break;
+					case ImageFitMode.ActualSize:
+						displayer.ActualSize();
+						break;
+					default:
+						displayer.ImageViewer.FitToWindow();
+						break;
+				}
+			}
+		}
+	});
+
+	private DelegateCommand? toggleImageFlipHorizontalCommand;
+	public IDelegateCommand ToggleImageFlipHorizontalCommand => toggleImageFlipHorizontalCommand ??= new(() => {
+		if (UserControlService?.Object is { } root && FindVisualChild<ImageDisplayer>(root) is { } displayer) {
+			displayer.ToggleFlipHorizontal();
+		}
+	});
+
+	private DelegateCommand? toggleImageFlipVerticalCommand;
+	public IDelegateCommand ToggleImageFlipVerticalCommand => toggleImageFlipVerticalCommand ??= new(() => {
+		if (UserControlService?.Object is { } root && FindVisualChild<ImageDisplayer>(root) is { } displayer) {
+			displayer.ToggleFlipVertical();
+		}
+	});
 
 	public GridDefinitionModel LeftSideGrid { get; } = new(true, 150, new GridLength(220, GridUnitType.Pixel));
 	public GridDefinitionModel RightSideGrid { get; } = new(false, 150, new GridLength(300, GridUnitType.Pixel));
@@ -1133,6 +1241,10 @@ internal class PostDetailViewModel(
 		RaisePropertyChanged(() => ExemptPostMenuHeader);
 		RaisePropertyChanged(() => HidePostMenuHeader);
 		RaisePropertyChanged(() => ImmersiveFullscreenMenuHeader);
+		RaisePropertyChanged(() => ImageViewModeToolTip);
+		RaisePropertyChanged(() => FitWindowShortcutText);
+		RaisePropertyChanged(() => FitWidthShortcutText);
+		RaisePropertyChanged(() => ActualSizeShortcutText);
 	}
 
 	private void AttachLayoutListeners() {
@@ -1180,6 +1292,7 @@ internal class PostDetailViewModel(
 			RightDockTabIndex = Math.Clamp(layout.RightDockTabIndex, 0, 2);
 			SlideshowIntervalSeconds = Math.Clamp(double.IsFinite(layout.SlideshowIntervalSeconds) ? layout.SlideshowIntervalSeconds : 5, 1, 60);
 			SlideshowShuffle = layout.SlideshowShuffle;
+			ImageFitMode = Enum.IsDefined(layout.ImageFitMode) ? layout.ImageFitMode : ImageFitMode.FitWindow;
 		} finally {
 			isRestoringLayout = false;
 		}
@@ -1194,6 +1307,7 @@ internal class PostDetailViewModel(
 		RightDockTabIndex = Math.Clamp(RightDockTabIndex, 0, 2),
 		SlideshowIntervalSeconds = SlideshowIntervalSeconds,
 		SlideshowShuffle = SlideshowShuffle,
+		ImageFitMode = ImageFitMode,
 	};
 
 	private void SaveLayoutPreference() {
@@ -1768,6 +1882,7 @@ internal class PostDetailViewModel(
 		targetPost.ApplyRefreshedFrom(fresh);
 		RaisePropertyChanged(() => FileType);
 		RaisePropertyChanged(() => DisplayType);
+		RaisePropertyChanged(() => IsImageDisplay);
 		RaisePropertyChanged(() => HasNotes);
 		RefreshHighlights();
 		RaiseInteractionCommands();

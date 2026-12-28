@@ -104,6 +104,11 @@
 			"Christmas": "圣诞节（12月24–25日）",
 			"Disabled": "禁用"
 		},
+		"ImageFitMode": {
+			"FitWindow": "适应窗口",
+			"FitWidth": "贴合宽度（顶对齐）",
+			"ActualSize": "原始尺寸 (100%)"
+		},
 		"PreviewQuality": {
 			"Preview": "缩略图 (Preview)",
 			"Sample": "高清采样 (Sample)"
@@ -719,7 +724,8 @@
 			"ReloadPost": "重新加载帖子详情",
 			"ReloadingPost": "正在重新加载帖子详情…",
 			"ReloadedPostToast": "已重新加载帖子 #{0}",
-			"ReloadPostFailedToast": "重新加载帖子 #{0} 失败"
+			"ReloadPostFailedToast": "重新加载帖子 #{0} 失败",
+			"ImageViewMode": "图片阅读模式"
 		},
 		"Header": {
 			"Deleted": "已删除",
@@ -893,7 +899,10 @@
 			"Interval": "切换间隔",
 			"SecondsFormat": "{0} 秒",
 			"FitToWindow": "适应窗口",
+			"FitWidth": "贴合宽度（漫画模式）",
 			"ActualSize": "实际尺寸 (100%)",
+			"FlipHorizontal": "水平翻转",
+			"FlipVertical": "垂直翻转",
 			"CopyCurrentFrame": "复制当前帧",
 			"AllowSimultaneous": "允许多个窗口同时播放",
 			"AlwaysShowControl": "始终显示控制栏",
@@ -1577,9 +1586,12 @@
 				"PanRight": { "Title": "向右平移", "Desc": "图片放大时向右拖动视野。" },
 				"ToggleFitActual": { "Title": "切换适应窗口 / 原始大小", "Desc": "在适应窗口和 100% 原始像素大小间切换。" },
 				"FitToWindow": { "Title": "适应窗口", "Desc": "重置缩放并将图片居中以适应视口。" },
+				"FitWidth": { "Title": "切换贴合宽度（漫画模式）", "Desc": "将图片按视口宽度铺满并顶部对齐，翻页时自动保持。" },
 				"ActualSize": { "Title": "原始大小 (100%)", "Desc": "将图片缩放到 1:1 原始像素尺寸。" },
 				"RotateLeft": { "Title": "向左旋转 90°", "Desc": "将图片逆时针旋转 90 度。" },
 				"RotateRight": { "Title": "向右旋转 90°", "Desc": "将图片顺时针旋转 90 度。" },
+				"FlipHorizontal": { "Title": "水平翻转", "Desc": "将当前图片左右镜像翻转。" },
+				"FlipVertical": { "Title": "垂直翻转", "Desc": "将当前图片上下镜像翻转。" },
 				"CopyImage": { "Title": "复制图片", "Desc": "将当前图片位图复制到剪贴板。" }
 			},
 			"Video": {

@@ -117,6 +117,7 @@ public sealed class LocalizationIntegrityTests {
 			typeof(FileCollisionBehaviorType),
 			typeof(GifAutoPlayType),
 			typeof(HolidayOverrideMode),
+			typeof(ImageFitMode),
 			typeof(PreviewQuality),
 			typeof(ProxyMode),
 			typeof(ScrubberBarHeight),

@@ -104,6 +104,11 @@
 			"Christmas": "Christmas (Dec 24–25)",
 			"Disabled": "Disabled"
 		},
+		"ImageFitMode": {
+			"FitWindow": "Fit to Window",
+			"FitWidth": "Fit Width (Top)",
+			"ActualSize": "Actual Size (100%)"
+		},
 		"PreviewQuality": {
 			"Preview": "Preview",
 			"Sample": "Sample"
@@ -719,7 +724,8 @@
 			"ReloadPost": "Reload Post Detail",
 			"ReloadingPost": "Reloading post detail…",
 			"ReloadedPostToast": "Reloaded post #{0}",
-			"ReloadPostFailedToast": "Failed to reload post #{0}"
+			"ReloadPostFailedToast": "Failed to reload post #{0}",
+			"ImageViewMode": "Image view mode"
 		},
 		"Header": {
 			"Deleted": "Deleted",
@@ -893,7 +899,10 @@
 			"Interval": "Interval",
 			"SecondsFormat": "{0} seconds",
 			"FitToWindow": "Fit to Window",
+			"FitWidth": "Fit Width (Comic Mode)",
 			"ActualSize": "Actual Size",
+			"FlipHorizontal": "Flip Horizontal",
+			"FlipVertical": "Flip Vertical",
 			"CopyCurrentFrame": "Copy Current Frame",
 			"AllowSimultaneous": "Allow Simultaneous Playback",
 			"AlwaysShowControl": "Always Show Control",
@@ -1577,9 +1586,12 @@
 				"PanRight": { "Title": "Pan Right", "Desc": "Pan right while zoomed into an image." },
 				"ToggleFitActual": { "Title": "Toggle Fit / Actual Size", "Desc": "Switch between Fit to Window and 100% Actual Size." },
 				"FitToWindow": { "Title": "Fit to Window", "Desc": "Reset zoom and center the image to fit the viewport." },
+				"FitWidth": { "Title": "Toggle Fit Width (Comic Mode)", "Desc": "Fit image to viewport width aligned to the top across posts." },
 				"ActualSize": { "Title": "Actual Size (100%)", "Desc": "Zoom image to 1:1 native pixel size." },
 				"RotateLeft": { "Title": "Rotate Left 90°", "Desc": "Rotate the image counter-clockwise by 90 degrees." },
 				"RotateRight": { "Title": "Rotate Right 90°", "Desc": "Rotate the image clockwise by 90 degrees." },
+				"FlipHorizontal": { "Title": "Flip Horizontally", "Desc": "Mirror the current image left to right." },
+				"FlipVertical": { "Title": "Flip Vertically", "Desc": "Mirror the current image top to bottom." },
 				"CopyImage": { "Title": "Copy Image", "Desc": "Copy the current image bitmap to the clipboard." }
 			},
 			"Video": {

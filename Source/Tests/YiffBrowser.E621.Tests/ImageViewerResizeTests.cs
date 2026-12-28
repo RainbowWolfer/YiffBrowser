@@ -1,6 +1,8 @@
 using System.Windows;
 using Xunit;
 using YiffBrowser.BaseFramework.Controls;
+using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Services;
 
 namespace YiffBrowser.E621.Tests;
 
@@ -100,5 +102,48 @@ public class ImageViewerResizeTests {
 		Assert.Equal(0.8, scale, precision: 6);
 		Assert.Equal(0, margin.Left, precision: 4);
 		Assert.Equal(50, margin.Top, precision: 4);
+	}
+
+	[Fact]
+	public void FitWidthLayout_AlignsTallComicToTop_AndCentersShortLandscape() {
+		// Tall comic page (1000x3000) in 800x600 viewport -> scale 0.8 -> 800x2400 pinned at top=0.
+		(double tallScale, Thickness tallMargin) = ImageViewer.ComputeFitWidthLayout(1000, 3000, new Size(800, 600), alignTop: true);
+		Assert.Equal(0.8, tallScale, precision: 6);
+		Assert.Equal(0, tallMargin.Left, precision: 4);
+		Assert.Equal(0, tallMargin.Top, precision: 4);
+
+		// Wide landscape (2000x800) in 800x600 viewport -> scale 0.4 -> 800x320 vertically centered at top=140.
+		(double wideScale, Thickness wideMargin) = ImageViewer.ComputeFitWidthLayout(2000, 800, new Size(800, 600), alignTop: true);
+		Assert.Equal(0.4, wideScale, precision: 6);
+		Assert.Equal(0, wideMargin.Left, precision: 4);
+		Assert.Equal(140, wideMargin.Top, precision: 4);
+	}
+
+	[Fact]
+	public void FitWidth_Resize_KeepsWidthFitAndTopOrScrollAnchor() {
+		// Tall comic 1000x3000 fitted to width in 800x600 (scale=0.8, 800x2400) pinned at top=0.
+		(double scaleTop, Thickness marginTop) = ImageViewer.ComputeResizedViewport(
+			1000, 3000, new Size(800, 600), new Size(1000, 700), 0.8, new Thickness(0, 0, 0, 0), ImageFitMode.FitWidth);
+		Assert.Equal(1.0, scaleTop, precision: 6);
+		Assert.Equal(0, marginTop.Left, precision: 4);
+		Assert.Equal(0, marginTop.Top, precision: 4);
+
+		// Scrolled halfway down (normY = 0.5 -> top = 300 - 1200 = -900) in 800x600, then resized to 1000x700.
+		(double scaleMid, Thickness marginMid) = ImageViewer.ComputeResizedViewport(
+			1000, 3000, new Size(800, 600), new Size(1000, 700), 0.8, new Thickness(0, -900, 0, 0), ImageFitMode.FitWidth);
+		Assert.Equal(1.0, scaleMid, precision: 6);
+		double actualNormY = ((700.0 / 2.0) - marginMid.Top) / (3000.0 * scaleMid);
+		Assert.Equal(0.5, actualNormY, precision: 5);
+	}
+
+	[Fact]
+	public void PostDetailLayoutState_Clone_PreservesImageFitMode() {
+		PostDetailLayoutState original = new() {
+			ImageFitMode = ImageFitMode.FitWidth,
+			SlideshowIntervalSeconds = 8,
+		};
+		PostDetailLayoutState clone = original.Clone();
+		Assert.Equal(ImageFitMode.FitWidth, clone.ImageFitMode);
+		Assert.Equal(8, clone.SlideshowIntervalSeconds);
 	}
 }
