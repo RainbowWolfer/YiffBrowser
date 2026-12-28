@@ -96,6 +96,56 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		}
 	}
 
+	private void QuickFilterPopup_Opened(object? sender, EventArgs e) {
+		if (QuickFilterPopup?.Child is FrameworkElement child && QuickFilterButton != null) {
+			child.UpdateLayout();
+			if (child.ActualWidth > QuickFilterButton.ActualWidth) {
+				QuickFilterPopup.HorizontalOffset = QuickFilterButton.ActualWidth - child.ActualWidth;
+			} else {
+				QuickFilterPopup.HorizontalOffset = 0;
+			}
+		}
+		_ = Dispatcher.BeginInvoke(() => {
+			if (QuickFilterSearchBox != null && QuickFilterPopup?.IsOpen == true) {
+				QuickFilterSearchBox.Focus();
+				Keyboard.Focus(QuickFilterSearchBox);
+				QuickFilterSearchBox.SelectAll();
+			}
+		}, DispatcherPriority.Input);
+	}
+
+	private void QuickFilterPopup_Closed(object? sender, EventArgs e) => PaginationButtonPopup_Closed(sender, e);
+
+	private void QuickFilterButton_MouseRightButtonUp(object sender, MouseButtonEventArgs e) {
+		if (viewModel.HasActiveQuickFilter) {
+			viewModel.ClearQuickFilterCommand.Execute(null);
+			e.Handled = true;
+		}
+	}
+
+	private void QuickFilterSearchBox_PreviewKeyDown(object sender, KeyEventArgs e) {
+		if (e.Key == Key.Escape && QuickFilterPopup?.IsOpen == true) {
+			QuickFilterPopup.Hide();
+			e.Handled = true;
+		}
+	}
+
+	internal bool OpenQuickFilterPopup() {
+		if (QuickFilterPopup == null) {
+			return false;
+		}
+		QuickFilterPopup.Show();
+		return true;
+	}
+
+	internal bool CloseQuickFilterPopup() {
+		if (QuickFilterPopup is { IsOpen: true } popup) {
+			popup.Hide();
+			return true;
+		}
+		return false;
+	}
+
 	private void PreviousPageButton_PreviewMouseDown(object sender, MouseButtonEventArgs e) {
 		if (e.ChangedButton == MouseButton.Middle && viewModel.CanGoLeft) {
 			e.Handled = true;
@@ -355,6 +405,7 @@ internal class PostsViewModel(
 
 	public IUIObjectService<PostCardListBox>? PostsListBoxService => GetService<ITypedUIObjectService>(nameof(PostsListBoxService))?.As<PostCardListBox>();
 	public IUIObjectService<ButtonPopup>? PaginationButtonPopupService => GetService<ITypedUIObjectService>(nameof(PaginationButtonPopupService))?.As<ButtonPopup>();
+	public IUIObjectService<ButtonPopup>? QuickFilterButtonPopupService => GetService<ITypedUIObjectService>(nameof(QuickFilterButtonPopupService))?.As<ButtonPopup>();
 
 
 	public IUIObjectService<Grid>? DownloadDialogRootService => GetService<ITypedUIObjectService>(nameof(DownloadDialogRootService))?.As<Grid>();
@@ -812,7 +863,122 @@ internal class PostsViewModel(
 
 	public bool CurrentHasPost => CurrentPost != null;
 
-	public bool IsEmptyResult => Items.Count == 0;
+	public bool IsEmptyResult => Items.Count == 0 && !IsQuickFilterEmptyResult;
+
+	public bool IsQuickFilterEmptyResult => HasActiveQuickFilterCriteria && (TabItem?.Posts.Count ?? 0) > 0 && VisiblePosts.Count == 0;
+
+	public string QuickFilterQuery {
+		get => GetProperty(() => QuickFilterQuery) ?? string.Empty;
+		set {
+			string normalized = value ?? string.Empty;
+			if (SetProperty(() => QuickFilterQuery, normalized)) {
+				ApplyQuickFilterChanged();
+			}
+		}
+	}
+
+	public PageMediaFilter QuickFilterMedia {
+		get => GetProperty(() => QuickFilterMedia);
+		set {
+			if (SetProperty(() => QuickFilterMedia, value)) {
+				ApplyQuickFilterChanged();
+			}
+		}
+	}
+
+	public PageDownloadFilter QuickFilterDownload {
+		get => GetProperty(() => QuickFilterDownload);
+		set {
+			if (SetProperty(() => QuickFilterDownload, value)) {
+				ApplyQuickFilterChanged();
+			}
+		}
+	}
+
+	public bool QuickFilterHighlightedOnly {
+		get => GetProperty(() => QuickFilterHighlightedOnly);
+		set {
+			if (SetProperty(() => QuickFilterHighlightedOnly, value)) {
+				ApplyQuickFilterChanged();
+			}
+		}
+	}
+
+	public PageQuickSort QuickFilterSort {
+		get => GetProperty(() => QuickFilterSort);
+		set {
+			if (SetProperty(() => QuickFilterSort, value)) {
+				ApplyQuickFilterChanged();
+			}
+		}
+	}
+
+	public PageQuickFilterState CurrentQuickFilterState => new(
+		QuickFilterQuery,
+		QuickFilterMedia,
+		QuickFilterDownload,
+		QuickFilterHighlightedOnly,
+		QuickFilterSort);
+
+	public bool HasActiveQuickFilter => CurrentQuickFilterState.IsActive;
+	public bool HasActiveQuickFilterCriteria => CurrentQuickFilterState.HasFilterCriteria;
+
+	public string QuickFilterBadgeText {
+		get {
+			if (!HasActiveQuickFilter) {
+				return string.Empty;
+			}
+			int total = PageStats.VisibleCount > 0 ? PageStats.VisibleCount : (TabItem?.Posts.Count ?? 0);
+			if (HasActiveQuickFilterCriteria && total > 0) {
+				return $"{VisiblePosts.Count}/{total}";
+			}
+			return LocalizationService.Instance.GetString(LocKeys.E621_Posts_QuickFilter_SortedBadge);
+		}
+	}
+
+	public string QuickFilterSummaryText {
+		get {
+			int total = TabItem?.Posts.Count ?? 0;
+			return LocalizationService.Instance.FormatNamed(
+				LocKeys.E621_Posts_QuickFilter_SummaryFormat,
+				("shown", VisiblePosts.Count),
+				("total", total));
+		}
+	}
+
+	private DelegateCommand? clearQuickFilterCommand;
+	public IDelegateCommand ClearQuickFilterCommand => clearQuickFilterCommand ??= new(ClearQuickFilter, () => HasActiveQuickFilter);
+
+	private void ClearQuickFilter() {
+		if (!HasActiveQuickFilter) {
+			return;
+		}
+		bool changed = false;
+		changed |= SetProperty(() => QuickFilterQuery, string.Empty);
+		changed |= SetProperty(() => QuickFilterMedia, PageMediaFilter.All);
+		changed |= SetProperty(() => QuickFilterDownload, PageDownloadFilter.All);
+		changed |= SetProperty(() => QuickFilterHighlightedOnly, false);
+		changed |= SetProperty(() => QuickFilterSort, PageQuickSort.Default);
+		if (changed) {
+			ApplyQuickFilterChanged();
+		}
+	}
+
+	private void ApplyQuickFilterChanged() {
+		RaiseQuickFilterUi();
+		SyncCardsWithTagLists();
+		RaiseQuickFilterUi();
+	}
+
+	private void RaiseQuickFilterUi() {
+		RaisePropertyChanged(() => HasActiveQuickFilter);
+		RaisePropertyChanged(() => HasActiveQuickFilterCriteria);
+		RaisePropertyChanged(() => IsQuickFilterEmptyResult);
+		RaisePropertyChanged(() => IsEmptyResult);
+		RaisePropertyChanged(() => QuickFilterBadgeText);
+		RaisePropertyChanged(() => QuickFilterSummaryText);
+		clearQuickFilterCommand?.RaiseCanExecuteChanged();
+	}
 
 	public EmptyStateTip EmptyTip {
 		get => GetProperty(() => EmptyTip);
@@ -1107,6 +1273,7 @@ internal class PostsViewModel(
 		RaisePropertyChanged(() => PageStatsPostsLabel);
 		RaisePropertyChanged(() => PageStatsPopupTitle);
 		RaisePropertyChanged(() => PageStatsBlacklistedDetailText);
+		RaiseQuickFilterUi();
 	}
 
 	internal void UpdatePageStats() {
@@ -1228,18 +1395,28 @@ internal class PostsViewModel(
 		HiddenPostsService hidden = HiddenPostsService.Get(ModuleType);
 		bool bypassHidden = HiddenPostsService.ShouldBypassHiddenFilter(TabItem.Kind, TabItem.Tags);
 		BlacklistDisplayMode mode = AppSettingsService.Instance.Model.BlacklistDisplayMode;
-		List<E621Post> wanted = [];
+		List<E621Post> baseWanted = [];
+		Dictionary<int, bool> highlightedById = [];
 		foreach (E621Post post in TabItem.Posts) {
 			if (!bypassHidden && hidden.IsHidden(post.ID)) {
 				continue;
 			}
-			if (lists.Evaluate(post).IsBlacklisted && mode == BlacklistDisplayMode.Hide) {
+			PostTagAppearance appearance = lists.Evaluate(post);
+			if (appearance.IsBlacklisted && mode == BlacklistDisplayMode.Hide) {
 				continue;
 			}
-			wanted.Add(post);
+			baseWanted.Add(post);
+			highlightedById[post.ID] = appearance.Highlights.Count > 0;
 		}
+		List<E621Post> wanted = PageQuickFilter.Apply(
+			baseWanted,
+			static p => p,
+			IsPostDownloaded,
+			p => highlightedById.TryGetValue(p.ID, out bool h) && h,
+			CurrentQuickFilterState);
 		SyncObservablePosts(VisiblePosts, wanted);
 		UpdatePageStats();
+		RaiseQuickFilterUi();
 		TagListsVersion++;
 	}
 
@@ -1538,7 +1715,7 @@ internal class PostsViewModel(
 		HiddenPostsService hidden = HiddenPostsService.Get(ModuleType);
 		bool bypassHidden = HiddenPostsService.ShouldBypassHiddenFilter(TabItem.Kind, TabItem.Tags);
 		BlacklistDisplayMode mode = AppSettingsService.Instance.Model.BlacklistDisplayMode;
-		List<(E621Post Post, PostTagAppearance Appearance)> wanted = [];
+		List<(E621Post Post, PostTagAppearance Appearance)> baseWanted = [];
 		foreach (E621Post post in TabItem.Posts) {
 			if (!bypassHidden && hidden.IsHidden(post.ID)) {
 				continue;
@@ -1548,8 +1725,15 @@ internal class PostsViewModel(
 				continue;
 			}
 
-			wanted.Add((post, appearance));
+			baseWanted.Add((post, appearance));
 		}
+
+		List<(E621Post Post, PostTagAppearance Appearance)> wanted = PageQuickFilter.Apply(
+			baseWanted,
+			static pair => pair.Post,
+			pair => IsPostDownloaded(pair.Post),
+			static pair => pair.Appearance.Highlights.Count > 0,
+			CurrentQuickFilterState);
 
 		SyncVisiblePosts(wanted);
 
@@ -1569,6 +1753,7 @@ internal class PostsViewModel(
 			}
 
 			UpdatePageStats();
+			RaiseQuickFilterUi();
 			TagListsVersion++;
 			return;
 		}
@@ -1616,6 +1801,7 @@ internal class PostsViewModel(
 		}
 
 		UpdatePageStats();
+		RaiseQuickFilterUi();
 		TagListsVersion++;
 	}
 
@@ -1768,6 +1954,9 @@ internal class PostsViewModel(
 
 			DownloadIndexVersion++;
 			UpdatePageStats();
+			if (QuickFilterDownload != PageDownloadFilter.All) {
+				SyncCardsWithTagLists();
+			}
 		} finally {
 			isRefreshingDownloadedBadges = false;
 		}
@@ -3107,6 +3296,24 @@ internal class PostsViewModel(
 		return false;
 	}
 
+	internal bool OpenQuickFilterPopup() {
+		if (QuickFilterButtonPopupService?.Object is { } popup) {
+			if (popup.SourceButton is { IsVisible: false } hiddenButton && Window.GetWindow(hiddenButton) is { } hostWin) {
+				popup.PlacementTarget = hostWin;
+				popup.Placement = System.Windows.Controls.Primitives.PlacementMode.Relative;
+				popup.HorizontalOffset = Math.Max(16, (hostWin.ActualWidth - 310) * 0.5);
+				popup.VerticalOffset = 24;
+			} else if (popup.SourceButton != null) {
+				popup.PlacementTarget = popup.SourceButton;
+				popup.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+				popup.VerticalOffset = 8;
+			}
+			popup.Show();
+			return true;
+		}
+		return false;
+	}
+
 	internal bool TryDismissOverlay() {
 		if (IsCommonTagsOpen) {
 			IsCommonTagsOpen = false;
@@ -3114,6 +3321,10 @@ internal class PostsViewModel(
 		}
 		if (DownloadMode != DownloadMode.None) {
 			DismissDownloadCommand.Execute(null);
+			return true;
+		}
+		if (QuickFilterButtonPopupService?.Object is { IsOpen: true } quickFilterPopup) {
+			quickFilterPopup.Hide();
 			return true;
 		}
 		if (PaginationButtonPopupService?.Object is { IsOpen: true } popup) {

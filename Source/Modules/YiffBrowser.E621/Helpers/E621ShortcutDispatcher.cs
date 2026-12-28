@@ -885,6 +885,8 @@ internal sealed class E621ShortcutDispatcher {
 				return false;
 			case ShortcutActions.PostsJumpPage:
 				return vm.OpenJumpPagePopup();
+			case ShortcutActions.PostsQuickFilter:
+				return vm.OpenQuickFilterPopup();
 			case ShortcutActions.PostsRefresh:
 				if (vm.RefreshCommand.CanExecute(null)) {
 					vm.RefreshCommand.Execute(null);

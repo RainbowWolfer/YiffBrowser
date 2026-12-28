@@ -66,6 +66,7 @@ public static class ShortcutActions {
 	public const string PostsPreviousPage = "Posts.PreviousPage";
 	public const string PostsNextPage = "Posts.NextPage";
 	public const string PostsJumpPage = "Posts.JumpPage";
+	public const string PostsQuickFilter = "Posts.QuickFilter";
 	public const string PostsRefresh = "Posts.Refresh";
 	public const string PostsDownload = "Posts.Download";
 	public const string PostsLocateLastViewed = "Posts.LocateLastViewed";
@@ -210,6 +211,7 @@ public static class ShortcutRegistry {
 		new(ShortcutActions.PostsPreviousPage, ShortcutScope.PostsGrid, "Previous Page", "Navigate to the previous page of results.", K(Key.Z), K(Key.Left, ModifierKeys.Alt)),
 		new(ShortcutActions.PostsNextPage, ShortcutScope.PostsGrid, "Next Page", "Navigate to the next page of results.", K(Key.X), K(Key.Right, ModifierKeys.Alt)),
 		new(ShortcutActions.PostsJumpPage, ShortcutScope.PostsGrid, "Jump to Page", "Open the page number jump popup.", K(Key.G, ModifierKeys.Control)),
+		new(ShortcutActions.PostsQuickFilter, ShortcutScope.PostsGrid, "Filter Current Page", "Open and focus the in-page quick filter and local sort popup.", K(Key.F, ModifierKeys.Control | ModifierKeys.Shift)),
 		new(ShortcutActions.PostsRefresh, ShortcutScope.PostsGrid, "Refresh Posts", "Reload posts on the current page.", K(Key.R), K(Key.F5)),
 		new(ShortcutActions.PostsDownload, ShortcutScope.PostsGrid, "Download Focused / Selected", "Download selected posts (if any) or the currently focused post.", K(Key.C)),
 		new(ShortcutActions.PostsLocateLastViewed, ShortcutScope.PostsGrid, "Locate Last Viewed Post", "Scroll to and focus the last viewed post in the grid.", K(Key.G)),

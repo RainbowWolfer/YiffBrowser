@@ -109,6 +109,26 @@
 			"FitWidth": "贴合宽度（顶对齐）",
 			"ActualSize": "原始尺寸 (100%)"
 		},
+		"PageMediaFilter": {
+			"All": "全部媒体",
+			"StaticImages": "仅静态图片",
+			"Animated": "动图与视频",
+			"VideosOnly": "仅视频",
+			"GifsOnly": "仅 GIF"
+		},
+		"PageDownloadFilter": {
+			"All": "全部",
+			"NotDownloaded": "仅未下载",
+			"Downloaded": "仅已下载"
+		},
+		"PageQuickSort": {
+			"Default": "保持原顺序",
+			"ScoreDesc": "评分从高到低",
+			"FavoritesDesc": "收藏数从高到低",
+			"ResolutionDesc": "分辨率从大到小",
+			"FileSizeDesc": "文件大小从大到小",
+			"NewestFirst": "最新 ID 在前"
+		},
 		"PreviewQuality": {
 			"Preview": "缩略图 (Preview)",
 			"Sample": "高清采样 (Sample)"
@@ -564,6 +584,19 @@
 			"CollectionEmptyTitle": "此收藏夹为空",
 			"CollectionEmptyHint": "右键任意帖子卡片并选择“添加到收藏夹”即可收入此处。",
 			"EmptyTitle": "未找到匹配的帖子",
+			"QuickFilter": {
+				"Title": "当前页快速筛选",
+				"ToolTip": "筛选与排序当前页（右键一键重置）",
+				"SearchPlaceholder": "标签、画师、#id、-排除、score:>50…",
+				"Media": "媒体类型",
+				"Downloaded": "下载状态",
+				"Sort": "局部排序",
+				"HighlightedOnly": "仅看命中高亮的帖子",
+				"SortedBadge": "已排序",
+				"SummaryFormat": "{shown} / {total}",
+				"EmptyTitle": "当前页没有符合筛选条件的帖子",
+				"ResetButton": "清除页内筛选"
+			},
 			"PageStats": {
 				"ToolTip": "当前页统计 — 点击查看详情",
 				"TitlePageFormat": "第 {0} 页统计",
@@ -1566,6 +1599,7 @@
 				"PreviousPage": { "Title": "上一页", "Desc": "跳转到上一页搜索结果。" },
 				"NextPage": { "Title": "下一页", "Desc": "跳转到下一页搜索结果。" },
 				"JumpPage": { "Title": "跳转页码", "Desc": "打开页码跳转弹窗。" },
+				"QuickFilter": { "Title": "筛选当前页", "Desc": "打开并聚焦当前页内快速筛选与局部排序弹窗。" },
 				"Refresh": { "Title": "刷新帖子", "Desc": "重新加载当前页的帖子列表。" },
 				"Download": { "Title": "下载聚焦 / 已选帖子", "Desc": "下载所有已选中的帖子，未选择时下载当前聚焦帖子。" },
 				"LocateLastViewed": { "Title": "定位上次查看的帖子", "Desc": "滚动并聚焦到网格中最近浏览过的帖子。" },
@@ -1718,7 +1752,27 @@
 				"PresetMax": "{0}（API 上限）"
 			},
 			"SectionMediaDisplay": "媒体显示",
-			"PreviewQuality": {
+			"PageMediaFilter": {
+			"All": "全部媒体",
+			"StaticImages": "仅静态图片",
+			"Animated": "动图与视频",
+			"VideosOnly": "仅视频",
+			"GifsOnly": "仅 GIF"
+		},
+		"PageDownloadFilter": {
+			"All": "全部",
+			"NotDownloaded": "仅未下载",
+			"Downloaded": "仅已下载"
+		},
+		"PageQuickSort": {
+			"Default": "保持原顺序",
+			"ScoreDesc": "评分从高到低",
+			"FavoritesDesc": "收藏数从高到低",
+			"ResolutionDesc": "分辨率从大到小",
+			"FileSizeDesc": "文件大小从大到小",
+			"NewestFirst": "最新 ID 在前"
+		},
+		"PreviewQuality": {
 				"Title": "预览画质",
 				"Hint": "缩略图 (Preview) 仅加载小图；高清采样 (Sample) 会在缩略图后自动升档。"
 			},

@@ -286,16 +286,157 @@
 
 									</wpf:SpacingStackPanel>
 
-									<!-- Right: Page Statistics Summary Pill & Detail Popup -->
-									<Grid Grid.Column="2" HorizontalAlignment="Right">
-										<Button
-											x:Name="PageStatsButton"
-											Style="{StaticResource Button.Custom.Icon}"
-											Height="30"
-											MinWidth="0"
-											Margin="8,0,2,0"
-											Padding="10,0"
-											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_PageStats_ToolTip}}">
+									<!-- Right: In-Page Quick Filter & Page Statistics Summary -->
+									<StackPanel Grid.Column="2" HorizontalAlignment="Right" Orientation="Horizontal">
+										<Grid>
+											<Button
+												x:Name="QuickFilterButton"
+												AutomationProperties.AutomationId="QuickFilterButton"
+												Style="{StaticResource Button.Custom.Icon}"
+												Height="30"
+												MinWidth="30"
+												Padding="8,0"
+												bf:ShortcutUI.ToolTipActionId="Posts.QuickFilter"
+												bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickFilter_ToolTip}}"
+												MouseRightButtonUp="QuickFilterButton_MouseRightButtonUp">
+												<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+													<icons:IconView VerticalAlignment="Center" FontSize="14" Icon="Filter_Regular">
+														<icons:IconView.Style>
+															<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
+																<Style.Triggers>
+																	<DataTrigger Binding="{Binding HasActiveQuickFilter}" Value="True">
+																		<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+																	</DataTrigger>
+																</Style.Triggers>
+															</Style>
+														</icons:IconView.Style>
+													</icons:IconView>
+													<TextBlock
+														Margin="5,0,0,0"
+														VerticalAlignment="Center"
+														FontSize="12"
+														FontWeight="SemiBold"
+														Foreground="{DynamicResource PrimaryBrush}"
+														Text="{Binding QuickFilterBadgeText}"
+														Visibility="{Binding HasActiveQuickFilter, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+												</StackPanel>
+											</Button>
+
+											<wpf:ButtonPopup
+												x:Name="QuickFilterPopup"
+												Closed="QuickFilterPopup_Closed"
+												Opened="QuickFilterPopup_Opened"
+												Placement="Bottom"
+												SourceButton="{Binding ElementName=QuickFilterButton}"
+												StaysOpen="False"
+												VerticalOffset="8">
+												<dxmvvm:Interaction.Behaviors>
+													<b:TypedUIObjectService Name="QuickFilterButtonPopupService"/>
+												</dxmvvm:Interaction.Behaviors>
+												<Border Style="{DynamicResource ButtonPopupBorder}" Width="310" Padding="12,10">
+													<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+														<DockPanel Margin="0,0,0,2">
+															<TextBlock
+																VerticalAlignment="Center"
+																DockPanel.Dock="Right"
+																FontSize="12"
+																Opacity="0.65"
+																Text="{Binding QuickFilterSummaryText}"/>
+															<bf:HorizontalIconText
+																FontSize="14"
+																FontWeight="SemiBold"
+																IconName="Filter_Regular"
+																Spacing="6"
+																Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickFilter_Title}}"/>
+														</DockPanel>
+
+														<TextBox
+															x:Name="QuickFilterSearchBox"
+															AutomationProperties.AutomationId="QuickFilterSearchBox"
+															Style="{StaticResource TextBoxExtend}"
+															hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickFilter_SearchPlaceholder}}"
+															hc:InfoElement.ShowClearButton="True"
+															PreviewKeyDown="QuickFilterSearchBox_PreviewKeyDown"
+															Text="{Binding QuickFilterQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+
+														<DockPanel LastChildFill="True">
+															<TextBlock
+																Width="84"
+																VerticalAlignment="Center"
+																DockPanel.Dock="Left"
+																FontSize="12"
+																Opacity="0.8"
+																Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickFilter_Media}}"/>
+															<hc:ComboBox
+																AutomationProperties.AutomationId="QuickFilterMediaComboBox"
+																DisplayMemberPath="Display"
+																ItemsSource="{loc:EnumItems EnumType={x:Type enums:PageMediaFilter}}"
+																SelectedValue="{Binding QuickFilterMedia, Mode=TwoWay}"
+																SelectedValuePath="Value"/>
+														</DockPanel>
+
+														<DockPanel LastChildFill="True">
+															<TextBlock
+																Width="84"
+																VerticalAlignment="Center"
+																DockPanel.Dock="Left"
+																FontSize="12"
+																Opacity="0.8"
+																Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickFilter_Downloaded}}"/>
+															<hc:ComboBox
+																AutomationProperties.AutomationId="QuickFilterDownloadComboBox"
+																DisplayMemberPath="Display"
+																ItemsSource="{loc:EnumItems EnumType={x:Type enums:PageDownloadFilter}}"
+																SelectedValue="{Binding QuickFilterDownload, Mode=TwoWay}"
+																SelectedValuePath="Value"/>
+														</DockPanel>
+
+														<DockPanel LastChildFill="True">
+															<TextBlock
+																Width="84"
+																VerticalAlignment="Center"
+																DockPanel.Dock="Left"
+																FontSize="12"
+																Opacity="0.8"
+																Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickFilter_Sort}}"/>
+															<hc:ComboBox
+																AutomationProperties.AutomationId="QuickFilterSortComboBox"
+																DisplayMemberPath="Display"
+																ItemsSource="{loc:EnumItems EnumType={x:Type enums:PageQuickSort}}"
+																SelectedValue="{Binding QuickFilterSort, Mode=TwoWay}"
+																SelectedValuePath="Value"/>
+														</DockPanel>
+
+														<DockPanel Margin="0,2,0,0">
+															<Button
+																Style="{StaticResource ButtonDefault}"
+																Height="26"
+																MinHeight="0"
+																Padding="10,0"
+																DockPanel.Dock="Right"
+																FontSize="12"
+																Command="{Binding ClearQuickFilterCommand}"
+																Content="{loc:Tr Key={x:Static str:LocKeys.Common_Reset}}"
+																IsEnabled="{Binding HasActiveQuickFilter}"/>
+															<CheckBox
+																VerticalAlignment="Center"
+																Content="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickFilter_HighlightedOnly}}"
+																IsChecked="{Binding QuickFilterHighlightedOnly, Mode=TwoWay}"/>
+														</DockPanel>
+													</wpf:SpacingStackPanel>
+												</Border>
+											</wpf:ButtonPopup>
+										</Grid>
+
+										<Grid>
+											<Button
+												x:Name="PageStatsButton"
+												Style="{StaticResource Button.Custom.Icon}"
+												Height="30"
+												MinWidth="0"
+												Margin="6,0,2,0"
+												Padding="10,0"
+												ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_PageStats_ToolTip}}">
 											<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 												<icons:IconView
 													Margin="0,0,5,0"
@@ -744,7 +885,8 @@
 												</wpf:SpacingStackPanel>
 											</Border>
 										</wpf:ButtonPopup>
-									</Grid>
+										</Grid>
+									</StackPanel>
 
 									<wpf:ButtonPopup SourceButton="{Binding ElementName=ViewConfigButton}" VerticalOffset="8">
 										<Border Style="{DynamicResource ButtonPopupBorder}">
@@ -1242,6 +1384,55 @@
 											Content="{Binding AutoRetryStatusText}"
 											IsChecked="{Binding IsAutoRetryOnMaintenanceEnabled, Mode=TwoWay}"/>
 
+									</StackPanel>
+								</Border>
+
+								<!-- In-Page Quick Filter Empty State -->
+								<Border
+									MinWidth="340"
+									MaxWidth="520"
+									Padding="24,20"
+									HorizontalAlignment="Center"
+									VerticalAlignment="Center"
+									BorderThickness="1"
+									BorderBrush="{DynamicResource BorderBrush}"
+									Background="{DynamicResource SecondaryRegionBrush}"
+									CornerRadius="10">
+									<Border.Style>
+										<Style TargetType="Border">
+											<Setter Property="Visibility" Value="Collapsed"/>
+											<Style.Triggers>
+												<MultiDataTrigger>
+													<MultiDataTrigger.Conditions>
+														<Condition Binding="{Binding TabItem.LoadingStatus.ShowLoading}" Value="False"/>
+														<Condition Binding="{Binding TabItem.LoadingStatus.ErrorMessage, Converter={StaticResource String2VisibilityConverter}}" Value="Collapsed"/>
+														<Condition Binding="{Binding IsQuickFilterEmptyResult}" Value="True"/>
+													</MultiDataTrigger.Conditions>
+													<Setter Property="Visibility" Value="Visible"/>
+												</MultiDataTrigger>
+											</Style.Triggers>
+										</Style>
+									</Border.Style>
+									<StackPanel HorizontalAlignment="Center">
+										<icons:IconView
+											HorizontalAlignment="Center"
+											FontSize="28"
+											Foreground="{DynamicResource PrimaryBrush}"
+											Icon="Filter_Regular"
+											Opacity="0.85"/>
+										<TextBlock
+											Margin="0,10,0,6"
+											HorizontalAlignment="Center"
+											FontSize="16"
+											FontWeight="SemiBold"
+											Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickFilter_EmptyTitle}}"/>
+										<Button
+											Style="{StaticResource ButtonPrimary}"
+											Margin="0,8,0,0"
+											MinWidth="120"
+											HorizontalAlignment="Center"
+											Command="{Binding ClearQuickFilterCommand}"
+											Content="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickFilter_ResetButton}}"/>
 									</StackPanel>
 								</Border>
 

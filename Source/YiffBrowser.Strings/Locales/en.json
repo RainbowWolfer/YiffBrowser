@@ -109,6 +109,26 @@
 			"FitWidth": "Fit Width (Top)",
 			"ActualSize": "Actual Size (100%)"
 		},
+		"PageMediaFilter": {
+			"All": "All media",
+			"StaticImages": "Static images",
+			"Animated": "Animated (GIF & video)",
+			"VideosOnly": "Videos only",
+			"GifsOnly": "GIFs only"
+		},
+		"PageDownloadFilter": {
+			"All": "All",
+			"NotDownloaded": "Not downloaded",
+			"Downloaded": "Downloaded"
+		},
+		"PageQuickSort": {
+			"Default": "Default order",
+			"ScoreDesc": "Score (high to low)",
+			"FavoritesDesc": "Favorites (high to low)",
+			"ResolutionDesc": "Resolution (high to low)",
+			"FileSizeDesc": "File size (largest first)",
+			"NewestFirst": "Newest first (ID)"
+		},
 		"PreviewQuality": {
 			"Preview": "Preview",
 			"Sample": "Sample"
@@ -564,6 +584,19 @@
 			"CollectionEmptyTitle": "This collection is empty",
 			"CollectionEmptyHint": "Right-click any post card and choose Add to Collection to add posts here.",
 			"EmptyTitle": "No posts found",
+			"QuickFilter": {
+				"Title": "Filter Current Page",
+				"ToolTip": "Filter & sort current page (right-click to reset)",
+				"SearchPlaceholder": "Tag, artist, #id, -exclude, score:>50…",
+				"Media": "Media",
+				"Downloaded": "Download",
+				"Sort": "Sort",
+				"HighlightedOnly": "Highlighted posts only",
+				"SortedBadge": "Sorted",
+				"SummaryFormat": "{shown} / {total}",
+				"EmptyTitle": "No posts match the current page filter",
+				"ResetButton": "Clear Page Filter"
+			},
 			"PageStats": {
 				"ToolTip": "Page statistics — click for details",
 				"TitlePageFormat": "Page {0} Statistics",
@@ -1566,6 +1599,7 @@
 				"PreviousPage": { "Title": "Previous Page", "Desc": "Navigate to the previous page of results." },
 				"NextPage": { "Title": "Next Page", "Desc": "Navigate to the next page of results." },
 				"JumpPage": { "Title": "Jump to Page", "Desc": "Open the page number jump popup." },
+				"QuickFilter": { "Title": "Filter Current Page", "Desc": "Open and focus the in-page quick filter and local sort popup." },
 				"Refresh": { "Title": "Refresh Posts", "Desc": "Reload posts on the current page." },
 				"Download": { "Title": "Download Focused / Selected", "Desc": "Download selected posts (if any) or the currently focused post." },
 				"LocateLastViewed": { "Title": "Locate Last Viewed Post", "Desc": "Scroll to and focus the last viewed post in the grid." },
@@ -1718,7 +1752,27 @@
 				"PresetMax": "{0} (API max)"
 			},
 			"SectionMediaDisplay": "MEDIA DISPLAY",
-			"PreviewQuality": {
+			"PageMediaFilter": {
+			"All": "All media",
+			"StaticImages": "Static images",
+			"Animated": "Animated (GIF & video)",
+			"VideosOnly": "Videos only",
+			"GifsOnly": "GIFs only"
+		},
+		"PageDownloadFilter": {
+			"All": "All",
+			"NotDownloaded": "Not downloaded",
+			"Downloaded": "Downloaded"
+		},
+		"PageQuickSort": {
+			"Default": "Default order",
+			"ScoreDesc": "Score (high to low)",
+			"FavoritesDesc": "Favorites (high to low)",
+			"ResolutionDesc": "Resolution (high to low)",
+			"FileSizeDesc": "File size (largest first)",
+			"NewestFirst": "Newest first (ID)"
+		},
+		"PreviewQuality": {
 				"Title": "Preview quality",
 				"Hint": "Preview loads thumbnails only; Sample upgrades after preview."
 			},
