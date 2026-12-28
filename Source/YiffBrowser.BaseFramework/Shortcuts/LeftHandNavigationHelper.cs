@@ -79,6 +79,33 @@ public static class LeftHandNavigationHelper {
 			Mouse.PreviewMouseDownEvent,
 			new MouseButtonEventHandler(OnContextMenuPreviewMouseDown),
 			handledEventsToo: false);
+		EventManager.RegisterClassHandler(
+			typeof(ContextMenu),
+			ContextMenu.ClosedEvent,
+			new RoutedEventHandler(OnContextMenuClosed),
+			handledEventsToo: true);
+	}
+
+	private static void OnContextMenuClosed(object sender, RoutedEventArgs e) {
+		if (sender is ContextMenu menu) {
+			ScheduleRestoreFocusAfterPopupClose(menu.Dispatcher, menu.PlacementTarget);
+		}
+	}
+
+	private static void ScheduleRestoreFocusAfterPopupClose(Dispatcher dispatcher, DependencyObject? anchor) {
+		_ = dispatcher.BeginInvoke(() => {
+			if (ShortcutInputGuard.IsLiveInputElement(Keyboard.FocusedElement as DependencyObject)) {
+				return;
+			}
+			Window? targetWindow = anchor != null ? Window.GetWindow(anchor) : null;
+			while (targetWindow is { Owner: { } owner } && targetWindow is not Controls.WindowBase) {
+				targetWindow = owner;
+			}
+			targetWindow ??= Application.Current?.Windows.OfType<Controls.WindowBase>().FirstOrDefault(w => w.IsVisible && w.IsActive);
+			if (targetWindow is Controls.WindowBase wb && wb.IsVisible) {
+				wb.EnsureValidKeyboardFocus(reclaimFromOwnedWindow: true);
+			}
+		}, DispatcherPriority.Input);
 	}
 
 	private static void OnContextMenuPreviewMouseDown(object sender, MouseButtonEventArgs e) {

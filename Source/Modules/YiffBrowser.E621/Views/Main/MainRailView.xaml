@@ -267,6 +267,7 @@
 		</Border>
 
 		<wpf:ButtonPopup
+			Closed="RailPopup_Closed"
 			HorizontalOffset="8"
 			Placement="Right"
 			SourceButton="{Binding ElementName=UserButton}"
@@ -285,6 +286,7 @@
 
 		<!-- Placement="Right" HorizontalOffset="6" -->
 		<wpf:ButtonPopup x:Name="SearchPopup"
+			Closed="RailPopup_Closed"
 			HorizontalOffset="0"
 			Placement="Bottom"
 			SourceButton="{Binding ElementName=SearchButton}"
@@ -301,6 +303,7 @@
 		</wpf:ButtonPopup>
 
 		<wpf:ButtonPopup x:Name="SitePopup"
+			Closed="RailPopup_Closed"
 			HorizontalOffset="8"
 			Placement="Right"
 			SourceButton="{Binding ElementName=SiteButton}">

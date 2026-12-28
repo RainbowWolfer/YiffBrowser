@@ -158,11 +158,26 @@ internal partial class RelationsGraphView : UserControl, IPostTabContent {
 
 	private void OnReturnedFromDetail(RelationGraphNodeViewModel? node) {
 		_ = Dispatcher.BeginInvoke(() => {
+			YiffBrowser.BaseFramework.Controls.WindowBase.RestoreWindowKeyboardFocus(
+				Window.GetWindow(this),
+				reclaimFromOwnedWindow: true);
 			if (node != null) {
 				EnsureNodeInView(node);
 			}
 			FocusCanvas();
 		}, DispatcherPriority.Loaded);
+		_ = Dispatcher.BeginInvoke(() => {
+			if (viewModel.HasOpenDetail
+				|| !IsVisible
+				|| ShortcutInputGuard.IsTextInputElement(Keyboard.FocusedElement as DependencyObject)
+				|| LeftHandNavigationHelper.FindOpenContextMenu() != null) {
+				return;
+			}
+			YiffBrowser.BaseFramework.Controls.WindowBase.RestoreWindowKeyboardFocus(
+				Window.GetWindow(this),
+				reclaimFromOwnedWindow: true);
+			FocusCanvas();
+		}, DispatcherPriority.Input);
 	}
 
 	private void NodeCard_MouseEnter(object sender, MouseEventArgs e) {

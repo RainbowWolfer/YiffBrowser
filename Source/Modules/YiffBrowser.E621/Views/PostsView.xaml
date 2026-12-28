@@ -1925,6 +1925,7 @@
 		</Grid>
 
 		<wpf:ButtonPopup
+			Closed="PaginationButtonPopup_Closed"
 			OnClickOpenCommand="{Binding PaginationButtonPopupLoadedCommand}"
 			Placement="Bottom"
 			SourceButton="{Binding ElementName=CurrentPageButton}"

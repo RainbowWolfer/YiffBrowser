@@ -6,6 +6,7 @@ namespace YiffBrowser.E621.Tests;
 
 internal static class WpfTestApplicationHost {
 	private static readonly Lock InitLock = new();
+	private static readonly Lock RunLock = new();
 	private static Dispatcher? uiDispatcher;
 
 	public static void Run(Action action) {
@@ -16,13 +17,15 @@ internal static class WpfTestApplicationHost {
 		}
 
 		Exception? failure = null;
-		dispatcher.Invoke(() => {
-			try {
-				action();
-			} catch (Exception ex) {
-				failure = ex;
-			}
-		});
+		lock (RunLock) {
+			dispatcher.Invoke(() => {
+				try {
+					action();
+				} catch (Exception ex) {
+					failure = ex;
+				}
+			});
+		}
 
 		if (failure != null) {
 			ExceptionDispatchInfo.Capture(failure).Throw();

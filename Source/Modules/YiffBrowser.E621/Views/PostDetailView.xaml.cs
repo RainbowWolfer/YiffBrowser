@@ -1418,18 +1418,37 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		}
 	}
 
-	public void Focus() => DispatcherService?.Dispatcher.BeginInvoke(() => {
-		if (UserControlService?.Object is not { IsVisible: true } root) {
+	public void Focus() {
+		if (DispatcherService?.Dispatcher is not { } dispatcher) {
 			return;
 		}
-		if (root is PostDetailView detailView) {
-			detailView.CenterRegionHost.Focusable = true;
-			detailView.CenterRegionHost.Focus();
-			Keyboard.Focus(detailView.CenterRegionHost);
-		} else {
-			root.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+
+		void ApplyCenterFocus(bool guardExistingInput) {
+			if (UserControlService?.Object is not { IsVisible: true } root || Post == null) {
+				return;
+			}
+			if (guardExistingInput
+				&& (ShortcutInputGuard.IsTextInputElement(Keyboard.FocusedElement as DependencyObject)
+					|| LeftHandNavigationHelper.FindOpenContextMenu() != null)) {
+				return;
+			}
+
+			YiffBrowser.BaseFramework.Controls.WindowBase.RestoreWindowKeyboardFocus(
+				Window.GetWindow(root),
+				reclaimFromOwnedWindow: true);
+
+			if (root is PostDetailView detailView) {
+				detailView.CenterRegionHost.Focusable = true;
+				detailView.CenterRegionHost.Focus();
+				Keyboard.Focus(detailView.CenterRegionHost);
+			} else {
+				root.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+			}
 		}
-	}, DispatcherPriority.Loaded);
+
+		_ = dispatcher.BeginInvoke(() => ApplyCenterFocus(guardExistingInput: false), DispatcherPriority.Loaded);
+		_ = dispatcher.BeginInvoke(() => ApplyCenterFocus(guardExistingInput: true), DispatcherPriority.Input);
+	}
 
 
 	// Keyboard shortcuts are dispatched centrally by E621ShortcutDispatcher.

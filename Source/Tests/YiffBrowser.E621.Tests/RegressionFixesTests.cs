@@ -1416,6 +1416,8 @@ public class RegressionFixesTests {
 					Assert.Equal(10.0, slider.ActualHeight);
 				}
 			} finally {
+				baseBar.IsIndeterminate = false;
+				flatBar.IsIndeterminate = false;
 				window.Close();
 			}
 		});
@@ -1638,9 +1640,181 @@ public class RegressionFixesTests {
 		});
 	}
 
+	[Fact]
+	public void WindowBase_IsOwnedByOrChildOf_RecognizesOwnedPopupAndReclaimsFocusForKeyDelivery() {
+		WpfTestApplicationHost.Run(() => {
+			int previewKeyDownCount = 0;
+			Border focusTarget = new() { Width = 200, Height = 120, Focusable = true };
+			WindowBase ownerWindow = new() {
+				Width = 320,
+				Height = 200,
+				Left = -10000,
+				Top = -10000,
+				ShowInTaskbar = false,
+				ShowActivated = true,
+				Opacity = 0.01,
+				Content = focusTarget,
+			};
+			ownerWindow.PreviewKeyDown += (_, e) => {
+				if (e.Key == Key.D) {
+					previewKeyDownCount++;
+				}
+			};
+			Window ownedSurfacePopup = new() {
+				Width = 160,
+				Height = 100,
+				Left = -10000,
+				Top = -10000,
+				WindowStyle = WindowStyle.None,
+				ResizeMode = ResizeMode.NoResize,
+				ShowInTaskbar = false,
+				Opacity = 0.01,
+			};
+			WindowBase siblingWindow = new() {
+				Width = 200,
+				Height = 140,
+				Left = -10000,
+				Top = -10000,
+				ShowInTaskbar = false,
+				ShowActivated = false,
+				Opacity = 0.01,
+			};
+
+			try {
+				ownerWindow.Show();
+				ownerWindow.Activate();
+				siblingWindow.Show();
+				ownedSurfacePopup.Owner = ownerWindow;
+				ownedSurfacePopup.Show();
+				ownerWindow.UpdateLayout();
+				PumpFocusDispatcher();
+
+				nint ownerHwnd = ownerWindow.WindowHandle != 0 ? ownerWindow.WindowHandle : new WindowInteropHelper(ownerWindow).Handle;
+				nint ownedHwnd = new WindowInteropHelper(ownedSurfacePopup).Handle;
+				nint siblingHwnd = siblingWindow.WindowHandle != 0 ? siblingWindow.WindowHandle : new WindowInteropHelper(siblingWindow).Handle;
+
+				Assert.NotEqual(0, ownerHwnd);
+				Assert.NotEqual(0, ownedHwnd);
+				Assert.NotEqual(0, siblingHwnd);
+				Assert.True(WindowBase.IsOwnedByOrChildOf(ownerHwnd, ownedHwnd));
+				Assert.False(WindowBase.IsOwnedByOrChildOf(ownerHwnd, siblingHwnd));
+				Assert.False(WindowBase.IsOwnedByOrChildOf(ownerHwnd, ownerHwnd));
+
+				focusTarget.Focus();
+				Keyboard.Focus(focusTarget);
+				ownedSurfacePopup.Activate();
+				ownedSurfacePopup.Focus();
+				PumpFocusDispatcher();
+
+				bool threadHasForegroundActivation = GetFocusTest() != 0;
+
+				// Simulate VideoDisplayer.HideSurface() handing focus back from owned Flyleaf Surface before/after Hide().
+				WindowBase.RestoreWindowKeyboardFocus(ownerWindow, reclaimFromOwnedWindow: true);
+				ownedSurfacePopup.Hide();
+				WindowBase.RestoreWindowKeyboardFocus(ownerWindow, reclaimFromOwnedWindow: true);
+				PumpFocusDispatcher();
+
+				Assert.False(ownedSurfacePopup.IsVisible);
+				Assert.NotEqual(ownedHwnd, GetFocusTest());
+				Assert.NotEqual(siblingHwnd, GetFocusTest());
+
+				if (threadHasForegroundActivation) {
+					Assert.Equal(ownerHwnd, GetFocusTest());
+					SendMessageTest(ownerHwnd, 0x0100, 0x44 /* VK_D */, 0);
+					SendMessageTest(ownerHwnd, 0x0101, 0x44, 0);
+					PumpFocusDispatcher();
+					Assert.True(previewKeyDownCount >= 1);
+				}
+			} finally {
+				ownedSurfacePopup.Close();
+				siblingWindow.Close();
+				ownerWindow.Close();
+			}
+		});
+	}
+
+	[Fact]
+	public void PostCardListBox_DeferredContainerGeneration_RestoresCursorAndWasdNavigationAfterDetailCollapse() {
+		WpfTestApplicationHost.Run(() => {
+			ControlTemplate itemTemplate = new(typeof(PostCardListBoxItem)) {
+				VisualTree = new FrameworkElementFactory(typeof(ContentPresenter)),
+			};
+			Style itemStyle = new(typeof(PostCardListBoxItem));
+			itemStyle.Setters.Add(new Setter(Control.TemplateProperty, itemTemplate));
+			itemStyle.Setters.Add(new Setter(UIElement.FocusableProperty, true));
+
+			PostCardListBox listBox = new() {
+				Width = 360,
+				Height = 240,
+				ItemContainerStyle = itemStyle,
+			};
+			ItemsPanelTemplate horizontalPanel = new(new FrameworkElementFactory(typeof(WrapPanel)));
+			listBox.ItemsPanel = horizontalPanel;
+			listBox.Items.Add(new Border { Width = 100, Height = 100 });
+			listBox.Items.Add(new Border { Width = 100, Height = 100 });
+			listBox.Items.Add(new Border { Width = 100, Height = 100 });
+
+			Border gridHost = new() {
+				Visibility = Visibility.Collapsed,
+				Child = listBox,
+			};
+			Border detailCenterHost = new() {
+				Width = 360,
+				Height = 240,
+				Focusable = true,
+			};
+			Border detailHost = new() {
+				Visibility = Visibility.Visible,
+				Child = detailCenterHost,
+			};
+			Grid root = new();
+			root.Children.Add(gridHost);
+			root.Children.Add(detailHost);
+
+			WindowBase window = new() {
+				Width = 380,
+				Height = 260,
+				Left = -10000,
+				Top = -10000,
+				ShowInTaskbar = false,
+				ShowActivated = true,
+				Opacity = 0.01,
+				Content = root,
+			};
+
+			try {
+				window.Show();
+				window.Activate();
+				window.UpdateLayout();
+				detailCenterHost.Focus();
+				Keyboard.Focus(detailCenterHost);
+				PumpFocusDispatcher();
+
+				// Set cursor while gridHost is still Collapsed (containers not generated yet), then collapse detailHost and reveal gridHost (Esc in F12).
+				listBox.SetKeyboardCursorIndex(1, bringIntoView: false, focusContainer: true);
+				detailHost.Visibility = Visibility.Collapsed;
+				gridHost.Visibility = Visibility.Visible;
+				window.UpdateLayout();
+				PumpFocusDispatcher();
+
+				Assert.Equal(1, listBox.KeyboardCursorIndex);
+				PostCardListBoxItem? secondContainer = listBox.ItemContainerGenerator.ContainerFromIndex(1) as PostCardListBoxItem;
+				Assert.NotNull(secondContainer);
+				Assert.True(secondContainer.IsKeyboardCursor);
+
+				// Immediate WASD / directional navigation moves cursor cleanly without any mouse click.
+				bool moved = listBox.MoveKeyboardCursor(NavDirection.Left);
+				Assert.True(moved);
+				Assert.Equal(0, listBox.KeyboardCursorIndex);
+			} finally {
+				window.Close();
+			}
+		});
+	}
+
 	private static void PumpFocusDispatcher() {
 		DispatcherFrame frame = new();
-		Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => frame.Continue = false));
+		Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));
 		Dispatcher.PushFrame(frame);
 	}
 

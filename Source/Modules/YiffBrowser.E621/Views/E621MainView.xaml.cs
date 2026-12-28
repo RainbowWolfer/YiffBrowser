@@ -23,8 +23,14 @@ public partial class E621MainView : UserControl {
 	private const double ImmersiveExitPopupRightInset = 52.0;
 	private const double ImmersiveExitPopupTopInset = 8.0;
 
+	private const int GwlExStyle = -20;
+	private const long WsExNoActivate = 0x08000000L;
+	private const int WmMouseActivate = 0x0021;
+	private const nint MaNoActivate = 3;
+
 	private readonly E621ShortcutDispatcher shortcutDispatcher;
 	private Window? hostWindow;
+	private System.Windows.Interop.HwndSource? hookedImmersiveExitSource;
 	private DispatcherTimer? immersiveExitHideTimer;
 	private DateTime immersiveExitProtectedUntilUtc = DateTime.MinValue;
 
@@ -36,6 +42,24 @@ public partial class E621MainView : UserControl {
 
 	[DllImport("user32.dll")]
 	private static extern bool GetCursorPos(out Win32Point lpPoint);
+
+	[DllImport("user32.dll", EntryPoint = "GetWindowLong", SetLastError = true)]
+	private static extern int GetWindowLong32(nint hWnd, int nIndex);
+
+	[DllImport("user32.dll", EntryPoint = "GetWindowLongPtr", SetLastError = true)]
+	private static extern nint GetWindowLongPtr64(nint hWnd, int nIndex);
+
+	[DllImport("user32.dll", EntryPoint = "SetWindowLong", SetLastError = true)]
+	private static extern int SetWindowLong32(nint hWnd, int nIndex, int dwNewLong);
+
+	[DllImport("user32.dll", EntryPoint = "SetWindowLongPtr", SetLastError = true)]
+	private static extern nint SetWindowLongPtr64(nint hWnd, int nIndex, nint dwNewLong);
+
+	private static nint GetWindowLongAuto(nint hWnd, int nIndex) =>
+		IntPtr.Size == 8 ? GetWindowLongPtr64(hWnd, nIndex) : GetWindowLong32(hWnd, nIndex);
+
+	private static nint SetWindowLongAuto(nint hWnd, int nIndex, nint dwNewLong) =>
+		IntPtr.Size == 8 ? SetWindowLongPtr64(hWnd, nIndex, dwNewLong) : SetWindowLong32(hWnd, nIndex, (int)dwNewLong);
 
 	public E621MainView(ViewParameter viewParameter) {
 		InitializeComponent();
@@ -52,6 +76,8 @@ public partial class E621MainView : UserControl {
 		EnsureTabOverview(viewModel);
 
 		MainRoot.SizeChanged += MainRoot_SizeChanged;
+		ImmersiveExitPopup.Opened += ImmersiveExitPopup_Opened;
+		ImmersiveExitPopup.Closed += ImmersiveExitPopup_Closed;
 		Loaded += E621MainView_Loaded;
 		Unloaded += E621MainView_Unloaded;
 	}
@@ -81,9 +107,40 @@ public partial class E621MainView : UserControl {
 	private void E621MainView_Unloaded(object sender, RoutedEventArgs e) {
 		VideoDisplayer.ForwardedPointerActivity -= OnForwardedVideoPointerActivity;
 		HideImmersiveExitPopup();
+		DetachImmersiveExitNoActivateHook();
 		DetachHostWindow();
 		EditTabTagsPopup.IsOpen = false;
 		shortcutDispatcher.Detach();
+	}
+
+	private void ImmersiveExitPopup_Opened(object? sender, EventArgs e) {
+		DetachImmersiveExitNoActivateHook();
+		if (PresentationSource.FromVisual(ImmersiveExitPopupBorder) is System.Windows.Interop.HwndSource { Handle: not 0, IsDisposed: false } source) {
+			hookedImmersiveExitSource = source;
+			hookedImmersiveExitSource.AddHook(ImmersiveExitPopupWndProc);
+			nint exStyle = GetWindowLongAuto(source.Handle, GwlExStyle);
+			if (((long)exStyle & WsExNoActivate) == 0) {
+				SetWindowLongAuto(source.Handle, GwlExStyle, (nint)((long)exStyle | WsExNoActivate));
+			}
+		}
+	}
+
+	private void ImmersiveExitPopup_Closed(object? sender, EventArgs e) =>
+		DetachImmersiveExitNoActivateHook();
+
+	private void DetachImmersiveExitNoActivateHook() {
+		if (hookedImmersiveExitSource != null) {
+			hookedImmersiveExitSource.RemoveHook(ImmersiveExitPopupWndProc);
+			hookedImmersiveExitSource = null;
+		}
+	}
+
+	private static nint ImmersiveExitPopupWndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled) {
+		if (msg == WmMouseActivate) {
+			handled = true;
+			return MaNoActivate;
+		}
+		return 0;
 	}
 
 	private void DetachHostWindow() {
@@ -198,7 +255,10 @@ public partial class E621MainView : UserControl {
 			viewModel.IsEditTabTagsPopupOpen = false;
 		}
 		_ = Dispatcher.BeginInvoke(() => {
-			WindowBase.RestoreWindowKeyboardFocus(hostWindow ?? Window.GetWindow(this));
+			WindowBase.RestoreWindowKeyboardFocus(hostWindow ?? Window.GetWindow(this), reclaimFromOwnedWindow: true);
+			if (DataContext is E621MainViewModel currentVm) {
+				shortcutDispatcher.EnsureMainContentFocusWhenStranded(currentVm);
+			}
 		}, DispatcherPriority.Input);
 	}
 
@@ -399,8 +459,9 @@ public partial class E621MainView : UserControl {
 			or nameof(E621MainViewModel.IsTabSwitcherVisible)) {
 			_ = Dispatcher.BeginInvoke(() => {
 				if (!ShortcutInputGuard.IsLiveInputElement(Keyboard.FocusedElement as DependencyObject)) {
-					WindowBase.RestoreWindowKeyboardFocus(hostWindow ?? Window.GetWindow(this));
+					WindowBase.RestoreWindowKeyboardFocus(hostWindow ?? Window.GetWindow(this), reclaimFromOwnedWindow: true);
 				}
+				shortcutDispatcher.EnsureMainContentFocusWhenStranded(viewModel);
 			}, DispatcherPriority.Input);
 		}
 	}

@@ -168,6 +168,7 @@ public class WindowBase : Window {
 			if (immersiveChanged) {
 				ImmersiveFullScreenChanged?.Invoke(this, targetImmersive);
 			}
+			_ = Dispatcher.BeginInvoke(() => EnsureValidKeyboardFocus(reclaimFromOwnedWindow: true), DispatcherPriority.Input);
 			return;
 		}
 
@@ -295,6 +296,7 @@ public class WindowBase : Window {
 			if (immersiveChanged) {
 				ImmersiveFullScreenChanged?.Invoke(this, targetImmersive);
 			}
+			_ = Dispatcher.BeginInvoke(() => EnsureValidKeyboardFocus(reclaimFromOwnedWindow: true), DispatcherPriority.Input);
 		}
 	}
 
@@ -310,24 +312,43 @@ public class WindowBase : Window {
 
 		isTransitioningFullScreen = true;
 		try {
+			bool styleChanged = false;
 			nint currentStyle = GetWindowLongAuto(hwnd, GwlStyle);
 			if (((long)currentStyle & FullScreenStripStyle) != 0) {
 				SetWindowLongAuto(hwnd, GwlStyle, (nint)((long)currentStyle & ~FullScreenStripStyle));
+				styleChanged = true;
 			}
 			nint currentExStyle = GetWindowLongAuto(hwnd, GwlExStyle);
 			if (((long)currentExStyle & FullScreenStripExStyle) != 0) {
 				SetWindowLongAuto(hwnd, GwlExStyle, (nint)((long)currentExStyle & ~FullScreenStripExStyle));
+				styleChanged = true;
 			}
 
 			NativeRect monitorRect = GetCurrentMonitorPixelBounds(hwnd);
+			int targetWidth = Math.Max(100, monitorRect.Right - monitorRect.Left);
+			int targetHeight = Math.Max(100, monitorRect.Bottom - monitorRect.Top);
+			bool boundsMatch = GetWindowRect(hwnd, out NativeRect actualRect)
+				&& actualRect.Left == monitorRect.Left
+				&& actualRect.Top == monitorRect.Top
+				&& (actualRect.Right - actualRect.Left) == targetWidth
+				&& (actualRect.Bottom - actualRect.Top) == targetHeight;
+
+			uint flags = SwpNoOwnerZOrder;
+			if (boundsMatch) {
+				flags |= SwpNoMove | SwpNoSize;
+			}
+			if (styleChanged) {
+				flags |= SwpFrameChanged;
+			}
+
 			SetWindowPos(
 				hwnd,
 				0,
 				monitorRect.Left,
 				monitorRect.Top,
-				Math.Max(100, monitorRect.Right - monitorRect.Left),
-				Math.Max(100, monitorRect.Bottom - monitorRect.Top),
-				SwpNoOwnerZOrder | SwpFrameChanged);
+				targetWidth,
+				targetHeight,
+				flags);
 		} finally {
 			isTransitioningFullScreen = false;
 		}
@@ -499,7 +520,16 @@ public class WindowBase : Window {
 	private static extern nint GetActiveWindow();
 
 	[DllImport("user32.dll")]
+	private static extern nint SetActiveWindow(nint hWnd);
+
+	[DllImport("user32.dll")]
 	private static extern nint GetForegroundWindow();
+
+	[DllImport("user32.dll")]
+	private static extern nint GetWindow(nint hWnd, uint uCmd);
+
+	[DllImport("user32.dll", SetLastError = true)]
+	private static extern bool GetWindowRect(nint hWnd, out NativeRect lpRect);
 
 	[DllImport("user32.dll")]
 	private static extern bool IsChild(nint hWndParent, nint hWnd);
@@ -507,15 +537,43 @@ public class WindowBase : Window {
 	[DllImport("user32.dll")]
 	private static extern bool IsWindowVisible(nint hWnd);
 
-	public static void RestoreWindowKeyboardFocus(Window? window) {
+	private const uint GwOwner = 4;
+
+	public static bool IsOwnedByOrChildOf(nint ownerHwnd, nint targetHwnd) {
+		if (ownerHwnd == 0 || targetHwnd == 0 || ownerHwnd == targetHwnd) {
+			return false;
+		}
+		if (IsChild(ownerHwnd, targetHwnd)) {
+			return true;
+		}
+		nint current = targetHwnd;
+		for (int depth = 0; depth < 16 && current != 0; depth++) {
+			nint owner = GetWindow(current, GwOwner);
+			if (owner == ownerHwnd) {
+				return true;
+			}
+			if (owner != 0 && IsChild(ownerHwnd, owner)) {
+				return true;
+			}
+			current = owner;
+		}
+		return false;
+	}
+
+	public static void RestoreWindowKeyboardFocus(Window? window, bool reclaimFromOwnedWindow = false) {
 		if (window is WindowBase windowBase) {
-			windowBase.EnsureValidKeyboardFocus();
+			windowBase.EnsureValidKeyboardFocus(reclaimFromOwnedWindow);
 		} else if (window is { IsVisible: true }) {
+			if (reclaimFromOwnedWindow) {
+				window.Activate();
+			}
 			window.Focus();
 		}
 	}
 
-	public void EnsureValidKeyboardFocus() {
+	public void EnsureValidKeyboardFocus() => EnsureValidKeyboardFocus(reclaimFromOwnedWindow: false);
+
+	public void EnsureValidKeyboardFocus(bool reclaimFromOwnedWindow) {
 		if (!IsVisible || PresentationSource.FromVisual(this) is not HwndSource { IsDisposed: false } source) {
 			return;
 		}
@@ -525,16 +583,38 @@ public class WindowBase : Window {
 		}
 
 		nint win32Focus = GetFocus();
-		bool hasStrandedChildFocus = win32Focus != 0 && win32Focus != hwnd && IsChild(hwnd, win32Focus) && !IsWindowVisible(win32Focus);
-		bool windowIsActiveOnThread = IsActive || GetActiveWindow() == hwnd || GetForegroundWindow() == hwnd;
+		nint activeHwnd = GetActiveWindow();
+		nint foregroundHwnd = GetForegroundWindow();
 
-		if (hasStrandedChildFocus || (win32Focus == 0 && windowIsActiveOnThread)) {
+		bool focusIsOwnedOrChild = win32Focus != 0 && win32Focus != hwnd && IsOwnedByOrChildOf(hwnd, win32Focus);
+		bool activeIsOwnedOrChild = activeHwnd != 0 && activeHwnd != hwnd && IsOwnedByOrChildOf(hwnd, activeHwnd);
+		bool foregroundIsOwnedOrChild = foregroundHwnd != 0 && foregroundHwnd != hwnd && IsOwnedByOrChildOf(hwnd, foregroundHwnd);
+
+		bool anotherWindowOnOurThreadIsActive = activeHwnd != 0 && activeHwnd != hwnd && !activeIsOwnedOrChild;
+		bool otherWindowHasForeground = foregroundHwnd != 0 && foregroundHwnd != hwnd && !foregroundIsOwnedOrChild;
+
+		bool hasStrandedOwnedOrChildFocus = !anotherWindowOnOurThreadIsActive
+			&& ((focusIsOwnedOrChild && (!IsWindowVisible(win32Focus) || reclaimFromOwnedWindow))
+				|| (activeIsOwnedOrChild && (!IsWindowVisible(activeHwnd) || reclaimFromOwnedWindow)));
+
+		bool windowIsActiveOnThread = !anotherWindowOnOurThreadIsActive
+			&& (IsActive
+				|| activeHwnd == hwnd
+				|| activeIsOwnedOrChild
+				|| foregroundHwnd == hwnd
+				|| foregroundIsOwnedOrChild
+				|| (reclaimFromOwnedWindow && !otherWindowHasForeground && activeHwnd == 0));
+
+		if (hasStrandedOwnedOrChildFocus || (win32Focus == 0 && windowIsActiveOnThread)) {
+			if (activeHwnd != hwnd && (activeIsOwnedOrChild || (!otherWindowHasForeground && windowIsActiveOnThread))) {
+				SetActiveWindow(hwnd);
+			}
 			SetFocus(hwnd);
 			win32Focus = GetFocus();
 		}
 
 		DependencyObject? currentFocused = Keyboard.FocusedElement as DependencyObject;
-		if (ShortcutInputGuard.IsLiveInputElement(currentFocused) && !hasStrandedChildFocus) {
+		if (ShortcutInputGuard.IsLiveInputElement(currentFocused) && !hasStrandedOwnedOrChildFocus && win32Focus == hwnd) {
 			return;
 		}
 
@@ -588,7 +668,7 @@ public class WindowBase : Window {
 			return;
 		}
 		nint win32Focus = GetFocus();
-		if (win32Focus == 0 || (win32Focus != WindowHandle && IsChild(WindowHandle, win32Focus) && !IsWindowVisible(win32Focus))) {
+		if (win32Focus == 0 || (win32Focus != WindowHandle && IsOwnedByOrChildOf(WindowHandle, win32Focus) && !IsWindowVisible(win32Focus))) {
 			EnsureValidKeyboardFocus();
 		}
 	}
@@ -640,7 +720,7 @@ public class WindowBase : Window {
 		}
 
 		if (!ShortcutInputGuard.IsLiveInputElement(Keyboard.FocusedElement as DependencyObject)
-			|| (WindowHandle != 0 && GetFocus() is nint f && (f == 0 || (f != WindowHandle && IsChild(WindowHandle, f) && !IsWindowVisible(f))))) {
+			|| (WindowHandle != 0 && GetFocus() is nint f && (f == 0 || (f != WindowHandle && IsOwnedByOrChildOf(WindowHandle, f) && !IsWindowVisible(f))))) {
 			EnsureValidKeyboardFocus();
 		}
 	}

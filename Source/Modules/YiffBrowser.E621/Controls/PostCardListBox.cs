@@ -27,6 +27,7 @@ public class PostCardListBox : VariableSizedWrapGridView {
 	private ScrollViewer? scrollViewer;
 	private int keyboardCursorIndex = -1;
 	private PostCardListBoxItem? activeCursorContainer;
+	private bool pendingFocusOnContainerGenerated;
 	private bool refreshVisibilityScheduled;
 
 	public ScrollViewer? ScrollViewer => scrollViewer;
@@ -46,6 +47,7 @@ public class PostCardListBox : VariableSizedWrapGridView {
 		};
 		ItemContainerGenerator.StatusChanged += (_, _) => {
 			if (ItemContainerGenerator.Status == GeneratorStatus.ContainersGenerated) {
+				TrySyncDeferredCursorContainer();
 				ScheduleRefreshDownloadVisibility();
 			}
 		};
@@ -97,6 +99,7 @@ public class PostCardListBox : VariableSizedWrapGridView {
 	}
 
 	public void ClearKeyboardCursor() {
+		pendingFocusOnContainerGenerated = false;
 		if (activeCursorContainer != null) {
 			activeCursorContainer.IsKeyboardCursor = false;
 			activeCursorContainer = null;
@@ -196,6 +199,7 @@ public class PostCardListBox : VariableSizedWrapGridView {
 
 		keyboardCursorIndex = index;
 		if (ItemContainerGenerator.ContainerFromIndex(index) is PostCardListBoxItem container) {
+			pendingFocusOnContainerGenerated = false;
 			container.IsKeyboardCursor = true;
 			activeCursorContainer = container;
 			if (bringIntoView) {
@@ -203,6 +207,29 @@ public class PostCardListBox : VariableSizedWrapGridView {
 			}
 			if (focusContainer) {
 				container.Focus();
+				Keyboard.Focus(container);
+			}
+		} else {
+			pendingFocusOnContainerGenerated = focusContainer;
+		}
+	}
+
+	private void TrySyncDeferredCursorContainer() {
+		if (keyboardCursorIndex < 0 || keyboardCursorIndex >= Items.Count) {
+			pendingFocusOnContainerGenerated = false;
+			return;
+		}
+		if (ItemContainerGenerator.ContainerFromIndex(keyboardCursorIndex) is PostCardListBoxItem container) {
+			bool shouldFocus = pendingFocusOnContainerGenerated;
+			pendingFocusOnContainerGenerated = false;
+			if (activeCursorContainer != null && !ReferenceEquals(activeCursorContainer, container)) {
+				activeCursorContainer.IsKeyboardCursor = false;
+			}
+			container.IsKeyboardCursor = true;
+			activeCursorContainer = container;
+			if (shouldFocus) {
+				container.Focus();
+				Keyboard.Focus(container);
 			}
 		}
 	}

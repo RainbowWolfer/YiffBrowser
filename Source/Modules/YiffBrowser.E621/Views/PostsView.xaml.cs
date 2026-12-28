@@ -70,6 +70,21 @@ internal partial class PostsView : UserControl, IPostTabContent {
 	private void OnPaginationOpenPageInNewTabRequested(int page, bool activate) =>
 		viewModel.OpenSpecificPageInNewTab(page, activate);
 
+	private void PaginationButtonPopup_Closed(object? sender, EventArgs e) {
+		_ = Dispatcher.BeginInvoke(() => {
+			if (!ShortcutInputGuard.IsLiveInputElement(Keyboard.FocusedElement as DependencyObject)) {
+				YiffBrowser.BaseFramework.Controls.WindowBase.RestoreWindowKeyboardFocus(
+					Window.GetWindow(this),
+					reclaimFromOwnedWindow: true);
+			}
+			if (!viewModel.CurrentHasPost
+				&& !ShortcutInputGuard.IsTextInputElement(Keyboard.FocusedElement as DependencyObject)
+				&& LeftHandNavigationHelper.FindOpenContextMenu() == null) {
+				PostsListBox.EnsureKeyboardCursor(bringIntoView: false, focusContainer: true);
+			}
+		}, DispatcherPriority.Input);
+	}
+
 	private void PageStatsPopup_Opened(object? sender, EventArgs e) {
 		if (PageStatsPopup?.Child is FrameworkElement child && PageStatsButton != null) {
 			child.UpdateLayout();
@@ -2765,16 +2780,44 @@ internal class PostsViewModel(
 	public void QuitPostDetailView() {
 		E621Post? leaving = CurrentPost;
 		CurrentPost = null;
-		if (leaving != null) {
+		ScheduleRestoreGridFocusAfterDetailExit(leaving);
+	}
+
+	private void ScheduleRestoreGridFocusAfterDetailExit(E621Post? leaving) {
+		if (DispatcherService?.Dispatcher is not { } dispatcher) {
+			return;
+		}
+
+		void ApplyFocus(bool bringIntoView, bool guardExistingInput) {
+			if (disposed || CurrentPost != null || PostsListBoxService?.Object is not { } listBox) {
+				return;
+			}
+			if (guardExistingInput
+				&& (ShortcutInputGuard.IsTextInputElement(Keyboard.FocusedElement as DependencyObject)
+					|| LeftHandNavigationHelper.FindOpenContextMenu() != null)) {
+				return;
+			}
+
+			YiffBrowser.BaseFramework.Controls.WindowBase.RestoreWindowKeyboardFocus(
+				Window.GetWindow(listBox),
+				reclaimFromOwnedWindow: true);
+
+			if (listBox.IsVisible) {
+				listBox.UpdateLayout();
+			}
+
 			PostCardControl? item = FindCard(leaving);
-			if (item != null && PostsListBoxService?.Object is { } listBox) {
-				DispatcherService?.Dispatcher.BeginInvoke(() => {
-					if (!disposed && CurrentPost == null) {
-						listBox.SetKeyboardCursorToItem(item, bringIntoView: true, focusContainer: true);
-					}
-				}, DispatcherPriority.Loaded);
+			if (item != null) {
+				listBox.SetKeyboardCursorToItem(item, bringIntoView: bringIntoView, focusContainer: true);
+			} else if (!listBox.EnsureKeyboardCursor(bringIntoView: false, focusContainer: true) && listBox.IsVisible) {
+				listBox.Focusable = true;
+				listBox.Focus();
+				Keyboard.Focus(listBox);
 			}
 		}
+
+		_ = dispatcher.BeginInvoke(() => ApplyFocus(bringIntoView: true, guardExistingInput: false), DispatcherPriority.Loaded);
+		_ = dispatcher.BeginInvoke(() => ApplyFocus(bringIntoView: false, guardExistingInput: true), DispatcherPriority.Input);
 	}
 
 	internal PostCardControl? GetFocusedPostCard() {

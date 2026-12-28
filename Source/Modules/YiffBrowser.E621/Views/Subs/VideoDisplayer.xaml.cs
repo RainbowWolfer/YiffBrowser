@@ -1141,33 +1141,47 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	private static extern nint GetFocus();
 
 	[DllImport("user32.dll")]
-	private static extern bool IsChild(nint hWndParent, nint hWnd);
+	private static extern nint GetActiveWindow();
+
+	[DllImport("user32.dll")]
+	private static extern nint GetForegroundWindow();
 
 	private Window? ResolveHostWindow() =>
 		Window.GetWindow(this) ?? subscribedHostWindow ?? lastKnownHostWindow ?? FlyleafHost.Owner;
 
-	private void ReclaimFocusFromFlyleafIfNeeded(Window? hostOverride = null) {
+	private bool DoesFlyleafOwnFocusOrActivation() {
+		nint surfaceHwnd = FlyleafHost.SurfaceHandle;
+		nint overlayHwnd = FlyleafHost.OverlayHandle;
+		bool MatchesFlyleaf(nint target) =>
+			target != 0
+			&& ((surfaceHwnd != 0 && (target == surfaceHwnd || WindowBase.IsOwnedByOrChildOf(surfaceHwnd, target)))
+				|| (overlayHwnd != 0 && (target == overlayHwnd || WindowBase.IsOwnedByOrChildOf(overlayHwnd, target))));
+
+		if (MatchesFlyleaf(GetFocus()) || MatchesFlyleaf(GetActiveWindow()) || MatchesFlyleaf(GetForegroundWindow())) {
+			return true;
+		}
+		return FlyleafHost.Surface?.IsActive == true
+			|| FlyleafHost.Overlay?.IsActive == true
+			|| FlyleafHost.Surface?.IsKeyboardFocusWithin == true
+			|| FlyleafHost.Overlay?.IsKeyboardFocusWithin == true;
+	}
+
+	private void ReclaimFocusFromFlyleafIfNeeded(Window? hostOverride = null, bool forceIfNullFocus = false) {
 		Window? hostWindow = hostOverride ?? ResolveHostWindow();
 		if (hostWindow == null) {
 			return;
 		}
 		nint focusedHwnd = GetFocus();
-		nint surfaceHwnd = FlyleafHost.SurfaceHandle;
-		nint overlayHwnd = FlyleafHost.OverlayHandle;
-		bool flyleafOwnsWin32Focus = focusedHwnd != 0
-			&& ((surfaceHwnd != 0 && (focusedHwnd == surfaceHwnd || IsChild(surfaceHwnd, focusedHwnd)))
-				|| (overlayHwnd != 0 && (focusedHwnd == overlayHwnd || IsChild(overlayHwnd, focusedHwnd))));
-		bool flyleafOwnsWpfFocus = FlyleafHost.Surface?.IsKeyboardFocusWithin == true
-			|| FlyleafHost.Overlay?.IsKeyboardFocusWithin == true;
-		bool nullFocusOnActiveHost = focusedHwnd == 0 && hostWindow.IsActive;
-		if (flyleafOwnsWin32Focus || flyleafOwnsWpfFocus || nullFocusOnActiveHost) {
-			WindowBase.RestoreWindowKeyboardFocus(hostWindow);
+		bool flyleafOwnsFocus = DoesFlyleafOwnFocusOrActivation();
+		bool nullFocus = focusedHwnd == 0 && (forceIfNullFocus || hostWindow.IsActive);
+		if (flyleafOwnsFocus || nullFocus) {
+			WindowBase.RestoreWindowKeyboardFocus(hostWindow, reclaimFromOwnedWindow: true);
 		}
 	}
 
 	private void FlyleafWindow_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) {
 		if (sender is Window { IsVisible: false }) {
-			ReclaimFocusFromFlyleafIfNeeded();
+			ReclaimFocusFromFlyleafIfNeeded(forceIfNullFocus: true);
 		}
 	}
 
@@ -1460,10 +1474,19 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 
 	private void HideSurface(Window? hostOverride = null) {
 		try {
-			ReclaimFocusFromFlyleafIfNeeded(hostOverride);
+			Window? hostWindow = hostOverride ?? ResolveHostWindow();
+			bool hadFlyleafFocus = DoesFlyleafOwnFocusOrActivation();
+			if (hadFlyleafFocus && hostWindow != null) {
+				WindowBase.RestoreWindowKeyboardFocus(hostWindow, reclaimFromOwnedWindow: true);
+			}
 			FlyleafHost.Overlay?.Hide();
 			FlyleafHost.Surface?.Hide();
-			ReclaimFocusFromFlyleafIfNeeded(hostOverride);
+			if (hostWindow != null && (hadFlyleafFocus || DoesFlyleafOwnFocusOrActivation() || GetFocus() == 0)) {
+				WindowBase.RestoreWindowKeyboardFocus(hostWindow, reclaimFromOwnedWindow: true);
+				_ = hostWindow.Dispatcher.BeginInvoke(() => {
+					WindowBase.RestoreWindowKeyboardFocus(hostWindow, reclaimFromOwnedWindow: true);
+				}, DispatcherPriority.Input);
+			}
 		} catch (Exception ex) {
 			Debug.WriteLine(ex.Message);
 		}

@@ -592,7 +592,9 @@ internal sealed class E621ShortcutDispatcher {
 				if (imageDisplayer?.TryEndReadingNote() == true) {
 					return true;
 				}
+				ClearRegionHighlight();
 				postDetailVm.ParentViewModel?.QuitPostDetailView();
+				_ = mainView.Dispatcher.BeginInvoke(() => EnsureMainContentFocusWhenStranded(vm), DispatcherPriority.Input);
 				return true;
 			}
 			if (matchesAction(ShortcutActions.NavContextMenu)) {
@@ -1354,6 +1356,21 @@ internal sealed class E621ShortcutDispatcher {
 		mainView.Focusable = true;
 		mainView.Focus();
 		Keyboard.Focus(mainView);
+	}
+
+	internal void EnsureMainContentFocusWhenStranded(E621MainViewModel vm) {
+		if (activeRegionHighlight != null && !ShortcutInputGuard.IsLiveInputElement(activeRegionHighlight)) {
+			ClearRegionHighlight();
+		}
+		if (LeftHandNavigationHelper.FindOpenContextMenu() != null) {
+			return;
+		}
+		DependencyObject? focused = Keyboard.FocusedElement as DependencyObject;
+		if (!ShortcutInputGuard.IsLiveInputElement(focused)
+			|| ReferenceEquals(focused, hookedWindow)
+			|| ReferenceEquals(focused, mainView)) {
+			FocusMainContent(vm);
+		}
 	}
 
 	private static PostDetailView? ResolveActiveDetailView(PostsView? activePostsView, RelationsGraphView? activeRelationsView) {
