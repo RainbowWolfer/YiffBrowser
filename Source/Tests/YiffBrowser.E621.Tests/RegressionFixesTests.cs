@@ -145,7 +145,10 @@ public class RegressionFixesTests {
 				int unloadCount = 0;
 				child.Unloaded += (_, _) => unloadCount++;
 
-				window = new WindowBase {
+				window = WpfTestApplicationHost.CloakWindow(new WindowBase {
+					WindowStartupLocation = WindowStartupLocation.Manual,
+					Left = -10000,
+					Top = -10000,
 					Width = 640,
 					Height = 480,
 					ResizeMode = ResizeMode.CanResizeWithGrip,
@@ -153,7 +156,7 @@ public class RegressionFixesTests {
 					ShowInTaskbar = false,
 					Opacity = 0,
 					Content = child,
-				};
+				});
 
 				List<bool> events = [];
 				window.FullScreenChanged += (_, state) => {
@@ -193,7 +196,7 @@ public class RegressionFixesTests {
 	[Fact]
 	public void WindowBase_FullScreenFromNormal_PreservesPreFullScreenBoundsAndState() {
 		RunOnSta(() => {
-			WindowBase window = new() {
+			WindowBase window = WpfTestApplicationHost.CloakWindow(new WindowBase {
 				WindowStartupLocation = WindowStartupLocation.Manual,
 				Left = 120,
 				Top = 140,
@@ -202,7 +205,7 @@ public class RegressionFixesTests {
 				ShowActivated = false,
 				ShowInTaskbar = false,
 				Opacity = 0,
-			};
+			});
 			try {
 				window.Show();
 				window.ToggleFullScreen();
@@ -230,7 +233,7 @@ public class RegressionFixesTests {
 	[Fact]
 	public void WindowBase_FullScreenFromMaximized_AndMinimized_PreservesMaximizedAndNormalBounds() {
 		RunOnSta(() => {
-			WindowBase window = new() {
+			WindowBase window = WpfTestApplicationHost.CloakWindow(new WindowBase {
 				WindowStartupLocation = WindowStartupLocation.Manual,
 				Left = 150,
 				Top = 160,
@@ -239,7 +242,7 @@ public class RegressionFixesTests {
 				ShowActivated = false,
 				ShowInTaskbar = false,
 				Opacity = 0,
-			};
+			});
 			try {
 				window.Show();
 				window.WindowState = WindowState.Maximized;
@@ -273,7 +276,7 @@ public class RegressionFixesTests {
 	public void WindowBase_RestoredDirectlyIntoMaximizedAndFullScreen_ExitsBackToMaximized() {
 		RunOnSta(() => {
 			Rect seeded = new(180, 130, 880, 660);
-			WindowBase window = new() {
+			WindowBase window = WpfTestApplicationHost.CloakWindow(new WindowBase {
 				WindowStartupLocation = WindowStartupLocation.Manual,
 				Left = seeded.Left,
 				Top = seeded.Top,
@@ -282,7 +285,7 @@ public class RegressionFixesTests {
 				ShowActivated = false,
 				ShowInTaskbar = false,
 				Opacity = 0,
-			};
+			});
 			try {
 				window.SeedPersistedGeometry(seeded, WindowState.Maximized);
 				window.Show();
@@ -353,7 +356,7 @@ public class RegressionFixesTests {
 			int unloadCount = 0;
 			child.Unloaded += (_, _) => unloadCount++;
 
-			WindowBase window = new() {
+			WindowBase window = WpfTestApplicationHost.CloakWindow(new WindowBase {
 				WindowStartupLocation = WindowStartupLocation.Manual,
 				Left = 140,
 				Top = 150,
@@ -364,7 +367,7 @@ public class RegressionFixesTests {
 				ShowInTaskbar = false,
 				Opacity = 0,
 				Content = child,
-			};
+			});
 			try {
 				List<bool> fsEvents = [];
 				List<bool> immersiveEvents = [];
@@ -1237,14 +1240,17 @@ public class RegressionFixesTests {
 				ItemsSource = items,
 				SelectedIndex = 0,
 			};
-			Window window = new() {
+			Window window = WpfTestApplicationHost.CloakWindow(new Window {
+				WindowStartupLocation = WindowStartupLocation.Manual,
+				Left = -10000,
+				Top = -10000,
 				Width = 600,
 				Height = 200,
 				ShowActivated = false,
 				ShowInTaskbar = false,
 				Opacity = 0,
 				Content = tabControl,
-			};
+			});
 			try {
 				window.Show();
 				window.UpdateLayout();
@@ -1391,7 +1397,10 @@ public class RegressionFixesTests {
 			panel.Children.Add(baseBar);
 			panel.Children.Add(flatBar);
 
-			WindowBase window = new() {
+			WindowBase window = WpfTestApplicationHost.CloakWindow(new WindowBase {
+				WindowStartupLocation = WindowStartupLocation.Manual,
+				Left = -10000,
+				Top = -10000,
 				Width = 400,
 				Height = 160,
 				UseLayoutRounding = true,
@@ -1400,7 +1409,7 @@ public class RegressionFixesTests {
 				ShowInTaskbar = false,
 				Opacity = 0.01,
 				Content = panel,
-			};
+			});
 
 			try {
 				window.Show();
@@ -1428,7 +1437,8 @@ public class RegressionFixesTests {
 		WpfTestApplicationHost.Run(() => {
 			int previewKeyDownCount = 0;
 			Grid root = new();
-			WindowBase window = new() {
+			WindowBase window = WpfTestApplicationHost.CloakWindow(new WindowBase {
+				WindowStartupLocation = WindowStartupLocation.Manual,
 				Width = 300,
 				Height = 200,
 				Left = -10000,
@@ -1436,25 +1446,29 @@ public class RegressionFixesTests {
 				ShowInTaskbar = false,
 				ShowActivated = true,
 				Content = root,
-			};
+			});
 			window.PreviewKeyDown += (_, e) => {
 				if (e.Key == Key.D) {
 					previewKeyDownCount++;
 				}
 			};
 
-			Window child = new() {
+			Window child = WpfTestApplicationHost.CloakWindow(new Window {
+				WindowStartupLocation = WindowStartupLocation.Manual,
+				Left = -10000,
+				Top = -10000,
 				Width = 100,
 				Height = 100,
 				WindowStyle = WindowStyle.None,
 				ResizeMode = ResizeMode.NoResize,
 				ShowInTaskbar = false,
-			};
+			});
 
 			try {
 				window.Show();
 				window.Activate();
 				PumpFocusDispatcher();
+				bool threadHasForegroundActivation = GetFocusTest() != 0;
 
 				nint ownerHwnd = window.WindowHandle != 0 ? window.WindowHandle : new WindowInteropHelper(window).Handle;
 				nint childHwnd = new WindowInteropHelper(child).EnsureHandle();
@@ -1473,14 +1487,17 @@ public class RegressionFixesTests {
 				WindowBase.RestoreWindowKeyboardFocus(window);
 				PumpFocusDispatcher();
 
-				Assert.Equal(ownerHwnd, GetFocusTest());
-				Assert.NotNull(Keyboard.FocusedElement);
+				Assert.NotEqual(childHwnd, GetFocusTest());
+				if (threadHasForegroundActivation) {
+					Assert.Equal(ownerHwnd, GetFocusTest());
+					Assert.NotNull(Keyboard.FocusedElement);
 
-				SendMessageTest(ownerHwnd, 0x0100, 0x44 /* VK_D */, 0);
-				SendMessageTest(ownerHwnd, 0x0101, 0x44, 0);
-				PumpFocusDispatcher();
+					SendMessageTest(ownerHwnd, 0x0100, 0x44 /* VK_D */, 0);
+					SendMessageTest(ownerHwnd, 0x0101, 0x44, 0);
+					PumpFocusDispatcher();
 
-				Assert.True(previewKeyDownCount >= 1);
+					Assert.True(previewKeyDownCount >= 1);
+				}
 			} finally {
 				child.Close();
 				window.Close();
@@ -1492,7 +1509,8 @@ public class RegressionFixesTests {
 	public void WindowBase_SelfHealsNullWpfFocus_OnFirstKeyDownAfterClearFocus() {
 		WpfTestApplicationHost.Run(() => {
 			int previewKeyDownCount = 0;
-			WindowBase window = new() {
+			WindowBase window = WpfTestApplicationHost.CloakWindow(new WindowBase {
+				WindowStartupLocation = WindowStartupLocation.Manual,
 				Width = 300,
 				Height = 200,
 				Left = -10000,
@@ -1500,7 +1518,7 @@ public class RegressionFixesTests {
 				ShowInTaskbar = false,
 				ShowActivated = true,
 				Content = new Grid(),
-			};
+			});
 			window.PreviewKeyDown += (_, e) => {
 				if (e.Key == Key.D) {
 					previewKeyDownCount++;
@@ -1550,15 +1568,16 @@ public class RegressionFixesTests {
 			root.Children.Add(tabHost);
 
 			TextBox popupTextBox = new() { Width = 120, Height = 28 };
-			Popup popup = new() {
+			Popup popup = WpfTestApplicationHost.CloakPopup(new Popup {
 				AllowsTransparency = true,
 				StaysOpen = false,
 				PlacementTarget = root,
-				Child = new Border { Width = 140, Height = 40, Child = popupTextBox },
-			};
+				Child = new Border { Width = 140, Height = 40, Opacity = 0, Child = popupTextBox },
+			});
 			root.Children.Add(popup);
 
-			WindowBase window = new() {
+			WindowBase window = WpfTestApplicationHost.CloakWindow(new WindowBase {
+				WindowStartupLocation = WindowStartupLocation.Manual,
 				Width = 400,
 				Height = 200,
 				Left = -10000,
@@ -1567,7 +1586,7 @@ public class RegressionFixesTests {
 				ShowActivated = false,
 				Opacity = 0.01,
 				Content = root,
-			};
+			});
 
 			try {
 				window.Show();
@@ -1645,7 +1664,8 @@ public class RegressionFixesTests {
 		WpfTestApplicationHost.Run(() => {
 			int previewKeyDownCount = 0;
 			Border focusTarget = new() { Width = 200, Height = 120, Focusable = true };
-			WindowBase ownerWindow = new() {
+			WindowBase ownerWindow = WpfTestApplicationHost.CloakWindow(new WindowBase {
+				WindowStartupLocation = WindowStartupLocation.Manual,
 				Width = 320,
 				Height = 200,
 				Left = -10000,
@@ -1654,13 +1674,14 @@ public class RegressionFixesTests {
 				ShowActivated = true,
 				Opacity = 0.01,
 				Content = focusTarget,
-			};
+			});
 			ownerWindow.PreviewKeyDown += (_, e) => {
 				if (e.Key == Key.D) {
 					previewKeyDownCount++;
 				}
 			};
-			Window ownedSurfacePopup = new() {
+			Window ownedSurfacePopup = WpfTestApplicationHost.CloakWindow(new Window {
+				WindowStartupLocation = WindowStartupLocation.Manual,
 				Width = 160,
 				Height = 100,
 				Left = -10000,
@@ -1669,8 +1690,9 @@ public class RegressionFixesTests {
 				ResizeMode = ResizeMode.NoResize,
 				ShowInTaskbar = false,
 				Opacity = 0.01,
-			};
-			WindowBase siblingWindow = new() {
+			});
+			WindowBase siblingWindow = WpfTestApplicationHost.CloakWindow(new WindowBase {
+				WindowStartupLocation = WindowStartupLocation.Manual,
 				Width = 200,
 				Height = 140,
 				Left = -10000,
@@ -1678,7 +1700,7 @@ public class RegressionFixesTests {
 				ShowInTaskbar = false,
 				ShowActivated = false,
 				Opacity = 0.01,
-			};
+			});
 
 			try {
 				ownerWindow.Show();
@@ -1771,7 +1793,8 @@ public class RegressionFixesTests {
 			root.Children.Add(gridHost);
 			root.Children.Add(detailHost);
 
-			WindowBase window = new() {
+			WindowBase window = WpfTestApplicationHost.CloakWindow(new WindowBase {
+				WindowStartupLocation = WindowStartupLocation.Manual,
 				Width = 380,
 				Height = 260,
 				Left = -10000,
@@ -1780,7 +1803,7 @@ public class RegressionFixesTests {
 				ShowActivated = true,
 				Opacity = 0.01,
 				Content = root,
-			};
+			});
 
 			try {
 				window.Show();

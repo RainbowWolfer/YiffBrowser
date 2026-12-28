@@ -97,14 +97,16 @@ public class SlidePanelTests {
 				posts.Add(CreateTestPost(1000 + i, "png"));
 			}
 
-			Window hostWindow = new() {
+			Window hostWindow = WpfTestApplicationHost.CloakWindow(new Window {
 				Width = 960,
 				Height = 140,
 				WindowStyle = WindowStyle.None,
+				WindowStartupLocation = WindowStartupLocation.Manual,
+				ShowActivated = false,
 				ShowInTaskbar = false,
 				Left = -10000,
 				Top = -10000,
-			};
+			});
 			hostWindow.Resources.MergedDictionaries.Add(theme);
 
 			try {
