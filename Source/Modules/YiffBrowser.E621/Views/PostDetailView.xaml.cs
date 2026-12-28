@@ -1,4 +1,4 @@
-﻿using DevExpress.Mvvm;
+using DevExpress.Mvvm;
 using RW.Base.WPF.ViewModelServices;
 using RW.Common.WPF.Helpers;
 using RW.Common.WPF.Utilities.Timers;
@@ -993,7 +993,9 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 
 	protected override void OnInitializeInRuntime() {
 		base.OnInitializeInRuntime();
-		ApplyLayoutState(appProfileService.Model.PostDetailLayout);
+		if (appProfileService?.Model != null) {
+			ApplyLayoutState(appProfileService.Model.PostDetailLayout);
+		}
 		AttachLayoutListeners();
 		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
 			LocalizationService.Instance,
@@ -1151,15 +1153,19 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		}
 
 		ParentViewModel = postsViewModel;
+		AttachUserService();
+		AttachTagListsService();
+		AttachShowNotesPreference();
 		ParentViewModel.AttachDetailViewModel(this);
 		ParentViewModel.CurrentPostChanged += PostsViewModel_CurrentPostChanged;
 		ParentViewModel.SelectionChanged += PostsViewModel_SelectionChanged;
 		ParentViewModel.PropertyChanged += ParentViewModel_PropertyChanged;
-		AttachUserService();
-		AttachTagListsService();
-		AttachShowNotesPreference();
+		Post = postsViewModel.CurrentPost;
 		RefreshHighlights();
 		RaiseInteractionCommands();
+		if (Post != null) {
+			Focus();
+		}
 	}
 
 	private void AttachShowNotesPreference() {
@@ -1205,12 +1211,18 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 			return;
 		}
 
-		tagListsService = TagListsService.Get(ParentViewModel.ModuleType);
-		tagListsService.Changed += OnTagListsChanged;
-		hiddenPostsService = HiddenPostsService.Get(ParentViewModel.ModuleType);
-		hiddenPostsService.Changed += OnHiddenPostsChanged;
-		exemptPostsService = ExemptPostsService.Get(ParentViewModel.ModuleType);
-		exemptPostsService.Changed += OnExemptPostsChanged;
+		tagListsService = TagListsService.TryGet(ParentViewModel.ModuleType);
+		if (tagListsService != null) {
+			tagListsService.Changed += OnTagListsChanged;
+		}
+		hiddenPostsService = HiddenPostsService.TryGet(ParentViewModel.ModuleType);
+		if (hiddenPostsService != null) {
+			hiddenPostsService.Changed += OnHiddenPostsChanged;
+		}
+		exemptPostsService = ExemptPostsService.TryGet(ParentViewModel.ModuleType);
+		if (exemptPostsService != null) {
+			exemptPostsService.Changed += OnExemptPostsChanged;
+		}
 	}
 
 	private void DetachTagListsService() {
@@ -1240,7 +1252,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		RaisePropertyChanged(() => ExemptPostMenuHeader);
 	}
 
-	public bool IsCurrentPostExempt => Post != null && ParentViewModel != null && ExemptPostsService.Get(ParentViewModel.ModuleType).IsExempt(Post.ID);
+	public bool IsCurrentPostExempt => Post != null && ParentViewModel != null && ExemptPostsService.TryGet(ParentViewModel.ModuleType)?.IsExempt(Post.ID) == true;
 	public string ExemptPostMenuHeader => LocalizationService.Instance.GetString(
 		IsCurrentPostExempt ? LocKeys.E621_Posts_UnexemptPost : LocKeys.E621_Posts_ExemptPost);
 
@@ -1252,7 +1264,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		}
 	}
 
-	public bool IsCurrentPostHidden => Post != null && ParentViewModel != null && HiddenPostsService.Get(ParentViewModel.ModuleType).IsHidden(Post.ID);
+	public bool IsCurrentPostHidden => Post != null && ParentViewModel != null && HiddenPostsService.TryGet(ParentViewModel.ModuleType)?.IsHidden(Post.ID) == true;
 	public string HidePostMenuHeader => LocalizationService.Instance.GetString(
 		IsCurrentPostHidden ? LocKeys.E621_Posts_UnhidePost : LocKeys.E621_Posts_HidePost);
 
@@ -1268,8 +1280,8 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 		MatchedHighlights.Clear();
 		ToolbarPreviewHighlights.Clear();
 
-		if (Post != null && ParentViewModel != null) {
-			PostTagAppearance appearance = TagListsService.Get(ParentViewModel.ModuleType).Evaluate(Post);
+		if (Post != null && ParentViewModel != null && TagListsService.TryGet(ParentViewModel.ModuleType) is { } lists) {
+			PostTagAppearance appearance = lists.Evaluate(Post);
 			foreach (HighlightBadge badge in appearance.Highlights) {
 				MatchedHighlights.Add(badge);
 				if (ToolbarPreviewHighlights.Count < 3) {
@@ -1284,7 +1296,7 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 	}
 
 	private void AttachUserService() {
-		if (ParentViewModel == null) {
+		if (ParentViewModel == null || RW.Base.WPF.Extensions.IoC.Container == null) {
 			return;
 		}
 
@@ -1320,12 +1332,15 @@ internal class PostDetailViewModel(IVideoControlsService videoControlsService, I
 	public void EnsureRightDockVisible() => RightSideGrid.IsExpanded = true;
 
 	public void Focus() => DispatcherService?.Dispatcher.BeginInvoke(() => {
-		if (UserControlService?.Object is PostDetailView detailView) {
+		if (UserControlService?.Object is not { IsVisible: true } root) {
+			return;
+		}
+		if (root is PostDetailView detailView) {
 			detailView.CenterRegionHost.Focusable = true;
 			detailView.CenterRegionHost.Focus();
 			Keyboard.Focus(detailView.CenterRegionHost);
 		} else {
-			UserControlService?.Object?.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+			root.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
 		}
 	}, DispatcherPriority.Loaded);
 

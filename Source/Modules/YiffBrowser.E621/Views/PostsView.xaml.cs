@@ -47,8 +47,8 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		InitializeComponent();
 
 		viewModel = IoC.Resolve<PostsViewModel>()!;
-		viewModel.Initialize(postTabItem);
 		DataContext = viewModel;
+		viewModel.Initialize(postTabItem);
 
 		Pagination.OpenPageInNewTabRequested += OnPaginationOpenPageInNewTabRequested;
 		PostsListBox.NearBottomScrolled += OnPostsListBoxNearBottomScrolled;

@@ -1467,6 +1467,45 @@ public class RegressionFixesTests {
 		});
 	}
 
+	[Fact]
+	public void PostDetailViewModel_SyncsPreloadedCurrentPost_OnDeferredParentAttachment() {
+		RunOnSta(() => {
+			PostsViewModel postsVm = (PostsViewModel)RuntimeHelpers.GetUninitializedObject(typeof(PostsViewModel));
+			E621Post preloadedPost = new() {
+				ID = 5257793,
+				Rating = E621Rating.Safe,
+				File = new Models.E621.File {
+					Ext = "png",
+					Width = 1920,
+					Height = 1080,
+					URL = "https://static1.e926.net/data/aa/bb/5257793.png",
+				},
+			};
+
+			// Simulate middle-clicking a post card to open a background single-post tab:
+			// CurrentPost is populated while PostDetailView is still unmounted in the background tab.
+			postsVm.CurrentPost = preloadedPost;
+			Assert.Same(preloadedPost, postsVm.CurrentPost);
+
+			PostDetailViewModel detailVm = new(null!, null!);
+			Assert.Null(detailVm.Post);
+			Assert.Equal(PostDisplayType.Unknown, detailVm.DisplayType);
+
+			// Simulate selecting the background tab for the first time so ViewModelExtensions.ParentViewModel binds.
+			((ISupportParentViewModel)detailVm).ParentViewModel = postsVm;
+
+			Assert.Same(postsVm, detailVm.ParentViewModel);
+			Assert.Same(preloadedPost, detailVm.Post);
+			Assert.Equal(PostDisplayType.Image, detailVm.DisplayType);
+
+			// Detaching clears Post cleanly.
+			((ISupportParentViewModel)detailVm).ParentViewModel = null;
+			Assert.Null(detailVm.ParentViewModel);
+			Assert.Null(detailVm.Post);
+			Assert.Equal(PostDisplayType.Unknown, detailVm.DisplayType);
+		});
+	}
+
 	private static void PumpFocusDispatcher() {
 		DispatcherFrame frame = new();
 		Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => frame.Continue = false));
