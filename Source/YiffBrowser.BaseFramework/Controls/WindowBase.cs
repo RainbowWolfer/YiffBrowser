@@ -204,7 +204,7 @@ public class WindowBase : Window {
 						monitorRect.Top,
 						Math.Max(100, monitorRect.Right - monitorRect.Left),
 						Math.Max(100, monitorRect.Bottom - monitorRect.Top),
-						SwpNoOwnerZOrder | SwpFrameChanged);
+						(ShowActivated ? 0u : SwpNoActivate | SwpNoZOrder) | SwpNoOwnerZOrder | SwpFrameChanged);
 				} else {
 					usedNativeFullScreen = false;
 					savedWindowState = WindowState;
@@ -224,7 +224,7 @@ public class WindowBase : Window {
 					Height = monitorDipBounds.Height;
 				}
 
-				if (IsVisible) {
+				if (IsVisible && ShowActivated) {
 					Activate();
 				}
 				transitioned = true;
@@ -241,7 +241,9 @@ public class WindowBase : Window {
 						WindowPlacement restore = savedPlacement;
 						restore.Length = Marshal.SizeOf<WindowPlacement>();
 						if (restore.ShowCmd == SwShowMinimized) {
-							restore.ShowCmd = SwShowNormal;
+							restore.ShowCmd = ShowActivated ? SwShowNormal : SwShowNoActivate;
+						} else if (!ShowActivated && restore.ShowCmd == SwShowNormal) {
+							restore.ShowCmd = SwShowNoActivate;
 						}
 						SetWindowPlacement(hwnd, ref restore);
 					}
@@ -253,7 +255,7 @@ public class WindowBase : Window {
 						0,
 						0,
 						0,
-						SwpNoMove | SwpNoSize | SwpNoZOrder | SwpNoOwnerZOrder | SwpFrameChanged);
+						(ShowActivated ? 0u : SwpNoActivate) | SwpNoMove | SwpNoSize | SwpNoZOrder | SwpNoOwnerZOrder | SwpFrameChanged);
 					WindowFrameTheme.Apply(hwnd, WindowFrameTheme.IsDark());
 				} else {
 					usedNativeFullScreen = false;
@@ -277,7 +279,7 @@ public class WindowBase : Window {
 					lastNormalBounds = preFullScreenNormalBounds;
 				}
 
-				if (IsVisible) {
+				if (IsVisible && ShowActivated) {
 					Activate();
 				}
 				transitioned = true;
@@ -333,7 +335,7 @@ public class WindowBase : Window {
 				&& (actualRect.Right - actualRect.Left) == targetWidth
 				&& (actualRect.Bottom - actualRect.Top) == targetHeight;
 
-			uint flags = SwpNoOwnerZOrder;
+			uint flags = SwpNoOwnerZOrder | (ShowActivated ? 0u : SwpNoActivate);
 			if (boundsMatch) {
 				flags |= SwpNoMove | SwpNoSize;
 			}
@@ -433,8 +435,10 @@ public class WindowBase : Window {
 	private const uint SwpNoSize = 0x0001;
 	private const uint SwpNoMove = 0x0002;
 	private const uint SwpNoZOrder = 0x0004;
+	private const uint SwpNoActivate = 0x0010;
 	private const uint SwpFrameChanged = 0x0020;
 	private const uint SwpNoOwnerZOrder = 0x0200;
+	private const int SwShowNoActivate = 4;
 
 	private const int WmKeyDown = 0x0100;
 	private const int WmSysKeyDown = 0x0104;
@@ -573,6 +577,60 @@ public class WindowBase : Window {
 
 	public void EnsureValidKeyboardFocus() => EnsureValidKeyboardFocus(reclaimFromOwnedWindow: false);
 
+	internal readonly record struct FocusRecoveryDecision(
+		bool HasStrandedOwnedOrChildFocus,
+		bool WindowIsActiveOnThread,
+		bool ShouldActivateOwner,
+		bool ShouldReclaimWin32Focus,
+		bool ShouldRestoreWpfFocus
+	);
+
+	internal static FocusRecoveryDecision EvaluateFocusRecovery(
+		nint hwnd,
+		nint win32Focus,
+		nint activeHwnd,
+		nint foregroundHwnd,
+		bool isActive,
+		bool focusIsOwnedOrChild,
+		bool focusWindowVisible,
+		bool activeIsOwnedOrChild,
+		bool activeWindowVisible,
+		bool foregroundIsOwnedOrChild,
+		bool hasLiveWpfFocus,
+		bool reclaimFromOwnedWindow) {
+		bool anotherWindowOnOurThreadIsActive = activeHwnd != 0 && activeHwnd != hwnd && !activeIsOwnedOrChild;
+		bool otherWindowHasForeground = foregroundHwnd != 0 && foregroundHwnd != hwnd && !foregroundIsOwnedOrChild;
+
+		bool hasStrandedOwnedOrChildFocus = !anotherWindowOnOurThreadIsActive
+			&& ((focusIsOwnedOrChild && (!focusWindowVisible || reclaimFromOwnedWindow))
+				|| (activeIsOwnedOrChild && (!activeWindowVisible || reclaimFromOwnedWindow)));
+
+		bool windowIsActiveOnThread = !anotherWindowOnOurThreadIsActive
+			&& (isActive
+				|| activeHwnd == hwnd
+				|| activeIsOwnedOrChild
+				|| foregroundHwnd == hwnd
+				|| foregroundIsOwnedOrChild
+				|| (reclaimFromOwnedWindow && !otherWindowHasForeground && activeHwnd == 0));
+
+		bool shouldReclaimWin32Focus = hasStrandedOwnedOrChildFocus || (win32Focus == 0 && windowIsActiveOnThread);
+		bool shouldActivateOwner = shouldReclaimWin32Focus
+			&& activeHwnd != hwnd
+			&& (activeIsOwnedOrChild || (!otherWindowHasForeground && windowIsActiveOnThread));
+
+		bool win32FocusWillMatchOwner = win32Focus == hwnd || shouldReclaimWin32Focus;
+		bool shouldRestoreWpfFocus = !(hasLiveWpfFocus && !hasStrandedOwnedOrChildFocus && win32Focus == hwnd)
+			&& (windowIsActiveOnThread || win32FocusWillMatchOwner);
+
+		return new FocusRecoveryDecision(
+			hasStrandedOwnedOrChildFocus,
+			windowIsActiveOnThread,
+			shouldActivateOwner,
+			shouldReclaimWin32Focus,
+			shouldRestoreWpfFocus
+		);
+	}
+
 	public void EnsureValidKeyboardFocus(bool reclaimFromOwnedWindow) {
 		if (!IsVisible || PresentationSource.FromVisual(this) is not HwndSource { IsDisposed: false } source) {
 			return;
@@ -589,36 +647,35 @@ public class WindowBase : Window {
 		bool focusIsOwnedOrChild = win32Focus != 0 && win32Focus != hwnd && IsOwnedByOrChildOf(hwnd, win32Focus);
 		bool activeIsOwnedOrChild = activeHwnd != 0 && activeHwnd != hwnd && IsOwnedByOrChildOf(hwnd, activeHwnd);
 		bool foregroundIsOwnedOrChild = foregroundHwnd != 0 && foregroundHwnd != hwnd && IsOwnedByOrChildOf(hwnd, foregroundHwnd);
+		bool hasLiveWpfFocus = ShortcutInputGuard.IsLiveInputElement(Keyboard.FocusedElement as DependencyObject);
 
-		bool anotherWindowOnOurThreadIsActive = activeHwnd != 0 && activeHwnd != hwnd && !activeIsOwnedOrChild;
-		bool otherWindowHasForeground = foregroundHwnd != 0 && foregroundHwnd != hwnd && !foregroundIsOwnedOrChild;
+		FocusRecoveryDecision decision = EvaluateFocusRecovery(
+			hwnd,
+			win32Focus,
+			activeHwnd,
+			foregroundHwnd,
+			IsActive,
+			focusIsOwnedOrChild,
+			focusIsOwnedOrChild && IsWindowVisible(win32Focus),
+			activeIsOwnedOrChild,
+			activeIsOwnedOrChild && IsWindowVisible(activeHwnd),
+			foregroundIsOwnedOrChild,
+			hasLiveWpfFocus,
+			reclaimFromOwnedWindow);
 
-		bool hasStrandedOwnedOrChildFocus = !anotherWindowOnOurThreadIsActive
-			&& ((focusIsOwnedOrChild && (!IsWindowVisible(win32Focus) || reclaimFromOwnedWindow))
-				|| (activeIsOwnedOrChild && (!IsWindowVisible(activeHwnd) || reclaimFromOwnedWindow)));
-
-		bool windowIsActiveOnThread = !anotherWindowOnOurThreadIsActive
-			&& (IsActive
-				|| activeHwnd == hwnd
-				|| activeIsOwnedOrChild
-				|| foregroundHwnd == hwnd
-				|| foregroundIsOwnedOrChild
-				|| (reclaimFromOwnedWindow && !otherWindowHasForeground && activeHwnd == 0));
-
-		if (hasStrandedOwnedOrChildFocus || (win32Focus == 0 && windowIsActiveOnThread)) {
-			if (activeHwnd != hwnd && (activeIsOwnedOrChild || (!otherWindowHasForeground && windowIsActiveOnThread))) {
+		if (decision.ShouldReclaimWin32Focus) {
+			if (decision.ShouldActivateOwner) {
 				SetActiveWindow(hwnd);
 			}
 			SetFocus(hwnd);
 			win32Focus = GetFocus();
 		}
 
-		DependencyObject? currentFocused = Keyboard.FocusedElement as DependencyObject;
-		if (ShortcutInputGuard.IsLiveInputElement(currentFocused) && !hasStrandedOwnedOrChildFocus && win32Focus == hwnd) {
+		if (hasLiveWpfFocus && !decision.HasStrandedOwnedOrChildFocus && win32Focus == hwnd) {
 			return;
 		}
 
-		if (windowIsActiveOnThread || win32Focus == hwnd) {
+		if (decision.WindowIsActiveOnThread || win32Focus == hwnd) {
 			DependencyObject? logical = FocusManager.GetFocusedElement(this) as DependencyObject;
 			if (logical is IInputElement logicalInput
 				&& !ReferenceEquals(logical, this)

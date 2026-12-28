@@ -10,22 +10,39 @@ namespace YiffBrowser.E621.Tests;
 internal static class WpfTestApplicationHost {
 	private const int GwlExStyle = -20;
 	private const long WsExToolWindow = 0x00000080L;
+	private const long WsExNoActivate = 0x08000000L;
 	private const int DwmwaCloak = 13;
+	private const int WmMouseActivate = 0x0021;
+	private const int MaNoActivate = 3;
+	private const int WmWindowPosChanging = 0x0046;
+	private const uint SwpNoActivate = 0x0010;
 
 	private static readonly Lock InitLock = new();
 	private static readonly Lock RunLock = new();
 	private static Dispatcher? uiDispatcher;
 
+	[StructLayout(LayoutKind.Sequential)]
+	private struct WindowPos {
+		public nint Hwnd;
+		public nint HwndInsertAfter;
+		public int X;
+		public int Y;
+		public int Cx;
+		public int Cy;
+		public uint Flags;
+	}
+
 	/// <summary>
-	/// Prevents a WPF test window from flashing visibly on screen (or appearing in the taskbar/Alt+Tab)
-	/// without requiring <see cref="Window.AllowsTransparency"/> or changing window geometry/fullscreen styles.
+	/// Prevents a WPF test window from flashing visibly on screen, appearing in the taskbar/Alt+Tab,
+	/// or stealing OS foreground focus from other running apps (such as fullscreen games).
 	/// </summary>
 	public static T CloakWindow<T>(T window) where T : Window {
 		window.ShowInTaskbar = false;
+		window.ShowActivated = false;
 
 		nint existingHwnd = new WindowInteropHelper(window).Handle;
 		if (existingHwnd != 0) {
-			ApplyCloak(existingHwnd);
+			ApplyCloak(existingHwnd, attachNoActivateHook: true);
 		} else {
 			window.SourceInitialized += OnCloakedWindowSourceInitialized;
 		}
@@ -50,7 +67,7 @@ internal static class WpfTestApplicationHost {
 		window.SourceInitialized -= OnCloakedWindowSourceInitialized;
 		nint hwnd = new WindowInteropHelper(window).Handle;
 		if (hwnd != 0) {
-			ApplyCloak(hwnd);
+			ApplyCloak(hwnd, attachNoActivateHook: true);
 		}
 	}
 
@@ -60,19 +77,40 @@ internal static class WpfTestApplicationHost {
 		}
 
 		if (PresentationSource.FromVisual(child) is HwndSource { Handle: not 0 } source) {
-			ApplyCloak(source.Handle);
+			ApplyCloak(source.Handle, attachNoActivateHook: true);
 		}
 	}
 
-	private static void ApplyCloak(nint hwnd) {
+	private static void ApplyCloak(nint hwnd, bool attachNoActivateHook) {
 		long exStyle = GetWindowLongPtr(hwnd, GwlExStyle).ToInt64();
-		long cloakedExStyle = exStyle | WsExToolWindow;
+		long cloakedExStyle = exStyle | WsExToolWindow | WsExNoActivate;
 		if (cloakedExStyle != exStyle) {
 			SetWindowLongPtr(hwnd, GwlExStyle, new nint(cloakedExStyle));
 		}
 
 		int cloak = 1;
 		_ = DwmSetWindowAttribute(hwnd, DwmwaCloak, ref cloak, sizeof(int));
+
+		if (attachNoActivateHook && HwndSource.FromHwnd(hwnd) is { IsDisposed: false } source) {
+			source.AddHook(SuppressActivationHook);
+		}
+	}
+
+	private static nint SuppressActivationHook(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled) {
+		if (msg == WmMouseActivate) {
+			handled = true;
+			return MaNoActivate;
+		}
+
+		if (msg == WmWindowPosChanging && lParam != 0) {
+			WindowPos wp = Marshal.PtrToStructure<WindowPos>(lParam);
+			if ((wp.Flags & SwpNoActivate) == 0) {
+				wp.Flags |= SwpNoActivate;
+				Marshal.StructureToPtr(wp, lParam, false);
+			}
+		}
+
+		return 0;
 	}
 
 	[DllImport("user32.dll", EntryPoint = "GetWindowLongPtr")]

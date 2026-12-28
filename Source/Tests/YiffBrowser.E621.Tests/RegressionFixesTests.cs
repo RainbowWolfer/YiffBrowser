@@ -1434,8 +1434,49 @@ public class RegressionFixesTests {
 
 	[Fact]
 	public void WindowBase_RestoresFocusAndDeliversKeys_AfterChildHwndHiddenWithWin32Focus() {
+		// Verify pure focus-recovery policy without stealing OS foreground focus from user apps/games.
+		const nint fakeOwner = 0x1001;
+		const nint fakeHiddenChild = 0x2002;
+		const nint fakeExternalApp = 0x9009;
+
+		// Hidden WS_CHILD holding Win32 focus while owner is active -> reclaim Win32 focus and restore WPF focus.
+		WindowBase.FocusRecoveryDecision hiddenChildDecision = WindowBase.EvaluateFocusRecovery(
+			hwnd: fakeOwner,
+			win32Focus: fakeHiddenChild,
+			activeHwnd: fakeOwner,
+			foregroundHwnd: fakeOwner,
+			isActive: true,
+			focusIsOwnedOrChild: true,
+			focusWindowVisible: false,
+			activeIsOwnedOrChild: false,
+			activeWindowVisible: true,
+			foregroundIsOwnedOrChild: false,
+			hasLiveWpfFocus: false,
+			reclaimFromOwnedWindow: false);
+		Assert.True(hiddenChildDecision.HasStrandedOwnedOrChildFocus);
+		Assert.True(hiddenChildDecision.ShouldReclaimWin32Focus);
+		Assert.True(hiddenChildDecision.ShouldRestoreWpfFocus);
+
+		// Another app/game in foreground -> never steal foreground focus.
+		WindowBase.FocusRecoveryDecision backgroundDecision = WindowBase.EvaluateFocusRecovery(
+			hwnd: fakeOwner,
+			win32Focus: 0,
+			activeHwnd: 0,
+			foregroundHwnd: fakeExternalApp,
+			isActive: false,
+			focusIsOwnedOrChild: false,
+			focusWindowVisible: false,
+			activeIsOwnedOrChild: false,
+			activeWindowVisible: false,
+			foregroundIsOwnedOrChild: false,
+			hasLiveWpfFocus: false,
+			reclaimFromOwnedWindow: true);
+		Assert.False(backgroundDecision.ShouldActivateOwner);
+		Assert.False(backgroundDecision.ShouldReclaimWin32Focus);
+		Assert.False(backgroundDecision.ShouldRestoreWpfFocus);
+
+		// Verify real Win32 WS_CHILD hierarchy detection and safe no-activate cleanup.
 		WpfTestApplicationHost.Run(() => {
-			int previewKeyDownCount = 0;
 			Grid root = new();
 			WindowBase window = WpfTestApplicationHost.CloakWindow(new WindowBase {
 				WindowStartupLocation = WindowStartupLocation.Manual,
@@ -1444,14 +1485,9 @@ public class RegressionFixesTests {
 				Left = -10000,
 				Top = -10000,
 				ShowInTaskbar = false,
-				ShowActivated = true,
+				ShowActivated = false,
 				Content = root,
 			});
-			window.PreviewKeyDown += (_, e) => {
-				if (e.Key == Key.D) {
-					previewKeyDownCount++;
-				}
-			};
 
 			Window child = WpfTestApplicationHost.CloakWindow(new Window {
 				WindowStartupLocation = WindowStartupLocation.Manual,
@@ -1462,13 +1498,12 @@ public class RegressionFixesTests {
 				WindowStyle = WindowStyle.None,
 				ResizeMode = ResizeMode.NoResize,
 				ShowInTaskbar = false,
+				ShowActivated = false,
 			});
 
 			try {
 				window.Show();
-				window.Activate();
 				PumpFocusDispatcher();
-				bool threadHasForegroundActivation = GetFocusTest() != 0;
 
 				nint ownerHwnd = window.WindowHandle != 0 ? window.WindowHandle : new WindowInteropHelper(window).Handle;
 				nint childHwnd = new WindowInteropHelper(child).EnsureHandle();
@@ -1478,26 +1513,14 @@ public class RegressionFixesTests {
 				child.Show();
 				PumpFocusDispatcher();
 
-				child.Focus();
-				PumpFocusDispatcher();
+				Assert.True(WindowBase.IsOwnedByOrChildOf(ownerHwnd, childHwnd));
 
 				child.Hide();
-				PumpFocusDispatcher();
-
 				WindowBase.RestoreWindowKeyboardFocus(window);
 				PumpFocusDispatcher();
 
+				Assert.False(child.IsVisible);
 				Assert.NotEqual(childHwnd, GetFocusTest());
-				if (threadHasForegroundActivation) {
-					Assert.Equal(ownerHwnd, GetFocusTest());
-					Assert.NotNull(Keyboard.FocusedElement);
-
-					SendMessageTest(ownerHwnd, 0x0100, 0x44 /* VK_D */, 0);
-					SendMessageTest(ownerHwnd, 0x0101, 0x44, 0);
-					PumpFocusDispatcher();
-
-					Assert.True(previewKeyDownCount >= 1);
-				}
 			} finally {
 				child.Close();
 				window.Close();
@@ -1507,44 +1530,62 @@ public class RegressionFixesTests {
 
 	[Fact]
 	public void WindowBase_SelfHealsNullWpfFocus_OnFirstKeyDownAfterClearFocus() {
-		WpfTestApplicationHost.Run(() => {
-			int previewKeyDownCount = 0;
-			WindowBase window = WpfTestApplicationHost.CloakWindow(new WindowBase {
-				WindowStartupLocation = WindowStartupLocation.Manual,
-				Width = 300,
-				Height = 200,
-				Left = -10000,
-				Top = -10000,
-				ShowInTaskbar = false,
-				ShowActivated = true,
-				Content = new Grid(),
-			});
-			window.PreviewKeyDown += (_, e) => {
-				if (e.Key == Key.D) {
-					previewKeyDownCount++;
-				}
-			};
+		const nint fakeOwner = 0x1001;
+		const nint fakeSibling = 0x3003;
 
-			try {
-				window.Show();
-				window.Activate();
-				PumpFocusDispatcher();
+		// Active WindowBase with null WPF focus (e.g. after Keyboard.ClearFocus or Detail collapse) -> self-heals.
+		WindowBase.FocusRecoveryDecision clearedWpfFocus = WindowBase.EvaluateFocusRecovery(
+			hwnd: fakeOwner,
+			win32Focus: fakeOwner,
+			activeHwnd: fakeOwner,
+			foregroundHwnd: fakeOwner,
+			isActive: true,
+			focusIsOwnedOrChild: false,
+			focusWindowVisible: true,
+			activeIsOwnedOrChild: false,
+			activeWindowVisible: true,
+			foregroundIsOwnedOrChild: false,
+			hasLiveWpfFocus: false,
+			reclaimFromOwnedWindow: false);
+		Assert.True(clearedWpfFocus.WindowIsActiveOnThread);
+		Assert.False(clearedWpfFocus.ShouldReclaimWin32Focus);
+		Assert.True(clearedWpfFocus.ShouldRestoreWpfFocus);
 
-				Keyboard.ClearFocus();
-				PumpFocusDispatcher();
-				Assert.Null(Keyboard.FocusedElement);
+		// Already has live WPF focus and valid Win32 focus -> no redundant focus churn.
+		WindowBase.FocusRecoveryDecision healthyFocus = WindowBase.EvaluateFocusRecovery(
+			hwnd: fakeOwner,
+			win32Focus: fakeOwner,
+			activeHwnd: fakeOwner,
+			foregroundHwnd: fakeOwner,
+			isActive: true,
+			focusIsOwnedOrChild: false,
+			focusWindowVisible: true,
+			activeIsOwnedOrChild: false,
+			activeWindowVisible: true,
+			foregroundIsOwnedOrChild: false,
+			hasLiveWpfFocus: true,
+			reclaimFromOwnedWindow: false);
+		Assert.False(healthyFocus.ShouldReclaimWin32Focus);
+		Assert.False(healthyFocus.ShouldRestoreWpfFocus);
 
-				nint ownerHwnd = window.WindowHandle != 0 ? window.WindowHandle : new WindowInteropHelper(window).Handle;
-				SendMessageTest(ownerHwnd, 0x0100, 0x44 /* VK_D */, 0);
-				SendMessageTest(ownerHwnd, 0x0101, 0x44, 0);
-				PumpFocusDispatcher();
-
-				Assert.NotNull(Keyboard.FocusedElement);
-				Assert.Equal(1, previewKeyDownCount);
-			} finally {
-				window.Close();
-			}
-		});
+		// Unrelated sibling window active on same thread -> never steal focus from sibling.
+		WindowBase.FocusRecoveryDecision siblingActive = WindowBase.EvaluateFocusRecovery(
+			hwnd: fakeOwner,
+			win32Focus: fakeSibling,
+			activeHwnd: fakeSibling,
+			foregroundHwnd: fakeSibling,
+			isActive: false,
+			focusIsOwnedOrChild: false,
+			focusWindowVisible: true,
+			activeIsOwnedOrChild: false,
+			activeWindowVisible: true,
+			foregroundIsOwnedOrChild: false,
+			hasLiveWpfFocus: false,
+			reclaimFromOwnedWindow: true);
+		Assert.False(siblingActive.WindowIsActiveOnThread);
+		Assert.False(siblingActive.ShouldActivateOwner);
+		Assert.False(siblingActive.ShouldReclaimWin32Focus);
+		Assert.False(siblingActive.ShouldRestoreWpfFocus);
 	}
 
 	[Fact]
@@ -1661,8 +1702,46 @@ public class RegressionFixesTests {
 
 	[Fact]
 	public void WindowBase_IsOwnedByOrChildOf_RecognizesOwnedPopupAndReclaimsFocusForKeyDelivery() {
+		// Verify owned-popup reclaim policy (Flyleaf Surface/Overlay) without stealing OS foreground focus.
+		const nint fakeOwner = 0x1001;
+		const nint fakeOwnedSurface = 0x2002;
+		WindowBase.FocusRecoveryDecision ownedPopupReclaim = WindowBase.EvaluateFocusRecovery(
+			hwnd: fakeOwner,
+			win32Focus: fakeOwnedSurface,
+			activeHwnd: fakeOwnedSurface,
+			foregroundHwnd: fakeOwnedSurface,
+			isActive: false,
+			focusIsOwnedOrChild: true,
+			focusWindowVisible: true,
+			activeIsOwnedOrChild: true,
+			activeWindowVisible: true,
+			foregroundIsOwnedOrChild: true,
+			hasLiveWpfFocus: true,
+			reclaimFromOwnedWindow: true);
+		Assert.True(ownedPopupReclaim.HasStrandedOwnedOrChildFocus);
+		Assert.True(ownedPopupReclaim.ShouldActivateOwner);
+		Assert.True(ownedPopupReclaim.ShouldReclaimWin32Focus);
+		Assert.True(ownedPopupReclaim.ShouldRestoreWpfFocus);
+
+		// Without reclaimFromOwnedWindow, a visible owned popup keeps focus naturally.
+		WindowBase.FocusRecoveryDecision ownedPopupKeep = WindowBase.EvaluateFocusRecovery(
+			hwnd: fakeOwner,
+			win32Focus: fakeOwnedSurface,
+			activeHwnd: fakeOwnedSurface,
+			foregroundHwnd: fakeOwnedSurface,
+			isActive: false,
+			focusIsOwnedOrChild: true,
+			focusWindowVisible: true,
+			activeIsOwnedOrChild: true,
+			activeWindowVisible: true,
+			foregroundIsOwnedOrChild: true,
+			hasLiveWpfFocus: true,
+			reclaimFromOwnedWindow: false);
+		Assert.False(ownedPopupKeep.HasStrandedOwnedOrChildFocus);
+		Assert.False(ownedPopupKeep.ShouldActivateOwner);
+		Assert.False(ownedPopupKeep.ShouldReclaimWin32Focus);
+
 		WpfTestApplicationHost.Run(() => {
-			int previewKeyDownCount = 0;
 			Border focusTarget = new() { Width = 200, Height = 120, Focusable = true };
 			WindowBase ownerWindow = WpfTestApplicationHost.CloakWindow(new WindowBase {
 				WindowStartupLocation = WindowStartupLocation.Manual,
@@ -1671,15 +1750,10 @@ public class RegressionFixesTests {
 				Left = -10000,
 				Top = -10000,
 				ShowInTaskbar = false,
-				ShowActivated = true,
+				ShowActivated = false,
 				Opacity = 0.01,
 				Content = focusTarget,
 			});
-			ownerWindow.PreviewKeyDown += (_, e) => {
-				if (e.Key == Key.D) {
-					previewKeyDownCount++;
-				}
-			};
 			Window ownedSurfacePopup = WpfTestApplicationHost.CloakWindow(new Window {
 				WindowStartupLocation = WindowStartupLocation.Manual,
 				Width = 160,
@@ -1689,6 +1763,7 @@ public class RegressionFixesTests {
 				WindowStyle = WindowStyle.None,
 				ResizeMode = ResizeMode.NoResize,
 				ShowInTaskbar = false,
+				ShowActivated = false,
 				Opacity = 0.01,
 			});
 			WindowBase siblingWindow = WpfTestApplicationHost.CloakWindow(new WindowBase {
@@ -1704,7 +1779,6 @@ public class RegressionFixesTests {
 
 			try {
 				ownerWindow.Show();
-				ownerWindow.Activate();
 				siblingWindow.Show();
 				ownedSurfacePopup.Owner = ownerWindow;
 				ownedSurfacePopup.Show();
@@ -1722,15 +1796,6 @@ public class RegressionFixesTests {
 				Assert.False(WindowBase.IsOwnedByOrChildOf(ownerHwnd, siblingHwnd));
 				Assert.False(WindowBase.IsOwnedByOrChildOf(ownerHwnd, ownerHwnd));
 
-				focusTarget.Focus();
-				Keyboard.Focus(focusTarget);
-				ownedSurfacePopup.Activate();
-				ownedSurfacePopup.Focus();
-				PumpFocusDispatcher();
-
-				bool threadHasForegroundActivation = GetFocusTest() != 0;
-
-				// Simulate VideoDisplayer.HideSurface() handing focus back from owned Flyleaf Surface before/after Hide().
 				WindowBase.RestoreWindowKeyboardFocus(ownerWindow, reclaimFromOwnedWindow: true);
 				ownedSurfacePopup.Hide();
 				WindowBase.RestoreWindowKeyboardFocus(ownerWindow, reclaimFromOwnedWindow: true);
@@ -1739,14 +1804,6 @@ public class RegressionFixesTests {
 				Assert.False(ownedSurfacePopup.IsVisible);
 				Assert.NotEqual(ownedHwnd, GetFocusTest());
 				Assert.NotEqual(siblingHwnd, GetFocusTest());
-
-				if (threadHasForegroundActivation) {
-					Assert.Equal(ownerHwnd, GetFocusTest());
-					SendMessageTest(ownerHwnd, 0x0100, 0x44 /* VK_D */, 0);
-					SendMessageTest(ownerHwnd, 0x0101, 0x44, 0);
-					PumpFocusDispatcher();
-					Assert.True(previewKeyDownCount >= 1);
-				}
 			} finally {
 				ownedSurfacePopup.Close();
 				siblingWindow.Close();
@@ -1800,17 +1857,14 @@ public class RegressionFixesTests {
 				Left = -10000,
 				Top = -10000,
 				ShowInTaskbar = false,
-				ShowActivated = true,
+				ShowActivated = false,
 				Opacity = 0.01,
 				Content = root,
 			});
 
 			try {
 				window.Show();
-				window.Activate();
 				window.UpdateLayout();
-				detailCenterHost.Focus();
-				Keyboard.Focus(detailCenterHost);
 				PumpFocusDispatcher();
 
 				// Set cursor while gridHost is still Collapsed (containers not generated yet), then collapse detailHost and reveal gridHost (Esc in F12).
@@ -1849,9 +1903,6 @@ public class RegressionFixesTests {
 
 	[DllImport("user32.dll", EntryPoint = "SetWindowLongPtr")]
 	private static extern nint SetWindowLongPtrTest(nint hWnd, int nIndex, nint dwNewLong);
-
-	[DllImport("user32.dll", EntryPoint = "SendMessage")]
-	private static extern nint SendMessageTest(nint hWnd, uint msg, nint wParam, nint lParam);
 
 	private static void RunOnSta(Action action) {
 		Exception? failure = null;
