@@ -1086,6 +1086,18 @@ internal sealed class E621ShortcutDispatcher {
 			case ShortcutActions.VideoToggleReverse:
 				displayer.ToggleReversePlayback();
 				return true;
+			case ShortcutActions.VideoSpeedDown:
+				displayer.AdjustPlaybackSpeed(-1);
+				return true;
+			case ShortcutActions.VideoSpeedUp:
+				displayer.AdjustPlaybackSpeed(1);
+				return true;
+			case ShortcutActions.VideoSpeedReset:
+				displayer.ResetPlaybackSpeed();
+				return true;
+			case ShortcutActions.VideoToggleAbLoop:
+				displayer.CycleAbLoop();
+				return true;
 			case ShortcutActions.VideoToggleControls:
 				displayer.ToggleControlsVisibility();
 				return true;

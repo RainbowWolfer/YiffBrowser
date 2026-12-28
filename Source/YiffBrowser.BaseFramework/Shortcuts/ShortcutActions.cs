@@ -123,6 +123,10 @@ public static class ShortcutActions {
 	public const string VideoToggleMute = "Video.ToggleMute";
 	public const string VideoToggleLoop = "Video.ToggleLoop";
 	public const string VideoToggleReverse = "Video.ToggleReverse";
+	public const string VideoSpeedDown = "Video.SpeedDown";
+	public const string VideoSpeedUp = "Video.SpeedUp";
+	public const string VideoSpeedReset = "Video.SpeedReset";
+	public const string VideoToggleAbLoop = "Video.ToggleAbLoop";
 	public const string VideoToggleControls = "Video.ToggleControls";
 	public const string VideoCopyFrame = "Video.CopyFrame";
 
@@ -263,6 +267,10 @@ public static class ShortcutRegistry {
 		new(ShortcutActions.VideoToggleMute, ShortcutScope.VideoPlayer, "Toggle Mute", "Mute or unmute video audio.", K(Key.M)),
 		new(ShortcutActions.VideoToggleLoop, ShortcutScope.VideoPlayer, "Toggle Loop", "Enable or disable video loop playback.", K(Key.L)),
 		new(ShortcutActions.VideoToggleReverse, ShortcutScope.VideoPlayer, "Toggle Reverse Playback", "Play the video in reverse or normal direction.", K(Key.R, ModifierKeys.Shift)),
+		new(ShortcutActions.VideoSpeedDown, ShortcutScope.VideoPlayer, "Decrease Playback Speed", "Slow down video playback to the previous speed step.", K(Key.OemOpenBrackets)),
+		new(ShortcutActions.VideoSpeedUp, ShortcutScope.VideoPlayer, "Increase Playback Speed", "Speed up video playback to the next speed step.", K(Key.OemCloseBrackets)),
+		new(ShortcutActions.VideoSpeedReset, ShortcutScope.VideoPlayer, "Reset Playback Speed (1x)", "Reset video playback speed back to normal 1x.", K(Key.Back)),
+		new(ShortcutActions.VideoToggleAbLoop, ShortcutScope.VideoPlayer, "Cycle A-B Segment Loop", "Set loop point A, set point B to loop the segment, or clear A-B loop.", K(Key.G), K(Key.L, ModifierKeys.Shift)),
 		new(ShortcutActions.VideoToggleControls, ShortcutScope.VideoPlayer, "Toggle Playback Bar", "Show or hide the video playback controls.", K(Key.H)),
 		new(ShortcutActions.VideoCopyFrame, ShortcutScope.VideoPlayer, "Copy Current Video Frame", "Capture the current video frame (or poster preview) to the clipboard.", K(Key.C, ModifierKeys.Control | ModifierKeys.Shift)),
 

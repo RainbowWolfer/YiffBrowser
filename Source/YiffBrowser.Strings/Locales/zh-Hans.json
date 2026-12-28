@@ -915,7 +915,17 @@
 			"NextPreviousFrameButton": "上一帧 / 下一帧按钮",
 			"LoopButton": "循环按钮",
 			"ReversePlaybackButton": "倒放按钮",
-			"VolumeButton": "音量按钮"
+			"SpeedButton": "倍速与 A-B 循环按钮",
+			"VolumeButton": "音量按钮",
+			"PlaybackSpeed": "播放倍速",
+			"SpeedSlower": "减速",
+			"SpeedFaster": "加速",
+			"SpeedReset": "重置 (1x)",
+			"AbLoop": "A-B 片段循环",
+			"AbLoopCycle": "切换 A-B 循环",
+			"AbLoopSetA": "设为起点 A",
+			"AbLoopSetB": "设为终点 B",
+			"AbLoopClear": "清除 A-B 循环"
 		},
 		"TagsList": {
 			"SearchPlaceholder": "筛选标签",
@@ -1376,6 +1386,14 @@
 		"NextFrameToolTip": "下一帧",
 		"LoopToolTip": "循环播放",
 		"ReverseToolTip": "倒放",
+		"SpeedToolTip": "播放倍速",
+		"SpeedChangedToast": "播放倍速：{0}",
+		"AbLoopToolTip": "A-B 片段循环（点击依次设 A、设 B；右键清除）",
+		"AbLoopPointAToolTip": "A-B 循环：起点 A = {start}（点击设终点 B；右键清除）",
+		"AbLoopActiveToolTip": "A-B 循环：{start} – {end}（点击清除）",
+		"AbLoopSetAToast": "已设置循环起点 A：{start}",
+		"AbLoopSetRangeToast": "已开启 A-B 循环：{start} – {end}",
+		"AbLoopClearedToast": "已清除 A-B 循环",
 		"VolumeToolTip": "音量"
 	},
 	"NameTemplate": {
@@ -1605,6 +1623,10 @@
 				"ToggleMute": { "Title": "切换静音", "Desc": "静音或取消静音视频音频。" },
 				"ToggleLoop": { "Title": "切换循环播放", "Desc": "启用或禁用视频循环播放。" },
 				"ToggleReverse": { "Title": "切换倒放", "Desc": "在正向播放与倒放之间切换。" },
+				"SpeedDown": { "Title": "降低播放倍速", "Desc": "将视频播放速度下调一档。" },
+				"SpeedUp": { "Title": "提高播放倍速", "Desc": "将视频播放速度上调一档。" },
+				"SpeedReset": { "Title": "重置播放倍速 (1x)", "Desc": "将视频播放速度恢复为正常 1x。" },
+				"ToggleAbLoop": { "Title": "切换 A-B 片段循环", "Desc": "依次设置循环起点 A、终点 B 开启片段循环，或清除循环。" },
 				"ToggleControls": { "Title": "切换播放控制栏", "Desc": "显示或隐藏视频播放控制条。" },
 				"CopyFrame": { "Title": "复制当前视频帧", "Desc": "将当前视频画面帧（或封面预览）复制到剪贴板。" }
 			},
@@ -1767,6 +1789,7 @@
 			"NextPrevFrameButton": "上一帧 / 下一帧按钮",
 			"LoopButton": "循环按钮",
 			"ReversePlaybackButton": "倒放按钮",
+			"SpeedButton": "倍速与 A-B 循环按钮",
 			"VolumeButton": "音量按钮"
 		},
 		"Download": {

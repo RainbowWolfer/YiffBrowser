@@ -58,10 +58,16 @@
 		</Grid.RowDefinitions>
 
 		<Border Style="{StaticResource ControlBarContainer}" DataContext="{Binding RelativeSource={RelativeSource AncestorType=local:VideoDisplayer}}" Visibility="{Binding VideoControlsParameters.AlwaysShowControls, Converter={StaticResource Boolean2VisibilityConverter}}">
-			<bf:PlaybackControl
+			<bf:PlaybackControl x:Name="DockedPlaybackControl"
 				Style="{StaticResource ControlBar}"
+				AbLoopClearRequested="PlaybackControl_AbLoopClearRequested"
+				AbLoopCycleRequested="PlaybackControl_AbLoopCycleRequested"
+				AbLoopPointA="{Binding AbLoopPointA}"
+				AbLoopPointB="{Binding AbLoopPointB}"
+				PlaybackSpeed="{Binding CurrentPlaybackSpeed}"
 				PlaybackToggled="PlaybackControl_PlaybackToggled"
 				Player="{Binding Player}"
+				SpeedSelected="PlaybackControl_SpeedSelected"
 				VideoControlsParameters="{Binding VideoControlsParameters}"
 				Visibility="{Binding IsFileReady, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 		</Border>
@@ -113,10 +119,16 @@
 							</MultiBinding>
 						</Border.Visibility>
 
-						<bf:PlaybackControl
+						<bf:PlaybackControl x:Name="OverlayPlaybackControl"
 							Style="{StaticResource ControlBar}"
+							AbLoopClearRequested="PlaybackControl_AbLoopClearRequested"
+							AbLoopCycleRequested="PlaybackControl_AbLoopCycleRequested"
+							AbLoopPointA="{Binding AbLoopPointA}"
+							AbLoopPointB="{Binding AbLoopPointB}"
+							PlaybackSpeed="{Binding CurrentPlaybackSpeed}"
 							PlaybackToggled="PlaybackControl_PlaybackToggled"
 							Player="{Binding Player}"
+							SpeedSelected="PlaybackControl_SpeedSelected"
 							VideoControlsParameters="{Binding VideoControlsParameters}"
 							Visibility="{Binding IsFileReady, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 					</Border>

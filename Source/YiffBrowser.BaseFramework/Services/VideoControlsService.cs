@@ -2,6 +2,7 @@
 using RW.Base.WPF.Interfaces;
 using System.ComponentModel;
 using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Helpers;
 
 namespace YiffBrowser.BaseFramework.Services;
 
@@ -43,10 +44,12 @@ public class VideoControlsParameters : BindableBase {
 		NextPreviousFrameButton = state.NextPreviousFrameButton;
 		LoopButton = state.LoopButton;
 		ReversePlaybackButton = state.ReversePlaybackButton;
+		SpeedButton = state.SpeedButton;
 		VolumeButton = state.VolumeButton;
 		Volume = Math.Clamp(state.Volume, 0, 100);
 		IsMuted = state.IsMuted;
 		LoopPlayback = state.LoopPlayback;
+		PlaybackSpeed = VideoAbLoopState.NormalizeSpeed(state.PlaybackSpeed);
 		AllowSimultaneousPlayback = state.AllowSimultaneousPlayback;
 	}
 
@@ -61,10 +64,12 @@ public class VideoControlsParameters : BindableBase {
 		state.NextPreviousFrameButton = NextPreviousFrameButton;
 		state.LoopButton = LoopButton;
 		state.ReversePlaybackButton = ReversePlaybackButton;
+		state.SpeedButton = SpeedButton;
 		state.VolumeButton = VolumeButton;
 		state.Volume = Volume;
 		state.IsMuted = IsMuted;
 		state.LoopPlayback = LoopPlayback;
+		state.PlaybackSpeed = PlaybackSpeed;
 		state.AllowSimultaneousPlayback = AllowSimultaneousPlayback;
 	}
 
@@ -125,6 +130,11 @@ public class VideoControlsParameters : BindableBase {
 		set => SetProperty(() => ReversePlaybackButton, value);
 	}
 
+	public bool SpeedButton {
+		get => GetProperty(() => SpeedButton);
+		set => SetProperty(() => SpeedButton, value);
+	}
+
 	public bool VolumeButton {
 		get => GetProperty(() => VolumeButton);
 		set => SetProperty(() => VolumeButton, value);
@@ -143,6 +153,11 @@ public class VideoControlsParameters : BindableBase {
 	public bool LoopPlayback {
 		get => GetProperty(() => LoopPlayback);
 		set => SetProperty(() => LoopPlayback, value);
+	}
+
+	public double PlaybackSpeed {
+		get => GetProperty(() => PlaybackSpeed);
+		set => SetProperty(() => PlaybackSpeed, VideoAbLoopState.NormalizeSpeed(value));
 	}
 
 	public bool AllowSimultaneousPlayback {

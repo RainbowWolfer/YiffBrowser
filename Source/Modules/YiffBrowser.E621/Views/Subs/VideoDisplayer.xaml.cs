@@ -4,6 +4,7 @@ using FlyleafLib.MediaPlayer;
 using RW.Common.Helpers;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -178,6 +179,52 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 	private bool isOccludedByOverlay;
 	private bool isRestoringSurface;
 	private bool isPausedByPanicBlur;
+	private readonly VideoAbLoopState abLoopState = new();
+	private long lastAbLoopJumpTickMs;
+	private double currentPlaybackSpeed = 1.0;
+
+	public double CurrentPlaybackSpeed {
+		get => currentPlaybackSpeed;
+		private set {
+			double normalized = VideoAbLoopState.NormalizeSpeed(value);
+			if (Math.Abs(currentPlaybackSpeed - normalized) > 0.001) {
+				currentPlaybackSpeed = normalized;
+				Raise(nameof(CurrentPlaybackSpeed));
+				RaiseSpeedFlags();
+			}
+		}
+	}
+
+	public bool IsSpeed025 => Math.Abs(currentPlaybackSpeed - 0.25) < 0.01;
+	public bool IsSpeed050 => Math.Abs(currentPlaybackSpeed - 0.50) < 0.01;
+	public bool IsSpeed075 => Math.Abs(currentPlaybackSpeed - 0.75) < 0.01;
+	public bool IsSpeed100 => Math.Abs(currentPlaybackSpeed - 1.00) < 0.01;
+	public bool IsSpeed125 => Math.Abs(currentPlaybackSpeed - 1.25) < 0.01;
+	public bool IsSpeed150 => Math.Abs(currentPlaybackSpeed - 1.50) < 0.01;
+	public bool IsSpeed200 => Math.Abs(currentPlaybackSpeed - 2.00) < 0.01;
+
+	private void RaiseSpeedFlags() {
+		Raise(nameof(IsSpeed025));
+		Raise(nameof(IsSpeed050));
+		Raise(nameof(IsSpeed075));
+		Raise(nameof(IsSpeed100));
+		Raise(nameof(IsSpeed125));
+		Raise(nameof(IsSpeed150));
+		Raise(nameof(IsSpeed200));
+	}
+
+	public long? AbLoopPointA => abLoopState.PointATicks;
+	public long? AbLoopPointB => abLoopState.PointBTicks;
+	public bool HasAbLoopPointA => abLoopState.HasPointA;
+	public bool IsAbLoopActive => abLoopState.IsActive;
+
+	private void RaiseAbLoopProperties() {
+		Raise(nameof(AbLoopPointA));
+		Raise(nameof(AbLoopPointB));
+		Raise(nameof(HasAbLoopPointA));
+		Raise(nameof(IsAbLoopActive));
+		clearAbLoopCommand?.RaiseCanExecuteChanged();
+	}
 
 	/// <summary>Every video this page opened; their RAM copies are dropped when the page closes.</summary>
 	private readonly HashSet<VideoCacheItem> openedVideos = [];
@@ -478,7 +525,8 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		}
 		if (e.PropertyName is nameof(VideoControlsParameters.Volume)
 			or nameof(VideoControlsParameters.IsMuted)
-			or nameof(VideoControlsParameters.LoopPlayback)) {
+			or nameof(VideoControlsParameters.LoopPlayback)
+			or nameof(VideoControlsParameters.PlaybackSpeed)) {
 			if (VideoControlsParameters.AllowSimultaneousPlayback && VideoControlsParameters.IsUpdatingFromPlayerInstance) {
 				return;
 			}
@@ -502,6 +550,11 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			if (Player.Audio.Mute != VideoControlsParameters.IsMuted) {
 				Player.Audio.Mute = VideoControlsParameters.IsMuted;
 			}
+			double targetSpeed = VideoAbLoopState.NormalizeSpeed(VideoControlsParameters.PlaybackSpeed);
+			if (Math.Abs(Player.Speed - targetSpeed) > 0.005) {
+				Player.Speed = targetSpeed;
+			}
+			CurrentPlaybackSpeed = Player.Speed > 0 ? Player.Speed : targetSpeed;
 		} finally {
 			syncingVideoDefaults = false;
 		}
@@ -881,6 +934,9 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		};
 		player.Audio.Volume = Math.Clamp(VideoControlsParameters?.Volume ?? 100, 0, 100);
 		player.Audio.Mute = VideoControlsParameters?.IsMuted ?? false;
+		double initialSpeed = VideoAbLoopState.NormalizeSpeed(VideoControlsParameters?.PlaybackSpeed ?? 1.0);
+		player.Speed = initialSpeed;
+		CurrentPlaybackSpeed = player.Speed > 0 ? player.Speed : initialSpeed;
 		Config.Playback.AutoPlay = false;
 		Config.Playback.SeekAccurate = false;
 
@@ -923,11 +979,21 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 			if (e.PropertyName != nameof(Player.Status)) {
 				return;
 			}
-			if (player.Status == Status.Ended && player.LoopPlayback && IsVisible && IsLoaded && !isBlockedByBlacklist) {
-				pendingLoopPlay = true;
-				if (player.ReversePlayback) {
-					int endMs = (int)Math.Min(int.MaxValue, Math.Max(0, player.Duration / TimeSpan.TicksPerMillisecond));
-					player.Seek(endMs, forward: false);
+			if (player.Status == Status.Ended && IsVisible && IsLoaded && !isBlockedByBlacklist) {
+				if (abLoopState.IsActive) {
+					pendingLoopPlay = true;
+					long jumpTicks = player.ReversePlayback ? abLoopState.PointBTicks!.Value : abLoopState.PointATicks!.Value;
+					int jumpMs = (int)Math.Min(int.MaxValue, Math.Max(0, jumpTicks / TimeSpan.TicksPerMillisecond));
+					lastAbLoopJumpTickMs = Environment.TickCount64;
+					player.Seek(jumpMs, forward: false);
+					return;
+				}
+				if (player.LoopPlayback) {
+					pendingLoopPlay = true;
+					if (player.ReversePlayback) {
+						int endMs = (int)Math.Min(int.MaxValue, Math.Max(0, player.Duration / TimeSpan.TicksPerMillisecond));
+						player.Seek(endMs, forward: false);
+					}
 				}
 			}
 		};
@@ -1431,6 +1497,148 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		}
 	}
 
+	internal void SetPlaybackSpeed(double speed, bool showToast = false) {
+		double normalized = VideoAbLoopState.NormalizeSpeed(speed);
+		syncingVideoDefaults = true;
+		try {
+			if (Player != null) {
+				Player.Speed = normalized;
+				double actual = Player.Speed > 0 ? Player.Speed : normalized;
+				CurrentPlaybackSpeed = actual;
+				normalized = CurrentPlaybackSpeed;
+			} else {
+				CurrentPlaybackSpeed = normalized;
+			}
+
+			if (VideoControlsParameters != null) {
+				using (VideoControlsParameters.BeginPlayerInstanceUpdate()) {
+					VideoControlsParameters.PlaybackSpeed = normalized;
+				}
+			}
+		} finally {
+			syncingVideoDefaults = false;
+		}
+
+		if (showToast) {
+			ShowDetailToast(LocalizationService.Instance.Format(LocKeys.Playback_SpeedChangedToast, VideoAbLoopState.FormatSpeed(normalized)));
+		}
+	}
+
+	internal void AdjustPlaybackSpeed(int stepDelta) {
+		double next = VideoAbLoopState.StepSpeed(CurrentPlaybackSpeed, stepDelta);
+		SetPlaybackSpeed(next, showToast: true);
+	}
+
+	internal void ResetPlaybackSpeed() => SetPlaybackSpeed(1.0, showToast: true);
+
+	internal void CycleAbLoop() {
+		if (Player == null || isBlockedByBlacklist || Player.Duration <= 0) {
+			return;
+		}
+
+		bool wasActive = abLoopState.IsActive;
+		bool hadA = abLoopState.HasPointA;
+		if (!abLoopState.CycleAt(Player.CurTime, Player.Duration)) {
+			return;
+		}
+
+		lastAbLoopJumpTickMs = 0;
+		RaiseAbLoopProperties();
+
+		LocalizationService loc = LocalizationService.Instance;
+		if (abLoopState.IsActive) {
+			ShowDetailToast(loc.FormatNamed(
+				LocKeys.Playback_AbLoopSetRangeToast,
+				("start", VideoAbLoopState.FormatTimestamp(abLoopState.PointATicks!.Value)),
+				("end", VideoAbLoopState.FormatTimestamp(abLoopState.PointBTicks!.Value))));
+		} else if (abLoopState.HasPointA && !hadA) {
+			ShowDetailToast(loc.FormatNamed(
+				LocKeys.Playback_AbLoopSetAToast,
+				("start", VideoAbLoopState.FormatTimestamp(abLoopState.PointATicks!.Value))));
+		} else if (wasActive || hadA) {
+			ShowDetailToast(loc.GetString(LocKeys.Playback_AbLoopClearedToast));
+		}
+	}
+
+	internal void SetAbLoopPointA() {
+		if (Player == null || isBlockedByBlacklist || Player.Duration <= 0) {
+			return;
+		}
+		if (abLoopState.SetPointA(Player.CurTime, Player.Duration)) {
+			lastAbLoopJumpTickMs = 0;
+			RaiseAbLoopProperties();
+			ShowDetailToast(LocalizationService.Instance.FormatNamed(
+				LocKeys.Playback_AbLoopSetAToast,
+				("start", VideoAbLoopState.FormatTimestamp(abLoopState.PointATicks!.Value))));
+		}
+	}
+
+	internal void SetAbLoopPointB() {
+		if (Player == null || isBlockedByBlacklist || Player.Duration <= 0) {
+			return;
+		}
+		if (abLoopState.SetPointB(Player.CurTime, Player.Duration)) {
+			lastAbLoopJumpTickMs = 0;
+			RaiseAbLoopProperties();
+			ShowDetailToast(LocalizationService.Instance.FormatNamed(
+				LocKeys.Playback_AbLoopSetRangeToast,
+				("start", VideoAbLoopState.FormatTimestamp(abLoopState.PointATicks!.Value)),
+				("end", VideoAbLoopState.FormatTimestamp(abLoopState.PointBTicks!.Value))));
+		}
+	}
+
+	internal void ClearAbLoop(bool showToast = false) {
+		bool hadAny = abLoopState.HasPointA || abLoopState.IsActive;
+		abLoopState.Clear();
+		lastAbLoopJumpTickMs = 0;
+		if (hadAny) {
+			RaiseAbLoopProperties();
+			if (showToast) {
+				ShowDetailToast(LocalizationService.Instance.GetString(LocKeys.Playback_AbLoopClearedToast));
+			}
+		}
+	}
+
+	private void ShowDetailToast(string message) =>
+		(DataContext as PostDetailViewModel)?.ParentViewModel?.TabItem.ParentViewModel.ShowToast(message);
+
+	private bool IsAnyPlaybackControlScrubbing =>
+		DockedPlaybackControl?.IsScrubbing == true || OverlayPlaybackControl?.IsScrubbing == true;
+
+	private void PlaybackControl_SpeedSelected(object? sender, double speed) => SetPlaybackSpeed(speed, showToast: false);
+
+	private void PlaybackControl_AbLoopCycleRequested(object? sender, EventArgs e) => CycleAbLoop();
+
+	private void PlaybackControl_AbLoopClearRequested(object? sender, EventArgs e) => ClearAbLoop(showToast: true);
+
+	private DelegateCommand<string?>? setPlaybackSpeedCommand;
+	public IDelegateCommand SetPlaybackSpeedCommand => setPlaybackSpeedCommand ??= new(param => {
+		if (double.TryParse(param, NumberStyles.Any, CultureInfo.InvariantCulture, out double speed)) {
+			SetPlaybackSpeed(speed, showToast: false);
+		}
+	});
+
+	private DelegateCommand? speedDownCommand;
+	public IDelegateCommand SpeedDownCommand => speedDownCommand ??= new(() => AdjustPlaybackSpeed(-1));
+
+	private DelegateCommand? speedUpCommand;
+	public IDelegateCommand SpeedUpCommand => speedUpCommand ??= new(() => AdjustPlaybackSpeed(1));
+
+	private DelegateCommand? speedResetCommand;
+	public IDelegateCommand SpeedResetCommand => speedResetCommand ??= new(ResetPlaybackSpeed);
+
+	private DelegateCommand? cycleAbLoopCommand;
+	public IDelegateCommand CycleAbLoopCommand => cycleAbLoopCommand ??= new(CycleAbLoop);
+
+	private DelegateCommand? setAbLoopPointACommand;
+	public IDelegateCommand SetAbLoopPointACommand => setAbLoopPointACommand ??= new(SetAbLoopPointA);
+
+	private DelegateCommand? setAbLoopPointBCommand;
+	public IDelegateCommand SetAbLoopPointBCommand => setAbLoopPointBCommand ??= new(SetAbLoopPointB);
+
+	private DelegateCommand? clearAbLoopCommand;
+	public IDelegateCommand ClearAbLoopCommand => clearAbLoopCommand ??= new(() => ClearAbLoop(showToast: true), () => HasAbLoopPointA || IsAbLoopActive);
+
 	internal void ToggleControlsVisibility() {
 		ShowControls = !ShowControls;
 	}
@@ -1550,6 +1758,25 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		sawPlaying = playing;
 		PublishPlaying(playing);
 		if (IsVisible && Player != null) {
+			if (abLoopState.IsActive && playing && !isBlockedByBlacklist && !IsAnyPlaybackControlScrubbing) {
+				long nowMs = Environment.TickCount64;
+				long elapsed = lastAbLoopJumpTickMs > 0 ? Math.Max(0, nowMs - lastAbLoopJumpTickMs) : long.MaxValue;
+				VideoAbLoopAction action = abLoopState.EvaluateLoopAction(
+					Player.CurTime,
+					Player.ReversePlayback,
+					Player.Status == Status.Ended,
+					elapsed);
+				if (action == VideoAbLoopAction.JumpToA) {
+					lastAbLoopJumpTickMs = nowMs;
+					int targetMs = (int)Math.Min(int.MaxValue, Math.Max(0, abLoopState.PointATicks!.Value / TimeSpan.TicksPerMillisecond));
+					Player.Seek(targetMs, forward: false);
+				} else if (action == VideoAbLoopAction.JumpToB) {
+					lastAbLoopJumpTickMs = nowMs;
+					int targetMs = (int)Math.Min(int.MaxValue, Math.Max(0, abLoopState.PointBTicks!.Value / TimeSpan.TicksPerMillisecond));
+					Player.Seek(targetMs, forward: false);
+				}
+			}
+
 			Raise("Player.CurTime");
 			Raise("CurTime");
 			QuickProgressBar.Value = Player.CurTime;
@@ -1633,6 +1860,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		ReleaseVideoPin();
 
 		if (post is null || !post.GetFileType().IsVideo()) {
+			ClearAbLoop();
 			SetFileReady(false);
 			LoadingStatus.Done();
 			return;
@@ -1641,6 +1869,7 @@ public partial class VideoDisplayer : UserControl, INotifyPropertyChanged, IPost
 		SetFileReady(false);
 		fileSize = post.File?.Size ?? 0;
 		if (openedPostId != post.ID) {
+			ClearAbLoop();
 			openedPostId = post.ID;
 			videoOpenRetried = false;
 			if (pendingRestorePostId != post.ID) {

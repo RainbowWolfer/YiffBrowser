@@ -119,6 +119,27 @@
 
 	<Separator Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
+	<MenuItem f:IconExtension.Icon="Speed_Regular" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_PlaybackSpeed}}" Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}">
+		<MenuItem Command="{Binding VideoDisplayer.SetPlaybackSpeedCommand}" CommandParameter="0.25" Header="0.25x" IsChecked="{Binding VideoDisplayer.IsSpeed025, Mode=OneWay}"/>
+		<MenuItem Command="{Binding VideoDisplayer.SetPlaybackSpeedCommand}" CommandParameter="0.5" Header="0.5x" IsChecked="{Binding VideoDisplayer.IsSpeed050, Mode=OneWay}"/>
+		<MenuItem Command="{Binding VideoDisplayer.SetPlaybackSpeedCommand}" CommandParameter="0.75" Header="0.75x" IsChecked="{Binding VideoDisplayer.IsSpeed075, Mode=OneWay}"/>
+		<MenuItem Command="{Binding VideoDisplayer.SetPlaybackSpeedCommand}" CommandParameter="1" Header="1x" IsChecked="{Binding VideoDisplayer.IsSpeed100, Mode=OneWay}"/>
+		<MenuItem Command="{Binding VideoDisplayer.SetPlaybackSpeedCommand}" CommandParameter="1.25" Header="1.25x" IsChecked="{Binding VideoDisplayer.IsSpeed125, Mode=OneWay}"/>
+		<MenuItem Command="{Binding VideoDisplayer.SetPlaybackSpeedCommand}" CommandParameter="1.5" Header="1.5x" IsChecked="{Binding VideoDisplayer.IsSpeed150, Mode=OneWay}"/>
+		<MenuItem Command="{Binding VideoDisplayer.SetPlaybackSpeedCommand}" CommandParameter="2" Header="2x" IsChecked="{Binding VideoDisplayer.IsSpeed200, Mode=OneWay}"/>
+		<Separator/>
+		<MenuItem f:ShortcutUI.ActionId="Video.SpeedDown" Command="{Binding VideoDisplayer.SpeedDownCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_SpeedSlower}}"/>
+		<MenuItem f:ShortcutUI.ActionId="Video.SpeedUp" Command="{Binding VideoDisplayer.SpeedUpCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_SpeedFaster}}"/>
+		<MenuItem f:ShortcutUI.ActionId="Video.SpeedReset" Command="{Binding VideoDisplayer.SpeedResetCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_SpeedReset}}"/>
+	</MenuItem>
+
+	<MenuItem f:IconExtension.Icon="ArrowRepeatAll_Regular" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_AbLoop}}" Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}">
+		<MenuItem f:ShortcutUI.ActionId="Video.ToggleAbLoop" Command="{Binding VideoDisplayer.CycleAbLoopCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_AbLoopCycle}}" IsChecked="{Binding VideoDisplayer.IsAbLoopActive, Mode=OneWay}"/>
+		<MenuItem Command="{Binding VideoDisplayer.SetAbLoopPointACommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_AbLoopSetA}}"/>
+		<MenuItem Command="{Binding VideoDisplayer.SetAbLoopPointBCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_AbLoopSetB}}"/>
+		<MenuItem Command="{Binding VideoDisplayer.ClearAbLoopCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_AbLoopClear}}"/>
+	</MenuItem>
+
 	<MenuItem
 		Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_AllowSimultaneous}}"
 		IsCheckable="True"
@@ -165,6 +186,7 @@
 		<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_NextPreviousFrameButton}}" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.NextPreviousFrameButton, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 		<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_LoopButton}}" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.LoopButton, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 		<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_ReversePlaybackButton}}" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.ReversePlaybackButton, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+		<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_SpeedButton}}" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.SpeedButton, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 		<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_VolumeButton}}" IsCheckable="True" IsChecked="{Binding VideoControlsParameters.VolumeButton, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 	</MenuItem>
 

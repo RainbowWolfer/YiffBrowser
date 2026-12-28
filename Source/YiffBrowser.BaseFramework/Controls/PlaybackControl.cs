@@ -1,6 +1,8 @@
+using DevExpress.Mvvm;
 using FlyleafLib.MediaPlayer;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -8,7 +10,9 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.Strings;
 
 namespace YiffBrowser.BaseFramework.Controls;
 
@@ -52,6 +56,102 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 		new PropertyMetadata(null)
 	);
 
+	public double PlaybackSpeed {
+		get => (double)GetValue(PlaybackSpeedProperty);
+		set => SetValue(PlaybackSpeedProperty, value);
+	}
+
+	public static readonly DependencyProperty PlaybackSpeedProperty = DependencyProperty.Register(
+		nameof(PlaybackSpeed),
+		typeof(double),
+		typeof(PlaybackControl),
+		new PropertyMetadata(1.0, OnPlaybackSpeedChanged)
+	);
+
+	private static void OnPlaybackSpeedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is PlaybackControl control) {
+			control.Raise(nameof(PlaybackSpeedText));
+			control.Raise(nameof(IsNonDefaultSpeed));
+		}
+	}
+
+	public long? AbLoopPointA {
+		get => (long?)GetValue(AbLoopPointAProperty);
+		set => SetValue(AbLoopPointAProperty, value);
+	}
+
+	public static readonly DependencyProperty AbLoopPointAProperty = DependencyProperty.Register(
+		nameof(AbLoopPointA),
+		typeof(long?),
+		typeof(PlaybackControl),
+		new PropertyMetadata(null, OnAbLoopChanged)
+	);
+
+	public long? AbLoopPointB {
+		get => (long?)GetValue(AbLoopPointBProperty);
+		set => SetValue(AbLoopPointBProperty, value);
+	}
+
+	public static readonly DependencyProperty AbLoopPointBProperty = DependencyProperty.Register(
+		nameof(AbLoopPointB),
+		typeof(long?),
+		typeof(PlaybackControl),
+		new PropertyMetadata(null, OnAbLoopChanged)
+	);
+
+	private static void OnAbLoopChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
+		if (d is PlaybackControl control) {
+			control.Raise(nameof(HasAbLoopPointA));
+			control.Raise(nameof(IsAbLoopActive));
+			control.Raise(nameof(AbLoopButtonText));
+			control.Raise(nameof(AbLoopToolTip));
+			control.UpdateAbLoopMarkers();
+		}
+	}
+
+	public string PlaybackSpeedText => VideoAbLoopState.FormatSpeed(PlaybackSpeed);
+	public bool IsNonDefaultSpeed => Math.Abs(VideoAbLoopState.NormalizeSpeed(PlaybackSpeed) - 1.0) > 0.005;
+	public bool HasAbLoopPointA => AbLoopPointA.HasValue;
+	public bool IsAbLoopActive => AbLoopPointA.HasValue && AbLoopPointB.HasValue && AbLoopPointB.Value > AbLoopPointA.Value;
+	public string AbLoopButtonText => HasAbLoopPointA && !IsAbLoopActive ? "A-" : "A-B";
+
+	public string AbLoopToolTip {
+		get {
+			LocalizationService loc = LocalizationService.Instance;
+			if (IsAbLoopActive) {
+				return loc.FormatNamed(
+					LocKeys.Playback_AbLoopActiveToolTip,
+					("start", VideoAbLoopState.FormatTimestamp(AbLoopPointA!.Value)),
+					("end", VideoAbLoopState.FormatTimestamp(AbLoopPointB!.Value)));
+			}
+			if (HasAbLoopPointA) {
+				return loc.FormatNamed(
+					LocKeys.Playback_AbLoopPointAToolTip,
+					("start", VideoAbLoopState.FormatTimestamp(AbLoopPointA!.Value)));
+			}
+			return loc.GetString(LocKeys.Playback_AbLoopToolTip);
+		}
+	}
+
+	public bool IsScrubbing => isScrubbing;
+
+	public event EventHandler<double>? SpeedSelected;
+	public event EventHandler? AbLoopCycleRequested;
+	public event EventHandler? AbLoopClearRequested;
+
+	private DelegateCommand<string?>? selectSpeedCommand;
+	public IDelegateCommand SelectSpeedCommand => selectSpeedCommand ??= new(param => {
+		if (double.TryParse(param, NumberStyles.Any, CultureInfo.InvariantCulture, out double speed)) {
+			SpeedSelected?.Invoke(this, VideoAbLoopState.NormalizeSpeed(speed));
+		}
+	});
+
+	private DelegateCommand? cycleAbLoopCommand;
+	public IDelegateCommand CycleAbLoopCommand => cycleAbLoopCommand ??= new(() => AbLoopCycleRequested?.Invoke(this, EventArgs.Empty));
+
+	private DelegateCommand? clearAbLoopCommand;
+	public IDelegateCommand ClearAbLoopCommand => clearAbLoopCommand ??= new(() => AbLoopClearRequested?.Invoke(this, EventArgs.Empty));
+
 	public bool IsPlaying => Player != null && Player.IsPlaying;
 
 	public long CurTime {
@@ -75,7 +175,12 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 	private SliderEx? positionSlider;
 	private Border? playTimeBorder;
 	private ButtonBase? playButton;
+	private ButtonBase? abLoopButton;
 	private TextBlock? playTimeText;
+	private Canvas? abLoopCanvas;
+	private FrameworkElement? abRangeHighlight;
+	private FrameworkElement? abMarkerA;
+	private FrameworkElement? abMarkerB;
 
 	private bool wasPlayingBeforeDrag;
 	private bool isScrubbing;
@@ -118,6 +223,7 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 			NotifyCurTimeFromPlayer();
 		}
 		UpdatePlayTimeText();
+		UpdateAbLoopMarkers();
 	}
 
 	private void NotifyCurTimeFromPlayer() {
@@ -142,6 +248,12 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 		if (playButton != null) {
 			playButton.Click -= PlayButton_Click;
 		}
+		if (abLoopButton != null) {
+			abLoopButton.MouseRightButtonUp -= AbLoopButton_MouseRightButtonUp;
+		}
+		if (abLoopCanvas != null) {
+			abLoopCanvas.SizeChanged -= AbLoopCanvas_SizeChanged;
+		}
 
 		base.OnApplyTemplate();
 
@@ -163,6 +275,63 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 		playButton = GetTemplateChild("PlayButton") as ButtonBase;
 		if (playButton != null) {
 			playButton.Click += PlayButton_Click;
+		}
+
+		abLoopButton = GetTemplateChild("AbLoopButton") as ButtonBase;
+		if (abLoopButton != null) {
+			abLoopButton.MouseRightButtonUp += AbLoopButton_MouseRightButtonUp;
+		}
+
+		abLoopCanvas = GetTemplateChild("PART_AbLoopCanvas") as Canvas;
+		abRangeHighlight = GetTemplateChild("PART_AbRangeHighlight") as FrameworkElement;
+		abMarkerA = GetTemplateChild("PART_AbMarkerA") as FrameworkElement;
+		abMarkerB = GetTemplateChild("PART_AbMarkerB") as FrameworkElement;
+		if (abLoopCanvas != null) {
+			abLoopCanvas.SizeChanged += AbLoopCanvas_SizeChanged;
+		}
+		UpdateAbLoopMarkers();
+	}
+
+	private void AbLoopButton_MouseRightButtonUp(object sender, MouseButtonEventArgs e) {
+		if (HasAbLoopPointA || IsAbLoopActive) {
+			AbLoopClearRequested?.Invoke(this, EventArgs.Empty);
+			e.Handled = true;
+		}
+	}
+
+	private void AbLoopCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateAbLoopMarkers();
+
+	private void UpdateAbLoopMarkers() {
+		if (abLoopCanvas == null || abRangeHighlight == null || abMarkerA == null || abMarkerB == null) {
+			return;
+		}
+
+		long duration = Player?.Duration ?? 0;
+		double trackWidth = abLoopCanvas.ActualWidth;
+		if (duration <= 0 || trackWidth < 2 || !AbLoopPointA.HasValue) {
+			abRangeHighlight.Visibility = Visibility.Collapsed;
+			abMarkerA.Visibility = Visibility.Collapsed;
+			abMarkerB.Visibility = Visibility.Collapsed;
+			return;
+		}
+
+		double ratioA = Math.Clamp(AbLoopPointA.Value / (double)duration, 0, 1);
+		double xA = ratioA * trackWidth;
+		Canvas.SetLeft(abMarkerA, Math.Clamp(xA - 1, 0, Math.Max(0, trackWidth - 2)));
+		abMarkerA.Visibility = Visibility.Visible;
+
+		if (AbLoopPointB is long b && b > AbLoopPointA.Value) {
+			double ratioB = Math.Clamp(b / (double)duration, 0, 1);
+			double xB = ratioB * trackWidth;
+			Canvas.SetLeft(abMarkerB, Math.Clamp(xB - 1, 0, Math.Max(0, trackWidth - 2)));
+			abMarkerB.Visibility = Visibility.Visible;
+
+			Canvas.SetLeft(abRangeHighlight, xA);
+			abRangeHighlight.Width = Math.Max(2, xB - xA);
+			abRangeHighlight.Visibility = Visibility.Visible;
+		} else {
+			abMarkerB.Visibility = Visibility.Collapsed;
+			abRangeHighlight.Visibility = Visibility.Collapsed;
 		}
 	}
 

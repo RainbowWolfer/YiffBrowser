@@ -915,7 +915,17 @@
 			"NextPreviousFrameButton": "Next/Previous Frame Button",
 			"LoopButton": "Loop Button",
 			"ReversePlaybackButton": "Reverse Playback Button",
-			"VolumeButton": "Volume Button"
+			"SpeedButton": "Speed & A-B Loop Buttons",
+			"VolumeButton": "Volume Button",
+			"PlaybackSpeed": "Playback Speed",
+			"SpeedSlower": "Slower",
+			"SpeedFaster": "Faster",
+			"SpeedReset": "Reset (1x)",
+			"AbLoop": "A-B Segment Loop",
+			"AbLoopCycle": "Cycle A-B Loop",
+			"AbLoopSetA": "Set Point A",
+			"AbLoopSetB": "Set Point B",
+			"AbLoopClear": "Clear A-B Loop"
 		},
 		"TagsList": {
 			"SearchPlaceholder": "Search Tags",
@@ -1376,6 +1386,14 @@
 		"NextFrameToolTip": "Next Frame",
 		"LoopToolTip": "Loop",
 		"ReverseToolTip": "Reverse Playback",
+		"SpeedToolTip": "Playback Speed",
+		"SpeedChangedToast": "Playback speed: {0}",
+		"AbLoopToolTip": "A-B Loop (click to set A, then B; right-click to clear)",
+		"AbLoopPointAToolTip": "A-B Loop: A = {start} (click to set B; right-click to clear)",
+		"AbLoopActiveToolTip": "A-B Loop: {start} – {end} (click to clear)",
+		"AbLoopSetAToast": "Loop point A set at {start}",
+		"AbLoopSetRangeToast": "A-B loop active: {start} – {end}",
+		"AbLoopClearedToast": "A-B loop cleared",
 		"VolumeToolTip": "Volume"
 	},
 	"NameTemplate": {
@@ -1605,6 +1623,10 @@
 				"ToggleMute": { "Title": "Toggle Mute", "Desc": "Mute or unmute video audio." },
 				"ToggleLoop": { "Title": "Toggle Loop", "Desc": "Enable or disable video loop playback." },
 				"ToggleReverse": { "Title": "Toggle Reverse Playback", "Desc": "Play the video in reverse or normal direction." },
+				"SpeedDown": { "Title": "Decrease Playback Speed", "Desc": "Slow down video playback to the previous speed step." },
+				"SpeedUp": { "Title": "Increase Playback Speed", "Desc": "Speed up video playback to the next speed step." },
+				"SpeedReset": { "Title": "Reset Playback Speed (1x)", "Desc": "Reset video playback speed back to normal 1x." },
+				"ToggleAbLoop": { "Title": "Cycle A-B Segment Loop", "Desc": "Set loop point A, set point B to loop the segment, or clear A-B loop." },
 				"ToggleControls": { "Title": "Toggle Playback Bar", "Desc": "Show or hide the video playback controls." },
 				"CopyFrame": { "Title": "Copy Current Video Frame", "Desc": "Capture the current video frame (or poster preview) to the clipboard." }
 			},
@@ -1767,6 +1789,7 @@
 			"NextPrevFrameButton": "Next / previous frame buttons",
 			"LoopButton": "Loop button",
 			"ReversePlaybackButton": "Reverse playback button",
+			"SpeedButton": "Speed & A-B loop buttons",
 			"VolumeButton": "Volume button"
 		},
 		"Download": {

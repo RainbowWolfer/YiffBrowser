@@ -830,6 +830,7 @@
 								<Grid.RowDefinitions>
 									<RowDefinition Height="Auto"/>
 									<RowDefinition Height="Auto"/>
+									<RowDefinition Height="Auto"/>
 								</Grid.RowDefinitions>
 
 								<CheckBox
@@ -847,12 +848,19 @@
 								<CheckBox
 									Grid.Row="1"
 									Grid.Column="0"
-									Margin="0,0,12,0"
+									Margin="0,0,12,8"
 									Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ReversePlaybackButton}}"
 									IsChecked="{Binding VideoControls.ReversePlaybackButton}"/>
 								<CheckBox
 									Grid.Row="1"
 									Grid.Column="1"
+									Margin="0,0,0,8"
+									Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_SpeedButton}}"
+									IsChecked="{Binding VideoControls.SpeedButton}"/>
+								<CheckBox
+									Grid.Row="2"
+									Grid.Column="0"
+									Margin="0,0,12,0"
 									Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_VolumeButton}}"
 									IsChecked="{Binding VideoControls.VolumeButton}"/>
 							</Grid>
