@@ -108,13 +108,12 @@
 
 		<Style x:Key="SectionHeading" TargetType="c:HorizontalIconText" BasedOn="{StaticResource HorizontalIconTextBaseStyle}">
 			<Setter Property="FontSize" Value="12"/>
-			<!--<Setter Property="IconSize" Value="14"/>-->
-			<Setter Property="IconSize" Value="20"/>
+			<Setter Property="IconSize" Value="16"/>
 			<Setter Property="Spacing" Value="6"/>
 			<Setter Property="FontWeight" Value="SemiBold"/>
 			<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 			<Setter Property="IconForeground" Value="{DynamicResource PrimaryTextBrush}"/>
-			<Setter Property="Opacity" Value="0.65"/>
+			<Setter Property="Opacity" Value="0.82"/>
 			<Setter Property="Margin" Value="0,4,0,8"/>
 		</Style>
 
@@ -161,7 +160,7 @@
 	</dxmvvm:Interaction.Behaviors>
 
 	<Border Style="{StaticResource DialogBackgroundBorder}">
-		<Grid Width="920" Height="600">
+		<Grid>
 			<TabControl Style="{StaticResource SettingsNavTabControl}" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
 
 				<!-- ==================== GENERAL ==================== -->
@@ -213,19 +212,13 @@
 									ItemsSource="{loc:EnumItems EnumType={x:Type enums:AppThemeMode}}"
 									SelectedValue="{Binding Model.ThemeMode, Mode=TwoWay}"
 									SelectedValuePath="Value"/>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Theme_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Theme_Hint}}"/>
-								</StackPanel>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Theme_Title}}"/>
 							</DockPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
 							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="PanelLeft_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_SectionWindowAndTray}}"/>
 
-							<StackPanel Margin="0,0,0,10">
-								<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_General_EnableTrayIcon_Title}}" IsChecked="{Binding Model.EnableTrayIcon}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_EnableTrayIcon_Hint}}"/>
-							</StackPanel>
+							<CheckBox Margin="0,0,0,10" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_General_EnableTrayIcon_Title}}" IsChecked="{Binding Model.EnableTrayIcon}"/>
 
 							<StackPanel>
 								<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_General_SeparateTaskbarIcons_Title}}" IsChecked="{Binding Model.SeparateTaskbarIcons}"/>
@@ -260,7 +253,6 @@
 							<RowDefinition Height="Auto"/>
 							<RowDefinition Height="Auto"/>
 							<RowDefinition Height="Auto"/>
-							<RowDefinition Height="Auto"/>
 							<RowDefinition Height="*"/>
 						</Grid.RowDefinitions>
 
@@ -283,27 +275,19 @@
 							<TextBox
 								Style="{StaticResource TextBoxExtend}"
 								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_SearchPlaceholder}}"
-								Text="{Binding ShortcutSearchText, UpdateSourceTrigger=PropertyChanged}"/>
+								Text="{Binding ShortcutSearchText, UpdateSourceTrigger=PropertyChanged}"
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_Hint}}"/>
 						</DockPanel>
-
-						<!-- Subtle Hint -->
-						<TextBlock
-							Grid.Row="1"
-							Margin="0,0,0,8"
-							FontSize="12"
-							Opacity="0.62"
-							Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_Hint}}"
-							TextWrapping="Wrap"/>
 
 						<!-- Conflict Summary Banner -->
 						<Border
-							Grid.Row="2"
+							Grid.Row="1"
 							Margin="0,0,0,8"
 							Padding="10,6"
 							BorderThickness="1"
 							BorderBrush="{DynamicResource DangerBrush}"
 							Background="{DynamicResource SecondaryRegionBrush}"
-							CornerRadius="6"
+							CornerRadius="4"
 							Visibility="{Binding HasShortcutConflicts, Converter={StaticResource Boolean2VisibilityConverter}}">
 							<DockPanel LastChildFill="True">
 								<CheckBox
@@ -320,35 +304,43 @@
 						</Border>
 
 						<!-- Column Header -->
-						<Grid Grid.Row="3" Margin="9,0,13,6">
+						<Grid Grid.Row="2" Margin="8,0,14,6">
 							<Grid.ColumnDefinitions>
 								<ColumnDefinition Width="*"/>
-								<ColumnDefinition Width="146"/>
-								<ColumnDefinition Width="8"/>
-								<ColumnDefinition Width="146"/>
-								<ColumnDefinition Width="34"/>
+								<ColumnDefinition Width="120"/>
+								<ColumnDefinition Width="136"/>
+								<ColumnDefinition Width="6"/>
+								<ColumnDefinition Width="136"/>
+								<ColumnDefinition Width="32"/>
 							</Grid.ColumnDefinitions>
-							<TextBlock Grid.Column="0" FontSize="12" FontWeight="SemiBold" Opacity="0.58" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColAction}}"/>
-							<TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold" Opacity="0.58" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColPrimary}}"/>
-							<TextBlock Grid.Column="3" FontSize="12" FontWeight="SemiBold" Opacity="0.58" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColSecondary}}"/>
+							<TextBlock Grid.Column="0" FontSize="12" FontWeight="SemiBold" Opacity="0.65" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColAction}}"/>
+							<TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold" Opacity="0.65" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColScope}}"/>
+							<TextBlock Grid.Column="2" FontSize="12" FontWeight="SemiBold" Opacity="0.65" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColPrimary}}"/>
+							<TextBlock Grid.Column="4" FontSize="12" FontWeight="SemiBold" Opacity="0.65" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColSecondary}}"/>
 						</Grid>
 
 						<!-- Shortcut Rows -->
-						<ScrollViewer Grid.Row="4" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+						<ScrollViewer Grid.Row="3" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
 							<ItemsControl ItemsSource="{Binding FilteredShortcutItems}">
 								<ItemsControl.ItemTemplate>
 									<DataTemplate>
 										<Border
-											Margin="0,0,4,6"
-											Padding="8,7"
-											BorderThickness="1"
-											Background="{DynamicResource SecondaryRegionBrush}"
-											CornerRadius="6">
+											Margin="0,0,6,2"
+											Padding="8,4"
+											CornerRadius="4"
+											ToolTip="{Binding Description}">
 											<Border.Style>
 												<Style TargetType="Border">
+													<Setter Property="Background" Value="Transparent"/>
+													<Setter Property="BorderThickness" Value="0,0,0,1"/>
 													<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
 													<Style.Triggers>
+														<Trigger Property="IsMouseOver" Value="True">
+															<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+														</Trigger>
 														<DataTrigger Binding="{Binding HasAnyConflict}" Value="True">
+															<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+															<Setter Property="BorderThickness" Value="1"/>
 															<Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
 														</DataTrigger>
 													</Style.Triggers>
@@ -359,60 +351,49 @@
 												<Grid>
 													<Grid.ColumnDefinitions>
 														<ColumnDefinition Width="*"/>
-														<ColumnDefinition Width="146"/>
-														<ColumnDefinition Width="8"/>
-														<ColumnDefinition Width="146"/>
-														<ColumnDefinition Width="34"/>
+														<ColumnDefinition Width="120"/>
+														<ColumnDefinition Width="136"/>
+														<ColumnDefinition Width="6"/>
+														<ColumnDefinition Width="136"/>
+														<ColumnDefinition Width="32"/>
 													</Grid.ColumnDefinitions>
 
-													<StackPanel Grid.Column="0" Margin="0,0,10,0" VerticalAlignment="Center">
-														<DockPanel LastChildFill="True">
-															<Border
-																Margin="8,0,0,0"
-																Padding="6,1"
-																VerticalAlignment="Center"
-																Background="{DynamicResource RegionBrush}"
-																BorderBrush="{DynamicResource BorderBrush}"
-																BorderThickness="1"
-																CornerRadius="4"
-																DockPanel.Dock="Right">
-																<TextBlock FontSize="10" Opacity="0.72" Text="{Binding ScopeName}"/>
-															</Border>
-															<TextBlock
-																FontSize="14"
-																FontWeight="Medium"
-																Text="{Binding Title}"
-																TextTrimming="CharacterEllipsis"
-																ToolTip="{Binding Title}"/>
-														</DockPanel>
-														<TextBlock
-															Margin="0,2,0,0"
-															FontSize="12"
-															Opacity="0.58"
-															Text="{Binding Description}"
-															TextTrimming="CharacterEllipsis"
-															ToolTip="{Binding Description}"/>
-													</StackPanel>
+													<TextBlock
+														Grid.Column="0"
+														Margin="0,0,8,0"
+														VerticalAlignment="Center"
+														FontSize="14"
+														Text="{Binding Title}"
+														TextTrimming="CharacterEllipsis"/>
+
+													<TextBlock
+														Grid.Column="1"
+														Margin="0,0,8,0"
+														VerticalAlignment="Center"
+														FontSize="12"
+														Opacity="0.62"
+														Text="{Binding ScopeName}"
+														TextTrimming="CharacterEllipsis"/>
 
 													<c:ShortcutCaptureBox
-														Grid.Column="1"
+														Grid.Column="2"
 														VerticalAlignment="Center"
 														Gesture="{Binding Primary, Mode=TwoWay}"
 														HasConflict="{Binding PrimaryHasConflict}"
 														Placeholder="{loc:Tr Key={x:Static str:LocKeys.Common_Unbound}}"/>
 
 													<c:ShortcutCaptureBox
-														Grid.Column="3"
+														Grid.Column="4"
 														VerticalAlignment="Center"
 														Gesture="{Binding Secondary, Mode=TwoWay}"
 														HasConflict="{Binding SecondaryHasConflict}"
 														Placeholder="{loc:Tr Key={x:Static str:LocKeys.Common_None}}"/>
 
 													<Button
-														Grid.Column="4"
+														Grid.Column="5"
 														Style="{StaticResource Button.Custom.Icon}"
-														Width="28"
-														Height="28"
+														Width="26"
+														Height="26"
 														Margin="6,0,0,0"
 														Padding="0"
 														VerticalAlignment="Center"
@@ -424,7 +405,7 @@
 
 												<!-- Inline Conflict Resolver -->
 												<DockPanel
-													Margin="0,6,0,0"
+													Margin="0,5,0,0"
 													LastChildFill="True"
 													Visibility="{Binding HasAnyConflict, Converter={StaticResource Boolean2VisibilityConverter}}">
 													<StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -603,7 +584,7 @@
 							<Border Style="{StaticResource RowDivider}"/>
 							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Image_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_SectionMediaDisplay}}"/>
 
-							<DockPanel LastChildFill="True">
+							<DockPanel Margin="0,0,0,10" LastChildFill="True">
 								<hc:ComboBox
 									MinWidth="180"
 									VerticalAlignment="Center"
@@ -618,9 +599,7 @@
 								</StackPanel>
 							</DockPanel>
 
-							<Border Style="{StaticResource RowDivider}"/>
-
-							<DockPanel LastChildFill="True">
+							<DockPanel Margin="0,0,0,10" LastChildFill="True">
 								<hc:ComboBox
 									AutomationProperties.AutomationId="DetailPrefetchModeComboBox"
 									MinWidth="180"
@@ -636,9 +615,7 @@
 								</StackPanel>
 							</DockPanel>
 
-							<Border Style="{StaticResource RowDivider}"/>
-
-							<DockPanel LastChildFill="True">
+							<DockPanel Margin="0,0,0,10" LastChildFill="True">
 								<hc:ComboBox
 									MinWidth="180"
 									VerticalAlignment="Center"
@@ -647,15 +624,10 @@
 									ItemsSource="{loc:EnumItems EnumType={x:Type enums:GifAutoPlayType}}"
 									SelectedValue="{Binding Model.GifAutoPlayType, Mode=TwoWay}"
 									SelectedValuePath="Value"/>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_GifAutoPlay_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_GifAutoPlay_Hint}}"/>
-								</StackPanel>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_GifAutoPlay_Title}}"/>
 							</DockPanel>
 
-							<Border Style="{StaticResource RowDivider}"/>
-
-							<DockPanel LastChildFill="True">
+							<DockPanel Margin="0,0,0,10" LastChildFill="True">
 								<hc:ComboBox
 									MinWidth="180"
 									VerticalAlignment="Center"
@@ -670,18 +642,10 @@
 								</StackPanel>
 							</DockPanel>
 
-							<Border Style="{StaticResource RowDivider}"/>
-
-							<StackPanel>
-								<CheckBox
-									AutomationProperties.AutomationId="ShowViewedPostBadgeCheckBox"
-									Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_ShowViewedBadge_Title}}"
-									IsChecked="{Binding Model.ShowViewedPostBadge}"/>
-								<TextBlock
-									Style="{StaticResource RowHint}"
-									Margin="22,2,0,0"
-									Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_ShowViewedBadge_Hint}}"/>
-							</StackPanel>
+							<CheckBox
+								AutomationProperties.AutomationId="ShowViewedPostBadgeCheckBox"
+								Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_ShowViewedBadge_Title}}"
+								IsChecked="{Binding Model.ShowViewedPostBadge}"/>
 						</StackPanel>
 					</ScrollViewer>
 				</TabItem>
@@ -719,21 +683,12 @@
 										Text="{Binding VideoControls.Volume, StringFormat='{}{0}%'}"
 										TextAlignment="Right"/>
 								</StackPanel>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_Volume_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_Volume_Hint}}"/>
-								</StackPanel>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_Volume_Title}}"/>
 							</DockPanel>
 
-							<StackPanel Margin="0,0,0,10">
-								<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_MuteAudio_Title}}" IsChecked="{Binding VideoControls.IsMuted}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_MuteAudio_Hint}}"/>
-							</StackPanel>
+							<CheckBox Margin="0,0,0,8" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_MuteAudio_Title}}" IsChecked="{Binding VideoControls.IsMuted}"/>
 
-							<StackPanel Margin="0,0,0,10">
-								<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_LoopPlayback_Title}}" IsChecked="{Binding VideoControls.LoopPlayback}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_LoopPlayback_Hint}}"/>
-							</StackPanel>
+							<CheckBox Margin="0,0,0,8" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_LoopPlayback_Title}}" IsChecked="{Binding VideoControls.LoopPlayback}"/>
 
 							<StackPanel>
 								<CheckBox
@@ -749,10 +704,7 @@
 							<Border Style="{StaticResource RowDivider}"/>
 							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Play_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_SectionControlBar}}"/>
 
-							<StackPanel Margin="0,0,0,10">
-								<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_AlwaysShowControls_Title}}" IsChecked="{Binding VideoControls.AlwaysShowControls}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_AlwaysShowControls_Hint}}"/>
-							</StackPanel>
+							<CheckBox Margin="0,0,0,10" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_AlwaysShowControls_Title}}" IsChecked="{Binding VideoControls.AlwaysShowControls}"/>
 
 							<DockPanel LastChildFill="True">
 								<hc:ComboBox
@@ -763,10 +715,7 @@
 									ItemsSource="{loc:EnumItems EnumType={x:Type enums:VerticalPlacement}}"
 									SelectedValue="{Binding VideoControls.ControlLocation, Mode=TwoWay}"
 									SelectedValuePath="Value"/>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ControlLocation_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ControlLocation_Hint}}"/>
-								</StackPanel>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ControlLocation_Title}}"/>
 							</DockPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
@@ -787,10 +736,7 @@
 										ItemsSource="{loc:EnumItems EnumType={x:Type enums:VerticalPlacement}}"
 										SelectedValue="{Binding VideoControls.ScrubberBarLocation, Mode=TwoWay}"
 										SelectedValuePath="Value"/>
-									<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-										<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ScrubberLocation_Title}}"/>
-										<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ScrubberLocation_Hint}}"/>
-									</StackPanel>
+									<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ScrubberLocation_Title}}"/>
 								</DockPanel>
 
 								<DockPanel LastChildFill="True">
@@ -802,20 +748,14 @@
 										ItemsSource="{loc:EnumItems EnumType={x:Type enums:ScrubberBarHeight}}"
 										SelectedValue="{Binding VideoControls.ScrubberBarHeight, Mode=TwoWay}"
 										SelectedValuePath="Value"/>
-									<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-										<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ScrubberHeight_Title}}"/>
-										<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ScrubberHeight_Hint}}"/>
-									</StackPanel>
+									<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ScrubberHeight_Title}}"/>
 								</DockPanel>
 							</StackPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
 							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Clock_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_SectionTimeDisplay}}"/>
 
-							<StackPanel Margin="0,0,0,10">
-								<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ShowTimeDisplay_Title}}" IsChecked="{Binding VideoControls.ShowTimeDisplay}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ShowTimeDisplay_Hint}}"/>
-							</StackPanel>
+							<CheckBox Margin="0,0,0,10" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ShowTimeDisplay_Title}}" IsChecked="{Binding VideoControls.ShowTimeDisplay}"/>
 
 							<DockPanel IsEnabled="{Binding VideoControls.ShowTimeDisplay}" LastChildFill="True">
 								<hc:ComboBox
@@ -914,10 +854,7 @@
 									Maximum="10"
 									DockPanel.Dock="Right"
 									Value="{Binding Model.MaxConcurrentDownloads, UpdateSourceTrigger=PropertyChanged}"/>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_MaxConcurrent_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_MaxConcurrent_Hint}}"/>
-								</StackPanel>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_MaxConcurrent_Title}}"/>
 							</DockPanel>
 
 							<DockPanel LastChildFill="True">
@@ -929,10 +866,7 @@
 									ItemsSource="{loc:EnumItems EnumType={x:Type enums:FileCollisionBehaviorType}}"
 									SelectedValue="{Binding Model.FileCollisionBehavior, Mode=TwoWay}"
 									SelectedValuePath="Value"/>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_FileCollision_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_FileCollision_Hint}}"/>
-								</StackPanel>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_FileCollision_Title}}"/>
 							</DockPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
@@ -1137,10 +1071,7 @@
 									ItemsSource="{loc:EnumItems EnumType={x:Type enums:ProxyMode}}"
 									SelectedValue="{Binding ProxyMode, Mode=TwoWay}"
 									SelectedValuePath="Value"/>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_ProxyMode_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_ProxyMode_Hint}}"/>
-								</StackPanel>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_ProxyMode_Title}}"/>
 							</DockPanel>
 
 							<StackPanel IsEnabled="{Binding IsCustomProxyEnabled}">
@@ -1152,7 +1083,7 @@
 									</Grid.ColumnDefinitions>
 									<StackPanel Grid.Column="0">
 										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_Host}}"/>
-										<TextBox Text="{Binding Model.ProxyHost, UpdateSourceTrigger=PropertyChanged}"/>
+										<TextBox Style="{StaticResource TextBoxExtend}" hc:InfoElement.Placeholder="127.0.0.1" Text="{Binding Model.ProxyHost, UpdateSourceTrigger=PropertyChanged}"/>
 									</StackPanel>
 									<StackPanel Grid.Column="2">
 										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_Port}}"/>
@@ -1172,7 +1103,11 @@
 									</StackPanel>
 									<StackPanel Grid.Column="2">
 										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_PasswordOptional}}"/>
-										<TextBox Text="{Binding Model.ProxyPassword, UpdateSourceTrigger=PropertyChanged}"/>
+										<hc:PasswordBox
+											AutomationProperties.AutomationId="ProxyPasswordBox"
+											IsSafeEnabled="False"
+											ShowEyeButton="True"
+											UnsafePassword="{Binding Model.ProxyPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 									</StackPanel>
 								</Grid>
 							</StackPanel>

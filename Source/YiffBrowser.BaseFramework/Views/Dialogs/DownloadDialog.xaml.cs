@@ -1,7 +1,10 @@
 ﻿using DevExpress.Mvvm;
+using RW.Base.WPF.Interfaces;
+using RW.Common.Helpers;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -78,6 +81,29 @@ internal class DownloadDialogViewModel(IDownloadService downloadService) : Dialo
 	public DelegateCommand CancelActiveCommand => field ??= new DelegateCommand(CancelActive, () => HasActiveItems);
 	public DelegateCommand PauseAllCommand => field ??= new DelegateCommand(PauseAll, () => HasPausableItems);
 	public DelegateCommand ResumeAllCommand => field ??= new DelegateCommand(ResumeAll, () => HasResumableItems);
+	public DelegateCommand OpenDownloadFolderCommand => field ??= new DelegateCommand(OpenDownloadFolder);
+
+	private void OpenDownloadFolder() {
+		string? folder = AppSettingsService.Instance?.Model.DownloadFolderPath;
+		if (string.IsNullOrWhiteSpace(folder)) {
+			MessageBoxService.Show(
+				LocalizationService.Instance.GetString(LocKeys.Download_Actions_NoDownloadFolderConfigured),
+				DialogTitle,
+				MessageButton.OK,
+				MessageIcon.Information,
+				MessageResult.OK);
+			return;
+		}
+
+		try {
+			if (!Directory.Exists(folder)) {
+				Directory.CreateDirectory(folder);
+			}
+			folder.OpenPathInSystemDefault();
+		} catch (Exception ex) {
+			MessageBoxService.ShowError(ex.Message, ex);
+		}
+	}
 
 	private static ListCollectionView CreateFilteredView(
 		ObservableCollection<DownloadItem> source,

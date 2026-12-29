@@ -111,9 +111,16 @@ public class AppSettingsDialogViewModel(
 		}
 	}
 
+	public override DialogWindowParameter DialogWindowParameter => DialogWindowParameter.Resizable;
+
 	public override void OnWindowInitialized(Window window) {
 		base.OnWindowInitialized(window);
 		hostDialogWindow = window;
+		Rect workArea = SystemParameters.WorkArea;
+		window.MinWidth = Math.Min(760, Math.Max(640, workArea.Width - 32));
+		window.MinHeight = Math.Min(500, Math.Max(420, workArea.Height - 32));
+		window.Width = Math.Clamp(920, window.MinWidth, Math.Max(window.MinWidth, workArea.Width - 48));
+		window.Height = Math.Clamp(640, window.MinHeight, Math.Max(window.MinHeight, workArea.Height - 48));
 		EnsureLanguageSubscribed();
 	}
 

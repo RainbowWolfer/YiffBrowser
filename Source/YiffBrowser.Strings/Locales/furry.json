@@ -335,7 +335,7 @@
 		"DialogTitle": "{0} - Pawferences OwO",
 		"General": {
 			"Tab": "Den Basics",
-			"SectionAppearance": "FUR & LOOKS",
+			"SectionAppearance": "Fur & Looks",
 			"Language": {
 				"Title": "Speak / Bark",
 				"Hint": "Meow~ Try dialects live right here! Cancel hops back to your old bark.",
@@ -347,12 +347,12 @@
 				"Title": "Fur Coat (Theme)",
 				"Hint": "Woof! Match Windows or lock to Night Den / Sunny Field."
 			},
-			"SectionWindowAndTray": "DEN WINDOWS & TRAY",
+			"SectionWindowAndTray": "Den Windows & Tray",
 			"EnableTrayIcon": {
 				"Title": "Keep tiny paw icon in tray",
 				"Hint": "Stays curled up in the Windows notification corner for quick boops."
 			},
-			"SectionBackupAndTransfer": "STASH BACKUP",
+			"SectionBackupAndTransfer": "Stash Backup",
 			"Package": {
 				"Title": "Stash & pawferences pack",
 				"Hint": "Awoo~ Share or back up settings, keybinds, bookmarks, and scent rules. Login keys stay locked inside the den!"
@@ -367,7 +367,7 @@
 		},
 		"Browsing": {
 			"Tab": "Sniffing",
-			"SectionPagination": "PILE SIZE",
+			"SectionPagination": "Pile Size",
 			"PostsPaginationMode": {
 				"Title": "Arties browsing style"
 			},
@@ -395,20 +395,20 @@
 		},
 		"Download": {
 			"Tab": "Fetchies",
-			"SectionDestination": "TREASURE DEN",
-			"SectionFileNaming": "SHINY NAMETAG"
+			"SectionDestination": "Treasure Den",
+			"SectionFileNaming": "Shiny Nametag"
 		},
 		"Storage": {
 			"Tab": "Hoard",
-			"SectionMemoryCache": "BRAIN HOARD (RAM)",
-			"SectionDiskCache": "DEN HOARD (DISK)",
+			"SectionMemoryCache": "Brain Hoard (RAM)",
+			"SectionDiskCache": "Den Hoard (Disk)",
 			"OpenCacheFolder": "Peek in Hoard",
 			"ClearCache": "Sweep Hoard"
 		},
 		"Network": {
 			"Tab": "Tunnels",
-			"SectionProxy": "SECRET TUNNEL",
-			"SectionSites": "WATERING HOLES"
+			"SectionProxy": "Secret Tunnel",
+			"SectionSites": "Watering Holes"
 		},
 		"About": {
 			"Tab": "Pack Info",

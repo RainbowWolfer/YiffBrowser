@@ -1405,9 +1405,11 @@
 			"SessionHeaderTitle": "本次会话统计",
 			"TrafficHeaderTitle": "网络流量统计",
 			"ResetSessionToolTip": "重置当前会话统计",
+			"ResetSessionConfirm": "确定重置本次会话的统计数据吗？",
 			"ResetTrafficToolTip": "重置流量统计",
 			"ResetSessionTraffic": "重置本次会话流量",
 			"ClearTrafficHistory": "清空历史流量记录（今日 / 近 7 天 / 累计）",
+			"ClearTrafficHistoryConfirm": "确定清空所有已保存的历史流量记录（今日 / 近 7 天 / 累计）吗？",
 			"ActiveDuration": "已运行 {0} · 启动于 {1}",
 			"Viewed": "已浏览",
 			"TotalOpens": "累计打开 {0} 次",
@@ -1515,6 +1517,8 @@
 			"Cancel": "取消",
 			"OpenFile": "打开文件",
 			"OpenFolder": "在资源管理器中定位",
+			"OpenDownloadFolder": "打开下载文件夹",
+			"NoDownloadFolderConfigured": "尚未配置下载文件夹，请先在“设置 → 下载”中选择保存目录。",
 			"CopyUrl": "复制下载链接",
 			"CopyFilePath": "复制文件路径",
 			"CopyFileName": "复制文件名",
@@ -1539,11 +1543,11 @@
 		},
 		"Empty": {
 			"ActiveTitle": "暂无进行中的下载",
-			"ActiveHint": "排队中与下载中的任务会显示在这里。",
+			"ActiveHint": "排队中与下载中的任务会显示在这里",
 			"CompletedTitle": "暂无已完成的下载",
-			"CompletedHint": "成功下载完成的文件会显示在这里。",
+			"CompletedHint": "成功下载完成的文件会显示在这里",
 			"FailedTitle": "暂无失败的下载",
-			"FailedHint": "下载失败或已取消的任务会显示在这里。"
+			"FailedHint": "下载失败或已取消的任务会显示在这里"
 		},
 		"Status": {
 			"Initializing": "正在初始化",
@@ -1783,6 +1787,7 @@
 			"ConflictBanner": "{count} 个快捷键动作在重叠作用域内存在键位冲突。",
 			"ConflictItem": "{gesture} 与“{title}”冲突",
 			"ColAction": "动作",
+			"ColScope": "作用域",
 			"ColPrimary": "主键位",
 			"ColSecondary": "副键位",
 			"KeepThis": "保留此项（清除对方）",

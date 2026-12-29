@@ -425,17 +425,14 @@ public partial class SessionStatsWindow : WindowBase {
 		return Math.Max(steps[^1], target);
 	}
 
-	private void ResetSessionButton_Click(object sender, RoutedEventArgs e) {
+	private void ConfirmResetSession_Click(object sender, RoutedEventArgs e) {
 		SessionStatsService.Instance.Reset();
 		RefreshSessionStats();
 	}
 
-	private void ResetTrafficButton_Click(object sender, RoutedEventArgs e) {
-		if (ResetTrafficButton.ContextMenu is { } menu) {
-			menu.PlacementTarget = ResetTrafficButton;
-			menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-			menu.IsOpen = true;
-		}
+	private void ResetTrafficPopup_Opened(object? sender, EventArgs e) {
+		ClearTrafficHistoryInitialButton.Visibility = Visibility.Visible;
+		TrafficClearConfirmPanel.Visibility = Visibility.Collapsed;
 	}
 
 	private void ResetTrafficSession_Click(object sender, RoutedEventArgs e) {
@@ -443,7 +440,12 @@ public partial class SessionStatsWindow : WindowBase {
 		RefreshTrafficStats();
 	}
 
-	private void ClearTrafficHistory_Click(object sender, RoutedEventArgs e) {
+	private void ClearTrafficHistoryInitial_Click(object sender, RoutedEventArgs e) {
+		ClearTrafficHistoryInitialButton.Visibility = Visibility.Collapsed;
+		TrafficClearConfirmPanel.Visibility = Visibility.Visible;
+	}
+
+	private void ConfirmClearTrafficHistory_Click(object sender, RoutedEventArgs e) {
 		NetworkTrafficService.Instance.ClearHistory();
 		RefreshTrafficStats();
 	}

@@ -189,6 +189,17 @@
 											</Button.Style>
 											<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="Delete_Regular"/>
 										</Button>
+
+										<Button x:Name="OpenDownloadFolderButton"
+											AutomationProperties.AutomationId="OpenDownloadFolderButton"
+											Style="{StaticResource Button.Custom.Icon}"
+											Width="28"
+											Height="28"
+											Padding="0"
+											Command="{Binding OpenDownloadFolderCommand}"
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_OpenDownloadFolder}}">
+											<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="FolderOpen_Regular"/>
+										</Button>
 									</wpf:SpacingStackPanel>
 
 									<wpf:ButtonPopup

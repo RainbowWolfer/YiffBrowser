@@ -1405,9 +1405,11 @@
 			"SessionHeaderTitle": "Session Statistics",
 			"TrafficHeaderTitle": "Traffic Statistics",
 			"ResetSessionToolTip": "Reset current session statistics",
+			"ResetSessionConfirm": "Reset current session statistics?",
 			"ResetTrafficToolTip": "Reset traffic counters",
 			"ResetSessionTraffic": "Reset Session Traffic",
 			"ClearTrafficHistory": "Clear Saved History (Today / 7d / All-Time)",
+			"ClearTrafficHistoryConfirm": "Clear all saved traffic history (Today / Last 7 Days / All Time)?",
 			"ActiveDuration": "Active for {0} · Started at {1}",
 			"Viewed": "Viewed",
 			"TotalOpens": "{0} total opens",
@@ -1515,6 +1517,8 @@
 			"Cancel": "Cancel",
 			"OpenFile": "Open File",
 			"OpenFolder": "Reveal in File Explorer",
+			"OpenDownloadFolder": "Open Download Folder",
+			"NoDownloadFolderConfigured": "No download folder is configured yet. Set a destination folder in Settings → Download first.",
 			"CopyUrl": "Copy Download URL",
 			"CopyFilePath": "Copy File Path",
 			"CopyFileName": "Copy File Name",
@@ -1539,11 +1543,11 @@
 		},
 		"Empty": {
 			"ActiveTitle": "No active downloads",
-			"ActiveHint": "Queued and in-progress downloads appear here.",
+			"ActiveHint": "Queued and in-progress downloads appear here",
 			"CompletedTitle": "No completed downloads",
-			"CompletedHint": "Successfully finished downloads appear here.",
+			"CompletedHint": "Successfully finished downloads appear here",
 			"FailedTitle": "No failed downloads",
-			"FailedHint": "Failed and canceled downloads appear here."
+			"FailedHint": "Failed and canceled downloads appear here"
 		},
 		"Status": {
 			"Initializing": "Initializing",
@@ -1743,7 +1747,7 @@
 		"DialogTitle": "{0} - Settings",
 		"General": {
 			"Tab": "General",
-			"SectionAppearance": "APPEARANCE",
+			"SectionAppearance": "Appearance",
 			"Language": {
 				"Title": "Language",
 				"Hint": "Preview changes live. Cancel reverts to your previous language.",
@@ -1756,7 +1760,7 @@
 				"Title": "Theme",
 				"Hint": "Follow Windows or lock to Dark / Light."
 			},
-			"SectionWindowAndTray": "WINDOW & TRAY",
+			"SectionWindowAndTray": "Window & Tray",
 			"EnableTrayIcon": {
 				"Title": "Enable system tray icon",
 				"Hint": "Keep quick access in the Windows notification area."
@@ -1765,7 +1769,7 @@
 				"Title": "Separate taskbar icon per site",
 				"Hint": "Give each site window its own taskbar group instead of stacking under one icon."
 			},
-			"SectionBackupAndTransfer": "BACKUP & TRANSFER",
+			"SectionBackupAndTransfer": "Backup & Transfer",
 			"Package": {
 				"Title": "Settings & data package",
 				"Hint": "Selectively export or import settings, shortcuts, video preferences, bookmarks, tag rules, and quick search presets. Login credentials are never included."
@@ -1782,16 +1786,17 @@
 			"ShowConflictsOnly": "Show conflicts only",
 			"ConflictBanner": "{count, plural, one {# shortcut action has conflicting bindings within overlapping scopes.} other {# shortcut actions have conflicting bindings within overlapping scopes.}}",
 			"ConflictItem": "{gesture} conflicts with \"{title}\"",
-			"ColAction": "ACTION",
-			"ColPrimary": "PRIMARY",
-			"ColSecondary": "SECONDARY",
+			"ColAction": "Action",
+			"ColScope": "Scope",
+			"ColPrimary": "Primary",
+			"ColSecondary": "Secondary",
 			"KeepThis": "Keep This (Clear Other)",
 			"ResetConfirmTitle": "Reset all shortcuts?",
 			"ResetConfirmMessage": "Reset all keyboard and mouse shortcuts to their left-hand defaults?\n\nYou can still click Cancel on the Settings window to discard this change."
 		},
 		"Browsing": {
 			"Tab": "Browsing",
-			"SectionPagination": "PAGINATION",
+			"SectionPagination": "Pagination",
 			"PostsPaginationMode": {
 				"Title": "Posts browsing mode",
 				"Hint": "Paginator flips one page at a time; Infinite scroll automatically appends pages as you scroll."
@@ -1812,7 +1817,7 @@
 				"PresetDefault": "{0} (Default)",
 				"PresetMax": "{0} (API max)"
 			},
-			"SectionMediaDisplay": "MEDIA DISPLAY",
+			"SectionMediaDisplay": "Media Display",
 			"PageMediaFilter": {
 			"All": "All media",
 			"StaticImages": "Static images",
@@ -1856,7 +1861,7 @@
 		},
 		"Video": {
 			"Tab": "Video",
-			"SectionPlaybackDefaults": "PLAYBACK DEFAULTS",
+			"SectionPlaybackDefaults": "Playback Defaults",
 			"Volume": {
 				"Title": "Volume",
 				"Hint": "Default playback volume for videos."
@@ -1873,7 +1878,7 @@
 				"Title": "Allow simultaneous video playback",
 				"Hint": "Let multiple open windows play videos at the same time instead of pausing other windows. Hidden background tabs still pause automatically."
 			},
-			"SectionControlBar": "CONTROL BAR",
+			"SectionControlBar": "Control Bar",
 			"AlwaysShowControls": {
 				"Title": "Always show control bar",
 				"Hint": "Keep playback controls docked instead of showing only on hover."
@@ -1882,7 +1887,7 @@
 				"Title": "Control bar location",
 				"Hint": "Place the playback bar above or below the video."
 			},
-			"SectionScrubberBar": "SCRUBBER BAR",
+			"SectionScrubberBar": "Scrubber Bar",
 			"ShowScrubberBar": {
 				"Title": "Show scrubber bar",
 				"Hint": "Show a thin progress strip along the video edge when controls are hidden."
@@ -1895,7 +1900,7 @@
 				"Title": "Scrubber bar height",
 				"Hint": "Thickness of the scrubber bar in pixels."
 			},
-			"SectionTimeDisplay": "TIME DISPLAY",
+			"SectionTimeDisplay": "Time Display",
 			"ShowTimeDisplay": {
 				"Title": "Show time display",
 				"Hint": "Display elapsed time or frame progress on the control bar."
@@ -1904,7 +1909,7 @@
 				"Title": "Time format",
 				"Hint": "Choose time or frame counters (also clickable on the bar)."
 			},
-			"SectionToolbarButtons": "TOOLBAR BUTTONS",
+			"SectionToolbarButtons": "Toolbar Buttons",
 			"NextPrevFrameButton": "Next / previous frame buttons",
 			"LoopButton": "Loop button",
 			"ReversePlaybackButton": "Reverse playback button",
@@ -1913,7 +1918,7 @@
 		},
 		"Download": {
 			"Tab": "Download",
-			"SectionDestination": "DESTINATION",
+			"SectionDestination": "Destination",
 			"GroupBySearchedTags": {
 				"Title": "Group into subfolder by searched tags",
 				"Hint": "e.g. wallpaper, anthro, rating:s → anthro, rating_s, wallpaper/"
@@ -1922,7 +1927,7 @@
 				"Title": "Group into subfolder by artist / director tag",
 				"Hint": "Uses artist or director tags, sorted alphabetically when multiple exist."
 			},
-			"SectionQueueAndCollisions": "QUEUE & COLLISIONS",
+			"SectionQueueAndCollisions": "Queue & Collisions",
 			"MaxConcurrent": {
 				"Title": "Max concurrent downloads",
 				"Hint": "Simultaneous active downloads (1–10)."
@@ -1931,7 +1936,7 @@
 				"Title": "When file already exists",
 				"Hint": "Skip, overwrite, or rename on conflict."
 			},
-			"SectionFileNaming": "FILE NAMING",
+			"SectionFileNaming": "File Naming",
 			"PreviewFormat": "Preview: {0}",
 			"ExportTagSidecar": {
 				"Title": "Save .txt tag sidecar alongside downloads",
@@ -1940,12 +1945,12 @@
 		},
 		"Storage": {
 			"Tab": "Storage",
-			"SectionMemoryCache": "MEMORY CACHE",
+			"SectionMemoryCache": "Memory Cache",
 			"MemoryCacheLimit": {
 				"Title": "Memory cache limit (MB)",
 				"Hint": "Keeps recent media in RAM for instant navigation. 0 = unlimited."
 			},
-			"SectionDiskCache": "DISK CACHE",
+			"SectionDiskCache": "Disk Cache",
 			"EnableDiskCache": {
 				"Title": "Enable local disk media cache",
 				"Hint": "Stores previews and media on disk separately from downloads."
@@ -1958,7 +1963,7 @@
 			},
 			"OpenCacheFolder": "Open Cache Folder",
 			"ClearCache": "Clear Cache",
-			"SectionAppFolders": "APPLICATION FOLDERS",
+			"SectionAppFolders": "Application Folders",
 			"ExecutableFolder": "Executable folder",
 			"AppDataFolder": "App data folder",
 			"ModePortableTitle": "Data storage mode: Portable (UserData)",
@@ -1988,7 +1993,7 @@
 		},
 		"Network": {
 			"Tab": "Network",
-			"SectionProxy": "PROXY",
+			"SectionProxy": "Proxy",
 			"ProxyMode": {
 				"Title": "Proxy mode",
 				"Hint": "Applies immediately after saving."
@@ -1998,7 +2003,7 @@
 			"UsernameOptional": "Username (optional)",
 			"PasswordOptional": "Password (optional)",
 			"ProxyHostRequired": "Proxy host is required for custom proxy.",
-			"SectionSites": "SITES",
+			"SectionSites": "Sites",
 			"NavigateToWebsite": "Navigate to website"
 		},
 		"About": {
@@ -2017,7 +2022,7 @@
 			"UpdateTimeout": "Update check timed out. Check your network or proxy settings.",
 			"UpdateHttpError": "Update check failed (HTTP {0}).",
 			"UpdateNetworkError": "Unable to reach GitHub Releases. Check your network or proxy settings.",
-			"SectionEnvironment": "ENVIRONMENT",
+			"SectionEnvironment": "Environment",
 			"Product": "Product",
 			"Runtime": "Runtime",
 			"OperatingSystem": "Operating system",
@@ -2070,7 +2075,7 @@
 			"TagListsDesc": "Local block groups, highlight rules, and saved tag trees",
 			"QuickPresetsTitle": "Quick Search Presets",
 			"QuickPresetsDesc": "Custom quick-search chips in the search popup",
-			"ListModeHeading": "LIST DATA STRATEGY (BOOKMARKS / TAG RULES / PRESETS)",
+			"ListModeHeading": "List Import Strategy (Bookmarks / Tag Rules / Presets)",
 			"MergeOption": "Merge & deduplicate (keep existing items and add new ones)",
 			"ReplaceOption": "Replace existing data in selected list modules",
 			"PrivacyFooter": "Site login credentials are always excluded."

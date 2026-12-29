@@ -118,17 +118,23 @@
 		</Border>
 
 		<!-- Footer Buttons -->
-		<DockPanel Grid.Row="4" Margin="0,16,0,0" LastChildFill="False">
+		<Grid Grid.Row="4" Margin="0,16,0,0">
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="*"/>
+				<ColumnDefinition Width="Auto"/>
+			</Grid.ColumnDefinitions>
 			<TextBlock
+				Grid.Column="0"
+				Margin="0,0,12,0"
 				VerticalAlignment="Center"
-				DockPanel.Dock="Left"
 				FontSize="12"
 				Opacity="0.58"
-				Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_PrivacyFooter}}"/>
-			<StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+				Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_PrivacyFooter}}"
+				TextWrapping="Wrap"/>
+			<StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal">
 				<Button Style="{StaticResource ButtonDefault}" MinWidth="84" Padding="12,0" Content="{loc:Tr Key={x:Static str:LocKeys.Common_Cancel}}" IsCancel="True"/>
 				<Button x:Name="ConfirmButton" Style="{StaticResource ButtonPrimary}" MinWidth="92" Margin="8,0,0,0" Padding="14,0" IsDefault="True" Click="ConfirmButton_Click"/>
 			</StackPanel>
-		</DockPanel>
+		</Grid>
 	</Grid>
 </c:WindowBase>

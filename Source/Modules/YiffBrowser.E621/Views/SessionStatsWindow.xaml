@@ -26,7 +26,7 @@
 			<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 			<Setter Property="FontSize" Value="12"/>
 			<Setter Property="FontWeight" Value="SemiBold"/>
-			<Setter Property="Padding" Value="12,5"/>
+			<Setter Property="Padding" Value="10,5"/>
 			<Setter Property="Template">
 				<Setter.Value>
 					<ControlTemplate TargetType="RadioButton">
@@ -95,54 +95,146 @@
 						</Border>
 
 						<!-- Session Reset Button -->
-						<Button x:Name="ResetSessionButton"
-							Height="28"
-							Padding="10,0"
-							Click="ResetSessionButton_Click"
-							ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_ResetSessionToolTip}}">
-							<bf:HorizontalIconText IconName="ArrowClockwise_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Reset}}"/>
-						</Button>
+						<Grid>
+							<Button x:Name="ResetSessionButton"
+								Height="28"
+								Padding="10,0"
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_ResetSessionToolTip}}">
+								<bf:HorizontalIconText IconName="ArrowClockwise_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Reset}}"/>
+							</Button>
+
+							<wpf:ButtonPopup
+								Placement="Bottom"
+								SourceButton="{Binding ElementName=ResetSessionButton}"
+								StaysOpen="False"
+								VerticalOffset="4">
+								<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="220">
+									<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+										<TextBlock
+											FontSize="12"
+											Foreground="{DynamicResource PrimaryTextBrush}"
+											Text="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_ResetSessionConfirm}}"
+											TextWrapping="Wrap"/>
+										<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+											<Button
+												Height="26"
+												MinHeight="0"
+												Padding="10,0"
+												bf:ButtonPopupExtension.CloseOnClick="True"
+												Content="{loc:Tr Key={x:Static str:LocKeys.Common_Cancel}}"/>
+											<Button
+												Style="{StaticResource ButtonDanger}"
+												Height="26"
+												MinHeight="0"
+												Margin="6,0,0,0"
+												Padding="10,0"
+												bf:ButtonPopupExtension.CloseOnClick="True"
+												Click="ConfirmResetSession_Click"
+												Content="{loc:Tr Key={x:Static str:LocKeys.Common_Reset}}"/>
+										</StackPanel>
+									</wpf:SpacingStackPanel>
+								</Border>
+							</wpf:ButtonPopup>
+						</Grid>
 
 						<!-- Traffic Reset Dropdown Button -->
-						<Button x:Name="ResetTrafficButton"
-							Height="28"
-							Padding="10,0"
-							Click="ResetTrafficButton_Click"
-							ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_ResetTrafficToolTip}}"
-							Visibility="Collapsed">
-							<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-								<icons:IconView Margin="0,0,5,0" Icon="ArrowClockwise_Regular"/>
-								<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Reset}}"/>
-								<icons:IconView Margin="4,0,0,0" FontSize="10" Icon="ChevronDown_Regular"/>
-							</StackPanel>
-							<Button.ContextMenu>
-								<ContextMenu>
-									<MenuItem bf:IconExtension.Icon="ArrowClockwise_Regular" Click="ResetTrafficSession_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_ResetSessionTraffic}}"/>
-									<Separator/>
-									<MenuItem bf:IconExtension.Icon="Delete_Regular" Click="ClearTrafficHistory_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_ClearTrafficHistory}}"/>
-								</ContextMenu>
-							</Button.ContextMenu>
-						</Button>
+						<Grid>
+							<Button x:Name="ResetTrafficButton"
+								Height="28"
+								Padding="10,0"
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_ResetTrafficToolTip}}"
+								Visibility="Collapsed">
+								<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+									<icons:IconView Margin="0,0,5,0" Icon="ArrowClockwise_Regular"/>
+									<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Reset}}"/>
+									<icons:IconView Margin="4,0,0,0" FontSize="10" Icon="ChevronDown_Regular"/>
+								</StackPanel>
+							</Button>
+
+							<wpf:ButtonPopup
+								x:Name="ResetTrafficPopup"
+								Opened="ResetTrafficPopup_Opened"
+								Placement="Bottom"
+								SourceButton="{Binding ElementName=ResetTrafficButton}"
+								StaysOpen="False"
+								VerticalOffset="4">
+								<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="240" MaxWidth="300">
+									<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+										<Button
+											Height="28"
+											Padding="10,0"
+											HorizontalContentAlignment="Left"
+											bf:ButtonPopupExtension.CloseOnClick="True"
+											Click="ResetTrafficSession_Click">
+											<bf:HorizontalIconText FontSize="12" IconName="ArrowClockwise_Regular" IconSize="14" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_ResetSessionTraffic}}"/>
+										</Button>
+
+										<Border Height="1" Margin="0,2" Background="{DynamicResource BorderBrush}" Opacity="0.6"/>
+
+										<Button x:Name="ClearTrafficHistoryInitialButton"
+											Height="28"
+											Padding="10,0"
+											HorizontalContentAlignment="Left"
+											Click="ClearTrafficHistoryInitial_Click">
+											<bf:HorizontalIconText
+												FontSize="12"
+												Foreground="{DynamicResource DangerBrush}"
+												IconForeground="{DynamicResource DangerBrush}"
+												IconName="Delete_Regular"
+												IconSize="14"
+												Spacing="6"
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_ClearTrafficHistory}}"/>
+										</Button>
+
+										<StackPanel x:Name="TrafficClearConfirmPanel" Visibility="Collapsed">
+											<TextBlock
+												Margin="0,0,0,6"
+												FontSize="12"
+												Foreground="{DynamicResource PrimaryTextBrush}"
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_ClearTrafficHistoryConfirm}}"
+												TextWrapping="Wrap"/>
+											<StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+												<Button
+													Height="26"
+													MinHeight="0"
+													Padding="10,0"
+													bf:ButtonPopupExtension.CloseOnClick="True"
+													Content="{loc:Tr Key={x:Static str:LocKeys.Common_Cancel}}"/>
+												<Button
+													Style="{StaticResource ButtonDanger}"
+													Height="26"
+													MinHeight="0"
+													Margin="6,0,0,0"
+													Padding="10,0"
+													bf:ButtonPopupExtension.CloseOnClick="True"
+													Click="ConfirmClearTrafficHistory_Click"
+													Content="{loc:Tr Key={x:Static str:LocKeys.Common_Clear}}"/>
+											</StackPanel>
+										</StackPanel>
+									</wpf:SpacingStackPanel>
+								</Border>
+							</wpf:ButtonPopup>
+						</Grid>
 					</StackPanel>
 
-					<StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+					<StackPanel Margin="0,0,10,0" VerticalAlignment="Center">
 						<DockPanel>
 							<icons:IconView x:Name="HeaderIcon"
 								Margin="0,0,8,0"
 								VerticalAlignment="Center"
 								DockPanel.Dock="Left"
-								FontSize="20"
+								FontSize="18"
 								Foreground="{DynamicResource PrimaryBrush}"
 								Icon="DataBarVertical_Regular"/>
 							<TextBlock x:Name="HeaderTitleText"
 								VerticalAlignment="Center"
-								FontSize="18"
+								FontSize="16"
 								FontWeight="Bold"
 								Text="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_SessionHeaderTitle}}"
 								TextTrimming="CharacterEllipsis"/>
 						</DockPanel>
 						<TextBlock x:Name="DurationText"
-							Margin="0,3,0,0"
+							Margin="0,2,0,0"
 							FontSize="12"
 							Opacity="0.68"
 							Text="Active for 00:00:00"
@@ -152,7 +244,7 @@
 
 				<!-- Main Scrollable Content -->
 				<hc:ScrollViewer hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
-					<Grid>
+					<Grid Margin="0,0,10,0">
 						<!-- ==================== SESSION TAB ==================== -->
 						<StackPanel x:Name="SessionTabContent" Visibility="Visible">
 
@@ -172,7 +264,7 @@
 										</StackPanel>
 										<TextBlock x:Name="ViewedCountText"
 											Margin="0,6,0,2"
-											FontSize="22"
+											FontSize="20"
 											FontWeight="Bold"
 											Text="0"/>
 										<TextBlock x:Name="TotalViewsSubText"
@@ -197,7 +289,7 @@
 										</StackPanel>
 										<TextBlock x:Name="FavoritesCountText"
 											Margin="0,6,0,2"
-											FontSize="22"
+											FontSize="20"
 											FontWeight="Bold"
 											Text="0"/>
 										<TextBlock FontSize="10" Opacity="0.6" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_AddedThisSession}}" TextTrimming="CharacterEllipsis"/>
@@ -218,7 +310,7 @@
 										</StackPanel>
 										<TextBlock x:Name="VotesCountText"
 											Margin="0,6,0,2"
-											FontSize="22"
+											FontSize="20"
 											FontWeight="Bold"
 											Text="0"/>
 										<TextBlock x:Name="VotesSplitSubText"
@@ -243,7 +335,7 @@
 										</StackPanel>
 										<TextBlock x:Name="DownloadsCountText"
 											Margin="0,6,0,2"
-											FontSize="22"
+											FontSize="20"
 											FontWeight="Bold"
 											Text="0"/>
 										<TextBlock x:Name="SearchesSubText"
@@ -552,16 +644,61 @@
 						<StackPanel x:Name="TrafficTabContent" Margin="0,0,2,0" Visibility="Collapsed">
 
 							<!-- Time Range Switcher + Live Status Badge -->
-							<DockPanel Margin="0,0,0,10" LastChildFill="False">
+							<Grid Margin="0,0,0,10">
+								<Grid.ColumnDefinitions>
+									<ColumnDefinition Width="*"/>
+									<ColumnDefinition Width="Auto"/>
+								</Grid.ColumnDefinitions>
+
+								<ScrollViewer
+									Grid.Column="0"
+									wpf:ScrollViewerExtension.DefaultWheelScrollHorizontally="True"
+									HorizontalScrollBarVisibility="Hidden"
+									PanningMode="HorizontalOnly"
+									Stylus.IsFlicksEnabled="False"
+									VerticalScrollBarVisibility="Disabled">
+									<Border
+										HorizontalAlignment="Left"
+										Padding="2"
+										BorderThickness="1"
+										BorderBrush="{DynamicResource BorderBrush}"
+										Background="{DynamicResource SecondaryRegionBrush}"
+										CornerRadius="7">
+										<StackPanel Orientation="Horizontal">
+											<RadioButton x:Name="RangeSessionRadio"
+												Style="{StaticResource RangeSegmentButtonStyle}"
+												Checked="TrafficRangeRadio_Checked"
+												Content="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_RangeSession}}"
+												GroupName="TrafficTimeRange"
+												IsChecked="True"/>
+											<RadioButton x:Name="RangeTodayRadio"
+												Style="{StaticResource RangeSegmentButtonStyle}"
+												Checked="TrafficRangeRadio_Checked"
+												Content="{loc:Tr Key={x:Static str:LocKeys.Enum_TrafficTimeRange_Today}}"
+												GroupName="TrafficTimeRange"/>
+											<RadioButton x:Name="Range7DaysRadio"
+												Style="{StaticResource RangeSegmentButtonStyle}"
+												Checked="TrafficRangeRadio_Checked"
+												Content="{loc:Tr Key={x:Static str:LocKeys.Enum_TrafficTimeRange_Last7Days}}"
+												GroupName="TrafficTimeRange"/>
+											<RadioButton x:Name="RangeAllTimeRadio"
+												Style="{StaticResource RangeSegmentButtonStyle}"
+												Checked="TrafficRangeRadio_Checked"
+												Content="{loc:Tr Key={x:Static str:LocKeys.Enum_TrafficTimeRange_AllTime}}"
+												GroupName="TrafficTimeRange"/>
+										</StackPanel>
+									</Border>
+								</ScrollViewer>
+
 								<Border
+									Grid.Column="1"
 									Margin="8,0,0,0"
 									Padding="9,4"
 									VerticalAlignment="Center"
 									BorderThickness="1"
 									BorderBrush="{DynamicResource BorderBrush}"
 									Background="{DynamicResource SecondaryRegionBrush}"
-									CornerRadius="12"
-									DockPanel.Dock="Right">
+									CornerRadius="12">
 									<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 										<Ellipse x:Name="TransferStatusDot"
 											Width="8"
@@ -574,39 +711,7 @@
 											Text="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_StatusIdle}}"/>
 									</StackPanel>
 								</Border>
-
-								<Border
-									Padding="2"
-									BorderThickness="1"
-									BorderBrush="{DynamicResource BorderBrush}"
-									Background="{DynamicResource SecondaryRegionBrush}"
-									CornerRadius="7"
-									DockPanel.Dock="Left">
-									<StackPanel Orientation="Horizontal">
-										<RadioButton x:Name="RangeSessionRadio"
-											Style="{StaticResource RangeSegmentButtonStyle}"
-											Checked="TrafficRangeRadio_Checked"
-											Content="{loc:Tr Key={x:Static str:LocKeys.E621_Stats_RangeSession}}"
-											GroupName="TrafficTimeRange"
-											IsChecked="True"/>
-										<RadioButton x:Name="RangeTodayRadio"
-											Style="{StaticResource RangeSegmentButtonStyle}"
-											Checked="TrafficRangeRadio_Checked"
-											Content="{loc:Tr Key={x:Static str:LocKeys.Enum_TrafficTimeRange_Today}}"
-											GroupName="TrafficTimeRange"/>
-										<RadioButton x:Name="Range7DaysRadio"
-											Style="{StaticResource RangeSegmentButtonStyle}"
-											Checked="TrafficRangeRadio_Checked"
-											Content="{loc:Tr Key={x:Static str:LocKeys.Enum_TrafficTimeRange_Last7Days}}"
-											GroupName="TrafficTimeRange"/>
-										<RadioButton x:Name="RangeAllTimeRadio"
-											Style="{StaticResource RangeSegmentButtonStyle}"
-											Checked="TrafficRangeRadio_Checked"
-											Content="{loc:Tr Key={x:Static str:LocKeys.Enum_TrafficTimeRange_AllTime}}"
-											GroupName="TrafficTimeRange"/>
-									</StackPanel>
-								</Border>
-							</DockPanel>
+							</Grid>
 
 							<!-- 4 Traffic KPI Cards -->
 							<UniformGrid Margin="0,0,0,10" Columns="4">
