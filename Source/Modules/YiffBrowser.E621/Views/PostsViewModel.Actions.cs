@@ -272,6 +272,81 @@ internal partial class PostsViewModel {
 		TabItem.ParentViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Posts_SavedCollectionToast, created.Name, created.PostCount));
 	}
 
+	internal bool ReorderCollectionPosts(IReadOnlyList<int> movingPostIds, int targetPostId, bool insertBefore) {
+		if (!CanReorderCollectionCards || TabItem?.CollectionId is not { Length: > 0 } colId) {
+			return false;
+		}
+
+		return LocalCollectionService.Get(ModuleType).ReorderPosts(colId, movingPostIds, targetPostId, insertBefore);
+	}
+
+	private DelegateCommand<PostCardControl?>? moveCollectionPostsToTopCommand;
+	public IDelegateCommand MoveCollectionPostsToTopCommand => moveCollectionPostsToTopCommand ??= new(
+		card => MoveCollectionPostsToBoundary(card, toStart: true),
+		CanMoveCollectionPosts);
+
+	private DelegateCommand<PostCardControl?>? moveCollectionPostsToBottomCommand;
+	public IDelegateCommand MoveCollectionPostsToBottomCommand => moveCollectionPostsToBottomCommand ??= new(
+		card => MoveCollectionPostsToBoundary(card, toStart: false),
+		CanMoveCollectionPosts);
+
+	private bool CanMoveCollectionPosts(PostCardControl? card) => CanReorderCollectionCards && card != null;
+
+	private void MoveCollectionPostsToBoundary(PostCardControl? card, bool toStart) {
+		if (!CanMoveCollectionPosts(card) || TabItem?.CollectionId is not { Length: > 0 } colId) {
+			return;
+		}
+
+		List<E621Post> targets = ResolveCardActionTargets(card!);
+		int[] targetIds = targets.Select(p => p.ID).Where(id => id > 0).ToArray();
+		_ = LocalCollectionService.Get(ModuleType).MovePostsToBoundary(colId, targetIds, toStart);
+	}
+
+	internal void MovePostsToCollection(IReadOnlyList<E621Post> posts, string targetCollectionId) {
+		if (!IsLocalCollectionTab
+			|| TabItem?.CollectionId is not { Length: > 0 } sourceCollectionId
+			|| posts.Count == 0
+			|| string.IsNullOrWhiteSpace(targetCollectionId)
+			|| string.Equals(sourceCollectionId, targetCollectionId, StringComparison.Ordinal)) {
+			return;
+		}
+
+		LocalCollectionService service = LocalCollectionService.Get(ModuleType);
+		LocalCollection? targetCol = service.FindById(targetCollectionId);
+		if (targetCol == null) {
+			return;
+		}
+
+		(int added, int removed) = service.MovePosts(sourceCollectionId, targetCollectionId, posts.Select(p => p.ID));
+		if (removed > 0 || added > 0) {
+			int movedCount = Math.Max(added, removed);
+			TabItem.ParentViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Posts_MovedToCollectionToast, movedCount, targetCol.Name));
+		}
+	}
+
+	internal void MovePostsToNewCollection(IReadOnlyList<E621Post> posts, string name) {
+		if (!IsLocalCollectionTab
+			|| TabItem?.CollectionId is not { Length: > 0 } sourceCollectionId
+			|| posts.Count == 0) {
+			return;
+		}
+
+		LocalCollectionService service = LocalCollectionService.Get(ModuleType);
+		int[] ids = posts.Select(p => p.ID).Where(id => id > 0).Distinct().ToArray();
+		LocalCollection created = service.Create(name, ids);
+		_ = service.RemovePosts(sourceCollectionId, ids);
+		TabItem.ParentViewModel.ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Posts_MovedToCollectionToast, created.PostCount, created.Name));
+	}
+
+	private DelegateCommand? downloadCurrentCollectionCommand;
+	public IDelegateCommand DownloadCurrentCollectionCommand => downloadCurrentCollectionCommand ??= new(
+		() => {
+			if (TabItem?.CollectionId is { Length: > 0 } colId) {
+				_ = TabItem.ParentViewModel.DownloadLocalCollectionAsync(colId);
+			}
+		},
+		() => IsLocalCollectionTab && !string.IsNullOrWhiteSpace(TabItem?.CollectionId));
+
 	private DelegateCommand<E621Post?>? downloadPostCommand;
 	public IDelegateCommand DownloadPostCommand => downloadPostCommand ??= new(DownloadPost, CanDownloadPost);
 	private void DownloadPost(E621Post? post) {

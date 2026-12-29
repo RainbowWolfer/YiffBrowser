@@ -259,6 +259,26 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		}
 	}
 
+	private PostCardListBoxItem? activeDropIndicatorItem;
+
+	private void ClearActiveDropIndicator() {
+		if (activeDropIndicatorItem != null) {
+			activeDropIndicatorItem.IsDropBefore = false;
+			activeDropIndicatorItem.IsDropAfter = false;
+			activeDropIndicatorItem = null;
+		}
+	}
+
+	private void SetActiveDropIndicator(PostCardListBoxItem item, bool insertBefore) {
+		if (activeDropIndicatorItem != null && !ReferenceEquals(activeDropIndicatorItem, item)) {
+			activeDropIndicatorItem.IsDropBefore = false;
+			activeDropIndicatorItem.IsDropAfter = false;
+		}
+		activeDropIndicatorItem = item;
+		item.IsDropBefore = insertBefore;
+		item.IsDropAfter = !insertBefore;
+	}
+
 	private void PostCardItem_DragThresholdExceeded(object sender, MouseEventArgs e) {
 		if (e.LeftButton != MouseButtonState.Pressed
 			|| e.StylusDevice != null
@@ -267,11 +287,83 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		}
 
 		List<E621Post> targets = viewModel.ResolveCardActionTargets(card);
-		PostFileDragHelper.TryBeginDrag(
-			item,
-			targets,
-			viewModel.ModuleType,
-			msg => viewModel.TabItem?.ParentViewModel.ShowToast(msg));
+		CollectionReorderDragPayload? reorderPayload = viewModel.CanReorderCollectionCards && viewModel.TabItem?.CollectionId is { Length: > 0 } colId
+			? new CollectionReorderDragPayload(colId, viewModel.ModuleType, targets.Select(p => p.ID).Where(id => id > 0).Distinct().ToArray())
+			: null;
+
+		try {
+			PostFileDragHelper.TryBeginDrag(
+				item,
+				targets,
+				viewModel.ModuleType,
+				msg => viewModel.TabItem?.ParentViewModel.ShowToast(msg),
+				collectionReorderPayload: reorderPayload);
+		} finally {
+			ClearActiveDropIndicator();
+		}
+	}
+
+	private bool TryExtractMatchingReorderPayload(DragEventArgs e, out CollectionReorderDragPayload payload) {
+		payload = default;
+		if (!viewModel.CanReorderCollectionCards
+			|| viewModel.TabItem?.CollectionId is not { Length: > 0 } currentColId
+			|| !e.Data.GetDataPresent(PostFileDragHelper.CollectionReorderDataFormat)
+			|| e.Data.GetData(PostFileDragHelper.CollectionReorderDataFormat) is not CollectionReorderDragPayload candidate
+			|| candidate.ModuleType != viewModel.ModuleType
+			|| !string.Equals(candidate.CollectionId, currentColId, StringComparison.Ordinal)
+			|| candidate.PostIds is not { Length: > 0 }) {
+			return false;
+		}
+
+		payload = candidate;
+		return true;
+	}
+
+	private void PostCardItem_PreviewDragOver(object sender, DragEventArgs e) {
+		if (sender is not PostCardListBoxItem { DataContext: PostCardControl targetCard } item
+			|| !TryExtractMatchingReorderPayload(e, out CollectionReorderDragPayload payload)) {
+			ClearActiveDropIndicator();
+			e.Effects = DragDropEffects.None;
+			e.Handled = true;
+			return;
+		}
+
+		if (payload.PostIds.Contains(targetCard.Post.ID)) {
+			ClearActiveDropIndicator();
+			e.Effects = DragDropEffects.Move;
+			e.Handled = true;
+			return;
+		}
+
+		bool insertBefore = e.GetPosition(item).X < item.ActualWidth * 0.5;
+		SetActiveDropIndicator(item, insertBefore);
+		e.Effects = DragDropEffects.Move;
+		e.Handled = true;
+	}
+
+	private void PostCardItem_DragLeave(object sender, DragEventArgs e) {
+		if (sender is PostCardListBoxItem item && ReferenceEquals(activeDropIndicatorItem, item)) {
+			ClearActiveDropIndicator();
+		}
+	}
+
+	private void PostCardItem_Drop(object sender, DragEventArgs e) {
+		try {
+			if (sender is not PostCardListBoxItem { DataContext: PostCardControl targetCard } item
+				|| !TryExtractMatchingReorderPayload(e, out CollectionReorderDragPayload payload)) {
+				return;
+			}
+
+			e.Handled = true;
+			if (payload.PostIds.Contains(targetCard.Post.ID)) {
+				return;
+			}
+
+			bool insertBefore = e.GetPosition(item).X < item.ActualWidth * 0.5;
+			_ = viewModel.ReorderCollectionPosts(payload.PostIds, targetCard.Post.ID, insertBefore);
+		} finally {
+			ClearActiveDropIndicator();
+		}
 	}
 
 	private void PostCardItem_ContextMenuOpening(object sender, ContextMenuEventArgs e) {
@@ -282,6 +374,11 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		MenuItem? addMenu = menu.Items.OfType<MenuItem>().FirstOrDefault(m => Equals(m.Tag, "AddToCollectionMenu"));
 		if (addMenu != null) {
 			PopulateAddToCollectionSubmenu(addMenu, card);
+		}
+
+		MenuItem? moveMenu = menu.Items.OfType<MenuItem>().FirstOrDefault(m => Equals(m.Tag, "MoveToCollectionMenu"));
+		if (moveMenu != null && viewModel.IsLocalCollectionTab) {
+			PopulateMoveToCollectionSubmenu(moveMenu, card);
 		}
 
 		MenuItem? exemptItem = menu.Items.OfType<MenuItem>().FirstOrDefault(m => Equals(m.Tag, "ExemptPostMenuItem"));
@@ -368,6 +465,55 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		string? name = PromptForCollectionName(LocalizationService.Instance.GetString(LocKeys.E621_Collections_NewCollectionTitle), string.Empty);
 		if (!string.IsNullOrWhiteSpace(name)) {
 			viewModel.CreateCollectionWithPosts(posts, name);
+		}
+	}
+
+	private void PopulateMoveToCollectionSubmenu(MenuItem moveMenu, PostCardControl card) {
+		moveMenu.Items.Clear();
+		List<E621Post> targetPosts = viewModel.ResolveCardActionTargets(card);
+		bool multi = targetPosts.Count > 1;
+		LocalizationService loc = LocalizationService.Instance;
+		moveMenu.Header = multi
+			? loc.Format(LocKeys.E621_Posts_MoveSelectedToCollection, targetPosts.Count)
+			: loc.GetString(LocKeys.E621_Posts_MoveToCollection);
+
+		string? currentColId = viewModel.TabItem?.CollectionId;
+		LocalCollectionService service = LocalCollectionService.Get(viewModel.ModuleType);
+		IReadOnlyList<LocalCollection> otherCollections = service.GetAll()
+			.Where(c => !string.Equals(c.Id, currentColId, StringComparison.Ordinal))
+			.ToList();
+
+		if (otherCollections.Count == 0) {
+			MenuItem emptyHint = new() {
+				Header = loc.GetString(LocKeys.E621_Posts_NoOtherCollectionsYet),
+				IsEnabled = false,
+			};
+			moveMenu.Items.Add(emptyHint);
+		} else {
+			foreach (LocalCollection col in otherCollections) {
+				MenuItem item = new() {
+					Header = $"{col.Name} ({col.PostCount})",
+				};
+				YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(item, RW.Icons.IconNameEnum.FolderArrowRight_Regular);
+				string colId = col.Id;
+				item.Click += (_, _) => viewModel.MovePostsToCollection(targetPosts, colId);
+				moveMenu.Items.Add(item);
+			}
+		}
+
+		moveMenu.Items.Add(new Separator());
+		MenuItem createNew = new() {
+			Header = loc.GetString(LocKeys.E621_Posts_NewCollectionEllipsis),
+		};
+		YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(createNew, RW.Icons.IconNameEnum.Add_Regular);
+		createNew.Click += (_, _) => PromptCreateCollectionAndMove(targetPosts);
+		moveMenu.Items.Add(createNew);
+	}
+
+	private void PromptCreateCollectionAndMove(IReadOnlyList<E621Post> posts) {
+		string? name = PromptForCollectionName(LocalizationService.Instance.GetString(LocKeys.E621_Collections_NewCollectionTitle), string.Empty);
+		if (!string.IsNullOrWhiteSpace(name)) {
+			viewModel.MovePostsToNewCollection(posts, name);
 		}
 	}
 

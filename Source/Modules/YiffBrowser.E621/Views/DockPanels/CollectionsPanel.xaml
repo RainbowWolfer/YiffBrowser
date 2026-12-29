@@ -21,6 +21,7 @@
 	<UserControl.Resources>
 		<wpf:CommandProxy x:Key="OpenCollectionCommand" Command="{Binding OpenCollectionCommand}"/>
 		<wpf:CommandProxy x:Key="OpenCollectionInBackgroundCommand" Command="{Binding OpenCollectionInBackgroundCommand}"/>
+		<wpf:CommandProxy x:Key="DownloadCollectionCommand" Command="{Binding DownloadCollectionCommand}"/>
 		<wpf:CommandProxy x:Key="RenameCollectionCommand" Command="{Binding RenameCollectionCommand}"/>
 		<wpf:CommandProxy x:Key="DeleteCollectionCommand" Command="{Binding DeleteCollectionCommand}"/>
 	</UserControl.Resources>
@@ -100,6 +101,11 @@
 										Command="{StaticResource OpenCollectionInBackgroundCommand}"
 										CommandParameter="{Binding}"
 										Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenInBackgroundTab}}"/>
+									<MenuItem
+										bf:IconExtension.Icon="ArrowDownload_Regular"
+										Command="{StaticResource DownloadCollectionCommand}"
+										CommandParameter="{Binding}"
+										Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadCollection}}"/>
 									<Separator/>
 									<MenuItem
 										bf:IconExtension.Icon="Edit_Regular"
@@ -141,12 +147,12 @@
 					</DataGridTemplateColumn>
 					<DataGridTextColumn Width="Auto" MinWidth="100" Binding="{Binding CountLabel}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_ColPosts}}"/>
 					<DataGridTextColumn Width="Auto" MinWidth="160" Binding="{Binding UpdatedAt, StringFormat=g}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_ColUpdated}}"/>
-					<DataGridTemplateColumn Width="Auto" MinWidth="210" Header="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_ColActions}}">
+					<DataGridTemplateColumn Width="Auto" MinWidth="280" Header="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_ColActions}}">
 						<DataGridTemplateColumn.CellTemplate>
 							<DataTemplate>
 								<StackPanel Margin="0,0,6,0" Orientation="Horizontal" VerticalAlignment="Center">
 									<Button
-										Height="23"
+										Height="24"
 										Padding="6,0"
 										BorderThickness="0"
 										bf:ButtonExtension.SetPreviewClick="True"
@@ -157,7 +163,19 @@
 										<bf:HorizontalIconText IconName="Open_Regular" Spacing="4" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
 									</Button>
 									<Button
-										Height="23"
+										Height="24"
+										Margin="4,0,0,0"
+										Padding="6,0"
+										BorderThickness="0"
+										bf:ButtonExtension.SetPreviewClick="True"
+										Background="Transparent"
+										Command="{StaticResource DownloadCollectionCommand}"
+										CommandParameter="{Binding}"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadCollectionToolTip}}">
+										<bf:HorizontalIconText IconName="ArrowDownload_Regular" Spacing="4" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_Download}}"/>
+									</Button>
+									<Button
+										Height="24"
 										Margin="4,0,0,0"
 										Padding="6,0"
 										BorderThickness="0"
@@ -169,7 +187,7 @@
 										<bf:HorizontalIconText IconName="Edit_Regular" Spacing="4" Text="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_Rename}}"/>
 									</Button>
 									<Button
-										Height="23"
+										Height="24"
 										Margin="4,0,0,0"
 										Padding="6,0"
 										BorderThickness="0"

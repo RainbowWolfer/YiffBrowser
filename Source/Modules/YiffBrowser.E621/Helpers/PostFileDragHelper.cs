@@ -26,9 +26,16 @@ internal readonly record struct DragExportResolution(
 	int BlockedCount
 );
 
+internal readonly record struct CollectionReorderDragPayload(
+	string CollectionId,
+	ModuleType ModuleType,
+	int[] PostIds
+);
+
 internal static class PostFileDragHelper {
 	public const double DragThresholdDip = 12.0;
 	public const double HeaderDragThresholdDip = 10.0;
+	public const string CollectionReorderDataFormat = "YiffBrowser.CollectionReorder";
 
 	private const long CleanupIntervalMs = 15 * 60 * 1000L;
 	private static readonly TimeSpan StagedFileMaxAge = TimeSpan.FromHours(2);
@@ -74,11 +81,13 @@ internal static class PostFileDragHelper {
 		IDownloadIndexService? downloadIndex = null,
 		string? stagingRoot = null,
 		Func<E621Post, bool>? blacklistPredicate = null,
-		Func<DependencyObject, DataObject, DragDropEffects, DragDropEffects>? dragInvoker = null) {
+		Func<DependencyObject, DataObject, DragDropEffects, DragDropEffects>? dragInvoker = null,
+		CollectionReorderDragPayload? collectionReorderPayload = null) {
 		if (isDragging || dragSource == null || posts == null || posts.Count == 0) {
 			return false;
 		}
 
+		bool hasReorderPayload = collectionReorderPayload is { PostIds.Length: > 0 };
 		string effectiveStagingRoot = string.IsNullOrWhiteSpace(stagingRoot) ? GetDefaultStagingRoot() : stagingRoot;
 		ScheduleStaleCleanupIfDue(effectiveStagingRoot);
 
@@ -89,11 +98,11 @@ internal static class PostFileDragHelper {
 			downloadIndex,
 			blacklistPredicate);
 
-		if (resolution.UncachedPosts.Count > 0) {
+		if (resolution.UncachedPosts.Count > 0 && !hasReorderPayload) {
 			QueueBackgroundPreCache(resolution.UncachedPosts, moduleType, effectiveStagingRoot, notifyToast: resolution.ReadyFiles.Count == 0 ? showToast : null);
 		}
 
-		if (resolution.ReadyFiles.Count == 0) {
+		if (resolution.ReadyFiles.Count == 0 && !hasReorderPayload) {
 			if (resolution.UncachedPosts.Count > 0) {
 				LocalizationService loc = LocalizationService.Instance;
 				string msg = resolution.UncachedPosts.Count == 1
@@ -106,12 +115,23 @@ internal static class PostFileDragHelper {
 			return false;
 		}
 
-		DataObject dataObject = BuildFileDropDataObject(resolution.ReadyFiles);
+		DataObject dataObject = resolution.ReadyFiles.Count > 0
+			? BuildFileDropDataObject(resolution.ReadyFiles)
+			: new DataObject();
+		DragDropEffects allowedEffects = resolution.ReadyFiles.Count > 0
+			? DragDropEffects.Copy
+			: DragDropEffects.None;
+
+		if (hasReorderPayload) {
+			dataObject.SetData(CollectionReorderDataFormat, collectionReorderPayload!.Value);
+			allowedEffects |= DragDropEffects.Move;
+		}
+
 		Func<DependencyObject, DataObject, DragDropEffects, DragDropEffects> invoker = dragInvoker ?? DragDrop.DoDragDrop;
 
 		isDragging = true;
 		try {
-			_ = invoker(dragSource, dataObject, DragDropEffects.Copy);
+			_ = invoker(dragSource, dataObject, allowedEffects);
 			return true;
 		} catch (COMException) {
 			return false;

@@ -294,6 +294,152 @@ public sealed class LocalCollectionService {
 		}
 	}
 
+	public bool ReorderPosts(string collectionId, IReadOnlyList<int> movingPostIds, int targetPostId, bool insertBefore) {
+		if (string.IsNullOrWhiteSpace(collectionId) || movingPostIds == null || movingPostIds.Count == 0 || targetPostId <= 0) {
+			return false;
+		}
+
+		EnsureLoaded();
+		HashSet<int> movingSet = [.. movingPostIds.Where(id => id > 0)];
+		if (movingSet.Count == 0 || movingSet.Contains(targetPostId)) {
+			return false;
+		}
+
+		bool changed = false;
+		lock (gate) {
+			LocalCollection? col = collections.FirstOrDefault(c => string.Equals(c.Id, collectionId, StringComparison.Ordinal));
+			if (col == null || !col.PostIds.Contains(targetPostId)) {
+				return false;
+			}
+
+			List<int> orderedMoving = col.PostIds.Where(movingSet.Contains).ToList();
+			if (orderedMoving.Count == 0) {
+				return false;
+			}
+
+			List<int> rebuilt = col.PostIds.Where(id => !movingSet.Contains(id)).ToList();
+			int targetIndex = rebuilt.IndexOf(targetPostId);
+			if (targetIndex < 0) {
+				return false;
+			}
+
+			int insertIndex = insertBefore ? targetIndex : targetIndex + 1;
+			rebuilt.InsertRange(insertIndex, orderedMoving);
+
+			if (!col.PostIds.SequenceEqual(rebuilt)) {
+				col.PostIds.Clear();
+				col.PostIds.AddRange(rebuilt);
+				col.UpdatedAt = DateTime.Now;
+				SaveLocked();
+				changed = true;
+			}
+		}
+
+		if (changed) {
+			Changed?.Invoke(this, EventArgs.Empty);
+		}
+		return changed;
+	}
+
+	public bool MovePostsToBoundary(string collectionId, IReadOnlyList<int> movingPostIds, bool toStart) {
+		if (string.IsNullOrWhiteSpace(collectionId) || movingPostIds == null || movingPostIds.Count == 0) {
+			return false;
+		}
+
+		EnsureLoaded();
+		HashSet<int> movingSet = [.. movingPostIds.Where(id => id > 0)];
+		if (movingSet.Count == 0) {
+			return false;
+		}
+
+		bool changed = false;
+		lock (gate) {
+			LocalCollection? col = collections.FirstOrDefault(c => string.Equals(c.Id, collectionId, StringComparison.Ordinal));
+			if (col == null) {
+				return false;
+			}
+
+			List<int> orderedMoving = col.PostIds.Where(movingSet.Contains).ToList();
+			if (orderedMoving.Count == 0) {
+				return false;
+			}
+
+			List<int> remaining = col.PostIds.Where(id => !movingSet.Contains(id)).ToList();
+			List<int> rebuilt = toStart
+				? [.. orderedMoving, .. remaining]
+				: [.. remaining, .. orderedMoving];
+
+			if (!col.PostIds.SequenceEqual(rebuilt)) {
+				col.PostIds.Clear();
+				col.PostIds.AddRange(rebuilt);
+				col.UpdatedAt = DateTime.Now;
+				SaveLocked();
+				changed = true;
+			}
+		}
+
+		if (changed) {
+			Changed?.Invoke(this, EventArgs.Empty);
+		}
+		return changed;
+	}
+
+	public (int AddedToTarget, int RemovedFromSource) MovePosts(string sourceCollectionId, string targetCollectionId, IEnumerable<int> postIds) {
+		if (string.IsNullOrWhiteSpace(sourceCollectionId)
+			|| string.IsNullOrWhiteSpace(targetCollectionId)
+			|| string.Equals(sourceCollectionId, targetCollectionId, StringComparison.Ordinal)
+			|| postIds == null) {
+			return (0, 0);
+		}
+
+		List<int> orderedIds = [];
+		HashSet<int> idSet = [];
+		foreach (int id in postIds) {
+			if (id > 0 && idSet.Add(id)) {
+				orderedIds.Add(id);
+			}
+		}
+		if (orderedIds.Count == 0) {
+			return (0, 0);
+		}
+
+		EnsureLoaded();
+		int added = 0;
+		int removed = 0;
+		lock (gate) {
+			LocalCollection? source = collections.FirstOrDefault(c => string.Equals(c.Id, sourceCollectionId, StringComparison.Ordinal));
+			LocalCollection? target = collections.FirstOrDefault(c => string.Equals(c.Id, targetCollectionId, StringComparison.Ordinal));
+			if (source == null || target == null) {
+				return (0, 0);
+			}
+
+			HashSet<int> existingTarget = [.. target.PostIds];
+			foreach (int id in orderedIds) {
+				if (existingTarget.Add(id)) {
+					target.PostIds.Add(id);
+					added++;
+				}
+			}
+
+			removed = source.PostIds.RemoveAll(idSet.Contains);
+			DateTime now = DateTime.Now;
+			if (added > 0) {
+				target.UpdatedAt = now;
+			}
+			if (removed > 0) {
+				source.UpdatedAt = now;
+			}
+			if (added > 0 || removed > 0) {
+				SaveLocked();
+			}
+		}
+
+		if (added > 0 || removed > 0) {
+			Changed?.Invoke(this, EventArgs.Empty);
+		}
+		return (added, removed);
+	}
+
 	private void LoadLocked() {
 		collections.Clear();
 		IAppProfileService? profile = ResolveProfileService();

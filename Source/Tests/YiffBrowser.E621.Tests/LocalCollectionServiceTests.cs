@@ -117,4 +117,90 @@ public class LocalCollectionServiceTests {
 		Assert.Equal("Alt+5", service.GetDisplayText(ShortcutActions.GlobalOpenCollectionsPanel));
 		Assert.Empty(service.FindConflicts());
 	}
+
+	[Fact]
+	public void ReorderPosts_MovePostsToBoundary_AndAtomicMovePosts_PersistOrderAndDeduplicate() {
+		InMemoryProfileService profile = new();
+		LocalCollectionService service = new(ModuleType.E621, profile);
+		LocalCollection source = service.Create("Favorites", [10, 20, 30, 40, 50]);
+		LocalCollection target = service.Create("Archive", [30, 99]);
+
+		int changeCount = 0;
+		service.Changed += (_, _) => changeCount++;
+
+		// Single reorder before target
+		Assert.True(service.ReorderPosts(source.Id, [40], targetPostId: 20, insertBefore: true));
+		Assert.Equal([10, 40, 20, 30, 50], service.FindById(source.Id)!.PostIds);
+
+		// Multi-select reorder after target preserves collection order among moving items
+		Assert.True(service.ReorderPosts(source.Id, [50, 10], targetPostId: 20, insertBefore: false));
+		Assert.Equal([40, 20, 10, 50, 30], service.FindById(source.Id)!.PostIds);
+
+		// Dropping onto a moving item itself is a safe no-op
+		Assert.False(service.ReorderPosts(source.Id, [10, 50], targetPostId: 50, insertBefore: true));
+
+		// Move to top / bottom boundaries
+		Assert.True(service.MovePostsToBoundary(source.Id, [50, 30], toStart: true));
+		Assert.Equal([50, 30, 40, 20, 10], service.FindById(source.Id)!.PostIds);
+		Assert.False(service.MovePostsToBoundary(source.Id, [50, 30], toStart: true));
+
+		Assert.True(service.MovePostsToBoundary(source.Id, [50, 40], toStart: false));
+		Assert.Equal([30, 20, 10, 50, 40], service.FindById(source.Id)!.PostIds);
+
+		// Atomic MovePosts across collections deduplicates existing IDs in target and fires Changed once
+		int beforeMoveChanges = changeCount;
+		(int added, int removed) = service.MovePosts(source.Id, target.Id, [30, 10, 40]);
+		Assert.Equal(2, added);
+		Assert.Equal(3, removed);
+		Assert.Equal(beforeMoveChanges + 1, changeCount);
+		Assert.Equal([20, 50], service.FindById(source.Id)!.PostIds);
+		Assert.Equal([30, 99, 10, 40], service.FindById(target.Id)!.PostIds);
+
+		// Reload from persisted state verifies exact order survived
+		LocalCollectionService reloaded = new(ModuleType.E621, profile);
+		Assert.Equal([20, 50], reloaded.FindById(source.Id)!.PostIds);
+		Assert.Equal([30, 99, 10, 40], reloaded.FindById(target.Id)!.PostIds);
+	}
+
+	[Fact]
+	public void PostFileDragHelper_WithCollectionReorderPayload_BeginsMoveDragWithoutUncachedToast() {
+		System.Windows.DependencyObject dummySource = new();
+		YiffBrowser.E621.Models.E621.E621Post uncachedPost = new() {
+			ID = 777,
+			File = new() {
+				URL = "https://static1.e621.net/data/00/00/777.png",
+				Ext = "png",
+				Size = 12345,
+			},
+		};
+
+		List<string> toasts = [];
+		System.Windows.DataObject? capturedData = null;
+		System.Windows.DragDropEffects capturedEffects = System.Windows.DragDropEffects.None;
+
+		YiffBrowser.E621.Helpers.CollectionReorderDragPayload payload = new("col-1", ModuleType.E621, [777]);
+		bool started = YiffBrowser.E621.Helpers.PostFileDragHelper.TryBeginDrag(
+			dummySource,
+			[uncachedPost],
+			ModuleType.E621,
+			showToast: toasts.Add,
+			stagingRoot: System.IO.Path.Combine(System.IO.Path.GetTempPath(), "YB_DragTest_" + Guid.NewGuid().ToString("N")),
+			blacklistPredicate: static _ => false,
+			dragInvoker: (_, data, effects) => {
+				capturedData = data;
+				capturedEffects = effects;
+				return System.Windows.DragDropEffects.Move;
+			},
+			collectionReorderPayload: payload);
+
+		Assert.True(started);
+		Assert.Empty(toasts);
+		Assert.Equal(System.Windows.DragDropEffects.Move, capturedEffects);
+		Assert.NotNull(capturedData);
+		Assert.True(capturedData!.GetDataPresent(YiffBrowser.E621.Helpers.PostFileDragHelper.CollectionReorderDataFormat));
+		YiffBrowser.E621.Helpers.CollectionReorderDragPayload extracted = Assert.IsType<YiffBrowser.E621.Helpers.CollectionReorderDragPayload>(
+			capturedData.GetData(YiffBrowser.E621.Helpers.PostFileDragHelper.CollectionReorderDataFormat));
+		Assert.Equal("col-1", extracted.CollectionId);
+		Assert.Equal([777], extracted.PostIds);
+	}
 }

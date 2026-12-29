@@ -20,10 +20,12 @@ using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Shortcuts;
+using YiffBrowser.BaseFramework.Utilities;
 using YiffBrowser.BaseFramework.ViewModelServices;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Interfaces;
+using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Models.Database;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Parameters;
@@ -1225,6 +1227,85 @@ internal partial class E621MainViewModel(
 			activate,
 			backgroundToast: activate ? null : LocalizationService.Instance.Format(LocKeys.E621_Tabs_OpenedNamedBgToast, collection.Name),
 			inheritGroup: false);
+	}
+
+	private readonly HashSet<string> inflightCollectionDownloads = new(StringComparer.Ordinal);
+
+	public async Task DownloadLocalCollectionAsync(string? collectionId) {
+		if (ViewParameter == null || string.IsNullOrWhiteSpace(collectionId)) {
+			return;
+		}
+
+		LocalizationService loc = LocalizationService.Instance;
+		LocalCollection? col = LocalCollectionService.Get(ViewParameter.ModuleType).FindById(collectionId);
+		if (col == null || col.PostIds.Count == 0) {
+			ShowToast(loc.GetString(LocKeys.E621_Posts_CollectionEmptyTitle));
+			return;
+		}
+
+		string folder = AppSettingsService.Instance.Model.DownloadFolderPath;
+		if (folder.IsBlank()) {
+			ShowToast(loc.GetString(LocKeys.E621_Posts_SetDownloadFolderToast));
+			ShowAppSettingsDialog();
+			return;
+		}
+
+		if (!inflightCollectionDownloads.Add(col.Id)) {
+			return;
+		}
+
+		try {
+			Dictionary<int, E621Post> postsById = [];
+			foreach (PostTabItem tab in Tabs) {
+				foreach (E621Post loaded in tab.Posts) {
+					if (loaded.ID > 0 && !loaded.HasNoValidURLs()) {
+						postsById.TryAdd(loaded.ID, loaded);
+					}
+				}
+			}
+
+			int[] missingIds = col.PostIds
+				.Where(id => id > 0 && !postsById.ContainsKey(id))
+				.Distinct()
+				.ToArray();
+
+			if (missingIds.Length > 0) {
+				ShowToast(loc.Format(LocKeys.E621_CollectionsPanel_FetchingDownloadToast, col.PostCount, col.Name));
+				E621Post[] fetched = await E621API.GetAPI(ViewParameter.ModuleType).GetPostsByIdsAsync(missingIds);
+				foreach (E621Post post in fetched) {
+					if (post.ID > 0 && !post.HasNoValidURLs()) {
+						postsById[post.ID] = post;
+					}
+				}
+			}
+
+			string subDirectory = NameTemplateHandler.SanitizePathSegment(col.Name);
+			if (string.IsNullOrWhiteSpace(subDirectory)) {
+				subDirectory = "Collection";
+			}
+
+			string site = E621API.GetHost(ViewParameter.ModuleType);
+			List<E621PostDownloadable> items = [];
+			foreach (int id in col.PostIds) {
+				if (postsById.TryGetValue(id, out E621Post? post)
+					&& post.File != null
+					&& post.File.URL.IsNotBlank()) {
+					items.Add(new E621PostDownloadable(post, site, subDirectory));
+				}
+			}
+
+			if (items.Count == 0) {
+				ShowToast(loc.GetString(LocKeys.E621_DragExport_NoMedia));
+				return;
+			}
+
+			DownloadService.StartDownloads(items, folder);
+		} catch (Exception ex) {
+			appLog.Error(ex, "Failed to download local collection");
+			ShowToast(loc.GetString(LocKeys.E621_Posts_LoadErrorTitle));
+		} finally {
+			inflightCollectionDownloads.Remove(col.Id);
+		}
 	}
 
 	public void OpenPoolTab(int poolId, bool activate = true) {

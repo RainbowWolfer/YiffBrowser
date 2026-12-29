@@ -521,6 +521,8 @@ public class PostCardListBox : VariableSizedWrapGridView {
 	protected override void PrepareContainerForItemOverride(DependencyObject element, object item) {
 		base.PrepareContainerForItemOverride(element, item);
 		if (element is PostCardListBoxItem container) {
+			container.IsDropBefore = false;
+			container.IsDropAfter = false;
 			int idx = ItemContainerGenerator.IndexFromContainer(container);
 			bool isCursor = idx >= 0 && idx == keyboardCursorIndex;
 			container.IsKeyboardCursor = isCursor;
@@ -552,6 +554,28 @@ public class PostCardListBoxItem : ListBoxItemEx {
 	public bool IsKeyboardCursor {
 		get => (bool)GetValue(IsKeyboardCursorProperty);
 		set => SetValue(IsKeyboardCursorProperty, value);
+	}
+
+	public static readonly DependencyProperty IsDropBeforeProperty = DependencyProperty.Register(
+		nameof(IsDropBefore),
+		typeof(bool),
+		typeof(PostCardListBoxItem),
+		new PropertyMetadata(false));
+
+	public bool IsDropBefore {
+		get => (bool)GetValue(IsDropBeforeProperty);
+		set => SetValue(IsDropBeforeProperty, value);
+	}
+
+	public static readonly DependencyProperty IsDropAfterProperty = DependencyProperty.Register(
+		nameof(IsDropAfter),
+		typeof(bool),
+		typeof(PostCardListBoxItem),
+		new PropertyMetadata(false));
+
+	public bool IsDropAfter {
+		get => (bool)GetValue(IsDropAfterProperty);
+		set => SetValue(IsDropAfterProperty, value);
 	}
 
 	public PostCardListBoxItem(PostCardListBox parentListBox) {

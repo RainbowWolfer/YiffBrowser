@@ -405,6 +405,7 @@ internal partial class PostsViewModel(
 
 	public bool HasDTextCollectionDescription => (IsPoolTab || IsSetTab) && CollectionDescription.IsNotBlank();
 	public bool HasPlainCollectionDescription => !HasDTextCollectionDescription && CollectionDescription.IsNotBlank();
+	public bool CanReorderCollectionCards => IsLocalCollectionTab && !HasActiveQuickFilter;
 
 	private void RaiseCollectionHeader() {
 		RaisePropertyChanged(() => IsPoolTab);
@@ -412,6 +413,7 @@ internal partial class PostsViewModel(
 		RaisePropertyChanged(() => IsCollectionTab);
 		RaisePropertyChanged(() => IsLocalCollectionTab);
 		RaisePropertyChanged(() => IsAdHocPinnedTab);
+		RaisePropertyChanged(() => CanReorderCollectionCards);
 		RaisePropertyChanged(() => CollectionHeaderVisible);
 		RaisePropertyChanged(() => EffectiveCollectionHeaderVisible);
 		RaisePropertyChanged(() => CollectionTitle);
@@ -419,6 +421,7 @@ internal partial class PostsViewModel(
 		RaisePropertyChanged(() => CollectionDescription);
 		RaisePropertyChanged(() => HasDTextCollectionDescription);
 		RaisePropertyChanged(() => HasPlainCollectionDescription);
+		downloadCurrentCollectionCommand?.RaiseCanExecuteChanged();
 	}
 
 	public void Dispose() {

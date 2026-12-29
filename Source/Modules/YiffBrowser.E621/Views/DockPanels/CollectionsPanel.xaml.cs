@@ -126,7 +126,7 @@ internal class CollectionsPanelViewModel : DockPanelViewModelBase<CollectionsPan
 		if (dispatcher == null || dispatcher.CheckAccess()) {
 			Refresh();
 		} else {
-			dispatcher.BeginInvoke(Refresh);
+			_ = dispatcher.BeginInvoke(Refresh);
 		}
 	}
 
@@ -169,6 +169,15 @@ internal class CollectionsPanelViewModel : DockPanelViewModelBase<CollectionsPan
 			MainViewModel.OpenLocalCollectionTab(row.Collection, activate);
 		}
 	}
+
+	private DelegateCommand<LocalCollectionRow?>? downloadCollectionCommand;
+	public IDelegateCommand DownloadCollectionCommand => downloadCollectionCommand ??= new(DownloadCollection, CanDownloadRow);
+	private void DownloadCollection(LocalCollectionRow? row) {
+		if (row != null) {
+			_ = MainViewModel.DownloadLocalCollectionAsync(row.Id);
+		}
+	}
+	private static bool CanDownloadRow(LocalCollectionRow? row) => row is { PostCount: > 0 };
 
 	private DelegateCommand<LocalCollectionRow?>? renameCollectionCommand;
 	public IDelegateCommand RenameCollectionCommand => renameCollectionCommand ??= new(PromptAndRenameCollection, CanUseRow);

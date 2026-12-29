@@ -574,7 +574,14 @@
 			"ReverseSearchUnavailableToast": "No searchable image URL is available for this post",
 			"AddToCollection": "Add to Collection",
 			"AddSelectedToCollection": "Add {0} Selected to Collection",
+			"MoveToCollection": "Move to Collection",
+			"MoveSelectedToCollection": "Move {0} Selected to Collection",
+			"MoveToCollectionTop": "Move to Top",
+			"MoveToCollectionBottom": "Move to Bottom",
+			"DownloadCollection": "Download Collection",
+			"DownloadCollectionToolTip": "Download all posts into a subfolder named after this collection",
 			"NoCollectionsYet": "(No collections yet)",
+			"NoOtherCollectionsYet": "(No other collections yet)",
 			"NewCollectionEllipsis": "New Collection...",
 			"RemoveFromCollection": "Remove from Collection",
 			"QuickDownload": "Quick Download",
@@ -598,6 +605,7 @@
 			"RemovedFromCollectionToast": "{0, plural, one {Removed # post from collection} other {Removed # posts from collection}}",
 			"RemovedPostsToast": "{0, plural, one {Removed # post} other {Removed # posts}}",
 			"AddedToCollectionToast": "{0, plural, one {Added # post to \"{1}\"} other {Added # posts to \"{1}\"}}",
+			"MovedToCollectionToast": "{0, plural, one {Moved # post to \"{1}\"} other {Moved # posts to \"{1}\"}}",
 			"AlreadyInCollectionToast": "Already in \"{0}\"",
 			"CreatedCollectionToast": "Created \"{0}\" ({1, plural, one {# post} other {# posts}})",
 			"SavedCollectionToast": "Saved \"{0}\" ({1, plural, one {# post} other {# posts}})",
@@ -1345,7 +1353,8 @@
 			"EmptyHint": "Create one above, or right-click any post card → Add to Collection.",
 			"CreatedToast": "Created collection \"{0}\"",
 			"RenamedToast": "Renamed collection to \"{0}\"",
-			"DeletedToast": "Deleted collection \"{0}\""
+			"DeletedToast": "Deleted collection \"{0}\"",
+			"FetchingDownloadToast": "Fetching {0, plural, one {# post} other {# posts}} from \"{1}\"…"
 		},
 		"Account": {
 			"Username": "Username",

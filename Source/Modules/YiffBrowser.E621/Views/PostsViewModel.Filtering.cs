@@ -124,6 +124,7 @@ internal partial class PostsViewModel {
 	private void RaiseQuickFilterUi() {
 		RaisePropertyChanged(() => HasActiveQuickFilter);
 		RaisePropertyChanged(() => HasActiveQuickFilterCriteria);
+		RaisePropertyChanged(() => CanReorderCollectionCards);
 		RaisePropertyChanged(() => IsQuickFilterEmptyResult);
 		RaisePropertyChanged(() => IsEmptyResult);
 		RaisePropertyChanged(() => QuickFilterBadgeText);
@@ -375,7 +376,9 @@ internal partial class PostsViewModel {
 			if (idsChanged) {
 				TabItem.PinnedPostIds.Clear();
 				TabItem.PinnedPostIds.AddRange(col.PostIds);
-				Refresh(reloadPageCount: false, resetScroll: false);
+				if (!TryApplyLocalCollectionChangeInPlace(col.PostIds)) {
+					Refresh(reloadPageCount: false, resetScroll: false);
+				}
 			} else {
 				RaiseCollectionHeader();
 			}
@@ -387,6 +390,56 @@ internal partial class PostsViewModel {
 		} else {
 			_ = dispatcher.BeginInvoke(Sync);
 		}
+	}
+
+	private bool TryApplyLocalCollectionChangeInPlace(IReadOnlyList<int> updatedPostIds) {
+		if (TabItem == null
+			|| IsAppendingPosts
+			|| paginationLoadingCts != null
+			|| loadedStartPage != CurrentPage
+			|| loadedEndPage != CurrentPage) {
+			return false;
+		}
+
+		int pageLimit = ResolvePostsPerPage();
+		int newMaxPage = Math.Max(1, (int)Math.Ceiling(updatedPostIds.Count / (double)pageLimit));
+		if (CurrentPage > newMaxPage) {
+			return false;
+		}
+
+		int skip = (CurrentPage - 1) * pageLimit;
+		int[] desiredPageIds = updatedPostIds.Skip(skip).Take(pageLimit).ToArray();
+
+		Dictionary<int, E621Post> loadedById = [];
+		foreach (E621Post post in TabItem.Posts) {
+			loadedById.TryAdd(post.ID, post);
+		}
+
+		foreach (int id in desiredPageIds) {
+			if (!loadedById.ContainsKey(id)) {
+				return false;
+			}
+		}
+
+		MaxPage = newMaxPage;
+		IsMaxPageKnown = true;
+		TabItem.Posts.Clear();
+		postPageById.Clear();
+		foreach (int id in desiredPageIds) {
+			E621Post post = loadedById[id];
+			postPageById[id] = CurrentPage;
+			TabItem.Posts.Add(post);
+		}
+
+		SyncCardsWithTagLists();
+		RaiseCollectionHeader();
+		RaiseSelectionCommandsCanExecuteChanged();
+		RaiseInfiniteScrollUi();
+		RaisePropertyChanged(() => CanGoRight);
+		nextPageCommand?.RaiseCanExecuteChanged();
+		RaisePropertyChanged(() => IsEmptyResult);
+		TabItem.ParentViewModel.ScheduleSessionSave();
+		return true;
 	}
 
 	private bool tagListSyncQueued;

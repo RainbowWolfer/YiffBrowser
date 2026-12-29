@@ -574,7 +574,14 @@
 			"ReverseSearchUnavailableToast": "当前帖子没有可用于识图的图片链接",
 			"AddToCollection": "添加到收藏夹",
 			"AddSelectedToCollection": "将所选 {0} 项添加到收藏夹",
+			"MoveToCollection": "移动到收藏夹",
+			"MoveSelectedToCollection": "将所选 {0} 项移动到收藏夹",
+			"MoveToCollectionTop": "移至顶部",
+			"MoveToCollectionBottom": "移至底部",
+			"DownloadCollection": "下载整个收藏夹",
+			"DownloadCollectionToolTip": "将收藏夹内全部帖子下载到同名子文件夹中",
 			"NoCollectionsYet": "(暂无收藏夹)",
+			"NoOtherCollectionsYet": "(暂无其他收藏夹)",
 			"NewCollectionEllipsis": "新建收藏夹...",
 			"RemoveFromCollection": "从收藏夹移除",
 			"QuickDownload": "快速下载",
@@ -598,6 +605,7 @@
 			"RemovedFromCollectionToast": "已从收藏夹移除 {0} 个帖子",
 			"RemovedPostsToast": "已移除 {0} 个帖子",
 			"AddedToCollectionToast": "已将 {0} 个帖子添加到“{1}”",
+			"MovedToCollectionToast": "已将 {0} 个帖子移动到“{1}”",
 			"AlreadyInCollectionToast": "已存在于“{0}”中",
 			"CreatedCollectionToast": "已创建“{0}”（{1} 个帖子）",
 			"SavedCollectionToast": "已保存“{0}”（{1} 个帖子）",
@@ -1345,7 +1353,8 @@
 			"EmptyHint": "在上方创建一个，或右键任意帖子卡片选择“添加到收藏夹”。",
 			"CreatedToast": "已创建收藏夹“{0}”",
 			"RenamedToast": "已将收藏夹重命名为“{0}”",
-			"DeletedToast": "已删除收藏夹“{0}”"
+			"DeletedToast": "已删除收藏夹“{0}”",
+			"FetchingDownloadToast": "正在从“{1}”获取 {0} 个帖子…"
 		},
 		"Account": {
 			"Username": "用户名",
