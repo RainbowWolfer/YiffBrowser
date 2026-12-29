@@ -139,6 +139,11 @@
 			"AllFormats": "All file formats",
 			"AllFormatsAndResolution": "All formats + resolution"
 		},
+		"MediaCursorAutoHideMode": {
+			"Off": "Off",
+			"FullscreenOnly": "Fullscreen only",
+			"Always": "Always in media view"
+		},
 		"ProxyMode": {
 			"None": "No proxy",
 			"System": "Use system proxy",
@@ -1892,6 +1897,9 @@
 			},
 			"PostCardTypeBadge": {
 				"Title": "Card media badge"
+			},
+			"MediaCursorAutoHide": {
+				"Title": "Auto-hide cursor in media view"
 			},
 			"Blacklist": {
 				"Title": "Blacklisted posts",

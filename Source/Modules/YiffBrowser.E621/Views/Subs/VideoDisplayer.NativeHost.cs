@@ -41,9 +41,56 @@ public partial class VideoDisplayer {
 	internal static event Action<Window, Point>? ForwardedTouchActivity;
 	internal event EventHandler? ViewportPointerActivity;
 
+	private const int WmMouseMove = 0x0200;
+	private const int WmLButtonDown = 0x0201;
+	private const int WmRButtonDown = 0x0204;
+
 	private Window? hookedSurfaceWindow;
+	private System.Windows.Interop.HwndSource? hookedSurfaceHwndSource;
 	private Window? hookedOverlayWindow;
 	private bool isCursorAutoHidden;
+	private bool autoRevealedFullscreenControls;
+	private long suppressAutoRevealControlsUntilTickMs;
+
+	internal bool CanAutoRevealFullscreenControls =>
+		IsLoaded
+		&& IsVisible
+		&& IsFileReady
+		&& !isBlockedByBlacklist
+		&& VideoControlsParameters is { AlwaysShowControls: false };
+
+	internal void RevealFullscreenAutoControls() {
+		if (!CanAutoRevealFullscreenControls) {
+			return;
+		}
+		if (Environment.TickCount64 < suppressAutoRevealControlsUntilTickMs) {
+			return;
+		}
+		if (!ShowControls) {
+			autoRevealedFullscreenControls = true;
+			ShowControls = true;
+		}
+	}
+
+	internal void HideFullscreenAutoControls() {
+		if (!CanAutoRevealFullscreenControls || IsAnyPlaybackControlScrubbing) {
+			return;
+		}
+		autoRevealedFullscreenControls = false;
+		if (ShowControls) {
+			ShowControls = false;
+		}
+	}
+
+	internal void ReleaseFullscreenAutoControlsOnExit() {
+		if (!autoRevealedFullscreenControls) {
+			return;
+		}
+		autoRevealedFullscreenControls = false;
+		if (VideoControlsParameters is { AlwaysShowControls: false }) {
+			ShowControls = false;
+		}
+	}
 
 	internal void SetAutoHideCursor(bool hidden) {
 		if (isCursorAutoHidden == hidden && !hidden) {
@@ -70,6 +117,9 @@ public partial class VideoDisplayer {
 	}
 
 	internal bool IsPointerOverInteractiveOverlay() {
+		if (IsAnyPlaybackControlScrubbing) {
+			return true;
+		}
 		if (FlyleafHost.Surface?.ContextMenu?.IsOpen == true) {
 			return true;
 		}
@@ -108,6 +158,8 @@ public partial class VideoDisplayer {
 
 	private Window? ResolveHostWindow() =>
 		Window.GetWindow(this) ?? subscribedHostWindow ?? lastKnownHostWindow ?? FlyleafHost.Owner;
+
+	internal bool IsOwnedVideoWindowActive() => DoesFlyleafOwnFocusOrActivation();
 
 	private bool DoesFlyleafOwnFocusOrActivation() {
 		nint surfaceHwnd = FlyleafHost.SurfaceHandle;
@@ -152,6 +204,7 @@ public partial class VideoDisplayer {
 
 		Window? currentSurface = FlyleafHost.Surface;
 		if (!ReferenceEquals(hookedSurfaceWindow, currentSurface)) {
+			DetachSurfaceHwndHook();
 			if (hookedSurfaceWindow != null) {
 				ApplyWindowCursor(hookedSurfaceWindow, hidden: false);
 				hookedSurfaceWindow.MouseDown -= Surface_MouseDown;
@@ -180,10 +233,13 @@ public partial class VideoDisplayer {
 				hookedSurfaceWindow.PreviewTouchDown += FlyleafWindow_PreviewTouchDown;
 				hookedSurfaceWindow.IsVisibleChanged += FlyleafWindow_IsVisibleChanged;
 				hookedSurfaceWindow.ContextMenu = CreateContextMenu();
+				AttachSurfaceHwndHook(hookedSurfaceWindow);
 				if (isCursorAutoHidden) {
 					ApplyWindowCursor(hookedSurfaceWindow, hidden: true);
 				}
 			}
+		} else if (hookedSurfaceWindow != null && hookedSurfaceHwndSource == null) {
+			AttachSurfaceHwndHook(hookedSurfaceWindow);
 		}
 
 		Window? currentOverlay = FlyleafHost.Overlay;
@@ -220,7 +276,30 @@ public partial class VideoDisplayer {
 		}
 	}
 
+	private void AttachSurfaceHwndHook(Window surfaceWindow) {
+		DetachSurfaceHwndHook();
+		if (PresentationSource.FromVisual(surfaceWindow) is System.Windows.Interop.HwndSource { Handle: not 0, IsDisposed: false } source) {
+			hookedSurfaceHwndSource = source;
+			hookedSurfaceHwndSource.AddHook(SurfaceHwndWndProc);
+		}
+	}
+
+	private void DetachSurfaceHwndHook() {
+		if (hookedSurfaceHwndSource != null) {
+			hookedSurfaceHwndSource.RemoveHook(SurfaceHwndWndProc);
+			hookedSurfaceHwndSource = null;
+		}
+	}
+
+	private nint SurfaceHwndWndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled) {
+		if (msg is WmMouseMove or WmLButtonDown or WmRButtonDown) {
+			NotifyHostPointerActivity();
+		}
+		return 0;
+	}
+
 	private void DetachSurfaceHooks() {
+		DetachSurfaceHwndHook();
 		if (hookedSurfaceWindow != null) {
 			ApplyWindowCursor(hookedSurfaceWindow, hidden: false);
 			hookedSurfaceWindow.MouseDown -= Surface_MouseDown;
@@ -459,7 +538,10 @@ public partial class VideoDisplayer {
 
 	private void Surface_MouseDown(object sender, MouseButtonEventArgs e) {
 		if (e.ChangedButton is MouseButton.Left) {
-			ShowControls = !ShowControls;
+			bool nextShow = !ShowControls;
+			autoRevealedFullscreenControls = false;
+			suppressAutoRevealControlsUntilTickMs = nextShow ? 0 : Environment.TickCount64 + 650;
+			ShowControls = nextShow;
 			if (Player != null && !isBlockedByBlacklist) {
 				WindowsMediaSession.Update(this, claim: true);
 			}

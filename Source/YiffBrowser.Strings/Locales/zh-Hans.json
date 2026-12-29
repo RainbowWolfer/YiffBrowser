@@ -139,6 +139,11 @@
 			"AllFormats": "全部文件格式",
 			"AllFormatsAndResolution": "全部格式与分辨率"
 		},
+		"MediaCursorAutoHideMode": {
+			"Off": "关闭",
+			"FullscreenOnly": "仅全屏时",
+			"Always": "始终在主视口"
+		},
 		"ProxyMode": {
 			"None": "不使用代理",
 			"System": "跟随系统代理",
@@ -1892,6 +1897,9 @@
 			},
 			"PostCardTypeBadge": {
 				"Title": "卡片媒体角标"
+			},
+			"MediaCursorAutoHide": {
+				"Title": "主媒体区自动隐藏光标"
 			},
 			"Blacklist": {
 				"Title": "黑名单帖子",

@@ -84,10 +84,16 @@ public partial class PostDetailView : UserControl {
 
 	private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e) {
 		if (e.PropertyName == nameof(PostDetailViewModel.Post)) {
-			RecordCursorActivityAndWake();
-			UpdateCursorAutoHideTimerState();
+			OnMediaPostChangedForCursorAutoHide();
 			bool animate = IsVisible && SlidePanelListBox.IsVisible && !pendingSlideImmediateCenter;
 			SyncSlidePanelSelectionFromViewModel(animate);
+		} else if (e.PropertyName == nameof(PostDetailViewModel.IsImmersiveFullScreen)) {
+			if (!IsHostWindowFullScreen(Window.GetWindow(this))) {
+				hookedCursorVideoDisplayer?.ReleaseFullscreenAutoControlsOnExit();
+				if (!IsCursorAutoHideAllowedForMode(CurrentCursorAutoHideMode, isFullScreen: false)) {
+					RestoreMediaCursor();
+				}
+			}
 		} else if (e.PropertyName == nameof(PostDetailViewModel.ParentViewModel)) {
 			pendingSlideImmediateCenter = true;
 			SyncSlidePanelSelectionFromViewModel(animate: false);

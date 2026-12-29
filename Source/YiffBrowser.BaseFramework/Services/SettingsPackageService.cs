@@ -391,6 +391,9 @@ public sealed class SettingsPackageService(
 		dst.PostCardTypeBadgeMode = Enum.IsDefined(typeof(Enums.PostCardTypeBadgeMode), src.PostCardTypeBadgeMode)
 			? src.PostCardTypeBadgeMode
 			: Enums.PostCardTypeBadgeMode.AnimatedOnly;
+		dst.MediaCursorAutoHideMode = Enum.IsDefined(typeof(Enums.MediaCursorAutoHideMode), src.MediaCursorAutoHideMode)
+			? src.MediaCursorAutoHideMode
+			: Enums.MediaCursorAutoHideMode.Always;
 		dst.BlacklistDisplayMode = src.BlacklistDisplayMode;
 		dst.ShowViewedPostBadge = src.ShowViewedPostBadge;
 		dst.SeparateTaskbarIcons = src.SeparateTaskbarIcons;

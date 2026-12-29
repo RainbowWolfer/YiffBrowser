@@ -642,6 +642,19 @@
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
 								<hc:ComboBox
+									AutomationProperties.AutomationId="MediaCursorAutoHideModeComboBox"
+									MinWidth="180"
+									VerticalAlignment="Center"
+									DisplayMemberPath="Display"
+									DockPanel.Dock="Right"
+									ItemsSource="{loc:EnumItems EnumType={x:Type enums:MediaCursorAutoHideMode}}"
+									SelectedValue="{Binding Model.MediaCursorAutoHideMode, Mode=TwoWay}"
+									SelectedValuePath="Value"/>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_MediaCursorAutoHide_Title}}"/>
+							</DockPanel>
+
+							<DockPanel Margin="0,0,0,10" LastChildFill="True">
+								<hc:ComboBox
 									MinWidth="180"
 									VerticalAlignment="Center"
 									DisplayMemberPath="Display"

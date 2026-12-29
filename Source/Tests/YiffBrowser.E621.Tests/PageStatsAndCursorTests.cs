@@ -169,4 +169,48 @@ public class PageStatsAndCursorTests {
 		Assert.False(PostDetailView.ShouldHideCursorAfterIdle(2500, true, true, false, false, hasOpenOverlayOrMenu: true, false));
 		Assert.False(PostDetailView.ShouldHideCursorAfterIdle(2500, true, true, false, false, false, isOverInteractiveControl: true));
 	}
+
+	[Fact]
+	public void MediaCursorAutoHideMode_RespectsOffFullscreenOnlyAndAlways() {
+		Assert.False(PostDetailView.IsCursorAutoHideAllowedForMode(MediaCursorAutoHideMode.Off, isFullScreen: false));
+		Assert.False(PostDetailView.IsCursorAutoHideAllowedForMode(MediaCursorAutoHideMode.Off, isFullScreen: true));
+
+		Assert.False(PostDetailView.IsCursorAutoHideAllowedForMode(MediaCursorAutoHideMode.FullscreenOnly, isFullScreen: false));
+		Assert.True(PostDetailView.IsCursorAutoHideAllowedForMode(MediaCursorAutoHideMode.FullscreenOnly, isFullScreen: true));
+
+		Assert.True(PostDetailView.IsCursorAutoHideAllowedForMode(MediaCursorAutoHideMode.Always, isFullScreen: false));
+		Assert.True(PostDetailView.IsCursorAutoHideAllowedForMode(MediaCursorAutoHideMode.Always, isFullScreen: true));
+
+		// End-to-end ShouldHideCursorAfterIdle gating with mode + fullscreen state
+		Assert.False(PostDetailView.ShouldHideCursorAfterIdle(
+			idleElapsedMs: 2500,
+			isWindowActive: true,
+			isPointerInViewport: true,
+			isAnyMouseButtonPressed: false,
+			isCoveredByBlacklist: false,
+			hasOpenOverlayOrMenu: false,
+			isOverInteractiveControl: false,
+			mode: MediaCursorAutoHideMode.FullscreenOnly,
+			isFullScreen: false));
+		Assert.True(PostDetailView.ShouldHideCursorAfterIdle(
+			idleElapsedMs: 2500,
+			isWindowActive: true,
+			isPointerInViewport: true,
+			isAnyMouseButtonPressed: false,
+			isCoveredByBlacklist: false,
+			hasOpenOverlayOrMenu: false,
+			isOverInteractiveControl: false,
+			mode: MediaCursorAutoHideMode.FullscreenOnly,
+			isFullScreen: true));
+		Assert.False(PostDetailView.ShouldHideCursorAfterIdle(
+			idleElapsedMs: 2500,
+			isWindowActive: true,
+			isPointerInViewport: true,
+			isAnyMouseButtonPressed: false,
+			isCoveredByBlacklist: false,
+			hasOpenOverlayOrMenu: false,
+			isOverInteractiveControl: false,
+			mode: MediaCursorAutoHideMode.Off,
+			isFullScreen: true));
+	}
 }

@@ -100,6 +100,8 @@ public class AppSettingsModel {
 
 	public PostCardTypeBadgeMode PostCardTypeBadgeMode { get; set; } = PostCardTypeBadgeMode.AnimatedOnly;
 
+	public MediaCursorAutoHideMode MediaCursorAutoHideMode { get; set; } = MediaCursorAutoHideMode.Always;
+
 	public BlacklistDisplayMode BlacklistDisplayMode { get; set; } = BlacklistDisplayMode.Overlay;
 
 	public bool ShowViewedPostBadge { get; set; } = true;
