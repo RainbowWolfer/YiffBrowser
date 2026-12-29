@@ -282,6 +282,41 @@ public partial class PostHeaderSimpleInfoView : UserControl {
 
 	private void ShowToast(string message) => ResolveMainViewModel()?.ShowToast(message);
 
+	private Point? headerDragOrigin;
+
+	private void PostIDButton_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
+		if (e.StylusDevice != null || e.ClickCount > 1 || Post == null) {
+			headerDragOrigin = null;
+			return;
+		}
+		headerDragOrigin = e.GetPosition(this);
+	}
+
+	private void PostIDButton_PreviewMouseMove(object sender, MouseEventArgs e) {
+		if (headerDragOrigin is not { } origin) {
+			return;
+		}
+
+		if (e.LeftButton != MouseButtonState.Pressed || e.StylusDevice != null || Post is not { } post) {
+			headerDragOrigin = null;
+			return;
+		}
+
+		if ((e.GetPosition(this) - origin).Length <= PostFileDragHelper.HeaderDragThresholdDip) {
+			return;
+		}
+
+		headerDragOrigin = null;
+		if (PostIDButton.IsMouseCaptured) {
+			PostIDButton.ReleaseMouseCapture();
+		}
+		DetailPopup.IsOpen = false;
+		PostFileDragHelper.TryBeginDrag(PostIDButton, [post], ModuleType, ShowToast);
+	}
+
+	private void PostIDButton_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) =>
+		headerDragOrigin = null;
+
 	private void PostIDButton_MouseRightButtonUp(object sender, MouseButtonEventArgs e) {
 		if (Post is not { } post) {
 			return;

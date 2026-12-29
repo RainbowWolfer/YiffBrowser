@@ -1,11 +1,13 @@
 using DevExpress.Mvvm;
 using RW.Common.Helpers;
+using RW.Common.WPF.Helpers;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Net;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -261,6 +263,8 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		};
 		PreviewKeyDown += ImageDisplayer_PreviewKeyDown;
 		PreviewMouseLeftButtonDown += ImageDisplayer_PreviewMouseLeftButtonDown;
+		PreviewMouseMove += ImageDisplayer_PreviewMouseMove;
+		PreviewMouseLeftButtonUp += ImageDisplayer_PreviewMouseLeftButtonUp;
 	}
 
 	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) => RaiseNotesUi();
@@ -339,16 +343,96 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		}
 	}
 
+	private Point? imageFileDragOrigin;
+	private bool imageFileDragForced;
+
+	private static bool IsInsideInteractiveImageOverlay(DependencyObject? source) {
+		for (DependencyObject? current = source; current != null; current = ViewHelper.GetParent(current)) {
+			if (current is ImageDisplayer) {
+				return false;
+			}
+			if (current is ButtonBase
+				or TextBoxBase
+				or ImageNoteControl
+				or Controls.LoadingProgresControl
+				or Controls.BlacklistCover) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private void ShowDetailToast(string message) =>
+		(DataContext as PostDetailViewModel)?.ParentViewModel?.TabItem.ParentViewModel.ShowToast(message);
+
 	private void ImageDisplayer_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
+		imageFileDragOrigin = null;
+		imageFileDragForced = false;
+
 		if (e.OriginalSource is not DependencyObject source) {
 			return;
 		}
 
-		if (VisualHelper.GetParent<ImageNoteControl>(source) != null) {
+		if (ViewHelper.FindVisualParent<ImageNoteControl>(source) != null) {
 			return;
 		}
 
 		EndReading();
+
+		if (e.StylusDevice != null
+			|| e.ClickCount > 1
+			|| ImageViewer.HasActiveTouchContacts
+			|| Post == null
+			|| ModuleType == null
+			|| IsInsideInteractiveImageOverlay(source)) {
+			return;
+		}
+
+		bool forceFileDrag = (Keyboard.Modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) != 0;
+		if (!forceFileDrag && ImageViewer.CanPanInViewport) {
+			return;
+		}
+
+		imageFileDragOrigin = e.GetPosition(this);
+		imageFileDragForced = forceFileDrag;
+		if (forceFileDrag) {
+			e.Handled = true;
+		}
+	}
+
+	private void ImageDisplayer_PreviewMouseMove(object sender, MouseEventArgs e) {
+		if (imageFileDragOrigin is not { } origin) {
+			return;
+		}
+
+		if (e.LeftButton != MouseButtonState.Pressed
+			|| e.StylusDevice != null
+			|| ImageViewer.HasActiveTouchContacts
+			|| Post is not { } post
+			|| ModuleType is not { } moduleType) {
+			imageFileDragOrigin = null;
+			imageFileDragForced = false;
+			return;
+		}
+
+		if (!imageFileDragForced && ImageViewer.CanPanInViewport) {
+			imageFileDragOrigin = null;
+			return;
+		}
+
+		if ((e.GetPosition(this) - origin).Length <= PostFileDragHelper.DragThresholdDip) {
+			return;
+		}
+
+		imageFileDragOrigin = null;
+		imageFileDragForced = false;
+		ImageViewer.CancelPan();
+		PostFileDragHelper.TryBeginDrag(ImageViewer, [post], moduleType, ShowDetailToast);
+	}
+
+	private void ImageDisplayer_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e) {
+		imageFileDragOrigin = null;
+		imageFileDragForced = false;
 	}
 
 	private bool showNotesPrefHooked;

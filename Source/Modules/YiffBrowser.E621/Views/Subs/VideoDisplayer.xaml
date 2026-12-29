@@ -73,10 +73,13 @@
 		</Border>
 
 		<!-- WPF poster / freeze-frame image shown while loading, behind a blacklist cover, or while an in-window modal overlay occludes video (blur-friendly, avoids Win32 HWND airspace). -->
-		<Border
+		<Border x:Name="PosterBorder"
 			Grid.Row="1"
 			Background="Black"
 			DataContext="{Binding RelativeSource={RelativeSource AncestorType=local:VideoDisplayer}}"
+			PreviewMouseLeftButtonDown="PosterBorder_PreviewMouseLeftButtonDown"
+			PreviewMouseLeftButtonUp="PosterBorder_PreviewMouseLeftButtonUp"
+			PreviewMouseMove="PosterBorder_PreviewMouseMove"
 			Visibility="{Binding ShowPosterImage, Converter={StaticResource Boolean2VisibilityConverter}}">
 			<Image
 				Source="{Binding ActivePosterBitmap, Converter={StaticResource NullImageSourceConverter}}"

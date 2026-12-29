@@ -14,6 +14,25 @@ public static class ListBoxItemClickExtension {
 
 	public const double ClickDragThreshold = 12.0;
 
+	public static readonly RoutedEvent DragThresholdExceededEvent = EventManager.RegisterRoutedEvent(
+		"DragThresholdExceeded",
+		RoutingStrategy.Bubble,
+		typeof(MouseEventHandler),
+		typeof(ListBoxItemClickExtension)
+	);
+
+	public static void AddDragThresholdExceededHandler(DependencyObject d, MouseEventHandler handler) {
+		if (d is UIElement element) {
+			element.AddHandler(DragThresholdExceededEvent, handler);
+		}
+	}
+
+	public static void RemoveDragThresholdExceededHandler(DependencyObject d, MouseEventHandler handler) {
+		if (d is UIElement element) {
+			element.RemoveHandler(DragThresholdExceededEvent, handler);
+		}
+	}
+
 	private static readonly DependencyProperty PressOriginProperty = DependencyProperty.RegisterAttached(
 		"PressOrigin",
 		typeof(Point?),
@@ -219,6 +238,11 @@ public static class ListBoxItemClickExtension {
 			if (listBoxItem.IsMouseCaptured && Mouse.PrimaryDevice.LeftButton == MouseButtonState.Pressed) {
 				if (HasExceededDragThreshold(listBoxItem, GetReferencePosition(listBoxItem, e))) {
 					CancelPress(listBoxItem);
+					MouseEventArgs dragArgs = new(e.MouseDevice, e.Timestamp, e.StylusDevice) {
+						RoutedEvent = DragThresholdExceededEvent,
+						Source = listBoxItem,
+					};
+					listBoxItem.RaiseEvent(dragArgs);
 					return;
 				}
 

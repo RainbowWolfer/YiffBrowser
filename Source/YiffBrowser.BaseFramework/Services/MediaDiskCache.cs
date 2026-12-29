@@ -36,11 +36,11 @@ public static class MediaDiskCache {
 		}
 	}
 
-	public static bool IsEnabled => AppSettingsService.Instance.Model.EnableMediaCache;
+	public static bool IsEnabled => AppSettingsService.Instance?.Model?.EnableMediaCache == true;
 
 	public static string ResolveRoot(AppSettingsModel? model = null) {
-		model ??= AppSettingsService.Instance.Model;
-		string folder = model.MediaCacheFolder;
+		model ??= AppSettingsService.Instance?.Model;
+		string folder = model?.MediaCacheFolder ?? string.Empty;
 		if (string.IsNullOrWhiteSpace(folder)) {
 			return DefaultRoot;
 		}
@@ -49,8 +49,8 @@ public static class MediaDiskCache {
 	}
 
 	public static long ResolveMaxBytes(AppSettingsModel? model = null) {
-		model ??= AppSettingsService.Instance.Model;
-		return model.MediaCacheMaxBytes > 0 ? model.MediaCacheMaxBytes : DefaultMaxBytes;
+		model ??= AppSettingsService.Instance?.Model;
+		return model is { MediaCacheMaxBytes: > 0 } ? model.MediaCacheMaxBytes : DefaultMaxBytes;
 	}
 
 	public static long GigabytesToBytes(int gigabytes) {

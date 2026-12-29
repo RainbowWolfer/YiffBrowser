@@ -20,7 +20,10 @@
 			MinWidth="0"
 			Padding="8,0"
 			FocusVisualStyle="{x:Null}"
-			MouseRightButtonUp="PostIDButton_MouseRightButtonUp">
+			MouseRightButtonUp="PostIDButton_MouseRightButtonUp"
+			PreviewMouseLeftButtonDown="PostIDButton_PreviewMouseLeftButtonDown"
+			PreviewMouseLeftButtonUp="PostIDButton_PreviewMouseLeftButtonUp"
+			PreviewMouseMove="PostIDButton_PreviewMouseMove">
 			<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 				<TextBlock x:Name="PostIDText"
 					VerticalAlignment="Center"

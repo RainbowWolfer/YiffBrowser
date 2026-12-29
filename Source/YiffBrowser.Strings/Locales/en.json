@@ -718,6 +718,13 @@
 			"CopyingImage": "Copying image...",
 			"CopyFailed": "Failed to copy image"
 		},
+		"DragExport": {
+			"CachingSingle": "Caching original file for #{0} — drag again when ready",
+			"CachingMultiple": "{0, plural, one {Caching # original file — drag again when ready} other {Caching # original files — drag again when ready}}",
+			"ReadySingle": "Original file ready to drag: #{0}",
+			"ReadyMultiple": "{0, plural, one {# original file ready to drag} other {# original files ready to drag}}",
+			"NoMedia": "No media file available to export"
+		},
 		"Detail": {
 			"NotSupported": "Not Supported",
 			"Unknown": "Unknown",
@@ -786,7 +793,7 @@
 			"SoundWarningPart": " · Sound warning",
 			"HasSoundPart": " · Has sound",
 			"NoSoundPart": " · No sound",
-			"ToolbarToolTip": "Post #{0} · {1} · {2}{3}\nClick for details · Right-click to copy ID",
+			"ToolbarToolTip": "Post #{0} · {1} · {2}{3}\nClick for details · Right-click to copy ID · Drag to export file",
 			"ClickToSearchRightCopy": "Click to search {0} · Right-click to copy",
 			"Unknown": "Unknown",
 			"FileUnavailable": "File info unavailable",

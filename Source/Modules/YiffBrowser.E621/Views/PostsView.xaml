@@ -1037,6 +1037,7 @@
 											<EventSetter Event="RequestBringIntoView" Handler="ListBoxItem_RequestBringIntoView"/>
 											<EventSetter Event="PreviewMouseDown" Handler="PostCardItem_PreviewMouseDown"/>
 											<EventSetter Event="PreviewMouseUp" Handler="PostCardItem_PreviewMouseUp"/>
+											<EventSetter Event="bf:ListBoxItemClickExtension.DragThresholdExceeded" Handler="PostCardItem_DragThresholdExceeded"/>
 											<EventSetter Event="ContextMenuOpening" Handler="PostCardItem_ContextMenuOpening"/>
 											<Setter Property="bf:ListBoxItemClickExtension.AllowSelection" Value="{Binding Source={StaticResource ViewModel}, Path=Data.IsMultiSelecting}"/>
 											<Setter Property="bf:ListBoxItemClickExtension.ClickCommand" Value="{StaticResource ViewPostDetailCommand}"/>

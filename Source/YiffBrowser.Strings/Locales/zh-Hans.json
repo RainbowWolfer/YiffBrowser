@@ -718,6 +718,13 @@
 			"CopyingImage": "正在复制图片...",
 			"CopyFailed": "复制图片失败"
 		},
+		"DragExport": {
+			"CachingSingle": "正在缓存 #{0} 的原文件，就绪后再次拖出即可",
+			"CachingMultiple": "正在缓存 {0} 个原文件，就绪后再次拖出即可",
+			"ReadySingle": "#{0} 原文件已就绪，可直接拖出",
+			"ReadyMultiple": "{0} 个原文件已就绪，可直接拖出",
+			"NoMedia": "没有可导出的媒体文件"
+		},
 		"Detail": {
 			"NotSupported": "暂不支持此格式",
 			"Unknown": "未知",
@@ -786,7 +793,7 @@
 			"SoundWarningPart": " · 音量警告",
 			"HasSoundPart": " · 有声音",
 			"NoSoundPart": " · 无声音",
-			"ToolbarToolTip": "帖子 #{0} · {1} · {2}{3}\n点击查看详情 · 右键复制 ID",
+			"ToolbarToolTip": "帖子 #{0} · {1} · {2}{3}\n点击查看详情 · 右键复制 ID · 按住拖出文件",
 			"ClickToSearchRightCopy": "点击搜索 {0} · 右键复制",
 			"Unknown": "未知",
 			"FileUnavailable": "暂无文件信息",

@@ -261,6 +261,21 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		}
 	}
 
+	private void PostCardItem_DragThresholdExceeded(object sender, MouseEventArgs e) {
+		if (e.LeftButton != MouseButtonState.Pressed
+			|| e.StylusDevice != null
+			|| sender is not PostCardListBoxItem { DataContext: PostCardControl card } item) {
+			return;
+		}
+
+		List<E621Post> targets = viewModel.ResolveCardActionTargets(card);
+		PostFileDragHelper.TryBeginDrag(
+			item,
+			targets,
+			viewModel.ModuleType,
+			msg => viewModel.TabItem?.ParentViewModel.ShowToast(msg));
+	}
+
 	private void PostCardItem_ContextMenuOpening(object sender, ContextMenuEventArgs e) {
 		if (sender is not PostCardListBoxItem { DataContext: PostCardControl card, ContextMenu: { } menu }) {
 			return;

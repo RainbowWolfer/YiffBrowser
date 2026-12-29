@@ -249,6 +249,15 @@ public class ImageViewer : Control, IDisposable {
 
 	public bool HasImage => ImageOriginalWidth >= 1 && ImageOriginalHeight >= 1;
 
+	public bool CanPanInViewport => HasImage
+		&& ActualWidth >= 1
+		&& ActualHeight >= 1
+		&& (ImageWidth > ActualWidth + 1.0 || ImageHeight > ActualHeight + 1.0);
+
+	public bool HasActiveTouchContacts => _activeTouchIds.Count > 0;
+
+	public void CancelPan() => EndPan();
+
 	public Rect GetDisplayedImageRect() {
 		if (!HasImage) {
 			return Rect.Empty;
