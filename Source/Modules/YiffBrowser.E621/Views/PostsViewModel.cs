@@ -475,5 +475,10 @@ internal partial class PostsViewModel(
 
 	private DelegateCommand? openSettingsCommand;
 	public IDelegateCommand OpenSettingsCommand => openSettingsCommand ??= new(OpenSettings);
-	private void OpenSettings() => AppSettingsDialog.ShowOKCancel(this, null);
+	private void OpenSettings() {
+		AppSettingsDialog.ShowOKCancel(this, null);
+		if (DownloadConfig != null) {
+			DownloadConfig.AppSettingsDownloadFolder = appSettingsService.Model.DownloadFolderPath;
+		}
+	}
 }

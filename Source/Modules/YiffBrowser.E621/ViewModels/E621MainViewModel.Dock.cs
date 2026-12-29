@@ -103,9 +103,9 @@ internal partial class E621MainViewModel {
 				popup.VerticalOffset = 24;
 			} else if (popup.SourceButton != null) {
 				popup.PlacementTarget = popup.SourceButton;
-				popup.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
-				popup.HorizontalOffset = 0;
-				popup.VerticalOffset = 4;
+				popup.Placement = System.Windows.Controls.Primitives.PlacementMode.Right;
+				popup.HorizontalOffset = 8;
+				popup.VerticalOffset = 0;
 			}
 			popup.Show();
 		}

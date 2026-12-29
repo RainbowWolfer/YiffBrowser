@@ -69,7 +69,7 @@
 		},
 		"ListPaginationMode": {
 			"Paginator": "Paginator",
-			"InfiniteScroll": "Infinite scroll"
+			"InfiniteScroll": "Infinite Scroll"
 		},
 		"DownloadItemState": {
 			"Pending": "Pending",
@@ -481,6 +481,7 @@
 		"Search": {
 			"CancelEscToolTip": "Cancel (Esc)",
 			"EditTabTagsTitle": "Edit Tab Tags",
+			"InputPlaceholder": "Search tags…",
 			"UpdateTabTagsToolTip": "Update tab tags (Enter)",
 			"SearchToolTip": "Search",
 			"FeelingLuckyToolTip": "I'm Feeling Lucky (order:random)",
@@ -659,6 +660,8 @@
 				"RefreshingMaxPage": "Refreshing Max Page",
 				"CustomDestination": "Custom Destination Path",
 				"DestinationHint": "Will be downloaded to:",
+				"NoDestinationWarning": "No download folder configured",
+				"ConfigureFolder": "Set in Settings…",
 				"LoadingPosts": "Loading Posts",
 				"LoadingPostsPage": "Loading Posts: Page {0} ({1}/{2})"
 			}

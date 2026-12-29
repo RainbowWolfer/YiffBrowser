@@ -55,7 +55,13 @@ internal abstract class DownloadConfigViewModel : BindableBase, IDisposable {
 
 	public string DestinationFolder => UseCustomPath ? CustomPath : AppSettingsDownloadFolder;
 
-	public void RaiseDestinationFolder() => RaisePropertyChanged(() => DestinationFolder);
+	public bool HasDestinationFolder => DestinationFolder.IsNotBlank();
+
+	public void RaiseDestinationFolder() {
+		RaisePropertyChanged(() => DestinationFolder);
+		RaisePropertyChanged(() => HasDestinationFolder);
+		confirmCommand?.RaiseCanExecuteChanged();
+	}
 
 	public DownloadConfigViewModel(IE621ProfileService? profileService = null) {
 		this.profileService = profileService ?? IoC.GetService<IE621ProfileService>();
@@ -116,7 +122,7 @@ internal abstract class DownloadConfigViewModel : BindableBase, IDisposable {
 	public abstract Task<IEnumerable<E621Post>> GetPostsAsync(CancellationToken token);
 }
 
-internal class DownloadSelectedViewModel : DownloadConfigViewModel {
+internal class DownloadSelectedViewModel(IE621ProfileService? profileService = null) : DownloadConfigViewModel(profileService) {
 	public required IReadOnlyList<E621Post> Posts { get; init; }
 
 	public override Task<IEnumerable<E621Post>> GetPostsAsync(CancellationToken token) => Task.FromResult<IEnumerable<E621Post>>(Posts);
@@ -124,7 +130,7 @@ internal class DownloadSelectedViewModel : DownloadConfigViewModel {
 	protected override bool CanConfirm() => base.CanConfirm() && Posts.IsNotEmpty();
 }
 
-internal class DownloadCurrentPageViewModel : DownloadConfigViewModel {
+internal class DownloadCurrentPageViewModel(IE621ProfileService? profileService = null) : DownloadConfigViewModel(profileService) {
 	public required IReadOnlyList<E621Post> Posts { get; init; }
 
 	public override Task<IEnumerable<E621Post>> GetPostsAsync(CancellationToken token) => Task.FromResult<IEnumerable<E621Post>>(Posts);
@@ -278,7 +284,7 @@ internal class CustomDownloadViewModel(E621API api, int pageLimit, IE621ProfileS
 		}
 
 		for (int i = from; i <= to; i++) {
-			LoadingStatus_GetPosts.DownloadInfo = $"Loading Posts: Page {i} ({++index}/{count})";
+			LoadingStatus_GetPosts.DownloadInfo = LocalizationService.Instance.Format(LocKeys.E621_Posts_DownloadOverlay_LoadingPostsPage, i, ++index, count);
 			E621Post[] r = await api.GetPostsByTagsAsync(new E621PostParameters() {
 				Tags = Tags,
 				PageLimit = pageLimit,

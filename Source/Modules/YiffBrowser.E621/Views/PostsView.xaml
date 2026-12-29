@@ -136,17 +136,36 @@
 
 									<wpf:SpacingStackPanel Grid.Column="0" Style="{StaticResource CustomHorizontalPanel2}" HorizontalAlignment="Left">
 										<Button
-											Width="100"
+											x:Name="LastViewedPostButton"
+											AutomationProperties.AutomationId="LastViewedPostButton"
 											Height="30"
-											Padding="0"
-											HorizontalContentAlignment="Stretch"
-											VerticalContentAlignment="Stretch"
+											Padding="4,0,10,0"
 											Command="{Binding OpenLastViewedPostCommand}"
 											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_LastViewedPost}}"
 											Visibility="{Binding LastViewedPost, Converter={StaticResource Object2VisibilityConverter}}">
-											<wpf:ClippingBorder CornerRadius="4" Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-												<Image Source="{Binding LastViewedPost.Preview.URL, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
-											</wpf:ClippingBorder>
+											<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+												<wpf:ClippingBorder
+													Width="22"
+													Height="22"
+													Margin="0,0,6,0"
+													Background="{DynamicResource SecondaryRegionBrush}"
+													CornerRadius="3"
+													Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
+													<Image Source="{Binding LastViewedPost.Preview.URL, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
+												</wpf:ClippingBorder>
+												<icons:IconView
+													Margin="0,0,4,0"
+													VerticalAlignment="Center"
+													FontSize="12"
+													Foreground="{DynamicResource PrimaryBrush}"
+													Icon="ArrowUndo_Regular"/>
+												<TextBlock
+													VerticalAlignment="Center"
+													FontSize="12"
+													FontWeight="SemiBold"
+													Text="{Binding LastViewedPost.ID, StringFormat='#{0}'}"
+													TextWrapping="NoWrap"/>
+											</StackPanel>
 
 											<Button.ContextMenu>
 												<ContextMenu>
@@ -1033,6 +1052,7 @@
 												ItemHeight="{Binding ViewConfigService.PostItemHeight}"
 												ItemWidth="{Binding ViewConfigService.PostItemWidth}"
 												Orientation="Horizontal"
+												StretchItemsToFill="True"
 												VerticalChildrenAlignment="Stretch"
 												VerticalScrollAmount="200"/>
 										</ItemsPanelTemplate>
@@ -1763,9 +1783,9 @@
 				<Border.Effect>
 					<DropShadowEffect
 						BlurRadius="20"
-						Opacity="0.3"
+						Opacity="0.35"
 						ShadowDepth="0"
-						Color="{DynamicResource PrimaryTextColor}"/>
+						Color="Black"/>
 				</Border.Effect>
 
 				<Grid>
@@ -1939,21 +1959,69 @@
 								<CheckBox Margin="4,0" Content="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_CustomDestination}}" IsChecked="{Binding DownloadConfig.UseCustomPath}"/>
 								<bf:FolderSelectionControl Path="{Binding DownloadConfig.CustomPath}" Visibility="{Binding DownloadConfig.UseCustomPath, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
-								<Border>
-									<StackPanel Opacity="0.7">
-										<TextBlock Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_DestinationHint}}"/>
-										<TextBlock Text="{Binding DownloadConfig.DestinationFolder}" TextWrapping="Wrap"/>
+								<Border
+									Padding="8,6"
+									Background="{DynamicResource RegionBrush}"
+									BorderBrush="{DynamicResource BorderBrush}"
+									BorderThickness="1"
+									CornerRadius="4"
+									Visibility="{Binding DownloadConfig.HasDestinationFolder, Converter={StaticResource Boolean2VisibilityConverter}}">
+									<StackPanel>
+										<TextBlock FontSize="12" Opacity="0.65" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_DestinationHint}}"/>
+										<TextBlock
+											Margin="0,2,0,0"
+											FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+											FontSize="12"
+											Text="{Binding DownloadConfig.DestinationFolder}"
+											TextWrapping="Wrap"/>
 									</StackPanel>
 								</Border>
 
-								<Border>
+								<Border
+									Padding="8,6"
+									Background="#26F59E0B"
+									BorderBrush="#80F59E0B"
+									BorderThickness="1"
+									CornerRadius="4"
+									Visibility="{Binding DownloadConfig.HasDestinationFolder, Converter={StaticResource Boolean2VisibilityReConverter}}">
+									<DockPanel>
+										<Button
+											Height="26"
+											MinHeight="0"
+											Margin="8,0,0,0"
+											Padding="8,0"
+											VerticalAlignment="Center"
+											Command="{Binding OpenSettingsCommand}"
+											Content="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_ConfigureFolder}}"
+											DockPanel.Dock="Right"/>
+										<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+											<icons:IconView
+												Margin="0,0,6,0"
+												FontSize="14"
+												Foreground="#F59E0B"
+												Icon="Warning_Regular"/>
+											<TextBlock
+												VerticalAlignment="Center"
+												FontSize="12"
+												Foreground="#F59E0B"
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_NoDestinationWarning}}"
+												TextWrapping="Wrap"/>
+										</StackPanel>
+									</DockPanel>
+								</Border>
+
+								<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}" HorizontalAlignment="Right">
+									<Button
+										MinWidth="76"
+										Command="{Binding DismissDownloadCommand}"
+										Content="{loc:Tr Key={x:Static str:LocKeys.Common_Cancel}}"/>
 									<Button
 										Style="{DynamicResource ButtonPrimary}"
+										MinWidth="84"
 										Margin="0"
-										HorizontalAlignment="Right"
 										Command="{Binding DownloadConfig.ConfirmCommand}"
 										Content="{loc:Tr Key={x:Static str:LocKeys.Common_Confirm}}"/>
-								</Border>
+								</wpf:SpacingStackPanel>
 							</wpf:SpacingStackPanel>
 						</Border>
 
@@ -1970,9 +2038,9 @@
 							<Border.Effect>
 								<DropShadowEffect
 									BlurRadius="20"
-									Opacity="0.3"
+									Opacity="0.35"
 									ShadowDepth="0"
-									Color="{DynamicResource PrimaryTextColor}"/>
+									Color="Black"/>
 							</Border.Effect>
 
 							<StackPanel MinWidth="160">

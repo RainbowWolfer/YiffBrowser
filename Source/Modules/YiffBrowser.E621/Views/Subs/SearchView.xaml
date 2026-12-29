@@ -30,8 +30,8 @@
 		<wpf:CommandProxy x:Key="DeleteQuickPresetCommand" Command="{Binding DeleteQuickPresetCommand}"/>
 
 		<Style x:Key="PresetIconActionButton" TargetType="Button">
-			<Setter Property="Width" Value="22"/>
-			<Setter Property="Height" Value="22"/>
+			<Setter Property="Width" Value="26"/>
+			<Setter Property="Height" Value="26"/>
 			<Setter Property="Padding" Value="0"/>
 			<Setter Property="BorderThickness" Value="0"/>
 			<Setter Property="Background" Value="Transparent"/>
@@ -133,6 +133,7 @@
 				<bf:TextBoxExtend x:Name="SearchBox"
 					Style="{StaticResource TextBoxPlusBaseStyle}"
 					bf:TextBoxExtension.SelectionChangedCommand="{Binding OnSearchTextSelectionChangedCommand}"
+					hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Search_InputPlaceholder}}"
 					hc:InfoElement.ShowClearButton="True"
 					wpf:ControlExtension.LoadedCommand="{Binding OnSearchTextBoxLoadedCommand}"
 					wpf:ControlExtension.PreviewKeyDownCommand="{Binding OnSearchTextBoxPreviewKeyDownCommand}"
@@ -285,7 +286,7 @@
 										<Grid x:Name="PresetRow">
 											<Button
 												Style="{StaticResource PresetRowButton}"
-												Padding="8,5,32,5"
+												Padding="8,5,36,5"
 												Command="{StaticResource QuickTagsCommand}"
 												CommandParameter="{Binding}"
 												ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Search_AppendPresetToolTip}}">
@@ -315,9 +316,9 @@
 												VerticalAlignment="Center"
 												Command="{StaticResource QuickSearchNowCommand}"
 												CommandParameter="{Binding}"
-												Opacity="0"
+												Opacity="0.55"
 												ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Search_SearchNowToolTip}}">
-												<icons:IconView Icon="Search_Regular"/>
+												<icons:IconView FontSize="14" Icon="Search_Regular"/>
 											</Button>
 										</Grid>
 										<DataTemplate.Triggers>

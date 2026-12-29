@@ -481,6 +481,7 @@
 		"Search": {
 			"CancelEscToolTip": "取消 (Esc)",
 			"EditTabTagsTitle": "编辑标签页搜索词",
+			"InputPlaceholder": "输入标签搜索…",
 			"UpdateTabTagsToolTip": "更新标签页搜索词 (Enter)",
 			"SearchToolTip": "搜索",
 			"FeelingLuckyToolTip": "手气不错 (order:random)",
@@ -659,6 +660,8 @@
 				"RefreshingMaxPage": "正在刷新最大页数...",
 				"CustomDestination": "使用自定义保存路径",
 				"DestinationHint": "将下载至：",
+				"NoDestinationWarning": "尚未设置下载保存目录",
+				"ConfigureFolder": "前往设置…",
 				"LoadingPosts": "正在获取帖子...",
 				"LoadingPostsPage": "正在获取帖子：第 {0} 页 ({1}/{2})"
 			}

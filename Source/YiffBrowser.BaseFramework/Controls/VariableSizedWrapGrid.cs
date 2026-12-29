@@ -89,6 +89,20 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 			new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsArrange | FrameworkPropertyMetadataOptions.AffectsMeasure));
 	#endregion
 
+	#region bool StretchItemsToFill
+	public bool StretchItemsToFill {
+		get => (bool)GetValue(StretchItemsToFillProperty);
+		set => SetValue(StretchItemsToFillProperty, value);
+	}
+
+	public static readonly DependencyProperty StretchItemsToFillProperty =
+		DependencyProperty.Register(
+			nameof(StretchItemsToFill),
+			typeof(bool),
+			typeof(VariableSizedWrapGrid),
+			new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsArrange | FrameworkPropertyMetadataOptions.AffectsMeasure));
+	#endregion
+
 	#region VerticalAlignment VerticalChildrenAlignment
 	public VerticalAlignment VerticalChildrenAlignment {
 		get => (VerticalAlignment)GetValue(VerticalChildrenAlignmentProperty); set => SetValue(VerticalChildrenAlignmentProperty, value);
@@ -342,6 +356,18 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 		_itemHeight = ItemHeight;
 		_itemWidth = ItemWidth;
 		bool isHorizontal = Orientation == Orientation.Horizontal;
+		int stretchedHorizontalLanes = 0;
+		if (StretchItemsToFill
+			&& isHorizontal
+			&& !double.IsInfinity(availableSize.Width)
+			&& availableSize.Width > 0
+			&& ItemWidth > 0 && !double.IsNaN(ItemWidth) && !double.IsInfinity(ItemWidth)
+			&& ItemHeight > 0 && !double.IsNaN(ItemHeight) && !double.IsInfinity(ItemHeight)) {
+			stretchedHorizontalLanes = ComputeStretchedColumnCount(availableSize.Width, ItemWidth, MaximumRowsOrColumns);
+			_itemWidth = availableSize.Width / stretchedHorizontalLanes;
+			_itemHeight = ItemHeight * (_itemWidth / ItemWidth);
+		}
+
 		bool allSpansPositive = true;
 
 		foreach (UIElement element in InternalChildren) {
@@ -413,7 +439,9 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 		if (canUseFastSkyline) {
 			double laneUnit = isHorizontal ? _itemWidth : _itemHeight;
 			double crossStep = isHorizontal ? _itemHeight : _itemWidth;
-			int laneCount = ComputeExactLaneCount(estateExtent, laneUnit, elementPrimarySpansBuffer);
+			int laneCount = stretchedHorizontalLanes > 0
+				? stretchedHorizontalLanes
+				: ComputeExactLaneCount(estateExtent, laneUnit, elementPrimarySpansBuffer);
 			if (skylineBuffer.Length < laneCount) {
 				skylineBuffer = new double[Math.Max(laneCount, 16)];
 			} else {
@@ -430,6 +458,10 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 				skylineBuffer,
 				finalRects,
 				ref desiredSize);
+
+			if (stretchedHorizontalLanes > 0 && !double.IsInfinity(availableSize.Width)) {
+				desiredSize.Width = availableSize.Width;
+			}
 		} else if (childCount > 0) {
 			List<Rect> plots = [
 				new Rect(
@@ -454,6 +486,19 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 		return desiredSize;
 	}
 
+	internal static int ComputeStretchedColumnCount(double availableWidth, double nominalItemWidth, int maxColumns = -1) {
+		if (availableWidth <= 0 || double.IsNaN(availableWidth) || double.IsInfinity(availableWidth)
+			|| nominalItemWidth <= 0 || double.IsNaN(nominalItemWidth) || double.IsInfinity(nominalItemWidth)) {
+			return 1;
+		}
+
+		int columns = Math.Max(1, (int)Math.Round(availableWidth / nominalItemWidth, MidpointRounding.AwayFromZero));
+		if (maxColumns > 0 && columns > maxColumns) {
+			columns = maxColumns;
+		}
+		return columns;
+	}
+
 	internal static int ComputeExactLaneCount(double estateExtent, double laneUnit, IReadOnlyList<int> primarySpans) {
 		if (double.IsInfinity(estateExtent) || estateExtent >= double.MaxValue * 0.5) {
 			int totalSpans = 0;
@@ -463,11 +508,12 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 			return Math.Max(1, totalSpans);
 		}
 
-		int laneCount = Math.Max(1, (int)Math.Floor(estateExtent / laneUnit));
-		while ((laneCount + 1) * laneUnit <= estateExtent) {
+		const double Epsilon = 1e-6;
+		int laneCount = Math.Max(1, (int)Math.Floor((estateExtent + Epsilon) / laneUnit));
+		while ((laneCount + 1) * laneUnit <= estateExtent + Epsilon) {
 			laneCount++;
 		}
-		while (laneCount > 1 && laneCount * laneUnit > estateExtent) {
+		while (laneCount > 1 && laneCount * laneUnit > estateExtent + Epsilon) {
 			laneCount--;
 		}
 		return laneCount;
