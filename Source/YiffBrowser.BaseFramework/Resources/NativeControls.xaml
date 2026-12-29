@@ -1368,9 +1368,11 @@
 		<Style.Triggers>
 			<Trigger Property="UIElement.IsMouseOver" Value="True">
 				<Setter Property="Background" Value="{DynamicResource DangerBrush}"/>
+				<Setter Property="Foreground" Value="{DynamicResource TextIconBrush}"/>
 			</Trigger>
 			<Trigger Property="IsPressed" Value="True">
 				<Setter Property="Background" Value="{DynamicResource DarkDangerBrush}"/>
+				<Setter Property="Foreground" Value="{DynamicResource TextIconBrush}"/>
 			</Trigger>
 		</Style.Triggers>
 	</Style>

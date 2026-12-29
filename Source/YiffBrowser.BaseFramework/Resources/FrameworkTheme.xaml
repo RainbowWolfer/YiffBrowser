@@ -51,15 +51,12 @@
 	<conv:EnumToBoolConverter x:Key="EnumToBoolConverter"/>
 	<conv:GlyphToIconConverter x:Key="GlyphToIconConverter"/>
 
-	<Style TargetType="TextBlock">
-		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
-	</Style>
+	<Style TargetType="TextBlock"/>
 
 	<Style x:Key="IconViewBaseStyle" TargetType="icons:IconView">
 		<Setter Property="HorizontalAlignment" Value="Center"/>
 		<Setter Property="VerticalAlignment" Value="Center"/>
 		<Setter Property="FontSize" Value="16"/>
-		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 	</Style>
 
 	<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}"/>
@@ -68,7 +65,6 @@
 
 	<Style TargetType="ContentControl">
 		<Setter Property="Focusable" Value="False"/>
-		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 	</Style>
 
 	<Style TargetType="Menu" BasedOn="{StaticResource Menu.Small}"/>
@@ -163,8 +159,7 @@
 
 	<Style x:Key="HorizontalIconTextBaseStyle" TargetType="c:HorizontalIconText">
 		<Setter Property="Focusable" Value="False"/>
-		<Setter Property="IconForeground" Value="{DynamicResource PrimaryTextBrush}"/>
-		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+		<Setter Property="IconForeground" Value="{Binding Foreground, RelativeSource={RelativeSource Self}}"/>
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="c:HorizontalIconText">
@@ -201,6 +196,7 @@
 
 	<Style x:Key="ButtonPopupBorder" TargetType="Border">
 		<Setter Property="Focusable" Value="False"/>
+		<Setter Property="TextElement.Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 		<Setter Property="BorderThickness" Value="1"/>
 		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
 		<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
@@ -290,6 +286,7 @@
 	<Style x:Key="DialogBackgroundBorder" TargetType="Border">
 		<Setter Property="Margin" Value="4,4,4,0"/>
 		<Setter Property="CornerRadius" Value="4"/>
+		<Setter Property="TextElement.Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
 		<Setter Property="BorderThickness" Value="1"/>
 		<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
@@ -443,9 +440,9 @@
 									<RowDefinition Height="auto"/>
 								</Grid.RowDefinitions>
 
-								<wpf:ClippingBorder Grid.Row="0" Padding="{TemplateBinding Padding}">
+								<Border Grid.Row="0" Padding="{TemplateBinding Padding}">
 									<ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"/>
-								</wpf:ClippingBorder>
+								</Border>
 
 								<Border Grid.Row="1">
 									<ItemsControl
@@ -513,6 +510,7 @@
 
 	<Style x:Key="DialogStyle" TargetType="UserControl">
 		<Setter Property="Padding" Value="4,4,4,0"/>
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 		<Setter Property="dxmvvm:Interaction.BehaviorsTemplate">
 			<Setter.Value>
 				<DataTemplate DataType="{x:Type vm:IDialogViewModel}">

@@ -100,6 +100,15 @@
 						<Button MinWidth="70" Height="30" Padding="10,0" Command="{Binding BackToTabsCommand}">
 							<bf:HorizontalIconText IconName="ChevronLeft_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Back}}"/>
 						</Button>
+						<Button
+							AutomationProperties.AutomationId="OverviewNewTabButton"
+							Height="30"
+							Padding="10,0"
+							bf:ShortcutUI.ToolTipActionId="Global.NewTab"
+							bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_NewTab}}"
+							Command="{Binding NewTabCommand}">
+							<bf:HorizontalIconText IconName="TabAdd_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_NewTab}}"/>
+						</Button>
 						<StackPanel Orientation="Horizontal">
 							<ToggleButton
 								Style="{StaticResource ToggleButton.Split.Left}"
@@ -139,8 +148,18 @@
 						Text="{Binding TabsOverviewTitle}"/>
 
 					<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel2}" Grid.Column="2">
+						<hc:TextBox
+							x:Name="OverviewFilterBox"
+							AutomationProperties.AutomationId="OverviewFilterBox"
+							Width="196"
+							Height="30"
+							VerticalContentAlignment="Center"
+							hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_FilterPlaceholder}}"
+							hc:InfoElement.ShowClearButton="True"
+							Text="{Binding TabOverviewFilterText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 						<ToggleButton
 							Width="30"
+							Height="30"
 							Padding="0"
 							IsChecked="{Binding ShowBookmarksPanel, Mode=TwoWay}"
 							ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_ToggleBookmarksToolTip}}">
@@ -459,63 +478,131 @@
 																	CornerRadius="3,3,0,0"
 																	Visibility="{Binding IsInGroup, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
-																<wpf:ClippingBorder Grid.Row="1" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource BorderBrush}">
+																<Border Grid.Row="1" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource BorderBrush}">
 																	<Border.Style>
 																		<Style TargetType="Border">
 																			<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
 																			<Style.Triggers>
 																				<DataTrigger Binding="{Binding IsManageSelected}" Value="True">
 																					<Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+																					<Setter Property="TextElement.Foreground" Value="{DynamicResource TextIconBrush}"/>
 																				</DataTrigger>
 																			</Style.Triggers>
 																		</Style>
 																	</Border.Style>
-																	<DockPanel>
+																	<DockPanel Margin="2,1">
+																		<Button
+																			Width="22"
+																			Height="22"
+																			Margin="2,0,0,0"
+																			Padding="0"
+																			VerticalAlignment="Center"
+																			BorderThickness="0"
+																			Command="{StaticResource CloseTabCommand}"
+																			CommandParameter="{Binding}"
+																			Cursor="Hand"
+																			DockPanel.Dock="Right"
+																			Focusable="False"
+																			IsTabStop="False"
+																			ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CloseThisTabToolTip}}">
+																			<Button.Style>
+																				<Style TargetType="Button" BasedOn="{StaticResource CustomButtonStyle.Danger}">
+																					<Setter Property="Opacity" Value="0.65"/>
+																					<Style.Triggers>
+																						<Trigger Property="IsMouseOver" Value="True">
+																							<Setter Property="Opacity" Value="1"/>
+																						</Trigger>
+																						<MultiDataTrigger>
+																							<MultiDataTrigger.Conditions>
+																								<Condition Binding="{Binding IsManageSelected}" Value="True"/>
+																								<Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="False"/>
+																							</MultiDataTrigger.Conditions>
+																							<Setter Property="Foreground" Value="{DynamicResource TextIconBrush}"/>
+																						</MultiDataTrigger>
+																					</Style.Triggers>
+																				</Style>
+																			</Button.Style>
+																			<icons:IconView FontSize="10" Icon="Dismiss_Regular"/>
+																		</Button>
 																		<Border
 																			MinWidth="20"
-																			VerticalAlignment="Stretch"
-																			BorderThickness="0,0,0,0"
+																			Margin="2,1,0,1"
+																			Padding="4,1"
+																			VerticalAlignment="Center"
+																			Background="{DynamicResource RegionBrush}"
 																			BorderBrush="{DynamicResource BorderBrush}"
-																			CornerRadius="0,4,0,0"
-																			DockPanel.Dock="Right">
-																			<Border.Background>
-																				<SolidColorBrush Opacity="0.3" Color="Black"/>
-																			</Border.Background>
+																			BorderThickness="1"
+																			CornerRadius="3"
+																			DockPanel.Dock="Right"
+																			TextElement.Foreground="{DynamicResource PrimaryTextBrush}"
+																			Visibility="{Binding ShowPageBadge, Converter={StaticResource Boolean2VisibilityConverter}}">
 																			<TextBlock
-																				Margin="4,0"
 																				VerticalAlignment="Center"
-																				DockPanel.Dock="Right"
-																				FontSize="12"
-																				Opacity="0.8"
+																				FontSize="10"
+																				Opacity="0.85"
 																				Text="{Binding CurrentPage, StringFormat=P{0}}"/>
 																		</Border>
 																		<TextBlock
-																			Margin="4,2"
+																			Margin="4,3"
 																			VerticalAlignment="Center"
 																			Text="{Binding Title}"
 																			TextTrimming="CharacterEllipsis"/>
 																	</DockPanel>
-																</wpf:ClippingBorder>
+																</Border>
 
 																<wpf:ClippingBorder Grid.Row="2" Background="{DynamicResource ThirdlyRegionBrush}" CornerRadius="0,0,4,4">
-																	<ItemsControl ItemsSource="{Binding CoverPreviewUrls}" d:ItemsSource="{d:SampleData ItemCount=4}">
-																		<ItemsControl.ItemsPanel>
-																			<ItemsPanelTemplate>
-																				<UniformGrid Columns="2" Rows="2"/>
-																			</ItemsPanelTemplate>
-																		</ItemsControl.ItemsPanel>
-																		<ItemsControl.ItemTemplate>
-																			<DataTemplate>
-																				<Border Margin="0.5" Background="{DynamicResource SecondaryRegionBrush}">
-																					<Image
-																						d:Source="{StaticResource Temp1_JPG}"
-																						Source="{Binding Converter={StaticResource NullImageSourceConverter}}"
-																						Stretch="UniformToFill"
-																						Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
-																				</Border>
-																			</DataTemplate>
-																		</ItemsControl.ItemTemplate>
-																	</ItemsControl>
+																	<Grid>
+																		<ItemsControl
+																			ItemsSource="{Binding CoverPreviewUrls}"
+																			Visibility="{Binding HasMultipleCoverPreviews, Converter={StaticResource Boolean2VisibilityConverter}}"
+																			d:ItemsSource="{d:SampleData ItemCount=4}">
+																			<ItemsControl.ItemsPanel>
+																				<ItemsPanelTemplate>
+																					<UniformGrid Columns="2" Rows="2"/>
+																				</ItemsPanelTemplate>
+																			</ItemsControl.ItemsPanel>
+																			<ItemsControl.ItemTemplate>
+																				<DataTemplate>
+																					<Border Margin="0.5" Background="{DynamicResource SecondaryRegionBrush}">
+																						<Image
+																							d:Source="{StaticResource Temp1_JPG}"
+																							Source="{Binding Converter={StaticResource NullImageSourceConverter}}"
+																							Stretch="UniformToFill"
+																							Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+																					</Border>
+																				</DataTemplate>
+																			</ItemsControl.ItemTemplate>
+																		</ItemsControl>
+
+																		<Border Background="{DynamicResource SecondaryRegionBrush}">
+																			<Border.Style>
+																				<Style TargetType="Border">
+																					<Setter Property="Visibility" Value="Collapsed"/>
+																					<Style.Triggers>
+																						<MultiDataTrigger>
+																							<MultiDataTrigger.Conditions>
+																								<Condition Binding="{Binding HasAnyCoverPreview}" Value="True"/>
+																								<Condition Binding="{Binding HasMultipleCoverPreviews}" Value="False"/>
+																							</MultiDataTrigger.Conditions>
+																							<Setter Property="Visibility" Value="Visible"/>
+																						</MultiDataTrigger>
+																					</Style.Triggers>
+																				</Style>
+																			</Border.Style>
+																			<Image
+																				Source="{Binding CoverImageUrl, Converter={StaticResource NullImageSourceConverter}}"
+																				Stretch="UniformToFill"
+																				Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+																		</Border>
+
+																		<icons:IconView
+																			HorizontalAlignment="Center"
+																			VerticalAlignment="Center"
+																			FontSize="28"
+																			Icon="Search_Regular"
+																			Opacity="0.22"
+																			Visibility="{Binding HasAnyCoverPreview, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+																	</Grid>
 																</wpf:ClippingBorder>
 
 															</Grid>
@@ -530,6 +617,50 @@
 							</ItemsControl>
 						</hc:ScrollViewer>
 					</Border>
+
+					<StackPanel
+						Grid.Column="0"
+						HorizontalAlignment="Center"
+						VerticalAlignment="Center"
+						Visibility="{Binding IsTabOverviewEmpty, Converter={StaticResource Boolean2VisibilityConverter}}">
+						<icons:IconView
+							Margin="0,0,0,8"
+							FontSize="28"
+							Icon="TabAdd_Regular"
+							Opacity="0.38"/>
+						<TextBlock
+							Margin="0,0,0,10"
+							HorizontalAlignment="Center"
+							FontSize="14"
+							Opacity="0.68"
+							Text="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_EmptyTitle}}"/>
+						<Button
+							Style="{StaticResource ButtonPrimary}"
+							Height="30"
+							Padding="14,0"
+							HorizontalAlignment="Center"
+							Command="{Binding NewTabCommand}">
+							<bf:HorizontalIconText IconName="TabAdd_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_NewTab}}"/>
+						</Button>
+					</StackPanel>
+
+					<StackPanel
+						Grid.Column="0"
+						HorizontalAlignment="Center"
+						VerticalAlignment="Center"
+						IsHitTestVisible="False"
+						Visibility="{Binding HasNoTabOverviewMatches, Converter={StaticResource Boolean2VisibilityConverter}}">
+						<icons:IconView
+							Margin="0,0,0,8"
+							FontSize="28"
+							Icon="Search_Regular"
+							Opacity="0.35"/>
+						<TextBlock
+							HorizontalAlignment="Center"
+							FontSize="14"
+							Opacity="0.68"
+							Text="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_NoMatchTitle}}"/>
+					</StackPanel>
 
 					<local:BookmarkPaneView Grid.Column="1" Visibility="{Binding ShowBookmarksPanel, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 					<GridSplitter
@@ -565,7 +696,8 @@
 							BorderBrush="{DynamicResource BorderBrush}"
 							BorderThickness="1"
 							CornerRadius="8"
-							SnapsToDevicePixels="True">
+							SnapsToDevicePixels="True"
+							TextElement.Foreground="{DynamicResource PrimaryTextBrush}">
 							<StackPanel>
 								<TextBox
 									x:Name="OverviewGroupNameTextBox"

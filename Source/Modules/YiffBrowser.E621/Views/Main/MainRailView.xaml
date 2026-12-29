@@ -26,10 +26,13 @@
 	mc:Ignorable="d">
 	<UserControl.Resources>
 		<Style x:Key="ButtonDynamicStyle" TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+			<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
 			<Style.Triggers>
 				<Trigger Property="IsEnabled" Value="False">
-					<Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+					<Setter Property="Opacity" Value="1"/>
+					<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
 					<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+					<Setter Property="BorderThickness" Value="2"/>
 				</Trigger>
 			</Style.Triggers>
 		</Style>
@@ -296,14 +299,13 @@
 			</Border>
 		</wpf:ButtonPopup>
 
-		<!-- Placement="Right" HorizontalOffset="6" -->
 		<wpf:ButtonPopup x:Name="SearchPopup"
 			Closed="RailPopup_Closed"
-			HorizontalOffset="0"
-			Placement="Bottom"
+			HorizontalOffset="8"
+			Placement="Right"
 			SourceButton="{Binding ElementName=SearchButton}"
 			StaysOpen="False"
-			VerticalOffset="4">
+			VerticalOffset="0">
 			<dxmvvm:Interaction.Behaviors>
 				<b:TypedUIObjectService Name="SearchPopupService"/>
 			</dxmvvm:Interaction.Behaviors>
@@ -324,33 +326,42 @@
 			</dxmvvm:Interaction.Behaviors>
 
 			<Border Style="{DynamicResource ButtonPopupBorder}">
-				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}" MinWidth="148">
+				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}" MinWidth="168">
 
 					<Button
 						Style="{StaticResource ButtonDynamicStyle}"
 						Height="40"
 						Padding="6,4"
 						HorizontalAlignment="Stretch"
-						HorizontalContentAlignment="Left"
 						Command="{Binding ShowModuleCommand}"
 						CommandParameter="{x:Static enums:ModuleType.E621}"
 						IsEnabled="{Binding ViewParameter.ModuleType, Converter={StaticResource EqualToBoolReConverter}, ConverterParameter={x:Static enums:ModuleType.E621}}">
-						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
-							<Border
-								Width="32"
-								Height="32"
-								CornerRadius="4"
-								RenderOptions.BitmapScalingMode="HighQuality">
-								<Border.Background>
-									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.E621}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
-								</Border.Background>
-							</Border>
-							<TextBlock
-								FontSize="16"
-								FontWeight="Bold"
-								Foreground="{Binding Source={x:Static enums:ModuleType.E621}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
-								Text="E621"/>
-						</wpf:SpacingStackPanel>
+						<DockPanel>
+							<icons:IconView
+								Margin="8,0,2,0"
+								VerticalAlignment="Center"
+								DockPanel.Dock="Right"
+								FontSize="14"
+								Foreground="{DynamicResource PrimaryBrush}"
+								Icon="Checkmark_Regular"
+								Visibility="{Binding IsEnabled, RelativeSource={RelativeSource AncestorType=Button}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+							<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
+								<Border
+									Width="32"
+									Height="32"
+									CornerRadius="4"
+									RenderOptions.BitmapScalingMode="HighQuality">
+									<Border.Background>
+										<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.E621}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
+									</Border.Background>
+								</Border>
+								<TextBlock
+									FontSize="16"
+									FontWeight="Bold"
+									Foreground="{Binding Source={x:Static enums:ModuleType.E621}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
+									Text="E621"/>
+							</wpf:SpacingStackPanel>
+						</DockPanel>
 					</Button>
 
 					<Button
@@ -358,26 +369,35 @@
 						Height="40"
 						Padding="6,4"
 						HorizontalAlignment="Stretch"
-						HorizontalContentAlignment="Left"
 						Command="{Binding ShowModuleCommand}"
 						CommandParameter="{x:Static enums:ModuleType.E926}"
 						IsEnabled="{Binding ViewParameter.ModuleType, Converter={StaticResource EqualToBoolReConverter}, ConverterParameter={x:Static enums:ModuleType.E926}}">
-						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
-							<Border
-								Width="32"
-								Height="32"
-								CornerRadius="4"
-								RenderOptions.BitmapScalingMode="HighQuality">
-								<Border.Background>
-									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.E926}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
-								</Border.Background>
-							</Border>
-							<TextBlock
-								FontSize="16"
-								FontWeight="Bold"
-								Foreground="{Binding Source={x:Static enums:ModuleType.E926}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
-								Text="E926"/>
-						</wpf:SpacingStackPanel>
+						<DockPanel>
+							<icons:IconView
+								Margin="8,0,2,0"
+								VerticalAlignment="Center"
+								DockPanel.Dock="Right"
+								FontSize="14"
+								Foreground="{DynamicResource PrimaryBrush}"
+								Icon="Checkmark_Regular"
+								Visibility="{Binding IsEnabled, RelativeSource={RelativeSource AncestorType=Button}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+							<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
+								<Border
+									Width="32"
+									Height="32"
+									CornerRadius="4"
+									RenderOptions.BitmapScalingMode="HighQuality">
+									<Border.Background>
+										<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.E926}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
+									</Border.Background>
+								</Border>
+								<TextBlock
+									FontSize="16"
+									FontWeight="Bold"
+									Foreground="{Binding Source={x:Static enums:ModuleType.E926}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
+									Text="E926"/>
+							</wpf:SpacingStackPanel>
+						</DockPanel>
 					</Button>
 
 					<Button
@@ -385,26 +405,35 @@
 						Height="40"
 						Padding="6,4"
 						HorizontalAlignment="Stretch"
-						HorizontalContentAlignment="Left"
 						Command="{Binding ShowModuleCommand}"
 						CommandParameter="{x:Static enums:ModuleType.Floofgens}"
 						IsEnabled="{Binding ViewParameter.ModuleType, Converter={StaticResource EqualToBoolReConverter}, ConverterParameter={x:Static enums:ModuleType.Floofgens}}">
-						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
-							<Border
-								Width="32"
-								Height="32"
-								CornerRadius="4"
-								RenderOptions.BitmapScalingMode="HighQuality">
-								<Border.Background>
-									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.Floofgens}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
-								</Border.Background>
-							</Border>
-							<TextBlock
-								FontSize="16"
-								FontWeight="Bold"
-								Foreground="{Binding Source={x:Static enums:ModuleType.Floofgens}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
-								Text="Floofgens"/>
-						</wpf:SpacingStackPanel>
+						<DockPanel>
+							<icons:IconView
+								Margin="8,0,2,0"
+								VerticalAlignment="Center"
+								DockPanel.Dock="Right"
+								FontSize="14"
+								Foreground="{DynamicResource PrimaryBrush}"
+								Icon="Checkmark_Regular"
+								Visibility="{Binding IsEnabled, RelativeSource={RelativeSource AncestorType=Button}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+							<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
+								<Border
+									Width="32"
+									Height="32"
+									CornerRadius="4"
+									RenderOptions.BitmapScalingMode="HighQuality">
+									<Border.Background>
+										<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.Floofgens}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
+									</Border.Background>
+								</Border>
+								<TextBlock
+									FontSize="16"
+									FontWeight="Bold"
+									Foreground="{Binding Source={x:Static enums:ModuleType.Floofgens}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
+									Text="Floofgens"/>
+							</wpf:SpacingStackPanel>
+						</DockPanel>
 					</Button>
 
 					<Button
@@ -412,26 +441,35 @@
 						Height="40"
 						Padding="6,4"
 						HorizontalAlignment="Stretch"
-						HorizontalContentAlignment="Left"
 						Command="{Binding ShowModuleCommand}"
 						CommandParameter="{x:Static enums:ModuleType.BlepArt}"
 						IsEnabled="{Binding ViewParameter.ModuleType, Converter={StaticResource EqualToBoolReConverter}, ConverterParameter={x:Static enums:ModuleType.BlepArt}}">
-						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
-							<Border
-								Width="32"
-								Height="32"
-								CornerRadius="4"
-								RenderOptions.BitmapScalingMode="HighQuality">
-								<Border.Background>
-									<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.BlepArt}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
-								</Border.Background>
-							</Border>
-							<TextBlock
-								FontSize="16"
-								FontWeight="Bold"
-								Foreground="{Binding Source={x:Static enums:ModuleType.BlepArt}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
-								Text="Blep.art"/>
-						</wpf:SpacingStackPanel>
+						<DockPanel>
+							<icons:IconView
+								Margin="8,0,2,0"
+								VerticalAlignment="Center"
+								DockPanel.Dock="Right"
+								FontSize="14"
+								Foreground="{DynamicResource PrimaryBrush}"
+								Icon="Checkmark_Regular"
+								Visibility="{Binding IsEnabled, RelativeSource={RelativeSource AncestorType=Button}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+							<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
+								<Border
+									Width="32"
+									Height="32"
+									CornerRadius="4"
+									RenderOptions.BitmapScalingMode="HighQuality">
+									<Border.Background>
+										<ImageBrush ImageSource="{Binding Source={x:Static enums:ModuleType.BlepArt}, Converter={StaticResource ModuleTypeIconConverter}}" Stretch="Uniform"/>
+									</Border.Background>
+								</Border>
+								<TextBlock
+									FontSize="16"
+									FontWeight="Bold"
+									Foreground="{Binding Source={x:Static enums:ModuleType.BlepArt}, Converter={StaticResource ModuleTypeAccentBrushConverter}}"
+									Text="Blep.art"/>
+							</wpf:SpacingStackPanel>
+						</DockPanel>
 					</Button>
 
 				</wpf:SpacingStackPanel>

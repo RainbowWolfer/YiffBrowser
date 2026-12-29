@@ -467,6 +467,9 @@
 		},
 		"Overview": {
 			"TitleWithSelected": "{0} · 已选 {1} 项",
+			"FilterPlaceholder": "筛选标签页…",
+			"EmptyTitle": "暂无打开的标签页",
+			"NoMatchTitle": "没有匹配的标签页",
 			"ToggleSelectionToolTip": "切换多选模式",
 			"TabActionsToolTip": "标签页操作",
 			"DeselectAll": "取消全选",
@@ -1251,6 +1254,7 @@
 		},
 		"Bookmarks": {
 			"Title": "书签",
+			"EmptyTitle": "暂无书签",
 			"NewFolder": "新建文件夹",
 			"DeleteSelected": "删除所选",
 			"OpenSelected": "在新标签页打开选中书签",

@@ -130,6 +130,7 @@ internal class ThemeManager(IEventAggregator eventAggregator, IAppSettingsServic
 
 		ThemeChangedEventArgs args = new(isDark);
 		eventAggregator.GetEvent<ThemeChangedEvent>().Publish(args);
+		ThemeChangedEvent.NotifyGlobal(args);
 		ThemeChanged?.Invoke(this, args);
 	}
 

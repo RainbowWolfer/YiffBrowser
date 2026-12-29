@@ -57,6 +57,18 @@ internal class TabControlEx : TabControl {
 		new PropertyMetadata(null)
 	);
 
+	public ICommand? NewTabCommand {
+		get => (ICommand?)GetValue(NewTabCommandProperty);
+		set => SetValue(NewTabCommandProperty, value);
+	}
+
+	public static readonly DependencyProperty NewTabCommandProperty = DependencyProperty.Register(
+		nameof(NewTabCommand),
+		typeof(ICommand),
+		typeof(TabControlEx),
+		new PropertyMetadata(null)
+	);
+
 
 
 	public ContextMenu HeaderContextMenu {

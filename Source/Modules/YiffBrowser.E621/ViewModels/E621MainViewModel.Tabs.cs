@@ -342,6 +342,13 @@ internal partial class E621MainViewModel {
 	private void NewTab() {
 		PostTabItem item = CreateTabItem([]);
 		Tabs.Add(item);
+		if (!string.IsNullOrEmpty(TabOverviewFilterText)) {
+			TabOverviewFilterText = string.Empty;
+		}
+		if (ShowTabsManage) {
+			IsTabsManageSelecting = false;
+			ShowTabsManage = false;
+		}
 		TabSelectedIndex = Tabs.Count - 1;
 	}
 

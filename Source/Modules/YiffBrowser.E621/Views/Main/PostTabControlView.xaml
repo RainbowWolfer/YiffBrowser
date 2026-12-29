@@ -78,6 +78,7 @@
 			dd:DragDrop.MinimumVerticalDragDistance="10"
 			Background="{DynamicResource RegionBrush}"
 			IsTabHeaderHidden="{Binding IsImmersiveFullScreen}"
+			NewTabCommand="{Binding NewTabCommand}"
 			SelectedIndex="{Binding TabSelectedIndex, Mode=TwoWay}"
 			SelectedItems="{Binding SelectedTabBarItems, Mode=OneWayToSource}"
 			TabStripPlacement="{Binding ViewConfigService.TabDock}"
@@ -111,7 +112,11 @@
 
 			<c:TabControlEx.HeaderContextMenu>
 				<ContextMenu>
-					<MenuItem bf:IconExtension.Icon="TabAdd_Regular" Command="{StaticResource NewTabCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_NewTab}}"/>
+					<MenuItem
+						bf:IconExtension.Icon="TabAdd_Regular"
+						bf:ShortcutUI.ActionId="Global.NewTab"
+						Command="{StaticResource NewTabCommand}"
+						Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_NewTab}}"/>
 					<MenuItem
 						bf:IconExtension.Icon="ClipboardPaste_Regular"
 						bf:ShortcutUI.ActionId="Global.PasteQuickOpen"
@@ -129,13 +134,13 @@
 					<Separator/>
 
 					<MenuItem bf:IconExtension.Icon="PanelLeft_Regular" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_TabDocks}}">
-						<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_DockTop}}" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Top}"/>
+						<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_DockTop}}" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static Dock.Top}}"/>
 
-						<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_DockLeft}}" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Left}"/>
+						<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_DockLeft}}" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static Dock.Left}}"/>
 
-						<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_DockBottom}}" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Bottom}"/>
+						<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_DockBottom}}" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static Dock.Bottom}}"/>
 
-						<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_DockRight}}" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Right}"/>
+						<MenuItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_DockRight}}" IsCheckable="True" IsChecked="{Binding Source={StaticResource ViewModel}, Path=Data.ViewConfigService.TabDock, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static Dock.Right}}"/>
 					</MenuItem>
 
 				</ContextMenu>
@@ -148,7 +153,11 @@
 					<Setter Property="ContextMenu">
 						<Setter.Value>
 							<ContextMenu>
-								<MenuItem bf:IconExtension.Icon="TabAdd_Regular" Command="{StaticResource NewTabCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_NewTab}}"/>
+								<MenuItem
+									bf:IconExtension.Icon="TabAdd_Regular"
+									bf:ShortcutUI.ActionId="Global.NewTab"
+									Command="{StaticResource NewTabCommand}"
+									Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_NewTab}}"/>
 								<MenuItem
 									bf:IconExtension.Icon="ClipboardPaste_Regular"
 									bf:ShortcutUI.ActionId="Global.PasteQuickOpen"
@@ -246,7 +255,7 @@
 									Margin="4,0,2,4"
 									VerticalAlignment="Bottom"
 									ArcThickness="2"
-									Foreground="{DynamicResource PrimaryTextBrush}"
+									Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}"
 									IsIndeterminate="{Binding LoadingStatus.ShowLoading}"
 									Visibility="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 							</Border>
@@ -268,7 +277,6 @@
 
 							<StackPanel Name="buttonPanel" DockPanel.Dock="Right" Visibility="Visible">
 								<Button Name="CloseTabButton"
-									Style="{DynamicResource CustomButtonStyle.Danger}"
 									Width="20"
 									Height="20"
 									Margin="2,-2,-2,-2"
@@ -279,6 +287,19 @@
 									BorderThickness="0"
 									Cursor="Hand"
 									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_CloseThisTabToolTip}}">
+									<Button.Style>
+										<Style TargetType="Button" BasedOn="{StaticResource CustomButtonStyle.Danger}">
+											<Style.Triggers>
+												<MultiDataTrigger>
+													<MultiDataTrigger.Conditions>
+														<Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True"/>
+														<Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="False"/>
+													</MultiDataTrigger.Conditions>
+													<Setter Property="Foreground" Value="{DynamicResource TextIconBrush}"/>
+												</MultiDataTrigger>
+											</Style.Triggers>
+										</Style>
+									</Button.Style>
 									<icons:IconView FontSize="10" Icon="Dismiss_Regular"/>
 								</Button>
 							</StackPanel>
@@ -362,7 +383,8 @@
 				BorderBrush="{DynamicResource BorderBrush}"
 				BorderThickness="1"
 				CornerRadius="8"
-				SnapsToDevicePixels="True">
+				SnapsToDevicePixels="True"
+				TextElement.Foreground="{DynamicResource PrimaryTextBrush}">
 				<StackPanel>
 					<TextBox
 						x:Name="GroupEditorNameTextBox"
@@ -500,7 +522,8 @@
 				CornerRadius="8"
 				MouseEnter="GroupHoverPreviewBorder_MouseEnter"
 				MouseLeave="GroupHoverPreviewBorder_MouseLeave"
-				SnapsToDevicePixels="True">
+				SnapsToDevicePixels="True"
+				TextElement.Foreground="{DynamicResource PrimaryTextBrush}">
 				<DockPanel>
 					<Border
 						x:Name="GroupHoverHeaderBorder"

@@ -11,6 +11,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Extensions;
 using YiffBrowser.BaseFramework.Interfaces;
 using YiffBrowser.BaseFramework.Localization;
@@ -338,6 +339,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 	private bool inRetentionWindow;
 	private bool forceVisualRealized;
 	private bool listActive = true;
+	private bool themeSubscribed;
 	private ListBoxItem? parentItem;
 	private DependencyPropertyDescriptor? parentPressedDescriptor;
 
@@ -370,10 +372,13 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 			}
 		};
 		Loaded += (_, _) => {
+			SubscribeThemeChanged();
 			HookParentPressed();
+			UpdateVisualState(useTransitions: false);
 			FindParent<PostCardListBox>(this)?.ScheduleRefreshDownloadVisibility();
 		};
 		Unloaded += (_, _) => {
+			UnsubscribeThemeChanged();
 			UnhookParentPressed();
 			inViewport = false;
 			IsInViewport = false;
@@ -386,6 +391,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 	}
 
 	public void Dispose() {
+		UnsubscribeThemeChanged();
 		viewConfigService.PostItemSizeChanged -= ViewConfigService_PostItemSizeChanged;
 		parentViewModel.CurrentPostChanged -= ParentViewModel_CurrentPostChanged;
 		parentViewModel.PropertyChanged -= ParentViewModel_PropertyChanged;
@@ -661,6 +667,32 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 	private void ImageLoader_ImageGifChanged(PostImageLoader sender, GifImage? args) {
 		BitmapImage = null;
 		GifImage = args;
+	}
+
+	internal void RefreshThemeVisualState() => UpdateVisualState(useTransitions: false);
+
+	private void SubscribeThemeChanged() {
+		if (themeSubscribed) {
+			return;
+		}
+		themeSubscribed = true;
+		ThemeChangedEvent.GlobalChanged += OnGlobalThemeChanged;
+	}
+
+	private void UnsubscribeThemeChanged() {
+		if (!themeSubscribed) {
+			return;
+		}
+		themeSubscribed = false;
+		ThemeChangedEvent.GlobalChanged -= OnGlobalThemeChanged;
+	}
+
+	private void OnGlobalThemeChanged(object? sender, ThemeChangedEventArgs e) {
+		if (CheckAccess()) {
+			UpdateVisualState(useTransitions: false);
+		} else {
+			_ = Dispatcher.BeginInvoke(() => UpdateVisualState(useTransitions: false));
+		}
 	}
 
 	private void HookParentPressed() {

@@ -153,6 +153,7 @@
 												BorderThickness="1"
 												BorderBrush="{DynamicResource BorderBrush}"
 												Background="{DynamicResource RegionBrush}"
+												TextElement.Foreground="{DynamicResource PrimaryTextBrush}"
 												CornerRadius="{Binding Path=(hc:BorderElement.CornerRadius), RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource CornerRadiusSplitConverter}, ConverterParameter='0,0,1,1'}">
 												<ScrollViewer Style="{StaticResource ScrollViewerUpDown}" Margin="2,2,2,0">
 													<ItemsPresenter x:Name="ItemsPresenter"
@@ -363,6 +364,7 @@
 											BorderThickness="1"
 											BorderBrush="{DynamicResource BorderBrush}"
 											Background="{DynamicResource RegionBrush}"
+											TextElement.Foreground="{DynamicResource PrimaryTextBrush}"
 											CornerRadius="{Binding Path=(hc:BorderElement.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
 											Effect="{StaticResource EffectShadow2}">
 											<ScrollViewer Style="{StaticResource ScrollViewerUpDown}" Margin="2,2,2,0">
@@ -405,6 +407,7 @@
 		<Setter Property="hc:MenuAttach.PopupVerticalOffset" Value="-3"/>
 		<Setter Property="hc:MenuAttach.PopupHorizontalOffset" Value="6"/>
 		<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 		<Setter Property="SnapsToDevicePixels" Value="True"/>
 		<Setter Property="hc:BorderElement.CornerRadius" Value="{StaticResource DefaultCornerRadius}"/>
 		<Setter Property="Padding" Value="2,2,2,0"/>

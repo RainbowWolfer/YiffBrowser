@@ -227,6 +227,7 @@
 		},
 		"Bookmarks": {
 			"Title": "Secret Stash",
+			"EmptyTitle": "No secret stashes yet",
 			"NewFolder": "New Den Folder",
 			"AddHere": "Stash Here!"
 		},

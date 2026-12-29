@@ -467,6 +467,9 @@
 		},
 		"Overview": {
 			"TitleWithSelected": "{0} · {1} selected",
+			"FilterPlaceholder": "Filter tabs…",
+			"EmptyTitle": "No open tabs",
+			"NoMatchTitle": "No matching tabs",
 			"ToggleSelectionToolTip": "Toggle selection mode",
 			"TabActionsToolTip": "Tab actions",
 			"DeselectAll": "Deselect All",
@@ -1251,6 +1254,7 @@
 		},
 		"Bookmarks": {
 			"Title": "Bookmarks",
+			"EmptyTitle": "No bookmarks yet",
 			"NewFolder": "New Folder",
 			"DeleteSelected": "Delete selected",
 			"OpenSelected": "Open selected bookmark as tab",

@@ -72,6 +72,16 @@ internal class PostTabItem : BindableBase, IDisposable {
 		private set => SetProperty(() => CoverImageUrl, value);
 	}
 
+	public bool HasAnyCoverPreview {
+		get => GetProperty(() => HasAnyCoverPreview);
+		private set => SetProperty(() => HasAnyCoverPreview, value);
+	}
+
+	public bool HasMultipleCoverPreviews {
+		get => GetProperty(() => HasMultipleCoverPreviews);
+		private set => SetProperty(() => HasMultipleCoverPreviews, value);
+	}
+
 	public string Title {
 		get => GetProperty(() => Title);
 		set => SetProperty(() => Title, value);
@@ -472,6 +482,7 @@ internal class PostTabItem : BindableBase, IDisposable {
 	private void OnPostsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => UpdateCoverPreviews();
 
 	private void UpdateCoverPreviews() {
+		int nonNullCount = 0;
 		for (int i = 0; i < 4; i++) {
 			string? url = null;
 			if (i < Posts.Count) {
@@ -481,12 +492,18 @@ internal class PostTabItem : BindableBase, IDisposable {
 				}
 			}
 
+			if (url != null) {
+				nonNullCount++;
+			}
+
 			if (!string.Equals(CoverPreviewUrls[i], url, StringComparison.Ordinal)) {
 				CoverPreviewUrls[i] = url;
 			}
 		}
 
 		CoverImageUrl = CoverPreviewUrls.FirstOrDefault(u => u != null);
+		HasAnyCoverPreview = nonNullCount > 0;
+		HasMultipleCoverPreviews = nonNullCount > 1;
 	}
 
 	public void Refresh() => content.RefreshPosts();

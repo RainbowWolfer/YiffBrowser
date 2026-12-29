@@ -14,6 +14,20 @@ internal partial class E621MainViewModel {
 
 	public ObservableCollection<TabOverviewSection> TabOverviewSections { get; } = [];
 
+	public string TabOverviewFilterText {
+		get => GetProperty(() => TabOverviewFilterText) ?? string.Empty;
+		set {
+			string next = value ?? string.Empty;
+			if (SetProperty(() => TabOverviewFilterText, next)) {
+				RebuildTabOverviewSections();
+			}
+		}
+	}
+
+	public bool IsTabOverviewEmpty => Tabs.Count == 0;
+
+	public bool HasNoTabOverviewMatches => Tabs.Count > 0 && TabOverviewSections.Count == 0;
+
 	public IReadOnlyList<TabGroupColorOption> TabGroupColorPresets => TabGroupColorPalette.Presets;
 
 	public IDropTarget TabDropHandler { get; private set; } = null!;
@@ -412,9 +426,13 @@ internal partial class E621MainViewModel {
 	private void RebuildTabOverviewSections() {
 		TabOverviewSections.Clear();
 		if (Tabs.Count == 0) {
+			RaisePropertyChanged(() => IsTabOverviewEmpty);
+			RaisePropertyChanged(() => HasNoTabOverviewMatches);
 			return;
 		}
 
+		string filter = TabOverviewFilterText.Trim();
+		bool hasFilter = filter.Length > 0;
 		bool hasAnyGroups = TabGroups.Count > 0;
 		List<TabGroupItem> orderedGroups = [];
 		HashSet<TabGroupItem> seenGroups = [];
@@ -425,19 +443,21 @@ internal partial class E621MainViewModel {
 				if (seenGroups.Add(grp)) {
 					orderedGroups.Add(grp);
 				}
-			} else {
+			} else if (!hasFilter || MatchesOverviewFilter(tab, filter)) {
 				ungrouped.Add(tab);
 			}
 		}
 
 		foreach (TabGroupItem grp in orderedGroups) {
-			List<PostTabItem> members = Tabs.Where(t => ReferenceEquals(t.Group, grp)).ToList();
+			List<PostTabItem> members = Tabs
+				.Where(t => ReferenceEquals(t.Group, grp) && (!hasFilter || MatchesOverviewFilter(t, filter)))
+				.ToList();
 			if (members.Count > 0) {
 				TabOverviewSections.Add(new TabOverviewSection(
 					group: grp,
 					tabs: members,
 					showSectionHeader: true,
-					isCollapsed: grp.IsCollapsed));
+					isCollapsed: !hasFilter && grp.IsCollapsed));
 			}
 		}
 
@@ -446,8 +466,44 @@ internal partial class E621MainViewModel {
 				group: null,
 				tabs: ungrouped,
 				showSectionHeader: hasAnyGroups,
-				isCollapsed: hasAnyGroups && isUngroupedOverviewCollapsed));
+				isCollapsed: !hasFilter && hasAnyGroups && isUngroupedOverviewCollapsed));
 		}
+
+		RaisePropertyChanged(() => IsTabOverviewEmpty);
+		RaisePropertyChanged(() => HasNoTabOverviewMatches);
+	}
+
+	internal static bool MatchesOverviewFilter(PostTabItem tab, string? query) {
+		if (string.IsNullOrWhiteSpace(query)) {
+			return true;
+		}
+
+		string[] tokens = query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		if (tokens.Length == 0) {
+			return true;
+		}
+
+		string tagsJoined = tab.Tags is { Length: > 0 } ? string.Join(" ", tab.Tags) : string.Empty;
+		string groupName = tab.Group?.DisplayName ?? string.Empty;
+		string customTitle = tab.CustomTitle ?? string.Empty;
+		string poolName = tab.Pool?.Name ?? string.Empty;
+		string setName = tab.PostSet?.DisplayName ?? string.Empty;
+		string pageLabel = $"p{tab.CurrentPage} p.{tab.CurrentPage}";
+
+		foreach (string token in tokens) {
+			bool hit = tab.Title.Contains(token, StringComparison.OrdinalIgnoreCase)
+				|| tagsJoined.Contains(token, StringComparison.OrdinalIgnoreCase)
+				|| groupName.Contains(token, StringComparison.OrdinalIgnoreCase)
+				|| customTitle.Contains(token, StringComparison.OrdinalIgnoreCase)
+				|| poolName.Contains(token, StringComparison.OrdinalIgnoreCase)
+				|| setName.Contains(token, StringComparison.OrdinalIgnoreCase)
+				|| pageLabel.Contains(token, StringComparison.OrdinalIgnoreCase);
+			if (!hit) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	private Dictionary<string, TabGroupItem> BuildGroupLookup() {

@@ -1011,6 +1011,7 @@
 						<Trigger Property="TabItem.IsSelected" Value="True">
 							<Setter Property="Panel.ZIndex" Value="1"/>
 							<Setter TargetName="mainBorder" Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+							<Setter Property="Foreground" Value="{DynamicResource TextIconBrush}"/>
 						</Trigger>
 
 						<DataTrigger Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType=TabControl}}" Value="Top">
@@ -1277,7 +1278,7 @@
 										Grid.Column="0"
 										Margin="0"
 										Background="Transparent"
-										ClipToBounds="False">
+										ClipToBounds="True">
 
 										<c:ScrollViewerEx x:Name="tabHeaderScrollViewer"
 											Margin="0"
@@ -1296,63 +1297,100 @@
 												IsItemsHost="true"/>
 										</c:ScrollViewerEx>
 
-										<Border Name="rightActionPanel"
-											HorizontalAlignment="Right"
-											VerticalAlignment="Bottom"
-											Visibility="Collapsed">
-											<StackPanel Orientation="Horizontal">
-
-												<Button Name="TabItemsDropDownButton"
-													Width="23"
-													Height="23"
-													Padding="0"
-													BorderThickness="0"
-													Background="Transparent">
-													<icons:IconView x:Name="TabItemsDropDownButtonIcon" FontSize="12" Icon="ChevronDown_Regular"/>
-												</Button>
-
-												<Button x:Name="TabsManageButton1"
-													Height="23"
-													MinWidth="38"
-													Margin="0"
-													Padding="4,0"
-													HorizontalContentAlignment="Stretch"
-													BorderThickness="0,0,0,0"
-													hc:BorderElement.CornerRadius="4,0,0,0"
-													Command="{TemplateBinding TabsManageCommand}">
-													<DockPanel>
-														<icons:IconView DockPanel.Dock="Right" Icon="MoreHorizontal_Regular"/>
-														<Border Width="4" DockPanel.Dock="Right"/>
-														<TextBlock Text="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Items.Count}" TextAlignment="Left"/>
-													</DockPanel>
-												</Button>
-
-											</StackPanel>
-										</Border>
-
 										<Border x:Name="ManagePanel_Side"
-											Height="25"
+											Height="26"
 											VerticalAlignment="Bottom"
 											BorderThickness="0,1,0,0"
 											BorderBrush="{DynamicResource BorderBrush}"
-											Background="Transparent"
+											Background="{DynamicResource RegionBrush}"
 											Visibility="Collapsed">
-											<Button x:Name="TabsManageButton2"
-												Height="24"
-												Padding="4,0,8,0"
-												HorizontalAlignment="Stretch"
+											<DockPanel>
+												<Button x:Name="NewTabButton2"
+													Width="26"
+													Height="25"
+													Padding="0"
+													BorderThickness="0,0,1,0"
+													BorderBrush="{DynamicResource BorderBrush}"
+													Background="Transparent"
+													hc:BorderElement.CornerRadius="0"
+													bf:ShortcutUI.ToolTipActionId="Global.NewTab"
+													bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_NewTab}}"
+													Command="{TemplateBinding NewTabCommand}"
+													DockPanel.Dock="Left">
+													<icons:IconView FontSize="14" Icon="Add_Regular"/>
+												</Button>
+												<Button x:Name="TabsManageButton2"
+													Height="25"
+													Padding="6,0,8,0"
+													HorizontalAlignment="Stretch"
+													HorizontalContentAlignment="Stretch"
+													BorderThickness="0"
+													hc:BorderElement.CornerRadius="0"
+													bf:ShortcutUI.ToolTipActionId="Global.TabOverview"
+													Command="{TemplateBinding TabsManageCommand}">
+													<DockPanel Background="Transparent">
+														<icons:IconView Icon="MoreHorizontal_Regular"/>
+														<TextBlock Text="{loc:TrFmt Key={x:Static str:LocKeys.E621_Tabs_SideCountFormat}, Arg0={Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Items.Count}}" TextAlignment="Right"/>
+													</DockPanel>
+												</Button>
+											</DockPanel>
+										</Border>
+									</Grid>
+
+									<Border Name="rightActionPanel"
+										Grid.Row="1"
+										Grid.Column="1"
+										VerticalAlignment="Bottom"
+										Background="{DynamicResource RegionBrush}"
+										BorderBrush="{DynamicResource BorderBrush}"
+										BorderThickness="1,0,0,0"
+										Visibility="Collapsed">
+										<StackPanel Orientation="Horizontal">
+
+											<Button x:Name="NewTabButton1"
+												AutomationProperties.AutomationId="TabStripNewTabButton"
+												Width="26"
+												Height="23"
+												Padding="0"
+												BorderThickness="0"
+												Background="Transparent"
+												bf:ShortcutUI.ToolTipActionId="Global.NewTab"
+												bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_NewTab}}"
+												Command="{TemplateBinding NewTabCommand}">
+												<icons:IconView FontSize="14" Icon="Add_Regular"/>
+											</Button>
+
+											<Button Name="TabItemsDropDownButton"
+												Width="24"
+												Height="23"
+												Padding="0"
+												BorderThickness="0"
+												Background="Transparent"
+												ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_TabActionsToolTip}}">
+												<icons:IconView x:Name="TabItemsDropDownButtonIcon" FontSize="12" Icon="ChevronDown_Regular"/>
+											</Button>
+
+											<Button x:Name="TabsManageButton1"
+												Height="23"
+												MinWidth="40"
+												Margin="0"
+												Padding="5,0"
 												HorizontalContentAlignment="Stretch"
 												BorderThickness="0"
-												hc:BorderElement.CornerRadius="0"
+												hc:BorderElement.CornerRadius="4,0,0,0"
+												bf:ShortcutUI.ToolTipActionId="Global.TabOverview"
 												Command="{TemplateBinding TabsManageCommand}">
-												<DockPanel Background="Transparent">
-													<icons:IconView Icon="MoreHorizontal_Regular"/>
-													<TextBlock Text="{loc:TrFmt Key={x:Static str:LocKeys.E621_Tabs_SideCountFormat}, Arg0={Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Items.Count}}" TextAlignment="Right"/>
+												<DockPanel>
+													<icons:IconView DockPanel.Dock="Right" Icon="MoreHorizontal_Regular"/>
+													<Border Width="4" DockPanel.Dock="Right"/>
+													<TextBlock Text="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Items.Count}" TextAlignment="Left"/>
 												</DockPanel>
 											</Button>
-										</Border>
 
-										<wpf:ButtonPopup x:Name="TabItemsDropDownButtonPopup" SourceButton="{Binding ElementName=TabItemsDropDownButton}">
+										</StackPanel>
+									</Border>
+
+									<wpf:ButtonPopup x:Name="TabItemsDropDownButtonPopup" SourceButton="{Binding ElementName=TabItemsDropDownButton}">
 											<Border Style="{DynamicResource ButtonPopupBorder}">
 												<ListBox Name="tabItemsList"
 													Style="{DynamicResource ListBox.Custom.ScrollBar.Small}"
@@ -1438,7 +1476,7 @@
 																</Trigger>
 																<Trigger Property="IsSelected" Value="true">
 																	<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-																	<Setter Property="Foreground" Value="{DynamicResource TextIconBrush}"/>
+																	<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
 																</Trigger>
 																<Trigger Property="IsEnabled" Value="false">
 																	<Setter Property="Opacity" Value=".4"/>
@@ -1448,8 +1486,7 @@
 													</ListBox.ItemContainerStyle>
 												</ListBox>
 											</Border>
-										</wpf:ButtonPopup>
-									</Grid>
+									</wpf:ButtonPopup>
 
 									<!--<Border Grid.Row="1" Grid.Column="1">
 										<Button Style="{StaticResource Button.Custom.Icon}" Width="30" Height="30">
@@ -1467,14 +1504,14 @@
 
 								<Border x:Name="highlightSeparator" Panel.ZIndex="99" Background="{DynamicResource PrimaryBrush}"/>
 
-								<wpf:ClippingBorder BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{DynamicResource BorderBrush}" Background="Transparent">
+								<Border BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{DynamicResource BorderBrush}" Background="Transparent">
 									<c:PersistentTabContentHost x:Name="PART_SelectedContentHost"
 										Margin="0"
 										ItemTemplate="{Binding ContentTemplate, RelativeSource={RelativeSource TemplatedParent}}"
 										SelectedItem="{Binding SelectedItem, RelativeSource={RelativeSource TemplatedParent}}"
 										SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 										ItemsSource="{Binding ItemsSource, RelativeSource={RelativeSource TemplatedParent}}"/>
-								</wpf:ClippingBorder>
+								</Border>
 							</Grid>
 						</Grid>
 					</Border>
@@ -1483,7 +1520,7 @@
 						<Trigger Property="TabControl.TabStripPlacement" Value="Top">
 							<Setter TargetName="tabHeaderScrollViewer" Property="PanningMode" Value="HorizontalOnly"/>
 							<Setter TargetName="tabHeaderScrollViewer" Property="wpf:ScrollViewerExtension.DefaultWheelScrollHorizontally" Value="True"/>
-							<Setter TargetName="tabHeaderScrollViewer" Property="Padding" Value="6,0,68,0"/>
+							<Setter TargetName="tabHeaderScrollViewer" Property="Padding" Value="6,0,4,0"/>
 							<Setter TargetName="tabHeaderScrollViewer" Property="Margin" Value="0,0,0,0"/>
 							<Setter TargetName="PART_SelectedContentHost" Property="Margin" Value="0,1,0,0"/>
 
@@ -1529,7 +1566,7 @@
 
 							<Setter TargetName="tabHeaderScrollViewer" Property="PanningMode" Value="HorizontalOnly"/>
 							<Setter TargetName="tabHeaderScrollViewer" Property="wpf:ScrollViewerExtension.DefaultWheelScrollHorizontally" Value="True"/>
-							<Setter TargetName="tabHeaderScrollViewer" Property="Padding" Value="6,0,68,0"/>
+							<Setter TargetName="tabHeaderScrollViewer" Property="Padding" Value="6,0,4,0"/>
 							<Setter TargetName="tabHeaderScrollViewer" Property="Margin" Value="0,0,0,0"/>
 							<Setter TargetName="PART_SelectedContentHost" Property="Margin" Value="0,0,0,1"/>
 

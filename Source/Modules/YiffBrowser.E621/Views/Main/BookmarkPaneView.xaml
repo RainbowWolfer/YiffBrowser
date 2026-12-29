@@ -202,6 +202,35 @@
 					</TreeView.ItemContainerStyle>
 				</TreeView>
 
+				<StackPanel
+					Margin="12"
+					HorizontalAlignment="Center"
+					VerticalAlignment="Center"
+					IsHitTestVisible="False">
+					<StackPanel.Style>
+						<Style TargetType="StackPanel">
+							<Setter Property="Visibility" Value="Collapsed"/>
+							<Style.Triggers>
+								<DataTrigger Binding="{Binding BookmarkRoots.Count}" Value="0">
+									<Setter Property="Visibility" Value="Visible"/>
+								</DataTrigger>
+							</Style.Triggers>
+						</Style>
+					</StackPanel.Style>
+					<icons:IconView
+						Margin="0,0,0,6"
+						FontSize="24"
+						Icon="Bookmark_Regular"
+						Opacity="0.35"/>
+					<TextBlock
+						HorizontalAlignment="Center"
+						FontSize="12"
+						Opacity="0.65"
+						Text="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_EmptyTitle}}"
+						TextAlignment="Center"
+						TextWrapping="Wrap"/>
+				</StackPanel>
+
 				<wpf:CustomPopup
 					d:IsHidden="True"
 					d:IsOpen="False"
