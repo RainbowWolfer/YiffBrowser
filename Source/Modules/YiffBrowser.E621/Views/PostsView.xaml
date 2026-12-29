@@ -146,6 +146,24 @@
 												ModuleType="{Binding ModuleType}"
 												Opacity="0.92"/>
 										</ScrollViewer>
+										<StackPanel
+											Margin="0,6,0,0"
+											Visibility="{Binding IsLocalCollectionTab, Converter={StaticResource Boolean2VisibilityConverter}}">
+											<StackPanel Visibility="{Binding TabItem.ParentViewModel.IsDownloadingCollection, Converter={StaticResource Boolean2VisibilityConverter}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
+												<TextBlock
+													Margin="0,0,0,3"
+													FontSize="12"
+													Opacity="0.82"
+													Text="{Binding TabItem.ParentViewModel.CollectionDownloadStatusText}"/>
+												<ProgressBar
+													Style="{StaticResource ProgressBarFlat}"
+													Height="3"
+													Minimum="0"
+													Maximum="{Binding TabItem.ParentViewModel.CollectionDownloadMaximum, FallbackValue=1}"
+													Value="{Binding TabItem.ParentViewModel.CollectionDownloadFetched, Mode=OneWay, FallbackValue=0}"
+													IsIndeterminate="{Binding TabItem.ParentViewModel.IsCollectionDownloadIndeterminate, FallbackValue=False}"/>
+											</StackPanel>
+										</StackPanel>
 									</StackPanel>
 								</DockPanel>
 							</Border>

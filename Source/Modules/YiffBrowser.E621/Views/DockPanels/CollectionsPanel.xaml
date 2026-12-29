@@ -29,6 +29,7 @@
 	<Grid Margin="4">
 		<Grid.RowDefinitions>
 			<RowDefinition Height="Auto"/>
+			<RowDefinition Height="Auto"/>
 			<RowDefinition Height="*"/>
 		</Grid.RowDefinitions>
 
@@ -71,8 +72,34 @@
 				Text="{Binding SummaryText}"/>
 		</DockPanel>
 
+		<!-- Collection Batch Download Progress Strip -->
+		<Border
+			Grid.Row="1"
+			Margin="4,0,4,4"
+			Padding="8,5"
+			BorderThickness="1"
+			BorderBrush="{DynamicResource BorderBrush}"
+			Background="{DynamicResource SecondaryRegionBrush}"
+			CornerRadius="4"
+			Visibility="{Binding HostMainViewModel.IsDownloadingCollection, Converter={StaticResource Boolean2VisibilityConverter}, FallbackValue=Collapsed, TargetNullValue=Collapsed}">
+			<StackPanel>
+				<TextBlock
+					Margin="0,0,0,4"
+					FontSize="12"
+					Opacity="0.85"
+					Text="{Binding HostMainViewModel.CollectionDownloadStatusText}"/>
+				<ProgressBar
+					Style="{StaticResource ProgressBarFlat}"
+					Height="3"
+					Minimum="0"
+					Maximum="{Binding HostMainViewModel.CollectionDownloadMaximum, FallbackValue=1}"
+					Value="{Binding HostMainViewModel.CollectionDownloadFetched, Mode=OneWay, FallbackValue=0}"
+					IsIndeterminate="{Binding HostMainViewModel.IsCollectionDownloadIndeterminate, FallbackValue=False}"/>
+			</StackPanel>
+		</Border>
+
 		<!-- Content -->
-		<Grid Grid.Row="1" Margin="4">
+		<Grid Grid.Row="2" Margin="4">
 			<DataGrid
 				x:Name="CollectionsDataGrid"
 				Style="{StaticResource DataGrid.Custom}"

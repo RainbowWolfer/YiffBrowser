@@ -308,7 +308,6 @@ public partial class PostDetailView : UserControl {
 		if (container == null || container.ActualWidth <= 0.0) {
 			double fallbackOffset = EstimateCenteredHorizontalOffsetByIndex(index, totalCount, sv.ViewportWidth);
 			LeftHandNavigationHelper.SetHorizontalOffset(sv, fallbackOffset);
-			listBox.UpdateLayout();
 			pendingImmediateCenter = false;
 			return true;
 		}
@@ -331,12 +330,10 @@ public partial class PostDetailView : UserControl {
 					sv.ScrollableWidth);
 			if (Math.Abs(sv.HorizontalOffset - startFrom) > 0.5) {
 				LeftHandNavigationHelper.SetHorizontalOffset(sv, startFrom);
-				listBox.UpdateLayout();
 			}
 			LeftHandNavigationHelper.SmoothScrollToHorizontalOffset(sv, exactTarget);
 		} else {
 			LeftHandNavigationHelper.SetHorizontalOffset(sv, exactTarget);
-			listBox.UpdateLayout();
 		}
 
 		pendingImmediateCenter = false;

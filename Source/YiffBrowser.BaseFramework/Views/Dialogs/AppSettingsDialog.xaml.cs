@@ -466,7 +466,70 @@ public class AppSettingsDialogViewModel(
 
 	public bool IsClearingMediaCache {
 		get => GetProperty(() => IsClearingMediaCache);
-		set => SetProperty(() => IsClearingMediaCache, value);
+		set {
+			if (SetProperty(() => IsClearingMediaCache, value)) {
+				RaiseCacheOperationUi();
+			}
+		}
+	}
+
+	public bool IsMigratingMediaCache {
+		get => GetProperty(() => IsMigratingMediaCache);
+		private set {
+			if (SetProperty(() => IsMigratingMediaCache, value)) {
+				RaiseCacheOperationUi();
+			}
+		}
+	}
+
+	public bool IsCacheOperationBusy => IsClearingMediaCache || IsMigratingMediaCache;
+
+	public int CacheOperationProcessed {
+		get => GetProperty(() => CacheOperationProcessed);
+		private set => SetProperty(() => CacheOperationProcessed, value);
+	}
+
+	public int CacheOperationTotal {
+		get => GetProperty(() => CacheOperationTotal);
+		private set {
+			if (SetProperty(() => CacheOperationTotal, value)) {
+				RaisePropertyChanged(nameof(CacheOperationMaximum));
+				RaisePropertyChanged(nameof(IsCacheOperationIndeterminate));
+			}
+		}
+	}
+
+	public int CacheOperationMaximum => Math.Max(1, CacheOperationTotal);
+	public bool IsCacheOperationIndeterminate => IsCacheOperationBusy && CacheOperationTotal <= 0;
+
+	public string CacheOperationStatusText {
+		get => GetProperty(() => CacheOperationStatusText) ?? string.Empty;
+		private set => SetProperty(() => CacheOperationStatusText, value);
+	}
+
+	public bool IsSettingsPackageBusy {
+		get => GetProperty(() => IsSettingsPackageBusy);
+		private set {
+			if (SetProperty(() => IsSettingsPackageBusy, value)) {
+				exportSettingsPackageCommand?.RaiseCanExecuteChanged();
+				exportShortcutsPackageCommand?.RaiseCanExecuteChanged();
+				importSettingsPackageCommand?.RaiseCanExecuteChanged();
+			}
+		}
+	}
+
+	public string SettingsPackageStatusText {
+		get => GetProperty(() => SettingsPackageStatusText) ?? string.Empty;
+		private set => SetProperty(() => SettingsPackageStatusText, value);
+	}
+
+	private void RaiseCacheOperationUi() {
+		RaisePropertyChanged(nameof(IsCacheOperationBusy));
+		RaisePropertyChanged(nameof(IsCacheOperationIndeterminate));
+		clearMediaCacheCommand?.RaiseCanExecuteChanged();
+		exportSettingsPackageCommand?.RaiseCanExecuteChanged();
+		exportShortcutsPackageCommand?.RaiseCanExecuteChanged();
+		importSettingsPackageCommand?.RaiseCanExecuteChanged();
 	}
 
 	protected override void OnInitialized() {
@@ -667,13 +730,19 @@ public class AppSettingsDialogViewModel(
 		RefreshFilteredShortcuts();
 	}
 
-	private DelegateCommand? exportSettingsPackageCommand;
-	public IDelegateCommand ExportSettingsPackageCommand => exportSettingsPackageCommand ??= new(() => ExportPackage(SettingsPackageSections.All));
+	private AsyncCommand? exportSettingsPackageCommand;
+	public IDelegateCommand ExportSettingsPackageCommand => exportSettingsPackageCommand ??= new(() => ExportPackageAsync(SettingsPackageSections.All), CanRunSettingsPackageOperation);
 
-	private DelegateCommand? exportShortcutsPackageCommand;
-	public IDelegateCommand ExportShortcutsPackageCommand => exportShortcutsPackageCommand ??= new(() => ExportPackage(SettingsPackageSections.Shortcuts));
+	private AsyncCommand? exportShortcutsPackageCommand;
+	public IDelegateCommand ExportShortcutsPackageCommand => exportShortcutsPackageCommand ??= new(() => ExportPackageAsync(SettingsPackageSections.Shortcuts), CanRunSettingsPackageOperation);
 
-	private void ExportPackage(SettingsPackageSections initialSelection) {
+	private bool CanRunSettingsPackageOperation() => !IsSettingsPackageBusy && !IsCacheOperationBusy;
+
+	private async Task ExportPackageAsync(SettingsPackageSections initialSelection) {
+		if (!CanRunSettingsPackageOperation()) {
+			return;
+		}
+
 		try {
 			SettingsPackageDialog picker = new(isImport: false, SettingsPackageSections.All, initialSelection) {
 				Owner = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow,
@@ -695,7 +764,23 @@ public class AppSettingsDialogViewModel(
 			}
 
 			string filePath = SaveFileDialogService.GetFullFileName();
-			settingsPackageService.ExportToFile(filePath, picker.SelectedSections);
+			SettingsPackageModel snapshot = settingsPackageService.CreatePackage(picker.SelectedSections);
+			SettingsPackageStatusText = localizationService.GetString(LocKeys.Settings_Package_ExportingStatus);
+			IsSettingsPackageBusy = true;
+			try {
+				await Task.Run(() => {
+					string? dir = Path.GetDirectoryName(filePath);
+					if (!string.IsNullOrWhiteSpace(dir)) {
+						Directory.CreateDirectory(dir);
+					}
+					string json = settingsPackageService.SerializePackage(snapshot);
+					File.WriteAllText(filePath, json);
+				});
+			} finally {
+				IsSettingsPackageBusy = false;
+				SettingsPackageStatusText = string.Empty;
+			}
+
 			MessageBoxService.Show(
 				localizationService.Format(LocKeys.Settings_Package_ExportCompleteMessage, filePath),
 				localizationService.GetString(LocKeys.Settings_Package_ExportCompleteTitle),
@@ -708,10 +793,14 @@ public class AppSettingsDialogViewModel(
 		}
 	}
 
-	private DelegateCommand? importSettingsPackageCommand;
-	public IDelegateCommand ImportSettingsPackageCommand => importSettingsPackageCommand ??= new(ImportPackage);
+	private AsyncCommand? importSettingsPackageCommand;
+	public IDelegateCommand ImportSettingsPackageCommand => importSettingsPackageCommand ??= new(ImportPackageAsync, CanRunSettingsPackageOperation);
 
-	private void ImportPackage() {
+	private async Task ImportPackageAsync() {
+		if (!CanRunSettingsPackageOperation()) {
+			return;
+		}
+
 		try {
 			OpenFileDialogService.Title = localizationService.GetString(LocKeys.Settings_Package_ImportTitle);
 			OpenFileDialogService.Filter = localizationService.GetString(LocKeys.Common_JsonFileFilter);
@@ -720,7 +809,16 @@ public class AppSettingsDialogViewModel(
 			}
 
 			string filePath = OpenFileDialogService.GetFullFileName();
-			SettingsPackageModel package = settingsPackageService.LoadFromFile(filePath);
+			SettingsPackageModel package;
+			SettingsPackageStatusText = localizationService.GetString(LocKeys.Settings_Package_ImportingStatus);
+			IsSettingsPackageBusy = true;
+			try {
+				package = await Task.Run(() => settingsPackageService.LoadFromFile(filePath));
+			} finally {
+				IsSettingsPackageBusy = false;
+				SettingsPackageStatusText = string.Empty;
+			}
+
 			SettingsPackageSections available = package.GetAvailableSections();
 
 			SettingsPackageDialog picker = new(isImport: true, available, available, Path.GetFileName(filePath)) {
@@ -743,9 +841,19 @@ public class AppSettingsDialogViewModel(
 				return;
 			}
 
-			SettingsImportSummary summary = settingsPackageService.ImportPackage(package, picker.SelectedSections, picker.SelectedListMode);
-			ReloadDraftFromServices();
-			initialLanguage = SelectedLanguage;
+			SettingsPackageStatusText = localizationService.GetString(LocKeys.Settings_Package_ImportingStatus);
+			IsSettingsPackageBusy = true;
+			SettingsImportSummary summary;
+			try {
+				await Task.Yield();
+				summary = settingsPackageService.ImportPackage(package, picker.SelectedSections, picker.SelectedListMode);
+				ReloadDraftFromServices();
+				initialLanguage = SelectedLanguage;
+			} finally {
+				IsSettingsPackageBusy = false;
+				SettingsPackageStatusText = string.Empty;
+			}
+
 			MessageBoxService.Show(
 				summary.ToDisplayMessage(),
 				localizationService.GetString(LocKeys.Settings_Package_ImportCompleteTitle),
@@ -803,11 +911,24 @@ public class AppSettingsDialogViewModel(
 					MessageIcon.Question,
 					MessageResult.No);
 				if (move == MessageResult.Yes) {
-					System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
+					CacheOperationProcessed = 0;
+					CacheOperationTotal = 0;
+					CacheOperationStatusText = localizationService.GetString(LocKeys.Settings_Storage_MigratingCacheScanning);
+					IsMigratingMediaCache = true;
+					Progress<MediaCacheOperationProgress> migrateProgress = new(p => {
+						CacheOperationTotal = p.TotalFiles;
+						CacheOperationProcessed = p.ProcessedFiles;
+						CacheOperationStatusText = p.TotalFiles > 0
+							? localizationService.Format(LocKeys.Settings_Storage_MigratingCacheProgress, p.ProcessedFiles, p.TotalFiles)
+							: localizationService.GetString(LocKeys.Settings_Storage_MigratingCacheScanning);
+					});
 					try {
-						RunWithResponsiveUi(() => MediaDiskCache.Migrate(oldRoot, newRoot));
+						RunWithResponsiveUi(() => MediaDiskCache.Migrate(oldRoot, newRoot, migrateProgress));
 					} finally {
-						System.Windows.Input.Mouse.OverrideCursor = null;
+						IsMigratingMediaCache = false;
+						CacheOperationProcessed = 0;
+						CacheOperationTotal = 0;
+						CacheOperationStatusText = string.Empty;
 					}
 				}
 			}
@@ -951,7 +1072,7 @@ public class AppSettingsDialogViewModel(
 
 	private AsyncCommand? clearMediaCacheCommand;
 	public IDelegateCommand ClearMediaCacheCommand => clearMediaCacheCommand ??= new(ClearMediaCache, CanClearMediaCache);
-	private bool CanClearMediaCache() => !IsClearingMediaCache;
+	private bool CanClearMediaCache() => !IsCacheOperationBusy;
 
 	private async Task ClearMediaCache() {
 		if (!CanClearMediaCache()) {
@@ -976,10 +1097,19 @@ public class AppSettingsDialogViewModel(
 			return;
 		}
 
+		CacheOperationProcessed = 0;
+		CacheOperationTotal = 0;
+		CacheOperationStatusText = localizationService.GetString(LocKeys.Settings_Storage_ClearingCacheScanning);
 		IsClearingMediaCache = true;
-		clearMediaCacheCommand?.RaiseCanExecuteChanged();
+		Progress<MediaCacheOperationProgress> clearProgress = new(p => {
+			CacheOperationTotal = p.TotalFiles;
+			CacheOperationProcessed = p.ProcessedFiles;
+			CacheOperationStatusText = p.TotalFiles > 0
+				? localizationService.Format(LocKeys.Settings_Storage_ClearingCacheProgress, p.ProcessedFiles, p.TotalFiles)
+				: localizationService.GetString(LocKeys.Settings_Storage_ClearingCacheScanning);
+		});
 		try {
-			MediaCacheClearResult result = await Task.Run(() => MediaDiskCache.Clear(root));
+			MediaCacheClearResult result = await Task.Run(() => MediaDiskCache.Clear(root, clearProgress));
 			MediaMemoryCache.ReleaseUnused();
 			string summary = result.Skipped == 0
 				? localizationService.FormatNamed(LocKeys.Settings_Storage_ClearCacheSuccess, ("deleted", result.Deleted))
@@ -992,7 +1122,9 @@ public class AppSettingsDialogViewModel(
 			MessageBoxService.ShowError(localizationService.GetString(LocKeys.Settings_Storage_ClearCacheError), ex);
 		} finally {
 			IsClearingMediaCache = false;
-			clearMediaCacheCommand?.RaiseCanExecuteChanged();
+			CacheOperationProcessed = 0;
+			CacheOperationTotal = 0;
+			CacheOperationStatusText = string.Empty;
 		}
 	}
 

@@ -161,6 +161,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		if (d is PostDetailDockView view) {
 			CancelAndDisposeCts(ref view.dock_reload_cts);
 			view.isReloadingDockMetadata = false;
+			view.Raise(nameof(IsReloadingDockMetadata));
 			view.isDescriptionRawMode = false;
 			view.Raise(nameof(Description));
 			view.Raise(nameof(RawDescription));
@@ -263,6 +264,8 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		_ => LocKeys.E621_DockView_ReloadDescriptionToolTip,
 	});
 
+	public bool IsReloadingDockMetadata => isReloadingDockMetadata;
+
 	public bool CanReloadActiveDockTab => Post is { ID: > 0 } && ModuleType != null && !isReloadingDockMetadata && SelectedTabIndex switch {
 		1 => !isLoadingComments,
 		2 => !RelationsLoadingStatus.ShowLoading,
@@ -349,7 +352,9 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		Raise(nameof(HasPalette));
 
 		E621Post? post = Post;
-		string? url = post?.Preview?.URL.NotBlankCheck() ?? post?.Sample?.URL.NotBlankCheck();
+		string? previewUrl = post?.Preview?.URL.NotBlankCheck();
+		string? sampleUrl = post?.Sample?.URL.NotBlankCheck();
+		string? url = previewUrl ?? sampleUrl;
 		CancelAndDisposeCts(ref palette_cts);
 		if (post is null || url.IsBlank()) {
 			return;
@@ -360,7 +365,21 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		CancellationToken token = cts.Token;
 
 		try {
-			List<PaletteSwatch> swatches = await ColorPaletteHelper.ExtractFromUrlAsync(url!, maxColors: 5, token);
+			List<PaletteSwatch> swatches;
+
+			// Prefer already-decoded pixels from BitmapCacheService (zero extra network/disk I/O).
+			System.Windows.Media.Imaging.BitmapSource? cachedBitmap =
+				BitmapCacheService.TryGetDecodedBitmap(previewUrl)
+				?? BitmapCacheService.TryGetDecodedBitmap(sampleUrl);
+
+			if (cachedBitmap is { IsFrozen: true }) {
+				swatches = await Task.Run(() => ColorPaletteHelper.ExtractFromBitmap(cachedBitmap, maxColors: 5, token), token);
+			} else if (TryResolveDiskCachedPalettePath(post, previewUrl, sampleUrl) is { } cachedPath) {
+				swatches = await Task.Run(() => ColorPaletteHelper.ExtractFromFile(cachedPath, maxColors: 5, token), token);
+			} else {
+				swatches = await ColorPaletteHelper.ExtractFromUrlAsync(url!, maxColors: 5, token);
+			}
+
 			if (token.IsCancellationRequested || !ReferenceEquals(Post, post)) {
 				return;
 			}
@@ -373,6 +392,26 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		} catch (Exception ex) {
 			Debug.WriteLine(ex);
 		}
+	}
+
+	private static string? TryResolveDiskCachedPalettePath(E621Post post, string? previewUrl, string? sampleUrl) {
+		if (!MediaDiskCache.IsEnabled) {
+			return null;
+		}
+
+		if (previewUrl.IsNotBlank()
+			&& E621MediaCacheKeys.For(post, E621MediaCacheKeys.Preview, previewUrl!) is { } previewKey
+			&& MediaDiskCache.TryGetExistingFile(previewKey, 0, out string previewPath)) {
+			return previewPath;
+		}
+
+		if (sampleUrl.IsNotBlank()
+			&& E621MediaCacheKeys.For(post, E621MediaCacheKeys.Sample, sampleUrl!) is { } sampleKey
+			&& MediaDiskCache.TryGetExistingFile(sampleKey, 0, out string samplePath)) {
+			return samplePath;
+		}
+
+		return null;
 	}
 
 	private void PaletteSwatch_Click(object sender, RoutedEventArgs e) {

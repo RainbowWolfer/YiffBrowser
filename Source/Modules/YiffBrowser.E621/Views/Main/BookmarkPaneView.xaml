@@ -81,11 +81,29 @@
 				</DockPanel>
 			</Border>
 
-			<ProgressBar
-				Height="2"
+			<Border
+				Padding="8,4"
+				BorderThickness="0,0,0,1"
+				BorderBrush="{DynamicResource BorderBrush}"
+				Background="{DynamicResource SecondaryRegionBrush}"
 				DockPanel.Dock="Top"
-				IsIndeterminate="{Binding IsCheckingBookmarkUpdates}"
-				Visibility="{Binding IsCheckingBookmarkUpdates, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+				Visibility="{Binding IsCheckingBookmarkUpdates, Converter={StaticResource Boolean2VisibilityConverter}}">
+				<StackPanel>
+					<TextBlock
+						Margin="0,0,0,4"
+						FontSize="12"
+						Opacity="0.82"
+						Text="{Binding BookmarkCheckProgressText}"
+						TextTrimming="CharacterEllipsis"/>
+					<ProgressBar
+						Style="{StaticResource ProgressBarFlat}"
+						Height="3"
+						Minimum="0"
+						Maximum="{Binding BookmarkCheckMaximum}"
+						Value="{Binding BookmarkCheckCompletedCount, Mode=OneWay}"
+						IsIndeterminate="{Binding IsBookmarkCheckIndeterminate}"/>
+				</StackPanel>
+			</Border>
 
 			<Grid>
 				<TreeView x:Name="BookmarkTree"

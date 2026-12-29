@@ -1241,6 +1241,38 @@ internal partial class E621MainViewModel(
 
 	private readonly HashSet<string> inflightCollectionDownloads = new(StringComparer.Ordinal);
 
+	public bool IsDownloadingCollection {
+		get => GetProperty(() => IsDownloadingCollection);
+		private set {
+			if (SetProperty(() => IsDownloadingCollection, value)) {
+				RaisePropertyChanged(() => IsCollectionDownloadIndeterminate);
+			}
+		}
+	}
+
+	public int CollectionDownloadFetched {
+		get => GetProperty(() => CollectionDownloadFetched);
+		private set => SetProperty(() => CollectionDownloadFetched, value);
+	}
+
+	public int CollectionDownloadTotal {
+		get => GetProperty(() => CollectionDownloadTotal);
+		private set {
+			if (SetProperty(() => CollectionDownloadTotal, value)) {
+				RaisePropertyChanged(() => CollectionDownloadMaximum);
+				RaisePropertyChanged(() => IsCollectionDownloadIndeterminate);
+			}
+		}
+	}
+
+	public int CollectionDownloadMaximum => Math.Max(1, CollectionDownloadTotal);
+	public bool IsCollectionDownloadIndeterminate => IsDownloadingCollection && CollectionDownloadTotal <= 0;
+
+	public string CollectionDownloadStatusText {
+		get => GetProperty(() => CollectionDownloadStatusText) ?? string.Empty;
+		private set => SetProperty(() => CollectionDownloadStatusText, value);
+	}
+
 	public async Task DownloadLocalCollectionAsync(string? collectionId) {
 		if (ViewParameter == null || string.IsNullOrWhiteSpace(collectionId)) {
 			return;
@@ -1264,6 +1296,11 @@ internal partial class E621MainViewModel(
 			return;
 		}
 
+		CollectionDownloadFetched = 0;
+		CollectionDownloadTotal = 0;
+		CollectionDownloadStatusText = loc.GetString(LocKeys.E621_CollectionsPanel_DownloadingStarting);
+		IsDownloadingCollection = true;
+
 		try {
 			Dictionary<int, E621Post> postsById = [];
 			foreach (PostTabItem tab in Tabs) {
@@ -1280,8 +1317,15 @@ internal partial class E621MainViewModel(
 				.ToArray();
 
 			if (missingIds.Length > 0) {
+				CollectionDownloadTotal = missingIds.Length;
+				CollectionDownloadStatusText = loc.Format(LocKeys.E621_CollectionsPanel_DownloadingProgress, 0, missingIds.Length);
 				ShowToast(loc.Format(LocKeys.E621_CollectionsPanel_FetchingDownloadToast, col.PostCount, col.Name));
-				E621Post[] fetched = await E621API.GetAPI(ViewParameter.ModuleType).GetPostsByIdsAsync(missingIds);
+				Progress<(int Fetched, int Total)> fetchProgress = new(p => {
+					CollectionDownloadTotal = p.Total;
+					CollectionDownloadFetched = p.Fetched;
+					CollectionDownloadStatusText = loc.Format(LocKeys.E621_CollectionsPanel_DownloadingProgress, p.Fetched, p.Total);
+				});
+				E621Post[] fetched = await E621API.GetAPI(ViewParameter.ModuleType).GetPostsByIdsAsync(missingIds, progress: fetchProgress);
 				foreach (E621Post post in fetched) {
 					if (post.ID > 0 && !post.HasNoValidURLs()) {
 						postsById[post.ID] = post;
@@ -1315,6 +1359,12 @@ internal partial class E621MainViewModel(
 			ShowToast(loc.GetString(LocKeys.E621_Posts_LoadErrorTitle));
 		} finally {
 			inflightCollectionDownloads.Remove(col.Id);
+			if (inflightCollectionDownloads.Count == 0) {
+				IsDownloadingCollection = false;
+				CollectionDownloadFetched = 0;
+				CollectionDownloadTotal = 0;
+				CollectionDownloadStatusText = string.Empty;
+			}
 		}
 	}
 

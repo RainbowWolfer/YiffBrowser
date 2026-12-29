@@ -217,7 +217,11 @@ public static class MediaDiskCache {
 		return ContainsFiles(oldRoot);
 	}
 
-	public static void Migrate(string oldRoot, string newRoot) {
+	public static void Migrate(
+		string oldRoot,
+		string newRoot,
+		IProgress<MediaCacheOperationProgress>? progress = null,
+		CancellationToken cancellationToken = default) {
 		if (PathsEqual(oldRoot, newRoot) || !Directory.Exists(oldRoot)) {
 			return;
 		}
@@ -225,7 +229,14 @@ public static class MediaDiskCache {
 		Directory.CreateDirectory(newRoot);
 
 		// Snapshot first. Moving files while the enumerator is live skips entries or throws.
-		foreach (string file in Directory.EnumerateFiles(oldRoot, "*", SearchOption.AllDirectories).ToArray()) {
+		string[] files = Directory.EnumerateFiles(oldRoot, "*", SearchOption.AllDirectories).ToArray();
+		int total = files.Length;
+		int reportStep = Math.Max(1, total / 100);
+		progress?.Report(new MediaCacheOperationProgress(0, total));
+
+		int processed = 0;
+		foreach (string file in files) {
+			cancellationToken.ThrowIfCancellationRequested();
 			string relative = Path.GetRelativePath(oldRoot, file);
 			string destination = Path.Combine(newRoot, relative);
 			string? directory = Path.GetDirectoryName(destination);
@@ -243,24 +254,44 @@ public static class MediaDiskCache {
 				File.Copy(file, destination, overwrite: true);
 				File.Delete(file);
 			}
+
+			processed++;
+			if (processed == total || processed % reportStep == 0) {
+				progress?.Report(new MediaCacheOperationProgress(processed, total));
+			}
 		}
 
 		TryDeleteEmptyDirectories(oldRoot);
 	}
 
-	public static MediaCacheClearResult Clear(string root) {
+	public static MediaCacheClearResult Clear(
+		string root,
+		IProgress<MediaCacheOperationProgress>? progress = null,
+		CancellationToken cancellationToken = default) {
 		if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) {
 			return new MediaCacheClearResult(0, 0, null);
 		}
 
+		string[] files = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).ToArray();
+		int total = files.Length;
+		int reportStep = Math.Max(1, total / 100);
+		progress?.Report(new MediaCacheOperationProgress(0, total));
+
 		int deleted = 0;
 		int skipped = 0;
-		foreach (string file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).ToArray()) {
+		int processed = 0;
+		foreach (string file in files) {
+			cancellationToken.ThrowIfCancellationRequested();
 			try {
 				File.Delete(file);
 				deleted++;
 			} catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
 				skipped++;
+			}
+
+			processed++;
+			if (processed == total || processed % reportStep == 0) {
+				progress?.Report(new MediaCacheOperationProgress(processed, total));
 			}
 		}
 
@@ -519,3 +550,5 @@ public static class MediaDiskCache {
 }
 
 public readonly record struct MediaCacheClearResult(int Deleted, int Skipped, string? Error);
+
+public readonly record struct MediaCacheOperationProgress(int ProcessedFiles, int TotalFiles);

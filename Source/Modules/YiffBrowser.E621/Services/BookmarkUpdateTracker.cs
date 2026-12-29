@@ -9,6 +9,11 @@ internal readonly record struct BookmarkUpdateCheckSummary(
 	int TotalNewPosts
 );
 
+internal readonly record struct BookmarkUpdateCheckProgress(
+	int CompletedGroups,
+	int TotalGroups
+);
+
 internal static class BookmarkUpdateTracker {
 	public const int DefaultSearchProbeLimit = 25;
 
@@ -196,7 +201,8 @@ internal static class BookmarkUpdateTracker {
 		Func<int, CancellationToken, ValueTask<E621Pool?>> fetchPoolAsync,
 		Func<string[], int, CancellationToken, ValueTask<E621Post[]>> fetchSearchPageAsync,
 		int maxConcurrency = 2,
-		CancellationToken token = default) {
+		CancellationToken token = default,
+		IProgress<BookmarkUpdateCheckProgress>? progress = null) {
 		IReadOnlyList<BookmarkNode> leaves = CollectLeafBookmarks(targetNodes);
 		if (leaves.Count == 0) {
 			return new BookmarkUpdateCheckSummary(0, 0, 0);
@@ -228,6 +234,10 @@ internal static class BookmarkUpdateTracker {
 		System.Collections.Concurrent.ConcurrentBag<(int PoolId, List<BookmarkNode> GroupNodes, E621Pool Pool)> fetchedPools = [];
 		System.Collections.Concurrent.ConcurrentBag<(List<BookmarkNode> GroupNodes, int[] FetchedIds)> fetchedSearches = [];
 
+		int totalGroups = poolGroups.Count + searchGroups.Count;
+		int completedGroups = 0;
+		progress?.Report(new BookmarkUpdateCheckProgress(0, totalGroups));
+
 		using SemaphoreSlim gate = new(Math.Max(1, maxConcurrency));
 		List<Task> tasks = [];
 
@@ -242,6 +252,8 @@ internal static class BookmarkUpdateTracker {
 				} catch (OperationCanceledException) {
 				} catch {
 				} finally {
+					int done = Interlocked.Increment(ref completedGroups);
+					progress?.Report(new BookmarkUpdateCheckProgress(done, totalGroups));
 					gate.Release();
 				}
 			}, token));
@@ -259,6 +271,8 @@ internal static class BookmarkUpdateTracker {
 				} catch (OperationCanceledException) {
 				} catch {
 				} finally {
+					int done = Interlocked.Increment(ref completedGroups);
+					progress?.Report(new BookmarkUpdateCheckProgress(done, totalGroups));
 					gate.Release();
 				}
 			}, token));

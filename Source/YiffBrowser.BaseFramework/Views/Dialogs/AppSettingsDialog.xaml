@@ -160,8 +160,34 @@
 	</dxmvvm:Interaction.Behaviors>
 
 	<Border Style="{StaticResource DialogBackgroundBorder}">
-		<Grid>
-			<TabControl Style="{StaticResource SettingsNavTabControl}" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
+		<DockPanel>
+			<!-- Top live progress bar for long-running cache clear / migration across tabs -->
+			<Border
+				AutomationProperties.AutomationId="SettingsCacheOperationBanner"
+				Padding="14,8"
+				BorderThickness="0,0,0,1"
+				BorderBrush="{DynamicResource BorderBrush}"
+				Background="{DynamicResource SecondaryRegionBrush}"
+				DockPanel.Dock="Top"
+				Visibility="{Binding IsCacheOperationBusy, Converter={StaticResource Boolean2VisibilityConverter}}">
+				<StackPanel>
+					<TextBlock
+						Margin="0,0,0,6"
+						FontSize="12"
+						FontWeight="SemiBold"
+						Text="{Binding CacheOperationStatusText}"/>
+					<ProgressBar
+						Style="{StaticResource ProgressBarFlat}"
+						Height="4"
+						Minimum="0"
+						Maximum="{Binding CacheOperationMaximum}"
+						Value="{Binding CacheOperationProcessed, Mode=OneWay}"
+						IsIndeterminate="{Binding IsCacheOperationIndeterminate}"/>
+				</StackPanel>
+			</Border>
+
+			<Grid>
+				<TabControl Style="{StaticResource SettingsNavTabControl}" SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}">
 
 				<!-- ==================== GENERAL ==================== -->
 				<TabItem AutomationProperties.AutomationId="GeneralTab" AutomationProperties.Name="General">
@@ -238,6 +264,20 @@
 									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Package_Hint}}"/>
 								</StackPanel>
 							</DockPanel>
+
+							<StackPanel
+								Margin="0,8,0,0"
+								Visibility="{Binding IsSettingsPackageBusy, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<TextBlock
+									Margin="0,0,0,4"
+									FontSize="12"
+									Opacity="0.78"
+									Text="{Binding SettingsPackageStatusText}"/>
+								<ProgressBar
+									Style="{StaticResource ProgressBarFlat}"
+									Height="3"
+									IsIndeterminate="{Binding IsSettingsPackageBusy}"/>
+							</StackPanel>
 						</StackPanel>
 					</ScrollViewer>
 				</TabItem>
@@ -1666,6 +1706,7 @@
 
 			</TabControl>
 		</Grid>
+		</DockPanel>
 	</Border>
 
 </UserControl>

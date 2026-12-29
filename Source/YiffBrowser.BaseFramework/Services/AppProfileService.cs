@@ -17,13 +17,7 @@ public class AppProfileService : JsonSettingsServiceBase<AppProfileModel>, INoDe
 
 	public AppProfileService(AppFolderConfig appFolderConfig) {
 		this.appFolderConfig = appFolderConfig;
-		debouncedSave = new DebouncedAction(TimeSpan.FromMilliseconds(500), () => {
-			try {
-				SaveSettings();
-			} catch {
-				// Best-effort persistence; ignore IO failures.
-			}
-		});
+		debouncedSave = new DebouncedAction(TimeSpan.FromMilliseconds(500), EnqueueBackgroundSave);
 	}
 
 	public override string FilePath => appFolderConfig.AppProfileFilePath;
@@ -33,10 +27,30 @@ public class AppProfileService : JsonSettingsServiceBase<AppProfileModel>, INoDe
 
 	public void FlushSave() {
 		try {
-			debouncedSave.Flush();
+			debouncedSave.Cancel();
+			WriteSnapshotSynchronously();
 		} catch {
 			// Best-effort persistence; ignore IO failures.
 		}
+	}
+
+	public override void SaveSettings() {
+		debouncedSave.Cancel();
+		WriteSnapshotSynchronously();
+	}
+
+	private void EnqueueBackgroundSave() {
+		try {
+			string json = JsonConvert.SerializeObject(Model, Formatting.Indented);
+			BackgroundJsonFileWriter.EnqueueWrite(FilePath, json);
+		} catch {
+			// Best-effort persistence; ignore serialization/IO failures.
+		}
+	}
+
+	private void WriteSnapshotSynchronously() {
+		string json = JsonConvert.SerializeObject(Model, Formatting.Indented);
+		BackgroundJsonFileWriter.WriteSynchronously(FilePath, json);
 	}
 }
 

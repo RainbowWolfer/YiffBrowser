@@ -1307,6 +1307,8 @@
 			"WatchPoolToolTip": "Save this pool to Bookmarks and track new pages",
 			"CheckUpdatesFoundToast": "Found {0, plural, one {# new post} other {# new posts}} across {1, plural, one {# bookmark} other {# bookmarks}}",
 			"CheckUpdatesNoneToast": "{0, plural, one {Checked # bookmark — up to date} other {Checked # bookmarks — all up to date}}",
+			"CheckingProgress": "Checking {0} / {1}…",
+			"CheckingStarting": "Checking bookmarks…",
 			"PoolAlreadyBookmarkedToast": "Already watching \"{0}\"",
 			"Rename": "Rename",
 			"RenameFolderTitle": "Rename Folder",
@@ -1384,7 +1386,9 @@
 			"CreatedToast": "Created collection \"{0}\"",
 			"RenamedToast": "Renamed collection to \"{0}\"",
 			"DeletedToast": "Deleted collection \"{0}\"",
-			"FetchingDownloadToast": "Fetching {0, plural, one {# post} other {# posts}} from \"{1}\"…"
+			"FetchingDownloadToast": "Fetching {0, plural, one {# post} other {# posts}} from \"{1}\"…",
+			"DownloadingProgress": "Fetching posts {0} / {1}…",
+			"DownloadingStarting": "Preparing collection download…"
 		},
 		"Account": {
 			"Username": "Username",
@@ -2039,6 +2043,10 @@
 			"ClearCacheSuccessWithSkipped": "{deleted, plural, one {Removed # cached file} other {Removed # cached files}} and unused media in memory. {skipped, plural, one {# file was in use and could not be deleted.} other {# files were in use and could not be deleted.}}",
 			"ClearCacheTitle": "Media cache",
 			"ClearCacheError": "Failed to clear the media cache",
+			"ClearingCacheProgress": "Clearing cache… {0} / {1}",
+			"ClearingCacheScanning": "Scanning cache files…",
+			"MigratingCacheProgress": "Moving cache… {0} / {1}",
+			"MigratingCacheScanning": "Preparing cache migration…",
 			"MigrateCacheTitle": "Move media cache?",
 			"MigrateCacheMessage": "The media cache folder is changing.\n\nMove the existing cache to:\n{0}\n\nYes moves the files (this can take a while). No leaves them in the old folder and starts a new cache."
 		},
@@ -2105,7 +2113,9 @@
 			"ImportReplaceWarning": "\n\nSelected list modules (bookmarks / tag rules / presets) will REPLACE existing data.",
 			"ImportConfirmTitle": "Confirm import",
 			"ImportConfirmMessage": "Import the selected sections now? Changes take effect immediately.{0}",
-			"ImportCompleteTitle": "Import complete"
+			"ImportCompleteTitle": "Import complete",
+			"ExportingStatus": "Exporting settings package…",
+			"ImportingStatus": "Importing settings package…"
 		},
 		"PackageDialog": {
 			"ExportTitle": "Export Settings Package",

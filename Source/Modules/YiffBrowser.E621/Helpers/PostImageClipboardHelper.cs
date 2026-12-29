@@ -32,7 +32,31 @@ internal static class PostImageClipboardHelper {
 		return false;
 	}
 
-	public static async Task<bool> CopyPostImageAsync(E621Post? post, Action<string>? showToast = null, CancellationToken cancellationToken = default) {
+	public static async Task<bool> CopyBitmapToClipboardAsync(BitmapSource? bitmap, CancellationToken cancellationToken = default) {
+		if (bitmap == null) {
+			return false;
+		}
+
+		for (int attempt = 0; attempt < ClipboardRetryCount; attempt++) {
+			cancellationToken.ThrowIfCancellationRequested();
+			try {
+				Clipboard.SetImage(bitmap);
+				return true;
+			} catch (COMException) when (attempt < ClipboardRetryCount - 1) {
+				await Task.Delay(20, cancellationToken);
+			} catch {
+				return false;
+			}
+		}
+
+		return false;
+	}
+
+	public static async Task<bool> CopyPostImageAsync(
+		E621Post? post,
+		Action<string>? showToast = null,
+		CancellationToken cancellationToken = default,
+		IProgress<int>? progress = null) {
 		if (post == null) {
 			return false;
 		}
@@ -49,22 +73,27 @@ internal static class PostImageClipboardHelper {
 
 		BitmapSource? immediate = ExtractBitmap(cacheItem);
 		if (immediate != null) {
-			bool copied = await CopyOnUiThreadAsync(immediate);
+			progress?.Report(100);
+			bool copied = await CopyOnUiThreadAsync(immediate, cancellationToken);
 			showToast?.Invoke(loc.GetString(copied
 				? (isVideo ? LocKeys.E621_Clipboard_CopiedVideoPreview : LocKeys.E621_Clipboard_CopiedImage)
 				: LocKeys.E621_Clipboard_CopyFailedClipboard));
 			return copied;
 		}
 
+		progress?.Report(0);
 		showToast?.Invoke(loc.GetString(isVideo ? LocKeys.E621_Clipboard_LoadingVideoPreview : LocKeys.E621_Clipboard_CopyingImage));
 
 		TaskCompletionSource<BitmapSource?> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
 		void OnUpdated(BitmapCacheItem sender, CacheLoadingModel args) {
 			if (args.HasCompleted) {
+				progress?.Report(100);
 				tcs.TrySetResult(ExtractBitmap(sender));
 			} else if (args.HasError) {
 				tcs.TrySetResult(null);
+			} else if (args.Progress is >= 0 and <= 100) {
+				progress?.Report(args.Progress);
 			}
 		}
 
@@ -73,6 +102,7 @@ internal static class PostImageClipboardHelper {
 			// Check again after subscribing in case loading finished in between.
 			BitmapSource? alreadyReady = ExtractBitmap(cacheItem);
 			if (alreadyReady != null) {
+				progress?.Report(100);
 				tcs.TrySetResult(alreadyReady);
 			} else {
 				cacheItem.Initialize(MediaDownloadPriority.Critical);
@@ -88,7 +118,7 @@ internal static class PostImageClipboardHelper {
 				return false;
 			}
 
-			bool copied = await CopyOnUiThreadAsync(loaded);
+			bool copied = await CopyOnUiThreadAsync(loaded, cancellationToken);
 			showToast?.Invoke(loc.GetString(copied
 				? (isVideo ? LocKeys.E621_Clipboard_CopiedVideoPreview : LocKeys.E621_Clipboard_CopiedImage)
 				: LocKeys.E621_Clipboard_CopyFailedClipboard));
@@ -125,10 +155,10 @@ internal static class PostImageClipboardHelper {
 	private static BitmapSource? ExtractBitmap(BitmapCacheItem item) =>
 		(BitmapSource?)item.Image ?? item.GifImage?.GetPreviewBitmap();
 
-	private static async Task<bool> CopyOnUiThreadAsync(BitmapSource bitmap) {
+	private static async Task<bool> CopyOnUiThreadAsync(BitmapSource bitmap, CancellationToken cancellationToken) {
 		if (Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess()) {
-			return await dispatcher.InvokeAsync(() => CopyBitmapToClipboard(bitmap));
+			return await await dispatcher.InvokeAsync(() => CopyBitmapToClipboardAsync(bitmap, cancellationToken));
 		}
-		return CopyBitmapToClipboard(bitmap);
+		return await CopyBitmapToClipboardAsync(bitmap, cancellationToken);
 	}
 }

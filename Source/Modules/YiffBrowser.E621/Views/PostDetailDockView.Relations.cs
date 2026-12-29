@@ -153,6 +153,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		CancellationTokenSource cts = new();
 		dock_reload_cts = cts;
 		isReloadingDockMetadata = true;
+		Raise(nameof(IsReloadingDockMetadata));
 		Raise(nameof(CanReloadActiveDockTab));
 
 		try {
@@ -187,6 +188,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			if (ReferenceEquals(dock_reload_cts, cts)) {
 				dock_reload_cts = null;
 				isReloadingDockMetadata = false;
+				Raise(nameof(IsReloadingDockMetadata));
 				Raise(nameof(CanReloadActiveDockTab));
 			}
 			cts.Dispose();

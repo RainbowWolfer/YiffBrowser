@@ -64,6 +64,8 @@ internal sealed class LocalCollectionRow(LocalCollection collection) : System.Co
 }
 
 internal class CollectionsPanelViewModel : DockPanelViewModelBase<CollectionsPanelItem> {
+	public E621MainViewModel HostMainViewModel => MainViewModel;
+
 	public ObservableCollection<LocalCollectionRow> Collections { get; } = [];
 
 	public string NewCollectionName {
@@ -83,6 +85,7 @@ internal class CollectionsPanelViewModel : DockPanelViewModelBase<CollectionsPan
 
 	protected override void OnInitialized() {
 		base.OnInitialized();
+		RaisePropertyChanged(() => HostMainViewModel);
 		EnsureListening();
 		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
 			LocalizationService.Instance,

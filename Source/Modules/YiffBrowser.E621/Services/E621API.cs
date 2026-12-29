@@ -148,7 +148,11 @@ public class E621API(ModuleType moduleType) {
 	/// Fetches posts by id list (chunked via id:a,b,c) and returns them in the requested order.
 	/// Missing ids are skipped.
 	/// </summary>
-	public async ValueTask<E621Post[]> GetPostsByIdsAsync(IEnumerable<int> ids, CancellationToken? token = null, bool includeAnyStatus = false) {
+	public async ValueTask<E621Post[]> GetPostsByIdsAsync(
+		IEnumerable<int> ids,
+		CancellationToken? token = null,
+		bool includeAnyStatus = false,
+		IProgress<(int Fetched, int Total)>? progress = null) {
 		int[] ordered = ids.Where(id => id > 0).Distinct().ToArray();
 		if (ordered.Length == 0) {
 			return [];
@@ -156,6 +160,7 @@ public class E621API(ModuleType moduleType) {
 
 		const int chunkSize = 75;
 		Dictionary<int, E621Post> map = [];
+		progress?.Report((0, ordered.Length));
 
 		for (int i = 0; i < ordered.Length; i += chunkSize) {
 			token?.ThrowIfCancellationRequested();
@@ -171,6 +176,8 @@ public class E621API(ModuleType moduleType) {
 			foreach (E621Post post in posts) {
 				map[post.ID] = post;
 			}
+
+			progress?.Report((Math.Min(i + chunk.Length, ordered.Length), ordered.Length));
 		}
 
 		return ordered.Where(map.ContainsKey).Select(id => map[id]).ToArray();

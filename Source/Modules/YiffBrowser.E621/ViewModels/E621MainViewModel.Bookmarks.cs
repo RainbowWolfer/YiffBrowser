@@ -21,10 +21,34 @@ internal partial class E621MainViewModel {
 		get => GetProperty(() => IsCheckingBookmarkUpdates);
 		private set {
 			if (SetProperty(() => IsCheckingBookmarkUpdates, value)) {
+				RaisePropertyChanged(() => IsBookmarkCheckIndeterminate);
 				checkAllBookmarkUpdatesCommand?.RaiseCanExecuteChanged();
 				checkBookmarkNodeUpdatesCommand?.RaiseCanExecuteChanged();
 			}
 		}
+	}
+
+	public int BookmarkCheckCompletedCount {
+		get => GetProperty(() => BookmarkCheckCompletedCount);
+		private set => SetProperty(() => BookmarkCheckCompletedCount, value);
+	}
+
+	public int BookmarkCheckTotalCount {
+		get => GetProperty(() => BookmarkCheckTotalCount);
+		private set {
+			if (SetProperty(() => BookmarkCheckTotalCount, value)) {
+				RaisePropertyChanged(() => BookmarkCheckMaximum);
+				RaisePropertyChanged(() => IsBookmarkCheckIndeterminate);
+			}
+		}
+	}
+
+	public int BookmarkCheckMaximum => Math.Max(1, BookmarkCheckTotalCount);
+	public bool IsBookmarkCheckIndeterminate => IsCheckingBookmarkUpdates && BookmarkCheckTotalCount <= 0;
+
+	public string BookmarkCheckProgressText {
+		get => GetProperty(() => BookmarkCheckProgressText) ?? string.Empty;
+		private set => SetProperty(() => BookmarkCheckProgressText, value);
 	}
 
 	public bool HasAnyUnreadBookmarks =>
@@ -364,10 +388,23 @@ internal partial class E621MainViewModel {
 		CancelBookmarkUpdatesCheck();
 		CancellationTokenSource cts = new();
 		bookmarkCheckCts = cts;
+		LocalizationService loc = LocalizationService.Instance;
+		BookmarkCheckCompletedCount = 0;
+		BookmarkCheckTotalCount = 0;
+		BookmarkCheckProgressText = loc.GetString(LocKeys.E621_Bookmarks_CheckingStarting);
 		IsCheckingBookmarkUpdates = true;
 
-		LocalizationService loc = LocalizationService.Instance;
 		E621API api = E621API.GetAPI(ViewParameter.ModuleType);
+		Progress<BookmarkUpdateCheckProgress> progress = new(p => {
+			if (!ReferenceEquals(bookmarkCheckCts, cts)) {
+				return;
+			}
+			BookmarkCheckTotalCount = p.TotalGroups;
+			BookmarkCheckCompletedCount = p.CompletedGroups;
+			BookmarkCheckProgressText = p.TotalGroups > 0
+				? loc.Format(LocKeys.E621_Bookmarks_CheckingProgress, p.CompletedGroups, p.TotalGroups)
+				: loc.GetString(LocKeys.E621_Bookmarks_CheckingStarting);
+		});
 
 		try {
 			BookmarkUpdateCheckSummary summary = await BookmarkUpdateTracker.CheckUpdatesAsync(
@@ -379,7 +416,8 @@ internal partial class E621MainViewModel {
 					PageLimit = limit,
 				}, ct),
 				maxConcurrency: 2,
-				token: cts.Token);
+				token: cts.Token,
+				progress: progress);
 
 			if (cts.Token.IsCancellationRequested) {
 				return;
@@ -399,6 +437,9 @@ internal partial class E621MainViewModel {
 			}
 			cts.Dispose();
 			IsCheckingBookmarkUpdates = false;
+			BookmarkCheckCompletedCount = 0;
+			BookmarkCheckTotalCount = 0;
+			BookmarkCheckProgressText = string.Empty;
 			RaiseBookmarkTrackingUi();
 		}
 	}

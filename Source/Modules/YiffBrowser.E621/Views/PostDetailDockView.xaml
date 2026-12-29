@@ -144,6 +144,14 @@
 						</Border>
 					</ScrollViewer>
 
+					<ProgressBar
+						Grid.Row="0"
+						Style="{StaticResource ProgressBarFlat}"
+						Height="2"
+						VerticalAlignment="Top"
+						IsIndeterminate="{Binding IsReloadingDockMetadata}"
+						Visibility="{Binding IsReloadingDockMetadata, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+
 					<!-- Dominant Color Palette -->
 					<Border
 						Grid.Row="1"
@@ -842,7 +850,16 @@
 				Focusable="False"
 				IsEnabled="{Binding CanReloadActiveDockTab}"
 				ToolTip="{Binding ActiveDockReloadToolTip}">
-				<icons:IconView FontSize="12" Icon="ArrowClockwise_Regular"/>
+				<Grid>
+					<icons:IconView FontSize="12" Icon="ArrowClockwise_Regular" Visibility="{Binding IsReloadingDockMetadata, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+					<ProgressBar
+						Style="{StaticResource ProgressBarFlat}"
+						Width="14"
+						Height="3"
+						VerticalAlignment="Center"
+						IsIndeterminate="{Binding IsReloadingDockMetadata}"
+						Visibility="{Binding IsReloadingDockMetadata, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+				</Grid>
 			</Button>
 		</StackPanel>
 	</Grid>

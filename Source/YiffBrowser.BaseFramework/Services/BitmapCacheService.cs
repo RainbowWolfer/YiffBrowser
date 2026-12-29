@@ -41,6 +41,18 @@ public static class BitmapCacheService {
 		return item;
 	}
 
+	/// <summary>
+	/// Returns an already-decoded frozen bitmap from the in-memory pool without allocating
+	/// a new cache entry or triggering any download.
+	/// </summary>
+	public static BitmapSource? TryGetDecodedBitmap(string? url) {
+		if (url.IsBlank() || !Pool.TryGetValue(url, out BitmapCacheItem? item)) {
+			return null;
+		}
+
+		return (BitmapSource?)item.Image ?? item.GifImage?.GetPreviewBitmap();
+	}
+
 	/// <summary>Downloads again, to disk only, for images already decoded while the cache was off.</summary>
 	public static void BackfillDisk() {
 		if (!MediaDiskCache.IsEnabled) {

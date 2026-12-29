@@ -68,8 +68,37 @@ public static class ColorPaletteHelper {
 		return ExtractFromBitmap(bitmap, maxColors, token);
 	}
 
+	public static List<PaletteSwatch> ExtractFromFile(string filePath, int maxColors = 5, CancellationToken token = default) {
+		if (string.IsNullOrWhiteSpace(filePath) || maxColors <= 0 || !File.Exists(filePath)) {
+			return [];
+		}
+
+		using FileStream fs = new(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+		BitmapImage bitmap = new();
+		bitmap.BeginInit();
+		bitmap.CacheOption = BitmapCacheOption.OnLoad;
+		bitmap.DecodePixelWidth = 64;
+		bitmap.StreamSource = fs;
+		bitmap.EndInit();
+		bitmap.Freeze();
+
+		return ExtractFromBitmap(bitmap, maxColors, token);
+	}
+
 	public static List<PaletteSwatch> ExtractFromBitmap(BitmapSource source, int maxColors = 5, CancellationToken token = default) {
-		FormatConvertedBitmap converted = new(source, PixelFormats.Bgra32, null, 0);
+		if (source.PixelWidth <= 0 || source.PixelHeight <= 0 || maxColors <= 0) {
+			return [];
+		}
+
+		BitmapSource working = source;
+		if (source.PixelWidth > 64) {
+			double scale = 64.0 / source.PixelWidth;
+			TransformedBitmap scaled = new(source, new ScaleTransform(scale, scale));
+			scaled.Freeze();
+			working = scaled;
+		}
+
+		FormatConvertedBitmap converted = new(working, PixelFormats.Bgra32, null, 0);
 		int width = converted.PixelWidth;
 		int height = converted.PixelHeight;
 		if (width <= 0 || height <= 0) {

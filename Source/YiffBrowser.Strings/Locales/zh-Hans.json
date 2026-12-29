@@ -1307,6 +1307,8 @@
 			"WatchPoolToolTip": "将此图集存入书签并追踪后续新增页",
 			"CheckUpdatesFoundToast": "在 {1} 个书签中发现 {0} 个新帖子",
 			"CheckUpdatesNoneToast": "已检查 {0} 个书签，暂无新增帖子",
+			"CheckingProgress": "正在检查 {0} / {1}…",
+			"CheckingStarting": "正在检查书签…",
 			"PoolAlreadyBookmarkedToast": "已在追更“{0}”",
 			"Rename": "重命名",
 			"RenameFolderTitle": "重命名文件夹",
@@ -1384,7 +1386,9 @@
 			"CreatedToast": "已创建收藏夹“{0}”",
 			"RenamedToast": "已将收藏夹重命名为“{0}”",
 			"DeletedToast": "已删除收藏夹“{0}”",
-			"FetchingDownloadToast": "正在从“{1}”获取 {0} 个帖子…"
+			"FetchingDownloadToast": "正在从“{1}”获取 {0} 个帖子…",
+			"DownloadingProgress": "正在获取帖子 {0} / {1}…",
+			"DownloadingStarting": "正在准备下载收藏夹…"
 		},
 		"Account": {
 			"Username": "用户名",
@@ -2039,6 +2043,10 @@
 			"ClearCacheSuccessWithSkipped": "已清理 {deleted} 个缓存文件以及内存中未使用的媒体。有 {skipped} 个文件正在使用中无法删除。",
 			"ClearCacheTitle": "媒体缓存",
 			"ClearCacheError": "清理媒体缓存失败",
+			"ClearingCacheProgress": "正在清理缓存… {0} / {1}",
+			"ClearingCacheScanning": "正在扫描缓存文件…",
+			"MigratingCacheProgress": "正在迁移缓存… {0} / {1}",
+			"MigratingCacheScanning": "正在准备迁移缓存…",
 			"MigrateCacheTitle": "迁移媒体缓存？",
 			"MigrateCacheMessage": "媒体缓存文件夹即将变更。\n\n是否将现有缓存迁移至：\n{0}\n\n选“是”会移动现有文件（可能耗时较长）；选“否”则保留旧目录并在新目录重新开始缓存。"
 		},
@@ -2105,7 +2113,9 @@
 			"ImportReplaceWarning": "\n\n所选列表模块（书签 / 标签规则 / 快捷预设）将覆盖替换现有数据。",
 			"ImportConfirmTitle": "确认导入",
 			"ImportConfirmMessage": "确定立即导入所选配置吗？更改将立即生效。{0}",
-			"ImportCompleteTitle": "导入完成"
+			"ImportCompleteTitle": "导入完成",
+			"ExportingStatus": "正在导出设置包…",
+			"ImportingStatus": "正在导入设置包…"
 		},
 		"PackageDialog": {
 			"ExportTitle": "导出设置包",

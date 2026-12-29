@@ -205,7 +205,7 @@ public sealed class NetworkTrafficService : INotifyPropertyChanged, IDisposable 
 
 		if (enableBackgroundTimers) {
 			tickTimer = new Timer(OnTick, null, Timeout.Infinite, Timeout.Infinite);
-			debouncedSave = new DebouncedAction(TimeSpan.FromSeconds(3), SaveNowSafe);
+			debouncedSave = new DebouncedAction(TimeSpan.FromSeconds(3), EnqueueSaveSafe);
 			TranslationSource.Instance.PropertyChanged += OnTranslationChanged;
 		}
 
@@ -361,15 +361,8 @@ public sealed class NetworkTrafficService : INotifyPropertyChanged, IDisposable 
 	}
 
 	public void FlushSave() {
-		if (debouncedSave != null) {
-			try {
-				debouncedSave.Flush();
-			} catch {
-				// Best-effort persistence on shutdown.
-			}
-		} else {
-			SaveNowSafe();
-		}
+		debouncedSave?.Cancel();
+		SaveNowSafe();
 	}
 
 	public long SessionDownloadedBytes {
@@ -627,6 +620,20 @@ public sealed class NetworkTrafficService : INotifyPropertyChanged, IDisposable 
 		}
 	}
 
+	private void EnqueueSaveSafe() {
+		string? path;
+		string json;
+		lock (gate) {
+			path = storageFilePath;
+			if (string.IsNullOrWhiteSpace(path)) {
+				return;
+			}
+			json = JsonConvert.SerializeObject(persistence, Formatting.Indented);
+		}
+
+		BackgroundJsonFileWriter.EnqueueWrite(path, json);
+	}
+
 	private void SaveNowSafe() {
 		string? path;
 		string json;
@@ -639,13 +646,7 @@ public sealed class NetworkTrafficService : INotifyPropertyChanged, IDisposable 
 		}
 
 		try {
-			string? dir = Path.GetDirectoryName(path);
-			if (!string.IsNullOrWhiteSpace(dir)) {
-				Directory.CreateDirectory(dir);
-			}
-			string tmp = $"{path}.{Guid.NewGuid():N}.tmp";
-			File.WriteAllText(tmp, json);
-			File.Move(tmp, path, overwrite: true);
+			BackgroundJsonFileWriter.WriteSynchronously(path, json);
 		} catch {
 			// Best-effort persistence; ignore transient IO errors.
 		}
