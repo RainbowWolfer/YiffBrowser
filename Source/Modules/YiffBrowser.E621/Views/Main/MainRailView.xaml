@@ -77,7 +77,8 @@
 						Height="32"
 						bf:ShortcutUI.ToolTipActionId="Global.OpenTagsPanel"
 						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_TagsPanel}}"
-						Command="{Binding OpenTagsManagementPanelCommand}">
+						Command="{Binding OpenTagsManagementPanelCommand}"
+						CommandParameter="Toggle">
 						<icons:IconView Icon="Manage"/>
 					</Button>
 
@@ -87,7 +88,8 @@
 						Height="32"
 						bf:ShortcutUI.ToolTipActionId="Global.OpenPoolsPanel"
 						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_PoolsPanel}}"
-						Command="{Binding OpenPoolsPanelCommand}">
+						Command="{Binding OpenPoolsPanelCommand}"
+						CommandParameter="Toggle">
 						<icons:IconView Icon="Tag_Regular"/>
 					</Button>
 
@@ -97,7 +99,8 @@
 						Height="32"
 						bf:ShortcutUI.ToolTipActionId="Global.OpenSearchHistoryPanel"
 						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_SearchHistoryPanel}}"
-						Command="{Binding OpenSearchHistoryPanelCommand}">
+						Command="{Binding OpenSearchHistoryPanelCommand}"
+						CommandParameter="Toggle">
 						<icons:IconView Icon="History_Regular"/>
 					</Button>
 
@@ -107,7 +110,8 @@
 						Height="32"
 						bf:ShortcutUI.ToolTipActionId="Global.OpenClosedTabsPanel"
 						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_ClosedTabsPanel}}"
-						Command="{Binding OpenClosedTabsPanelCommand}">
+						Command="{Binding OpenClosedTabsPanelCommand}"
+						CommandParameter="Toggle">
 						<icons:IconView Icon="ArrowUndo_Regular"/>
 					</Button>
 
@@ -118,7 +122,8 @@
 						Height="32"
 						bf:ShortcutUI.ToolTipActionId="Global.OpenCollectionsPanel"
 						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_CollectionsPanel}}"
-						Command="{Binding OpenCollectionsPanelCommand}">
+						Command="{Binding OpenCollectionsPanelCommand}"
+						CommandParameter="Toggle">
 						<icons:IconView Icon="Bookmark_Regular"/>
 					</Button>
 
@@ -130,7 +135,8 @@
 						Height="32"
 						bf:ShortcutUI.ToolTipActionId="Global.OpenViewedHistoryPanel"
 						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_ViewedHistoryPanel}}"
-						Command="{Binding OpenViewedHistoryPanelCommand}">
+						Command="{Binding OpenViewedHistoryPanelCommand}"
+						CommandParameter="Toggle">
 						<icons:IconView Icon="EyeOpen"/>
 					</Button>
 

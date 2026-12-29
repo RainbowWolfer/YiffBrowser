@@ -519,6 +519,7 @@
 			"IsChildPost": "子帖子 (Child)",
 			"IsParentPost": "父帖子 (Parent)",
 			"Placeholder": "在此输入搜索标签...",
+			"IdleHint": "在左侧输入标签以获取自动补全建议",
 			"Pools": "图集 (Pools)",
 			"Sets": "合集 (Sets)"
 		},
@@ -1248,6 +1249,8 @@
 			"SearchName": "搜索名称",
 			"Pools": "图集 (Pools)",
 			"Sets": "合集 (Sets)",
+			"EmptyPools": "未找到匹配的图集",
+			"EmptySets": "未找到匹配的合集",
 			"ColName": "名称",
 			"ColShortname": "短名称",
 			"ColPosts": "帖子数",
@@ -1283,10 +1286,15 @@
 			"ColContent": "搜索内容",
 			"ColAction": "操作",
 			"Search": "搜索",
+			"EmptyTitle": "暂无搜索记录",
 			"DeleteSelected": "删除所选",
 			"DeleteConfirm": "确定删除选中的 {0} 条搜索记录？"
 		},
 		"ClosedTabsPanel": {
+			"SearchPlaceholder": "筛选已关闭标签页…",
+			"ClearAll": "清空全部",
+			"ClearConfirmFormat": "确定清空全部 {0} 条已关闭标签页记录吗？",
+			"EmptyTitle": "暂无已关闭的标签页",
 			"ColClosedAt": "关闭时间",
 			"ColTabs": "数量",
 			"ColClosedTabs": "已关闭的标签页",

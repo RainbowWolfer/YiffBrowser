@@ -55,10 +55,41 @@
 
 		<Border Grid.Row="0">
 			<DockPanel>
-				<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}" Margin="4">
-					<Button Command="{Binding RefreshCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_Refresh}}">
-						<icons:IconView Icon="ArrowClockwise_Regular"/>
-					</Button>
+				<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}" Margin="4" DockPanel.Dock="Left">
+					<TextBox
+						x:Name="FilterSearchBox"
+						AutomationProperties.AutomationId="ClosedTabsFilterBox"
+						Style="{StaticResource TextBoxExtend}"
+						Width="240"
+						hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_ClosedTabsPanel_SearchPlaceholder}}"
+						hc:InfoElement.ShowClearButton="True"
+						Text="{Binding FilterQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+
+					<Grid>
+						<Button
+							x:Name="ClearClosedTabsButton"
+							IsEnabled="{Binding HasAnyClosedTabs}"
+							ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_ClosedTabsPanel_ClearAll}}">
+							<bf:HorizontalIconText IconName="Delete_Regular" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.E621_ClosedTabsPanel_ClearAll}}"/>
+						</Button>
+
+						<wpf:ButtonPopup Placement="Bottom" SourceButton="{Binding ElementName=ClearClosedTabsButton}" StaysOpen="False" VerticalOffset="6">
+							<Border Style="{DynamicResource ButtonPopupBorder}" MaxWidth="280" Padding="12,10">
+								<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
+									<TextBlock
+										FontSize="12"
+										Text="{Binding ClearConfirmText}"
+										TextWrapping="Wrap"/>
+									<Button
+										Style="{StaticResource ButtonDanger}"
+										HorizontalAlignment="Stretch"
+										bf:ButtonPopupExtension.CloseOnClick="True"
+										Command="{Binding ClearAllCommand}"
+										Content="{loc:Tr Key={x:Static str:LocKeys.Common_Confirm}}"/>
+								</wpf:SpacingStackPanel>
+							</Border>
+						</wpf:ButtonPopup>
+					</Grid>
 				</wpf:SpacingStackPanel>
 
 				<bf:PaginationEx
@@ -72,21 +103,25 @@
 		</Border>
 
 		<Border Grid.Row="1">
-			<DataGrid
-				Style="{StaticResource DataGrid.Custom}"
-				Margin="4"
-				wpf:DataGridExtension.CanUnselectAllWidthEscape="True"
-				wpf:DataGridExtension.CanUnselectAllWithBlankArea="True"
-				AutoGenerateColumns="False"
-				IsReadOnly="True"
-				SelectionMode="Single"
-				SelectionUnit="FullRow"
-				ItemsSource="{Binding RecordList}"
-				d:ItemsSource="{d:SampleData ItemCount=8}">
+			<Grid>
+				<DataGrid
+					Style="{StaticResource DataGrid.Custom}"
+					Margin="4"
+					wpf:DataGridExtension.CanUnselectAllWidthEscape="True"
+					wpf:DataGridExtension.CanUnselectAllWithBlankArea="True"
+					AutoGenerateColumns="False"
+					IsReadOnly="True"
+					SelectionMode="Single"
+					SelectionUnit="FullRow"
+					Visibility="{Binding HasRecords, Converter={StaticResource Boolean2VisibilityConverter}}"
+					ItemsSource="{Binding RecordList}"
+					d:ItemsSource="{d:SampleData ItemCount=8}">
 
-				<DataGrid.RowStyle>
-					<Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridRow.Custom}">
-						<Setter Property="ContextMenu">
+					<DataGrid.RowStyle>
+						<Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridRow.Custom}">
+							<Setter Property="wpf:ControlExtension.MouseDoubleClickCommand" Value="{StaticResource RestoreBatchCommand}"/>
+							<Setter Property="wpf:ControlExtension.MouseDoubleClickCommandParameter" Value="{Binding}"/>
+							<Setter Property="ContextMenu">
 							<Setter.Value>
 								<ContextMenu>
 									<MenuItem
@@ -125,7 +160,8 @@
 													<Button
 														Style="{StaticResource ClosedTabLinkButton}"
 														bf:ButtonExtension.SetPreviewClick="True"
-														Click="ClosedTabLink_Click"
+														Command="{StaticResource OpenClosedTabCommand}"
+														CommandParameter="{Binding}"
 														ToolTip="{Binding Text}">
 														<Button.Content>
 															<TextBlock Text="{Binding Text}"/>
@@ -184,7 +220,26 @@
 						</DataGridTemplateColumn.CellTemplate>
 					</DataGridTemplateColumn>
 				</DataGrid.Columns>
-			</DataGrid>
+				</DataGrid>
+
+				<StackPanel
+					HorizontalAlignment="Center"
+					VerticalAlignment="Center"
+					IsHitTestVisible="False"
+					Visibility="{Binding HasRecords, Converter={StaticResource Boolean2VisibilityReConverter}}">
+					<icons:IconView
+						HorizontalAlignment="Center"
+						FontSize="26"
+						Icon="ArrowUndo_Regular"
+						Opacity="0.4"/>
+					<TextBlock
+						Margin="0,8,0,0"
+						HorizontalAlignment="Center"
+						FontSize="14"
+						Opacity="0.68"
+						Text="{loc:Tr Key={x:Static str:LocKeys.E621_ClosedTabsPanel_EmptyTitle}}"/>
+				</StackPanel>
+			</Grid>
 		</Border>
 	</Grid>
 

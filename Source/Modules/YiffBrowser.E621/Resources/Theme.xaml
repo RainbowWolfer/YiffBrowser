@@ -1723,7 +1723,18 @@
 							<RowDefinition Name="RowDefinition1" Height="*"/>
 						</Grid.RowDefinitions>
 						<Grid Name="headerPanel" Grid.Row="0" Margin="0">
-							<TabPanel Margin="0,0,30,0" Background="Transparent" IsItemsHost="true"/>
+							<c:ScrollViewerEx
+								Margin="0,0,32,0"
+								Padding="0"
+								wpf:ScrollViewerExtension.DefaultWheelScrollHorizontally="True"
+								Background="Transparent"
+								HorizontalScrollBarVisibility="Hidden"
+								IsInertiaEnabled="True"
+								PanningMode="HorizontalOnly"
+								Stylus.IsFlicksEnabled="False"
+								VerticalScrollBarVisibility="Disabled">
+								<StackPanel Background="Transparent" IsItemsHost="true" Orientation="Horizontal"/>
+							</c:ScrollViewerEx>
 						</Grid>
 						<Border Name="contentPanel"
 							Grid.Row="1"

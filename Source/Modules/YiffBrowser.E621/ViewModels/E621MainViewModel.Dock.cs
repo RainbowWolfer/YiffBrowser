@@ -32,12 +32,22 @@ internal partial class E621MainViewModel {
 		}
 	}
 
-	private DelegateCommand? openTagsManagementPanelCommand;
-	public IDelegateCommand OpenTagsManagementPanelCommand => openTagsManagementPanelCommand ??= new(OpenTagsManagementPanel);
-	private void OpenTagsManagementPanel() {
-		SelectedDockPanelItem = DockPanelManager.ShowSingle<TagsManagementPanelItem>();
+	private void ToggleOrShowDockPanel<TPanel>(bool allowToggle) where TPanel : class, IDockPanel, new() {
+		if (allowToggle
+			&& DockPanelManager.DockPanels.OfType<TPanel>().FirstOrDefault() is { } existing
+			&& ReferenceEquals(SelectedDockPanelItem, existing)
+			&& !EffectiveIsDockPanelCollapsed) {
+			CollapseDockPanel();
+			return;
+		}
+
+		SelectedDockPanelItem = DockPanelManager.ShowSingle<TPanel>();
 		RevealDockPanelForUserAction();
 	}
+
+	private DelegateCommand<object?>? openTagsManagementPanelCommand;
+	public IDelegateCommand OpenTagsManagementPanelCommand => openTagsManagementPanelCommand ??= new(param =>
+		ToggleOrShowDockPanel<TagsManagementPanelItem>(allowToggle: Equals(param, "Toggle")));
 
 	public void ShowTagsManagementHighlight(string? groupId = null, string? ruleId = null) {
 		TagsManagementPanelItem panel = DockPanelManager.ShowSingle<TagsManagementPanelItem>();
@@ -146,20 +156,38 @@ internal partial class E621MainViewModel {
 		}
 	}
 
-	private DelegateCommand? openPoolsPanelCommand;
-	public IDelegateCommand OpenPoolsPanelCommand => openPoolsPanelCommand ??= new(() => ShowPoolsPanel());
+	private DelegateCommand<object?>? openPoolsPanelCommand;
+	public IDelegateCommand OpenPoolsPanelCommand => openPoolsPanelCommand ??= new(param => {
+		if (Equals(param, "Toggle")) {
+			ToggleOrShowDockPanel<PoolsPanelItem>(allowToggle: true);
+		} else {
+			ShowPoolsPanel();
+		}
+	});
 
-	private DelegateCommand? openSearchHistoryPanelCommand;
-	public IDelegateCommand OpenSearchHistoryPanelCommand => openSearchHistoryPanelCommand ??= new(ShowSearchHistoryPanel);
+	private DelegateCommand<object?>? openSearchHistoryPanelCommand;
+	public IDelegateCommand OpenSearchHistoryPanelCommand => openSearchHistoryPanelCommand ??= new(param => {
+		if (Equals(param, "Toggle")
+			&& DockPanelManager.DockPanels.OfType<SearchHistoryPanelItem>().FirstOrDefault() is { } existing
+			&& ReferenceEquals(SelectedDockPanelItem, existing)
+			&& !EffectiveIsDockPanelCollapsed) {
+			CollapseDockPanel();
+			return;
+		}
+		ShowSearchHistoryPanel();
+	});
 
-	private DelegateCommand? openClosedTabsPanelCommand;
-	public IDelegateCommand OpenClosedTabsPanelCommand => openClosedTabsPanelCommand ??= new(ShowClosedTabsPanel);
+	private DelegateCommand<object?>? openClosedTabsPanelCommand;
+	public IDelegateCommand OpenClosedTabsPanelCommand => openClosedTabsPanelCommand ??= new(param =>
+		ToggleOrShowDockPanel<ClosedTabsPanelItem>(allowToggle: Equals(param, "Toggle")));
 
-	private DelegateCommand? openCollectionsPanelCommand;
-	public IDelegateCommand OpenCollectionsPanelCommand => openCollectionsPanelCommand ??= new(ShowCollectionsPanel);
+	private DelegateCommand<object?>? openCollectionsPanelCommand;
+	public IDelegateCommand OpenCollectionsPanelCommand => openCollectionsPanelCommand ??= new(param =>
+		ToggleOrShowDockPanel<CollectionsPanelItem>(allowToggle: Equals(param, "Toggle")));
 
-	private DelegateCommand? openViewedHistoryPanelCommand;
-	public IDelegateCommand OpenViewedHistoryPanelCommand => openViewedHistoryPanelCommand ??= new(ShowViewedHistoryPanel);
+	private DelegateCommand<object?>? openViewedHistoryPanelCommand;
+	public IDelegateCommand OpenViewedHistoryPanelCommand => openViewedHistoryPanelCommand ??= new(param =>
+		ToggleOrShowDockPanel<ViewedHistoryPanelItem>(allowToggle: Equals(param, "Toggle")));
 
 
 	private DelegateCommand? collapseDockPanelCommand;

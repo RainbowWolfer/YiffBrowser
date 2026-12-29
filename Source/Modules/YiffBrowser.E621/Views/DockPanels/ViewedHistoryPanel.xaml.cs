@@ -18,6 +18,8 @@ using YiffBrowser.Strings;
 namespace YiffBrowser.E621.Views.DockPanels;
 
 public partial class ViewedHistoryPanel : UserControl {
+	private ViewedHistoryRowItem? leftDownTarget;
+	private Point leftDownPoint;
 	private ViewedHistoryRowItem? middleDownTarget;
 
 	public ViewedHistoryPanel() => InitializeComponent();
@@ -26,10 +28,29 @@ public partial class ViewedHistoryPanel : UserControl {
 		source != null && ViewHelper.FindVisualParent<Button>(source) != null;
 
 	private void HistoryCard_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
-		if (e.ClickCount == 2
-			&& !IsInsideButton(e.OriginalSource as DependencyObject)
+		leftDownTarget = null;
+		if (!IsInsideButton(e.OriginalSource as DependencyObject)
+			&& sender is FrameworkElement { DataContext: ViewedHistoryRowItem item }) {
+			leftDownTarget = item;
+			leftDownPoint = e.GetPosition(this);
+		}
+	}
+
+	private void HistoryCard_MouseLeftButtonUp(object sender, MouseButtonEventArgs e) {
+		ViewedHistoryRowItem? candidate = leftDownTarget;
+		leftDownTarget = null;
+		if (candidate == null || IsInsideButton(e.OriginalSource as DependencyObject)) {
+			return;
+		}
+
+		Point upPoint = e.GetPosition(this);
+		if (Math.Abs(upPoint.X - leftDownPoint.X) >= 6 || Math.Abs(upPoint.Y - leftDownPoint.Y) >= 6) {
+			return;
+		}
+
+		if (sender is FrameworkElement { DataContext: ViewedHistoryRowItem item }
+			&& ReferenceEquals(candidate, item)
 			&& DataContext is ViewedHistoryPanelViewModel vm
-			&& sender is FrameworkElement { DataContext: ViewedHistoryRowItem item }
 			&& vm.OpenPostCommand.CanExecute(item)) {
 			vm.OpenPostCommand.Execute(item);
 			e.Handled = true;

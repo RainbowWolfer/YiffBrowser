@@ -655,6 +655,16 @@ internal partial class E621MainViewModel {
 
 	public List<ClosedTabGridRow> GetClosedTabGridRows() => recentClosedBatches.Select(batch => new ClosedTabGridRow(batch)).ToList();
 
+	public int ClearClosedTabs() {
+		int cleared = recentClosedBatches.Count;
+		if (cleared == 0) {
+			return 0;
+		}
+		recentClosedBatches.Clear();
+		NotifyClosedTabsChanged(persist: true);
+		return cleared;
+	}
+
 	private void NotifyClosedTabsChanged(bool persist) {
 		RebuildRecentClosedMenu();
 		if (persist) {

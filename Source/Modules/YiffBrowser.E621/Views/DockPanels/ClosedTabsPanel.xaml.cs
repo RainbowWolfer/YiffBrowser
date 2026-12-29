@@ -16,17 +16,6 @@ namespace YiffBrowser.E621.Views.DockPanels;
 
 public partial class ClosedTabsPanel : UserControl {
 	public ClosedTabsPanel() => InitializeComponent();
-
-	private void ClosedTabLink_Click(object sender, RoutedEventArgs e) {
-		if (sender is not FrameworkElement element || element.ContextMenu is not { } menu) {
-			return;
-		}
-
-		menu.PlacementTarget = element;
-		menu.Placement = PlacementMode.Bottom;
-		menu.IsOpen = true;
-		e.Handled = true;
-	}
 }
 
 [DockPanelID(nameof(ClosedTabsPanelItem), remainInstance: true)]
@@ -47,6 +36,27 @@ internal class ClosedTabsPanelItem : DockPanelItemBase<ClosedTabsPanel> {
 internal class ClosedTabsPanelViewModel : DockPanelViewModelBase<ClosedTabsPanelItem> {
 
 	public ObservableCollection<ClosedTabGridRow> RecordList { get; } = [];
+
+	public string FilterQuery {
+		get => GetProperty(() => FilterQuery) ?? string.Empty;
+		set {
+			string next = value ?? string.Empty;
+			if (SetProperty(() => FilterQuery, next)) {
+				if (PageIndex != 1) {
+					SetProperty(() => PageIndex, 1);
+				}
+				Refresh();
+			}
+		}
+	}
+
+	public bool HasAnyClosedTabs { get; private set; }
+	public bool HasRecords => RecordList.Count > 0;
+	public string ClearConfirmText => LocalizationService.Instance.Format(
+		LocKeys.E621_ClosedTabsPanel_ClearConfirmFormat,
+		totalUnfilteredCount);
+
+	private int totalUnfilteredCount;
 
 	public int MaxPageCount {
 		get => GetProperty(() => MaxPageCount);
@@ -91,6 +101,7 @@ internal class ClosedTabsPanelViewModel : DockPanelViewModelBase<ClosedTabsPanel
 		foreach (ClosedTabGridRow row in RecordList) {
 			row.RefreshLocalization();
 		}
+		RaisePropertyChanged(() => ClearConfirmText);
 	}
 
 	private void EnsureListening() {
@@ -110,6 +121,17 @@ internal class ClosedTabsPanelViewModel : DockPanelViewModelBase<ClosedTabsPanel
 		EnsureListening();
 
 		List<ClosedTabGridRow> allRows = MainViewModel.GetClosedTabGridRows();
+		totalUnfilteredCount = allRows.Count;
+		HasAnyClosedTabs = totalUnfilteredCount > 0;
+
+		string query = FilterQuery.Trim();
+		if (query.Length > 0) {
+			allRows = allRows
+				.Where(r => r.Summary.Contains(query, StringComparison.OrdinalIgnoreCase)
+					|| r.Links.Any(l => l.Text.Contains(query, StringComparison.OrdinalIgnoreCase)))
+				.ToList();
+		}
+
 		int total = allRows.Count;
 		MaxPageCount = Math.Max(1, (int)Math.Ceiling(total / (double)PageSize));
 
@@ -120,7 +142,16 @@ internal class ClosedTabsPanelViewModel : DockPanelViewModelBase<ClosedTabsPanel
 
 		RecordList.Clear();
 		RecordList.AddRange(allRows.Skip((page - 1) * PageSize).Take(PageSize));
+		RaisePropertyChanged(() => HasAnyClosedTabs);
+		RaisePropertyChanged(() => HasRecords);
+		RaisePropertyChanged(() => ClearConfirmText);
+		clearAllCommand?.RaiseCanExecuteChanged();
 	}
+
+	private DelegateCommand? clearAllCommand;
+	public IDelegateCommand ClearAllCommand => clearAllCommand ??= new(() => {
+		MainViewModel.ClearClosedTabs();
+	}, () => HasAnyClosedTabs);
 
 	private DelegateCommand<ClosedTabGridRow>? restoreBatchCommand;
 	public IDelegateCommand RestoreBatchCommand => restoreBatchCommand ??= new(RestoreBatch, CanRestoreBatch);

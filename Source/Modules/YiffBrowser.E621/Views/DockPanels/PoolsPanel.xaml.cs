@@ -59,11 +59,36 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 		set {
 			int previous = GetProperty(() => SelectedCatalog);
 			SetProperty(() => SelectedCatalog, value);
+			RaisePropertyChanged(() => IsPoolsCatalog);
+			RaisePropertyChanged(() => IsSetsCatalog);
+			RaisePropertyChanged(() => IsPoolsEmpty);
+			RaisePropertyChanged(() => IsSetsEmpty);
 			if (previous != value) {
 				ResetToFirstPageAndLoad();
 			}
 		}
 	}
+
+	public bool IsPoolsCatalog {
+		get => SelectedCatalog == 0;
+		set {
+			if (value && SelectedCatalog != 0) {
+				SelectedCatalog = 0;
+			}
+		}
+	}
+
+	public bool IsSetsCatalog {
+		get => SelectedCatalog == 1;
+		set {
+			if (value && SelectedCatalog != 1) {
+				SelectedCatalog = 1;
+			}
+		}
+	}
+
+	public bool IsPoolsEmpty => IsPoolsCatalog && !LoadingStatus.ShowLoading && Pools.Count == 0;
+	public bool IsSetsEmpty => IsSetsCatalog && !LoadingStatus.ShowLoading && Sets.Count == 0;
 
 	public string SearchCondition {
 		get => GetProperty(() => SearchCondition) ?? string.Empty;
@@ -113,6 +138,8 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 		E621API api = E621API.GetAPI(ViewParameter.ModuleType);
 
 		LoadingStatus.Initialize("Loading");
+		RaisePropertyChanged(() => IsPoolsEmpty);
+		RaisePropertyChanged(() => IsSetsEmpty);
 		try {
 			if (catalog == 0) {
 				E621Pool[] items = await api.GetPoolsAsync(query, page, PageSize, token);
@@ -135,10 +162,14 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 			}
 
 			LoadingStatus.Done();
+			RaisePropertyChanged(() => IsPoolsEmpty);
+			RaisePropertyChanged(() => IsSetsEmpty);
 		} catch (OperationCanceledException) {
 		} catch (Exception ex) {
 			if (version == loadVersion && !token.IsCancellationRequested) {
 				LoadingStatus.ErrorClose(ex);
+				RaisePropertyChanged(() => IsPoolsEmpty);
+				RaisePropertyChanged(() => IsSetsEmpty);
 			}
 		}
 	}

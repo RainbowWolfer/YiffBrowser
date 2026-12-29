@@ -46,11 +46,17 @@
 
 					<hc:SearchBar
 						Style="{StaticResource SearchBarPlus}"
-						Width="280"
+						Width="260"
 						hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_SearchHistory_SearchContent}}"
 						hc:InfoElement.ShowClearButton="True"
 						Command="{Binding SearchCommand}"
 						Text="{Binding SearchCondition, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"/>
+
+					<Button
+						Command="{Binding DeleteSelectedCommand}"
+						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_SearchHistory_DeleteSelected}}">
+						<bf:HorizontalIconText IconName="Delete_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_SearchHistory_DeleteSelected}}"/>
+					</Button>
 
 				</wpf:SpacingStackPanel>
 
@@ -141,6 +147,8 @@
 
 					<DataGrid.RowStyle>
 						<Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridRow.Custom}">
+							<Setter Property="wpf:ControlExtension.MouseDoubleClickCommand" Value="{StaticResource SearchRecordCommand}"/>
+							<Setter Property="wpf:ControlExtension.MouseDoubleClickCommandParameter" Value="{Binding}"/>
 							<Setter Property="ContextMenu">
 								<Setter.Value>
 									<ContextMenu>
@@ -164,6 +172,24 @@
 
 				</DataGrid>
 
+				<StackPanel
+					HorizontalAlignment="Center"
+					VerticalAlignment="Center"
+					IsHitTestVisible="False"
+					Visibility="{Binding IsEmptyResult, Converter={StaticResource Boolean2VisibilityConverter}}">
+					<icons:IconView
+						HorizontalAlignment="Center"
+						FontSize="26"
+						Icon="History_Regular"
+						Opacity="0.4"/>
+					<TextBlock
+						Margin="0,8,0,0"
+						HorizontalAlignment="Center"
+						FontSize="14"
+						Opacity="0.68"
+						Text="{loc:Tr Key={x:Static str:LocKeys.E621_SearchHistory_EmptyTitle}}"/>
+				</StackPanel>
+
 				<Border HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
 					<ProgressBar Width="150" Height="8" IsIndeterminate="{Binding LoadingStatus.ShowLoading}"/>
 				</Border>
@@ -184,12 +210,17 @@
 						<b:TypedUIObjectService Name="DeleteConfirmPopupService"/>
 					</dxmvvm:Interaction.Behaviors>
 
-					<Border Style="{DynamicResource ButtonPopupBorder}">
-						<StackPanel Margin="4">
+					<Border Style="{DynamicResource ButtonPopupBorder}" Padding="10,8">
+						<StackPanel>
 							<TextBlock Text="{loc:TrFmt Key={x:Static str:LocKeys.E621_SearchHistory_DeleteConfirm}, Arg0={Binding RecordListToBeDeleted.Count}}"/>
-							<Button Margin="0,8,0,0" HorizontalAlignment="Stretch" Command="{StaticResource ConfirmDeleteCommand}">
-								<TextBlock Foreground="{DynamicResource DangerBrush}" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Confirm}}"/>
-							</Button>
+							<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}" Margin="0,10,0,0" HorizontalAlignment="Right">
+								<Button MinWidth="72" Command="{Binding CancelDeleteCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.Common_Cancel}}"/>
+								<Button
+									Style="{StaticResource ButtonDanger}"
+									MinWidth="76"
+									Command="{StaticResource ConfirmDeleteCommand}"
+									Content="{loc:Tr Key={x:Static str:LocKeys.Common_Confirm}}"/>
+							</wpf:SpacingStackPanel>
 						</StackPanel>
 					</Border>
 				</wpf:CustomPopup>

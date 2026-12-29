@@ -21,6 +21,34 @@
 	<UserControl.Resources>
 		<wpf:CommandProxy x:Key="OpenPoolCommand" Command="{Binding OpenPoolCommand}"/>
 		<wpf:CommandProxy x:Key="OpenSetCommand" Command="{Binding OpenSetCommand}"/>
+		<Style x:Key="CatalogSegmentButtonStyle" TargetType="RadioButton">
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+			<Setter Property="FontSize" Value="12"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+			<Setter Property="Padding" Value="12,4"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="RadioButton">
+						<Border x:Name="SegBorder"
+							Padding="{TemplateBinding Padding}"
+							Background="Transparent"
+							CornerRadius="4">
+							<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+						</Border>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="SegBorder" Property="Background" Value="{DynamicResource ThirdlyRegionBrush}"/>
+							</Trigger>
+							<Trigger Property="IsChecked" Value="True">
+								<Setter TargetName="SegBorder" Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+								<Setter Property="Foreground" Value="{DynamicResource TextIconBrush}"/>
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
 	</UserControl.Resources>
 
 	<Grid Margin="4">
@@ -31,7 +59,27 @@
 
 		<Border Grid.Row="0">
 			<DockPanel>
-				<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}" Margin="4">
+				<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}" Margin="4" DockPanel.Dock="Left">
+					<Border
+						Padding="2"
+						BorderThickness="1"
+						BorderBrush="{DynamicResource BorderBrush}"
+						Background="{DynamicResource SecondaryRegionBrush}"
+						CornerRadius="6">
+						<StackPanel Orientation="Horizontal">
+							<RadioButton
+								Style="{StaticResource CatalogSegmentButtonStyle}"
+								Content="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_Pools}}"
+								GroupName="PoolsCatalogGroup"
+								IsChecked="{Binding IsPoolsCatalog, Mode=TwoWay}"/>
+							<RadioButton
+								Style="{StaticResource CatalogSegmentButtonStyle}"
+								Content="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_Sets}}"
+								GroupName="PoolsCatalogGroup"
+								IsChecked="{Binding IsSetsCatalog, Mode=TwoWay}"/>
+						</StackPanel>
+					</Border>
+
 					<Button Command="{Binding RefreshCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_Refresh}}">
 						<icons:IconView Icon="ArrowClockwise_Regular"/>
 					</Button>
@@ -57,95 +105,110 @@
 
 		<Border Grid.Row="1">
 			<Grid>
-				<TabControl SelectedIndex="{Binding SelectedCatalog, Mode=TwoWay}">
-					<TabItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_Pools}}">
-						<DataGrid
-							Style="{StaticResource DataGrid.Custom}"
-							Margin="4"
-							wpf:DataGridExtension.CanUnselectAllWidthEscape="True"
-							wpf:DataGridExtension.CanUnselectAllWithBlankArea="True"
-							AutoGenerateColumns="False"
-							IsReadOnly="True"
-							SelectionMode="Single"
-							SelectionUnit="FullRow"
-							ItemsSource="{Binding Pools}"
-							d:ItemsSource="{d:SampleData ItemCount=8}">
-							<DataGrid.RowStyle>
-								<Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridRow.Custom}">
-									<Setter Property="wpf:ControlExtension.MouseDoubleClickCommand" Value="{StaticResource OpenPoolCommand}"/>
-									<Setter Property="wpf:ControlExtension.MouseDoubleClickCommandParameter" Value="{Binding}"/>
-								</Style>
-							</DataGrid.RowStyle>
-							<DataGrid.Columns>
-								<DataGridTextColumn Width="*" Binding="{Binding DisplayName}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColName}}"/>
-								<DataGridTextColumn Width="Auto" MinWidth="80" Binding="{Binding PostCount}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColPosts}}"/>
-								<DataGridTextColumn Width="Auto" MinWidth="140" Binding="{Binding CreatorName}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColCreator}}"/>
-								<DataGridTextColumn Width="Auto" MinWidth="175" Binding="{Binding UpdatedAt, StringFormat=G}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColUpdated}}"/>
-								<DataGridTemplateColumn Width="Auto" MinWidth="90" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColAction}}">
-									<DataGridTemplateColumn.CellTemplate>
-										<DataTemplate>
-											<Button
-												Margin="0,0,6,0"
-												Padding="2,0"
-												BorderThickness="0"
-												bf:ButtonExtension.SetPreviewClick="True"
-												Background="Transparent"
-												Command="{StaticResource OpenPoolCommand}"
-												CommandParameter="{Binding}">
-												<bf:HorizontalIconText IconName="Open_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
-											</Button>
-										</DataTemplate>
-									</DataGridTemplateColumn.CellTemplate>
-								</DataGridTemplateColumn>
-							</DataGrid.Columns>
-						</DataGrid>
-					</TabItem>
-					<TabItem Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_Sets}}">
-						<DataGrid
-							Style="{StaticResource DataGrid.Custom}"
-							Margin="4"
-							wpf:DataGridExtension.CanUnselectAllWidthEscape="True"
-							wpf:DataGridExtension.CanUnselectAllWithBlankArea="True"
-							AutoGenerateColumns="False"
-							IsReadOnly="True"
-							SelectionMode="Single"
-							SelectionUnit="FullRow"
-							ItemsSource="{Binding Sets}"
-							d:ItemsSource="{d:SampleData ItemCount=8}">
-							<DataGrid.RowStyle>
-								<Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridRow.Custom}">
-									<Setter Property="wpf:ControlExtension.MouseDoubleClickCommand" Value="{StaticResource OpenSetCommand}"/>
-									<Setter Property="wpf:ControlExtension.MouseDoubleClickCommandParameter" Value="{Binding}"/>
-								</Style>
-							</DataGrid.RowStyle>
-							<DataGrid.Columns>
-								<DataGridTextColumn Width="*" Binding="{Binding DisplayName}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColName}}"/>
-								<DataGridTextColumn Width="Auto" MinWidth="160" Binding="{Binding ShortName}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColShortname}}"/>
-								<DataGridTextColumn Width="Auto" MinWidth="80" Binding="{Binding PostCount}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColPosts}}"/>
-								<DataGridTextColumn Width="Auto" MinWidth="140" Binding="{Binding CreatorName}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColCreator}}"/>
-								<DataGridTemplateColumn Width="Auto" MinWidth="90" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColAction}}">
-									<DataGridTemplateColumn.CellTemplate>
-										<DataTemplate>
-											<Button
-												Margin="0,0,6,0"
-												Padding="2,0"
-												BorderThickness="0"
-												bf:ButtonExtension.SetPreviewClick="True"
-												Background="Transparent"
-												Command="{StaticResource OpenSetCommand}"
-												CommandParameter="{Binding}">
-												<bf:HorizontalIconText IconName="Open_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
-											</Button>
-										</DataTemplate>
-									</DataGridTemplateColumn.CellTemplate>
-								</DataGridTemplateColumn>
-							</DataGrid.Columns>
-						</DataGrid>
-					</TabItem>
-				</TabControl>
+				<DataGrid
+					Style="{StaticResource DataGrid.Custom}"
+					Margin="4"
+					wpf:DataGridExtension.CanUnselectAllWidthEscape="True"
+					wpf:DataGridExtension.CanUnselectAllWithBlankArea="True"
+					AutoGenerateColumns="False"
+					IsReadOnly="True"
+					SelectionMode="Single"
+					SelectionUnit="FullRow"
+					Visibility="{Binding IsPoolsCatalog, Converter={StaticResource Boolean2VisibilityConverter}}"
+					ItemsSource="{Binding Pools}"
+					d:ItemsSource="{d:SampleData ItemCount=8}">
+					<DataGrid.RowStyle>
+						<Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridRow.Custom}">
+							<Setter Property="wpf:ControlExtension.MouseDoubleClickCommand" Value="{StaticResource OpenPoolCommand}"/>
+							<Setter Property="wpf:ControlExtension.MouseDoubleClickCommandParameter" Value="{Binding}"/>
+						</Style>
+					</DataGrid.RowStyle>
+					<DataGrid.Columns>
+						<DataGridTextColumn Width="*" Binding="{Binding DisplayName}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColName}}"/>
+						<DataGridTextColumn Width="Auto" MinWidth="80" Binding="{Binding PostCount}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColPosts}}"/>
+						<DataGridTextColumn Width="Auto" MinWidth="140" Binding="{Binding CreatorName}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColCreator}}"/>
+						<DataGridTextColumn Width="Auto" MinWidth="175" Binding="{Binding UpdatedAt, StringFormat=G}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColUpdated}}"/>
+						<DataGridTemplateColumn Width="Auto" MinWidth="90" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColAction}}">
+							<DataGridTemplateColumn.CellTemplate>
+								<DataTemplate>
+									<Button
+										Margin="0,0,6,0"
+										Padding="2,0"
+										BorderThickness="0"
+										bf:ButtonExtension.SetPreviewClick="True"
+										Background="Transparent"
+										Command="{StaticResource OpenPoolCommand}"
+										CommandParameter="{Binding}">
+										<bf:HorizontalIconText IconName="Open_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
+									</Button>
+								</DataTemplate>
+							</DataGridTemplateColumn.CellTemplate>
+						</DataGridTemplateColumn>
+					</DataGrid.Columns>
+				</DataGrid>
+
+				<DataGrid
+					Style="{StaticResource DataGrid.Custom}"
+					Margin="4"
+					wpf:DataGridExtension.CanUnselectAllWidthEscape="True"
+					wpf:DataGridExtension.CanUnselectAllWithBlankArea="True"
+					AutoGenerateColumns="False"
+					IsReadOnly="True"
+					SelectionMode="Single"
+					SelectionUnit="FullRow"
+					Visibility="{Binding IsSetsCatalog, Converter={StaticResource Boolean2VisibilityConverter}}"
+					ItemsSource="{Binding Sets}"
+					d:ItemsSource="{d:SampleData ItemCount=8}">
+					<DataGrid.RowStyle>
+						<Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridRow.Custom}">
+							<Setter Property="wpf:ControlExtension.MouseDoubleClickCommand" Value="{StaticResource OpenSetCommand}"/>
+							<Setter Property="wpf:ControlExtension.MouseDoubleClickCommandParameter" Value="{Binding}"/>
+						</Style>
+					</DataGrid.RowStyle>
+					<DataGrid.Columns>
+						<DataGridTextColumn Width="*" Binding="{Binding DisplayName}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColName}}"/>
+						<DataGridTextColumn Width="Auto" MinWidth="160" Binding="{Binding ShortName}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColShortname}}"/>
+						<DataGridTextColumn Width="Auto" MinWidth="80" Binding="{Binding PostCount}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColPosts}}"/>
+						<DataGridTextColumn Width="Auto" MinWidth="140" Binding="{Binding CreatorName}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColCreator}}"/>
+						<DataGridTemplateColumn Width="Auto" MinWidth="90" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColAction}}">
+							<DataGridTemplateColumn.CellTemplate>
+								<DataTemplate>
+									<Button
+										Margin="0,0,6,0"
+										Padding="2,0"
+										BorderThickness="0"
+										bf:ButtonExtension.SetPreviewClick="True"
+										Background="Transparent"
+										Command="{StaticResource OpenSetCommand}"
+										CommandParameter="{Binding}">
+										<bf:HorizontalIconText IconName="Open_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
+									</Button>
+								</DataTemplate>
+							</DataGridTemplateColumn.CellTemplate>
+						</DataGridTemplateColumn>
+					</DataGrid.Columns>
+				</DataGrid>
+
+				<StackPanel
+					HorizontalAlignment="Center"
+					VerticalAlignment="Center"
+					IsHitTestVisible="False"
+					Visibility="{Binding IsPoolsEmpty, Converter={StaticResource Boolean2VisibilityConverter}}">
+					<icons:IconView HorizontalAlignment="Center" FontSize="26" Icon="Tag_Regular" Opacity="0.4"/>
+					<TextBlock Margin="0,8,0,0" HorizontalAlignment="Center" FontSize="14" Opacity="0.68" Text="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_EmptyPools}}"/>
+				</StackPanel>
+
+				<StackPanel
+					HorizontalAlignment="Center"
+					VerticalAlignment="Center"
+					IsHitTestVisible="False"
+					Visibility="{Binding IsSetsEmpty, Converter={StaticResource Boolean2VisibilityConverter}}">
+					<icons:IconView HorizontalAlignment="Center" FontSize="26" Icon="Tag_Regular" Opacity="0.4"/>
+					<TextBlock Margin="0,8,0,0" HorizontalAlignment="Center" FontSize="14" Opacity="0.68" Text="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_EmptySets}}"/>
+				</StackPanel>
 
 				<Border
-					Margin="12,40,12,12"
+					Margin="12,16,12,12"
 					HorizontalAlignment="Center"
 					VerticalAlignment="Top"
 					Visibility="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">

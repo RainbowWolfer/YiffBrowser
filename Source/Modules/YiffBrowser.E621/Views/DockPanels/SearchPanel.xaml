@@ -33,7 +33,7 @@
 
 	<Grid Margin="4">
 		<Grid.ColumnDefinitions>
-			<ColumnDefinition Width="Auto" MinWidth="188" MaxWidth="240"/>
+			<ColumnDefinition Width="232"/>
 			<ColumnDefinition Width="3*"/>
 			<ColumnDefinition Width="2*"/>
 			<ColumnDefinition Width="Auto" MinWidth="128"/>
@@ -41,8 +41,8 @@
 
 		<Border Grid.Column="0" Margin="4">
 			<Grid>
-				<hc:ScrollViewer>
-					<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel3}">
+				<hc:ScrollViewer VerticalScrollBarVisibility="Auto">
+					<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
 
 						<hc:ComboBox
 							DisplayMemberPath="Display"
@@ -50,38 +50,52 @@
 							SelectedValue="{Binding TagsSearchService.SortBy, Mode=TwoWay}"
 							SelectedValuePath="Value"/>
 
-						<hc:ComboBox
-							DisplayMemberPath="Display"
-							ItemsSource="{loc:EnumItems EnumType={x:Type enums:SearchRating}}"
-							SelectedValue="{Binding TagsSearchService.Rating, Mode=TwoWay}"
-							SelectedValuePath="Value"/>
+						<Grid>
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="*"/>
+								<ColumnDefinition Width="4"/>
+								<ColumnDefinition Width="*"/>
+							</Grid.ColumnDefinitions>
+							<hc:ComboBox
+								Grid.Column="0"
+								DisplayMemberPath="Display"
+								ItemsSource="{loc:EnumItems EnumType={x:Type enums:SearchRating}}"
+								SelectedValue="{Binding TagsSearchService.Rating, Mode=TwoWay}"
+								SelectedValuePath="Value"/>
+							<hc:ComboBox
+								Grid.Column="2"
+								DisplayMemberPath="Display"
+								ItemsSource="{loc:EnumItems EnumType={x:Type enums:E621FileType}, AllowNull=True, NullKey=Common.All}"
+								SelectedValue="{Binding TagsSearchService.FileType, Mode=TwoWay}"
+								SelectedValuePath="Value"/>
+						</Grid>
 
-						<hc:ComboBox
-							DisplayMemberPath="Display"
-							ItemsSource="{loc:EnumItems EnumType={x:Type enums:E621FileType}, AllowNull=True, NullKey=Common.All}"
-							SelectedValue="{Binding TagsSearchService.FileType, Mode=TwoWay}"
-							SelectedValuePath="Value"/>
+						<Grid>
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="*"/>
+								<ColumnDefinition Width="4"/>
+								<ColumnDefinition Width="*"/>
+							</Grid.ColumnDefinitions>
+							<Button Name="ButtonScore" Grid.Column="0" HorizontalAlignment="Stretch" Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_Score}}"/>
+							<Button Name="ButtonFavoriteCount" Grid.Column="2" HorizontalAlignment="Stretch" Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_FavoriteCount}}"/>
+						</Grid>
 
-						<Button Name="ButtonScore" Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_Score}}"/>
-						<Button Name="ButtonFavoriteCount" Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_FavoriteCount}}"/>
+						<Button Name="ButtonRandomTags" HorizontalAlignment="Stretch" Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_GetRandomTags}}"/>
 
-						<Button Name="ButtonRandomTags" Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_GetRandomTags}}"/>
-
-						<ToggleButton
-							Style="{StaticResource ToggleButtonSwitch.Small}"
-							HorizontalContentAlignment="Left"
-							Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_IsInPool}}"
-							IsChecked="{Binding TagsSearchService.InPool, Mode=TwoWay}"/>
-						<ToggleButton
-							Style="{StaticResource ToggleButtonSwitch.Small}"
-							HorizontalContentAlignment="Left"
-							Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_IsChildPost}}"
-							IsChecked="{Binding TagsSearchService.IsChildPost, Mode=TwoWay}"/>
-						<ToggleButton
-							Style="{StaticResource ToggleButtonSwitch.Small}"
-							HorizontalContentAlignment="Left"
-							Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_IsParentPost}}"
-							IsChecked="{Binding TagsSearchService.IsParentPost, Mode=TwoWay}"/>
+						<WrapPanel Margin="2,4,0,0" Orientation="Horizontal">
+							<CheckBox
+								Margin="0,0,10,4"
+								Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_IsInPool}}"
+								IsChecked="{Binding TagsSearchService.InPool, Mode=TwoWay}"/>
+							<CheckBox
+								Margin="0,0,10,4"
+								Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_IsChildPost}}"
+								IsChecked="{Binding TagsSearchService.IsChildPost, Mode=TwoWay}"/>
+							<CheckBox
+								Margin="0,0,0,4"
+								Content="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_IsParentPost}}"
+								IsChecked="{Binding TagsSearchService.IsParentPost, Mode=TwoWay}"/>
+						</WrapPanel>
 
 					</wpf:SpacingStackPanel>
 				</hc:ScrollViewer>
@@ -301,6 +315,41 @@
 					</ListBox.ItemTemplate>
 
 				</ListBox>
+
+				<StackPanel
+					Margin="12"
+					HorizontalAlignment="Center"
+					VerticalAlignment="Center"
+					IsHitTestVisible="False">
+					<StackPanel.Style>
+						<Style TargetType="StackPanel">
+							<Setter Property="Visibility" Value="Collapsed"/>
+							<Style.Triggers>
+								<MultiDataTrigger>
+									<MultiDataTrigger.Conditions>
+										<Condition Binding="{Binding TagsSearchService.AutoCompletes.Count}" Value="0"/>
+										<Condition Binding="{Binding TagsSearchService.IsLoading}" Value="False"/>
+										<Condition Binding="{Binding TagsSearchService.AlternativeHintText, Converter={StaticResource String2VisibilityConverter}}" Value="Collapsed"/>
+									</MultiDataTrigger.Conditions>
+									<Setter Property="Visibility" Value="Visible"/>
+								</MultiDataTrigger>
+							</Style.Triggers>
+						</Style>
+					</StackPanel.Style>
+					<icons:IconView
+						HorizontalAlignment="Center"
+						FontSize="22"
+						Icon="Search_Regular"
+						Opacity="0.28"/>
+					<TextBlock
+						Margin="0,6,0,0"
+						HorizontalAlignment="Center"
+						FontSize="12"
+						Opacity="0.55"
+						Text="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_IdleHint}}"
+						TextAlignment="Center"
+						TextWrapping="Wrap"/>
+				</StackPanel>
 
 				<StackPanel Margin="8">
 

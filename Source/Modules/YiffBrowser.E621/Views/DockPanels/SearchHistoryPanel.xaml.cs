@@ -65,6 +65,10 @@ internal class SearchHistoryPanelViewModel(
 
 	public LoadingStatus LoadingStatus { get; } = new();
 
+	public bool IsEmptyResult => !LoadingStatus.ShowLoading
+		&& string.IsNullOrEmpty(LoadingStatus.ErrorMessage)
+		&& RecordList.Count == 0;
+
 	private const int PageSize = 100;
 
 	protected override void OnInitialized() {
@@ -112,8 +116,10 @@ internal class SearchHistoryPanelViewModel(
 				RecordList.AddRange(records);
 
 				LoadingStatus.Done();
+				RaisePropertyChanged(() => IsEmptyResult);
 			} catch (Exception ex) {
 				LoadingStatus.Error(ex.Message);
+				RaisePropertyChanged(() => IsEmptyResult);
 			}
 		}
 	}
@@ -155,6 +161,9 @@ internal class SearchHistoryPanelViewModel(
 		}
 	}
 	private bool CanDeleteSelected() => SelectedRecordList.IsNotEmpty();
+
+	private DelegateCommand? cancelDeleteCommand;
+	public IDelegateCommand CancelDeleteCommand => cancelDeleteCommand ??= new(() => DeleteConfirmPopupService.Object?.Hide());
 
 	private AsyncCommand? confirmDeleteCommand;
 	public IDelegateCommand ConfirmDeleteCommand => confirmDeleteCommand ??= new(ConfirmDelete, CanConfirmDelete);
