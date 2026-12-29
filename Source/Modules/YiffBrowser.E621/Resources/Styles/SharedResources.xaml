@@ -1,0 +1,126 @@
+<ResourceDictionary
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:b="RW.Base.WPF"
+	xmlns:bf="YiffBrowser.BaseFramework"
+	xmlns:c="clr-namespace:YiffBrowser.E621.Controls"
+	xmlns:con="clr-namespace:YiffBrowser.E621.Converters"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:dd="urn:gong-wpf-dragdrop"
+	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
+	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:models="clr-namespace:YiffBrowser.E621.Models"
+	xmlns:models_e621="clr-namespace:YiffBrowser.E621.Models.E621"
+	xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
+	xmlns:sw="clr-namespace:System.Windows;assembly=PresentationFramework"
+	xmlns:sys="clr-namespace:System;assembly=mscorlib"
+	xmlns:wpf="RW.Common.WPF"
+	mc:Ignorable="d">
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="pack://application:,,,/YiffBrowser.BaseFramework;component/Resources/FrameworkTheme.xaml"/>
+		<ResourceDictionary Source="pack://application:,,,/YiffBrowser.E621;component/Resources/Styles/HighlightBadge.xaml"/>
+	</ResourceDictionary.MergedDictionaries>
+
+	<!--
+		Blacklist blur look — change only these two numbers.
+		Thumbnail: posts grid, slide strip, relations graph.
+		Detail: full post preview.
+	-->
+	<sys:Double x:Key="BlacklistBlurRadius.Thumbnail">100</sys:Double>
+	<sys:Double x:Key="BlacklistBlurRadius.Detail">100</sys:Double>
+
+	<con:TagsDisplayConverter x:Key="TagsDisplayConverter"/>
+	<con:E621TagCategoryBrushConverter x:Key="E621TagCategoryBrushConverter"/>
+	<con:E621RatingToBrushConverter x:Key="E621RatingToBrushConverter"/>
+	<con:E621RatingToIconConverter x:Key="E621RatingToIconConverter"/>
+	<con:UrlIconConverter x:Key="UrlIconConverter"/>
+	<con:ModuleTypeIconConverter x:Key="ModuleTypeIconConverter"/>
+	<con:ModuleTypeAccentBrushConverter x:Key="ModuleTypeAccentBrushConverter"/>
+	<con:E621TypeHintConverter x:Key="E621TypeHintConverter"/>
+	<con:PostIsDownloadedMultiConverter x:Key="PostIsDownloadedMultiConverter"/>
+	<con:PostIsSelectedMultiConverter x:Key="PostIsSelectedMultiConverter"/>
+	<con:ColorStringToColorConverter x:Key="ColorStringToColorConverter"/>
+	<con:ExtraCountToVisibilityConverter x:Key="ExtraCountToVisibilityConverter"/>
+
+	<bf:SubStringConverter x:Key="RatingHeaderConverter" Length="1" StartIndex="0"/>
+
+	<Style x:Key="ScoreDetailRowBorder" TargetType="Border">
+		<Setter Property="Padding" Value="8,6"/>
+		<Setter Property="CornerRadius" Value="4"/>
+		<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+	</Style>
+	<Style x:Key="ScoreDetailRowLabel" TargetType="bf:HorizontalIconText" BasedOn="{StaticResource HorizontalIconTextBaseStyle}">
+		<Setter Property="IconSize" Value="14"/>
+		<Setter Property="FontSize" Value="12"/>
+		<Setter Property="Spacing" Value="8"/>
+		<Setter Property="VerticalAlignment" Value="Center"/>
+	</Style>
+	<Style x:Key="ScoreDetailRowValue" TargetType="TextBlock">
+		<Setter Property="Margin" Value="12,0,0,0"/>
+		<Setter Property="HorizontalAlignment" Value="Right"/>
+		<Setter Property="VerticalAlignment" Value="Center"/>
+		<Setter Property="FontWeight" Value="Bold"/>
+		<Setter Property="FontSize" Value="12"/>
+	</Style>
+
+	<Style x:Key="DetailPopupPillButton" TargetType="Button">
+		<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+		<Setter Property="Cursor" Value="Hand"/>
+		<Setter Property="Padding" Value="7,2"/>
+		<Setter Property="MinWidth" Value="0"/>
+		<Setter Property="MinHeight" Value="0"/>
+		<Setter Property="BorderThickness" Value="1"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+		<Setter Property="Background" Value="{DynamicResource ThirdlyRegionBrush}"/>
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+		<Setter Property="FontSize" Value="12"/>
+		<Setter Property="FontWeight" Value="SemiBold"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="Button">
+					<Border x:Name="Bd"
+						Padding="{TemplateBinding Padding}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						Background="{TemplateBinding Background}"
+						CornerRadius="4">
+						<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+							<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+						</Trigger>
+						<Trigger Property="IsPressed" Value="True">
+							<Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+						</Trigger>
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style x:Key="DetailPopupIconButton" TargetType="Button" BasedOn="{StaticResource DetailPopupPillButton}">
+		<Setter Property="Width" Value="24"/>
+		<Setter Property="Height" Value="24"/>
+		<Setter Property="Padding" Value="0"/>
+	</Style>
+
+	<Style x:Key="DetailPopupActionButton" TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+		<Setter Property="Height" Value="28"/>
+		<Setter Property="Padding" Value="8,0"/>
+		<Setter Property="MinWidth" Value="0"/>
+		<Setter Property="MinHeight" Value="0"/>
+		<Setter Property="HorizontalAlignment" Value="Stretch"/>
+		<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+		<Setter Property="FontSize" Value="12"/>
+	</Style>
+
+</ResourceDictionary>

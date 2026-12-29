@@ -1,0 +1,794 @@
+<ResourceDictionary
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:b="RW.Base.WPF"
+	xmlns:bf="YiffBrowser.BaseFramework"
+	xmlns:c="clr-namespace:YiffBrowser.E621.Controls"
+	xmlns:con="clr-namespace:YiffBrowser.E621.Converters"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:dd="urn:gong-wpf-dragdrop"
+	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
+	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:models="clr-namespace:YiffBrowser.E621.Models"
+	xmlns:models_e621="clr-namespace:YiffBrowser.E621.Models.E621"
+	xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
+	xmlns:sw="clr-namespace:System.Windows;assembly=PresentationFramework"
+	xmlns:sys="clr-namespace:System;assembly=mscorlib"
+	xmlns:wpf="RW.Common.WPF"
+	mc:Ignorable="d">
+	<ResourceDictionary.MergedDictionaries>
+		<ResourceDictionary Source="pack://application:,,,/YiffBrowser.BaseFramework;component/Resources/FrameworkTheme.xaml"/>
+		<ResourceDictionary Source="pack://application:,,,/YiffBrowser.E621;component/Resources/Styles/HighlightBadge.xaml"/>
+		<ResourceDictionary Source="pack://application:,,,/YiffBrowser.E621;component/Resources/Styles/SharedResources.xaml"/>
+	</ResourceDictionary.MergedDictionaries>
+
+	<Style TargetType="c:TypeHintControl" BasedOn="{StaticResource BaseStyle}">
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="c:TypeHintControl">
+					<Border>
+						<Grid DataContext="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}}">
+
+							<wpf:SpacingStackPanel Style="{DynamicResource CustomVerticalPanel3}" ItemHorizontalAlignment="Right">
+
+								<Border x:Name="TypeHintPanel"
+									Padding="6,2"
+									HorizontalAlignment="Right"
+									CornerRadius="4"
+									Visibility="Collapsed">
+									<Border.Background>
+										<SolidColorBrush Opacity="0.8" Color="{DynamicResource RegionColor}"/>
+									</Border.Background>
+									<Border.Effect>
+										<DropShadowEffect
+											BlurRadius="6"
+											Opacity="0.7"
+											ShadowDepth="4"
+											Color="Black"/>
+									</Border.Effect>
+
+									<DockPanel>
+										<icons:IconView Name="VideoIcon"
+											Margin="0,0,4,0"
+											VerticalAlignment="Center"
+											FontSize="14"
+											Foreground="{DynamicResource PrimaryBrush}"
+											Icon="Play_Regular"
+											Visibility="Collapsed"/>
+										<TextBlock
+											VerticalAlignment="Center"
+											FontSize="16"
+											Foreground="{DynamicResource PrimaryBrush}"
+											Text="{Binding FileTypeHint}"/>
+									</DockPanel>
+
+								</Border>
+
+								<Border x:Name="Panel_NoSound"
+									Height="26"
+									Padding="6,0"
+									HorizontalAlignment="Right"
+									CornerRadius="4"
+									Visibility="Collapsed">
+									<Border.Background>
+										<SolidColorBrush Opacity="0.8" Color="{DynamicResource SecondaryRegionColor}"/>
+									</Border.Background>
+									<Border.Effect>
+										<DropShadowEffect
+											BlurRadius="6"
+											Opacity="0.7"
+											ShadowDepth="4"
+											Color="Black"/>
+									</Border.Effect>
+
+									<DockPanel Height="26">
+										<icons:IconView Margin="0,0,4,0" VerticalAlignment="Center" Icon="SpeakerOff_Regular"/>
+										<!--<TextBlock VerticalAlignment="Center" FontSize="16" Text="Sound"/>-->
+									</DockPanel>
+
+								</Border>
+
+								<Border x:Name="Panel_Sound"
+									Height="26"
+									Padding="6,0"
+									HorizontalAlignment="Right"
+									CornerRadius="4"
+									Visibility="Collapsed">
+									<Border.Background>
+										<SolidColorBrush Opacity="0.8" Color="{DynamicResource WarningColor}"/>
+									</Border.Background>
+									<Border.Effect>
+										<DropShadowEffect
+											BlurRadius="6"
+											Opacity="0.7"
+											ShadowDepth="4"
+											Color="{DynamicResource WarningColor}"/>
+									</Border.Effect>
+
+									<DockPanel Height="26">
+										<icons:IconView Margin="0,0,4,0" VerticalAlignment="Center" Icon="Speaker2_Regular"/>
+										<TextBlock VerticalAlignment="Center" FontSize="16" Text="{loc:Tr Key={x:Static str:LocKeys.Enum_SoundWarningType_Sound}}"/>
+									</DockPanel>
+
+								</Border>
+
+								<Border x:Name="Panel_SoundWarning"
+									Height="26"
+									Padding="6,0"
+									HorizontalAlignment="Right"
+									CornerRadius="4"
+									Visibility="Collapsed">
+									<Border.Background>
+										<SolidColorBrush Opacity="0.8" Color="{DynamicResource WarningColor}"/>
+									</Border.Background>
+									<Border.Effect>
+										<DropShadowEffect
+											BlurRadius="6"
+											Opacity="0.7"
+											ShadowDepth="4"
+											Color="{DynamicResource WarningColor}"/>
+									</Border.Effect>
+
+									<DockPanel Height="26">
+										<icons:IconView Margin="0,0,4,0" VerticalAlignment="Center" Icon="Speaker2_Regular"/>
+										<TextBlock VerticalAlignment="Center" FontSize="16" Text="{loc:Tr Key={x:Static str:LocKeys.Enum_SoundWarningType_SoundWarning}}"/>
+									</DockPanel>
+
+								</Border>
+
+
+
+							</wpf:SpacingStackPanel>
+
+						</Grid>
+					</Border>
+
+					<ControlTemplate.Triggers>
+
+						<Trigger Property="FileType" Value="{x:Static enums:E621FileType.WEBM}">
+							<Setter TargetName="VideoIcon" Property="Visibility" Value="Visible"/>
+							<Setter TargetName="TypeHintPanel" Property="Visibility" Value="Visible"/>
+						</Trigger>
+
+						<Trigger Property="FileType" Value="{x:Static enums:E621FileType.MP4}">
+							<Setter TargetName="VideoIcon" Property="Visibility" Value="Visible"/>
+							<Setter TargetName="TypeHintPanel" Property="Visibility" Value="Visible"/>
+						</Trigger>
+
+						<Trigger Property="FileType" Value="{x:Static enums:E621FileType.GIF}">
+							<Setter TargetName="TypeHintPanel" Property="Visibility" Value="Visible"/>
+						</Trigger>
+
+						<Trigger Property="FileType" Value="{x:Static enums:E621FileType.SWF}">
+							<Setter TargetName="TypeHintPanel" Property="Visibility" Value="Visible"/>
+						</Trigger>
+
+						<Trigger Property="SoundWarningType" Value="None">
+							<Setter TargetName="Panel_NoSound" Property="Visibility" Value="Collapsed"/>
+							<Setter TargetName="Panel_Sound" Property="Visibility" Value="Collapsed"/>
+							<Setter TargetName="Panel_SoundWarning" Property="Visibility" Value="Collapsed"/>
+						</Trigger>
+
+						<Trigger Property="SoundWarningType" Value="NoSound">
+							<Setter TargetName="Panel_NoSound" Property="Visibility" Value="Visible"/>
+							<Setter TargetName="Panel_Sound" Property="Visibility" Value="Collapsed"/>
+							<Setter TargetName="Panel_SoundWarning" Property="Visibility" Value="Collapsed"/>
+						</Trigger>
+
+						<Trigger Property="SoundWarningType" Value="Sound">
+							<Setter TargetName="Panel_NoSound" Property="Visibility" Value="Collapsed"/>
+							<Setter TargetName="Panel_Sound" Property="Visibility" Value="Visible"/>
+							<Setter TargetName="Panel_SoundWarning" Property="Visibility" Value="Collapsed"/>
+						</Trigger>
+
+						<Trigger Property="SoundWarningType" Value="SoundWarning">
+							<Setter TargetName="Panel_NoSound" Property="Visibility" Value="Collapsed"/>
+							<Setter TargetName="Panel_Sound" Property="Visibility" Value="Collapsed"/>
+							<Setter TargetName="Panel_SoundWarning" Property="Visibility" Value="Visible"/>
+						</Trigger>
+
+					</ControlTemplate.Triggers>
+
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style TargetType="c:PostCardListBoxItem">
+		<Setter Property="SnapsToDevicePixels" Value="True"/>
+		<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+		<Setter Property="VerticalContentAlignment" Value="Stretch"/>
+		<Setter Property="Padding" Value="0"/>
+		<Setter Property="Margin" Value="0"/>
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="BorderThickness" Value="0"/>
+		<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="c:PostCardListBoxItem">
+					<Border
+						Padding="{TemplateBinding Padding}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						Background="{TemplateBinding Background}"
+						SnapsToDevicePixels="True">
+						<ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+					</Border>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<ControlTemplate x:Key="PostCardControlShellTemplate" TargetType="c:PostCardControl">
+		<Border
+			Background="{DynamicResource SecondaryRegionBrush}"
+			BorderBrush="{DynamicResource BorderBrush}"
+			BorderThickness="1"
+			CornerRadius="8"
+			Opacity="0.45"/>
+	</ControlTemplate>
+
+	<ControlTemplate x:Key="PostCardControlFullTemplate" TargetType="c:PostCardControl">
+		<wpf:ClippingBorder Name="RootBorder" BorderThickness="2" CornerRadius="8">
+						<wpf:ClippingBorder.BorderBrush>
+							<SolidColorBrush x:Name="RootBorderBrush" Color="{DynamicResource BorderColor}"/>
+						</wpf:ClippingBorder.BorderBrush>
+
+						<DockPanel>
+
+							<Border Name="BottomBorder"
+								Padding="6,4"
+								BorderThickness="0,1,0,0"
+								BorderBrush="{DynamicResource BorderBrush}"
+								CornerRadius="0"
+								DockPanel.Dock="Bottom">
+								<Border.Background>
+									<SolidColorBrush x:Name="BottomBorderBrush" Color="{DynamicResource RegionColor}"/>
+								</Border.Background>
+								<DockPanel DataContext="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Post}">
+
+									<DockPanel.Resources>
+										<Style x:Key="PostCardStatIcon" TargetType="bf:HorizontalIconText" BasedOn="{StaticResource HorizontalIconTextBaseStyle}">
+											<Setter Property="IconSize" Value="12"/>
+											<Setter Property="FontSize" Value="12"/>
+											<Setter Property="Spacing" Value="5"/>
+											<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+											<Setter Property="IconForeground" Value="{DynamicResource PrimaryTextBrush}"/>
+										</Style>
+										<Style x:Key="PostCardStatButton" TargetType="Button">
+											<Setter Property="Background" Value="Transparent"/>
+											<Setter Property="BorderThickness" Value="0"/>
+											<Setter Property="Padding" Value="6,3"/>
+											<Setter Property="MinWidth" Value="0"/>
+											<Setter Property="Cursor" Value="Hand"/>
+											<Setter Property="Focusable" Value="False"/>
+											<Setter Property="HorizontalContentAlignment" Value="Center"/>
+											<Setter Property="VerticalContentAlignment" Value="Center"/>
+											<Setter Property="Template">
+												<Setter.Value>
+													<ControlTemplate TargetType="Button">
+														<Border x:Name="Chip"
+															Padding="{TemplateBinding Padding}"
+															Background="{TemplateBinding Background}"
+															CornerRadius="4">
+															<ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+														</Border>
+														<ControlTemplate.Triggers>
+															<Trigger Property="IsMouseOver" Value="True">
+																<Setter TargetName="Chip" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+															</Trigger>
+															<Trigger Property="IsEnabled" Value="False">
+																<Setter Property="Opacity" Value="0.45"/>
+																<Setter Property="Cursor" Value="Arrow"/>
+															</Trigger>
+														</ControlTemplate.Triggers>
+													</ControlTemplate>
+												</Setter.Value>
+											</Setter>
+										</Style>
+									</DockPanel.Resources>
+
+									<Border
+										Padding="7,2"
+										VerticalAlignment="Center"
+										Background="{DynamicResource SecondaryRegionBrush}"
+										CornerRadius="10"
+										DockPanel.Dock="Right"
+										ToolTip="{loc:EnumText Path=Rating}">
+										<bf:HorizontalIconText
+											FontSize="12"
+											FontWeight="Bold"
+											Foreground="{Binding Rating, Converter={StaticResource E621RatingToBrushConverter}}"
+											IconForeground="{Binding Rating, Converter={StaticResource E621RatingToBrushConverter}}"
+											IconName="{Binding Rating, Converter={StaticResource E621RatingToIconConverter}}"
+											IconSize="12"
+											Spacing="4"
+											Text="{Binding Rating, Converter={StaticResource RatingHeaderConverter}}"/>
+									</Border>
+
+									<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel}" HorizontalAlignment="Left">
+
+										<Button x:Name="ScoreStatButton" Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=VoteUpCommand}" ToolTipService.ShowOnDisabled="True">
+											<Button.Style>
+												<Style TargetType="Button" BasedOn="{StaticResource PostCardStatButton}">
+													<Setter Property="ToolTip" Value="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_VoteToolTip}}"/>
+													<Style.Triggers>
+														<Trigger Property="IsEnabled" Value="False">
+															<Setter Property="ToolTip" Value="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_LoginToVoteToolTip}}"/>
+														</Trigger>
+													</Style.Triggers>
+												</Style>
+											</Button.Style>
+											<bf:HorizontalIconText IconName="CaretSolidUp" Text="{Binding Score.Total}">
+												<bf:HorizontalIconText.Style>
+													<Style TargetType="bf:HorizontalIconText" BasedOn="{StaticResource PostCardStatIcon}">
+														<Style.Triggers>
+															<DataTrigger Binding="{Binding HasVotedUp}" Value="True">
+																<Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
+																<Setter Property="IconForeground" Value="{DynamicResource SuccessBrush}"/>
+															</DataTrigger>
+															<DataTrigger Binding="{Binding HasVotedDown}" Value="True">
+																<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+																<Setter Property="IconForeground" Value="{DynamicResource DangerBrush}"/>
+															</DataTrigger>
+														</Style.Triggers>
+													</Style>
+												</bf:HorizontalIconText.Style>
+											</bf:HorizontalIconText>
+										</Button>
+
+										<Button Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=ToggleFavoriteCommand}" ToolTipService.ShowOnDisabled="True">
+											<Button.Style>
+												<Style TargetType="Button" BasedOn="{StaticResource PostCardStatButton}">
+													<Setter Property="ToolTip" Value="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_FavoriteToolTip}}"/>
+													<Style.Triggers>
+														<Trigger Property="IsEnabled" Value="False">
+															<Setter Property="ToolTip" Value="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_LoginToFavoriteToolTip}}"/>
+														</Trigger>
+													</Style.Triggers>
+												</Style>
+											</Button.Style>
+											<bf:HorizontalIconText IconName="Heart_Filled" Text="{Binding FavCount}">
+												<bf:HorizontalIconText.Style>
+													<Style TargetType="bf:HorizontalIconText" BasedOn="{StaticResource PostCardStatIcon}">
+														<Style.Triggers>
+															<DataTrigger Binding="{Binding IsFavorited}" Value="True">
+																<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+																<Setter Property="IconForeground" Value="{DynamicResource DangerBrush}"/>
+															</DataTrigger>
+														</Style.Triggers>
+													</Style>
+												</bf:HorizontalIconText.Style>
+											</bf:HorizontalIconText>
+										</Button>
+
+										<Button Style="{StaticResource PostCardStatButton}" Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=OpenCommentsCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_CommentsToolTip}}">
+											<bf:HorizontalIconText Style="{StaticResource PostCardStatIcon}" IconName="Comment_Regular" Text="{Binding CommentCount}"/>
+										</Button>
+
+									</wpf:SpacingStackPanel>
+
+								</DockPanel>
+							</Border>
+
+							<Grid>
+
+								<Border ClipToBounds="True">
+									<Border.Style>
+										<Style TargetType="Border">
+											<Style.Triggers>
+												<DataTrigger Binding="{Binding IsBlurActive, ElementName=CardBlacklistCover}" Value="True">
+													<Setter Property="Effect">
+														<Setter.Value>
+															<BlurEffect KernelType="Gaussian" Radius="{StaticResource BlacklistBlurRadius.Thumbnail}"/>
+														</Setter.Value>
+													</Setter>
+												</DataTrigger>
+											</Style.Triggers>
+										</Style>
+									</Border.Style>
+
+									<Border x:Name="ImageMotion"
+										Background="Transparent"
+										CornerRadius="4,4,0,0"
+										RenderTransformOrigin="0.5,0.5">
+										<Border.RenderTransform>
+											<TransformGroup>
+												<ScaleTransform x:Name="ImageScale" ScaleX="1" ScaleY="1"/>
+												<RotateTransform x:Name="ImageRotate" Angle="0"/>
+												<TranslateTransform x:Name="ImageTranslate" X="0" Y="0"/>
+											</TransformGroup>
+										</Border.RenderTransform>
+										<bf:ImageExtend
+											bf:ImageExtension.GifAutoPlayType="{TemplateBinding GifAutoPlayType}"
+											bf:ImageExtension.SuppressGifPlayback="{Binding IsCovered, ElementName=CardBlacklistCover}"
+											BitmapImage="{TemplateBinding BitmapImage}"
+											GifImage="{TemplateBinding GifImage}"
+											Stretch="UniformToFill"
+											Visibility="Visible"/>
+									</Border>
+								</Border>
+
+								<c:BlacklistCover x:Name="CardBlacklistCover"
+									Panel.ZIndex="2"
+									IsHitTestVisible="False"
+									ModuleType="{TemplateBinding ModuleType}"
+									Post="{TemplateBinding Post}"
+									RevealOnClick="False"/>
+
+								<StackPanel
+									Margin="6"
+									HorizontalAlignment="Left"
+									VerticalAlignment="Bottom"
+									Panel.ZIndex="4"
+									Background="{x:Null}"
+									Orientation="Horizontal">
+									<ItemsControl Background="{x:Null}" ItemsSource="{Binding HighlightBadges, RelativeSource={RelativeSource TemplatedParent}}">
+										<ItemsControl.ItemsPanel>
+											<ItemsPanelTemplate>
+												<StackPanel Orientation="Horizontal"/>
+											</ItemsPanelTemplate>
+										</ItemsControl.ItemsPanel>
+										<ItemsControl.ItemTemplate>
+											<DataTemplate DataType="{x:Type models:HighlightBadge}">
+												<c:HighlightBadgeControl Style="{StaticResource HighlightBadge.Card}" Margin="0,0,4,0" Badge="{Binding}"/>
+											</DataTemplate>
+										</ItemsControl.ItemTemplate>
+									</ItemsControl>
+
+									<Border Style="{StaticResource HighlightBadge.ExtraPill}" ToolTip="{TemplateBinding ExtraHighlightToolTip}" Visibility="{TemplateBinding ExtraHighlightCount, Converter={StaticResource ExtraCountToVisibilityConverter}}">
+										<TextBlock
+											HorizontalAlignment="Center"
+											VerticalAlignment="Center"
+											FontSize="10"
+											FontWeight="SemiBold"
+											Foreground="White"
+											IsHitTestVisible="False"
+											Text="{Binding ExtraHighlightCount, RelativeSource={RelativeSource TemplatedParent}, StringFormat=+{0}}"/>
+									</Border>
+								</StackPanel>
+
+								<Border x:Name="SelectionHoverOverlay"
+									Panel.ZIndex="1"
+									Background="Black"
+									IsHitTestVisible="False"
+									Opacity="0"/>
+
+								<StackPanel
+									Margin="6"
+									HorizontalAlignment="Right"
+									VerticalAlignment="Bottom"
+									Orientation="Horizontal">
+									<Border
+										Width="22"
+										Height="22"
+										Padding="0"
+										VerticalAlignment="Center"
+										Background="#8C000000"
+										CornerRadius="7"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_ViewedToolTip}}"
+										Visibility="{TemplateBinding IsViewed, Converter={StaticResource Boolean2VisibilityConverter}}">
+										<icons:IconView
+											HorizontalAlignment="Center"
+											VerticalAlignment="Center"
+											FontSize="12"
+											Foreground="White"
+											Icon="EyeOpen"
+											Opacity="0.86"/>
+									</Border>
+
+									<Border
+										Width="24"
+										Height="24"
+										Margin="4,0,0,0"
+										Padding="0"
+										VerticalAlignment="Center"
+										Background="{DynamicResource SuccessBrush}"
+										CornerRadius="8"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_DownloadedToolTip}}"
+										Visibility="{TemplateBinding IsDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}">
+										<icons:IconView
+											Margin="0,0,1,0"
+											HorizontalAlignment="Center"
+											VerticalAlignment="Center"
+											FontSize="14"
+											Foreground="White"
+											Icon="DocumentCheckmark_Regular"/>
+									</Border>
+								</StackPanel>
+
+								<StackPanel>
+									<ProgressBar Name="LoadingProgressBar"
+										BorderThickness="0"
+										bf:BorderExtension.CornerRadius="4,4,0,0"
+										IsIndeterminate="False"
+										Visibility="Collapsed"
+										Value="{TemplateBinding LoadingProgress}"/>
+
+									<Grid Margin="4">
+										<Border
+											x:Name="LoadingInfoPill"
+											Padding="7,2"
+											HorizontalAlignment="Left"
+											VerticalAlignment="Top"
+											Background="#B816161A"
+											BorderBrush="#40FFFFFF"
+											BorderThickness="1"
+											CornerRadius="4"
+											IsHitTestVisible="False"
+											Visibility="Collapsed">
+											<TextBlock
+												FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+												FontSize="10"
+												Foreground="#F2FFFFFF"
+												Text="{TemplateBinding LoadingStageText}"
+												TextTrimming="CharacterEllipsis"/>
+										</Border>
+
+										<Button
+											x:Name="LoadingErrorPill"
+											Padding="7,2"
+											HorizontalAlignment="Left"
+											VerticalAlignment="Top"
+											Background="#CC7A1E24"
+											BorderBrush="#88FF6B6B"
+											BorderThickness="1"
+											Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=RetryLoadCommand}"
+											Cursor="Hand"
+											Focusable="False"
+											ToolTip="{TemplateBinding LoadingErrorMessage}"
+											Visibility="Collapsed">
+											<Button.Template>
+												<ControlTemplate TargetType="Button">
+													<Border
+														Padding="{TemplateBinding Padding}"
+														Background="{TemplateBinding Background}"
+														BorderBrush="{TemplateBinding BorderBrush}"
+														BorderThickness="{TemplateBinding BorderThickness}"
+														CornerRadius="4">
+														<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+													</Border>
+												</ControlTemplate>
+											</Button.Template>
+											<TextBlock
+												FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+												FontSize="10"
+												Foreground="White"
+												Text="{TemplateBinding LoadingStageText}"/>
+										</Button>
+
+										<c:TypeHintControl Post="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=Post}"/>
+									</Grid>
+								</StackPanel>
+
+								<Border x:Name="SelectionBadge"
+									Width="22"
+									Height="22"
+									Margin="6"
+									Padding="0"
+									HorizontalAlignment="Left"
+									VerticalAlignment="Top"
+									Panel.ZIndex="3"
+									BorderThickness="2"
+									BorderBrush="White"
+									CornerRadius="11"
+									IsHitTestVisible="False"
+									Opacity="0">
+									<Border.Background>
+										<SolidColorBrush x:Name="SelectionBadgeBrush" Color="#99000000"/>
+									</Border.Background>
+									<icons:IconView x:Name="SelectionCheck"
+										HorizontalAlignment="Center"
+										VerticalAlignment="Center"
+										FontSize="12"
+										Foreground="White"
+										Icon="Checkmark_Regular"
+										Opacity="0"/>
+								</Border>
+
+							</Grid>
+
+						</DockPanel>
+					</wpf:ClippingBorder>
+
+					<ControlTemplate.Triggers>
+						<Trigger Property="LoadingStatus" Value="HasCompleted">
+							<Setter TargetName="LoadingProgressBar" Property="Visibility" Value="Collapsed"/>
+							<Setter TargetName="LoadingProgressBar" Property="IsIndeterminate" Value="False"/>
+							<Setter TargetName="LoadingInfoPill" Property="Visibility" Value="Collapsed"/>
+							<Setter TargetName="LoadingErrorPill" Property="Visibility" Value="Collapsed"/>
+						</Trigger>
+						<Trigger Property="LoadingStatus" Value="HasError">
+							<Setter TargetName="LoadingProgressBar" Property="Visibility" Value="Collapsed"/>
+							<Setter TargetName="LoadingProgressBar" Property="IsIndeterminate" Value="False"/>
+							<Setter TargetName="LoadingInfoPill" Property="Visibility" Value="Collapsed"/>
+							<Setter TargetName="LoadingErrorPill" Property="Visibility" Value="Visible"/>
+						</Trigger>
+						<Trigger Property="LoadingStatus" Value="Loading">
+							<Setter TargetName="LoadingProgressBar" Property="Visibility" Value="Visible"/>
+							<Setter TargetName="LoadingProgressBar" Property="IsIndeterminate" Value="False"/>
+							<Setter TargetName="LoadingInfoPill" Property="Visibility" Value="Visible"/>
+							<Setter TargetName="LoadingErrorPill" Property="Visibility" Value="Collapsed"/>
+						</Trigger>
+						<Trigger Property="LoadingStatus" Value="NotStarted">
+							<Setter TargetName="LoadingProgressBar" Property="Visibility" Value="Visible"/>
+							<Setter TargetName="LoadingProgressBar" Property="IsIndeterminate" Value="False"/>
+							<Setter TargetName="LoadingInfoPill" Property="Visibility" Value="Visible"/>
+							<Setter TargetName="LoadingErrorPill" Property="Visibility" Value="Collapsed"/>
+						</Trigger>
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="LoadingStatus" Value="NotStarted"/>
+								<Condition Property="IsInViewport" Value="True"/>
+							</MultiTrigger.Conditions>
+							<Setter TargetName="LoadingProgressBar" Property="IsIndeterminate" Value="True"/>
+						</MultiTrigger>
+
+					</ControlTemplate.Triggers>
+
+	</ControlTemplate>
+
+	<Style TargetType="c:PostCardControl" BasedOn="{StaticResource BaseStyle}">
+		<Setter Property="Template" Value="{StaticResource PostCardControlShellTemplate}"/>
+		<Style.Triggers>
+			<Trigger Property="IsVisualRealized" Value="True">
+				<Setter Property="Template" Value="{StaticResource PostCardControlFullTemplate}"/>
+			</Trigger>
+		</Style.Triggers>
+	</Style>
+
+
+	<Style TargetType="c:SearchTagItemControl">
+		<Setter Property="Focusable" Value="False"/>
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="c:SearchTagItemControl">
+					<Border x:Name="RootBorder" BorderThickness="1" BorderBrush="{TemplateBinding MainBrush}">
+						<Grid>
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="*"/>
+								<ColumnDefinition Width="auto"/>
+							</Grid.ColumnDefinitions>
+
+							<StackPanel HorizontalAlignment="Left" Orientation="Horizontal">
+
+								<Rectangle Name="CategoryRectangle"
+									Width="4"
+									Height="23"
+									VerticalAlignment="Center"
+									Fill="{TemplateBinding MainBrush}"
+									RadiusX="2"
+									RadiusY="2"/>
+
+								<TextBlock Margin="10,0,10,0" VerticalAlignment="Center" Text="{TemplateBinding FromName}"/>
+
+								<StackPanel Orientation="Horizontal" Visibility="{TemplateBinding ToName, Converter={StaticResource String2VisibilityConverter}}">
+									<icons:IconView VerticalAlignment="Center" FontSize="12" Icon="ArrowRight_Regular"/>
+									<TextBlock Margin="10,0,10,0" VerticalAlignment="Center" Text="{TemplateBinding ToName}"/>
+								</StackPanel>
+
+							</StackPanel>
+
+							<StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal">
+								<TextBlock Margin="10,0,10,0" VerticalAlignment="Center" Text="{TemplateBinding CountString}"/>
+							</StackPanel>
+						</Grid>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsSelected" Value="True">
+							<Setter TargetName="CategoryRectangle" Property="Width" Value="6"/>
+							<Setter TargetName="CategoryRectangle" Property="RadiusX" Value="0"/>
+							<Setter TargetName="CategoryRectangle" Property="RadiusY" Value="0"/>
+						</Trigger>
+						<Trigger Property="IsSelected" Value="False">
+							<Setter TargetName="RootBorder" Property="BorderBrush" Value="Transparent"/>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+
+	<Style x:Key="ListBoxItem.Custom" TargetType="{x:Type ListBoxItem}">
+		<Setter Property="SnapsToDevicePixels" Value="True"/>
+		<Setter Property="Padding" Value="4,1"/>
+		<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+		<Setter Property="VerticalContentAlignment" Value="Stretch"/>
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="BorderBrush" Value="Transparent"/>
+		<Setter Property="BorderThickness" Value="0"/>
+		<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type ListBoxItem}">
+					<Border x:Name="Bd"
+						Padding="{TemplateBinding Padding}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						Background="{TemplateBinding Background}"
+						SnapsToDevicePixels="True">
+						<ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="Bd" Property="Background" Value="{DynamicResource ListBoxItem.IsMouseOver.Background}"/>
+						</Trigger>
+						<Trigger Property="bf:ListBoxItemClickExtension.IsPressed" Value="True">
+							<Setter TargetName="Bd" Property="Background" Value="{DynamicResource ListBoxItem.IsPressed.Background}"/>
+						</Trigger>
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="Selector.IsSelectionActive" Value="False"/>
+								<Condition Property="IsSelected" Value="True"/>
+							</MultiTrigger.Conditions>
+							<!--<Setter TargetName="Bd" Property="Background" Value="{StaticResource Item.SelectedInactive.Background}"/>
+							<Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Item.SelectedInactive.Border}"/>-->
+						</MultiTrigger>
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="Selector.IsSelectionActive" Value="True"/>
+								<Condition Property="IsSelected" Value="True"/>
+							</MultiTrigger.Conditions>
+							<!--<Setter TargetName="Bd" Property="Background" Value="{StaticResource Item.SelectedActive.Background}"/>
+							<Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Item.SelectedActive.Border}"/>-->
+						</MultiTrigger>
+						<Trigger Property="IsEnabled" Value="False">
+							<!--<Setter TargetName="Bd" Property="TextElement.Foreground" Value="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"/>-->
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style x:Key="ListBox.Custom" TargetType="{x:Type ListBox}">
+		<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+		<Setter Property="BorderThickness" Value="1"/>
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+		<Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto"/>
+		<Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
+		<Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
+		<Setter Property="ScrollViewer.PanningMode" Value="Both"/>
+		<Setter Property="Stylus.IsFlicksEnabled" Value="False"/>
+		<Setter Property="VerticalContentAlignment" Value="Center"/>
+		<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type ListBox}">
+					<Border x:Name="Bd"
+						Padding="0"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						Background="{TemplateBinding Background}"
+						CornerRadius="0"
+						SnapsToDevicePixels="True">
+						<ScrollViewer Name="PART_ScrollViewer" Padding="{TemplateBinding Padding}" Focusable="False">
+							<ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+						</ScrollViewer>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter Property="Opacity" Value="0.6"/>
+						</Trigger>
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="IsGrouping" Value="True"/>
+								<Condition Property="VirtualizingPanel.IsVirtualizingWhenGrouping" Value="False"/>
+							</MultiTrigger.Conditions>
+							<Setter Property="ScrollViewer.CanContentScroll" Value="False"/>
+						</MultiTrigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+
+</ResourceDictionary>

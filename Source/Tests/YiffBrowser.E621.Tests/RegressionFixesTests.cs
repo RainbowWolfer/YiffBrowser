@@ -992,7 +992,8 @@ public class RegressionFixesTests {
 			"Modules",
 			"YiffBrowser.E621",
 			"Resources",
-			"Theme.xaml"
+			"Styles",
+			"Comments.xaml"
 		);
 
 		System.Xml.Linq.XDocument doc = System.Xml.Linq.XDocument.Load(themePath);
