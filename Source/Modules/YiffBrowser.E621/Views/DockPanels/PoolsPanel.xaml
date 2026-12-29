@@ -20,7 +20,9 @@
 
 	<UserControl.Resources>
 		<wpf:CommandProxy x:Key="OpenPoolCommand" Command="{Binding OpenPoolCommand}"/>
+		<wpf:CommandProxy x:Key="OpenPoolInBackgroundCommand" Command="{Binding OpenPoolInBackgroundCommand}"/>
 		<wpf:CommandProxy x:Key="OpenSetCommand" Command="{Binding OpenSetCommand}"/>
+		<wpf:CommandProxy x:Key="OpenSetInBackgroundCommand" Command="{Binding OpenSetInBackgroundCommand}"/>
 		<Style x:Key="CatalogSegmentButtonStyle" TargetType="RadioButton">
 			<Setter Property="Cursor" Value="Hand"/>
 			<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
@@ -80,6 +82,15 @@
 						</StackPanel>
 					</Border>
 
+					<ToggleButton
+						Height="28"
+						Padding="10,0"
+						IsChecked="{Binding OnlyMySets, Mode=TwoWay}"
+						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_MySetsToolTip}}"
+						Visibility="{Binding ShowMySetsToggle, Converter={StaticResource Boolean2VisibilityConverter}}">
+						<bf:HorizontalIconText IconName="Person_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_MySets}}"/>
+					</ToggleButton>
+
 					<Button Command="{Binding RefreshCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_Refresh}}">
 						<icons:IconView Icon="ArrowClockwise_Regular"/>
 					</Button>
@@ -121,6 +132,22 @@
 						<Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridRow.Custom}">
 							<Setter Property="wpf:ControlExtension.MouseDoubleClickCommand" Value="{StaticResource OpenPoolCommand}"/>
 							<Setter Property="wpf:ControlExtension.MouseDoubleClickCommandParameter" Value="{Binding}"/>
+							<Setter Property="ContextMenu">
+								<Setter.Value>
+									<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
+										<MenuItem
+											bf:IconExtension.Icon="Open_Regular"
+											Command="{StaticResource OpenPoolCommand}"
+											CommandParameter="{Binding}"
+											Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenInNewTab}}"/>
+										<MenuItem
+											bf:IconExtension.Icon="TabAdd_Regular"
+											Command="{StaticResource OpenPoolInBackgroundCommand}"
+											CommandParameter="{Binding}"
+											Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenInBackgroundTab}}"/>
+									</ContextMenu>
+								</Setter.Value>
+							</Setter>
 						</Style>
 					</DataGrid.RowStyle>
 					<DataGrid.Columns>
@@ -163,6 +190,22 @@
 						<Style TargetType="DataGridRow" BasedOn="{StaticResource DataGridRow.Custom}">
 							<Setter Property="wpf:ControlExtension.MouseDoubleClickCommand" Value="{StaticResource OpenSetCommand}"/>
 							<Setter Property="wpf:ControlExtension.MouseDoubleClickCommandParameter" Value="{Binding}"/>
+							<Setter Property="ContextMenu">
+								<Setter.Value>
+									<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
+										<MenuItem
+											bf:IconExtension.Icon="Open_Regular"
+											Command="{StaticResource OpenSetCommand}"
+											CommandParameter="{Binding}"
+											Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenInNewTab}}"/>
+										<MenuItem
+											bf:IconExtension.Icon="TabAdd_Regular"
+											Command="{StaticResource OpenSetInBackgroundCommand}"
+											CommandParameter="{Binding}"
+											Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenInBackgroundTab}}"/>
+									</ContextMenu>
+								</Setter.Value>
+							</Setter>
 						</Style>
 					</DataGrid.RowStyle>
 					<DataGrid.Columns>

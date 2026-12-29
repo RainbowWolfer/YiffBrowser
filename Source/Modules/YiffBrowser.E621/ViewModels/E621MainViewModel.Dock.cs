@@ -147,12 +147,12 @@ internal partial class E621MainViewModel {
 		RevealDockPanelForUserAction();
 	}
 
-	public void ShowPoolsPanel(int catalogIndex = 0) {
+	public void ShowPoolsPanel(int catalogIndex = 0, bool onlyMySets = false) {
 		PoolsPanelItem panel = DockPanelManager.ShowSingle<PoolsPanelItem>();
 		SelectedDockPanelItem = panel;
 		RevealDockPanelForUserAction();
 		if (panel.Content.DataContext is PoolsPanelViewModel vm) {
-			vm.ShowCatalog(catalogIndex);
+			vm.ShowCatalog(catalogIndex, onlyMySets);
 		}
 	}
 

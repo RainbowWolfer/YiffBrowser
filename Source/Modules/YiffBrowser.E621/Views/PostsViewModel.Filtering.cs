@@ -135,6 +135,7 @@ internal partial class PostsViewModel {
 	private TagListsService? tagLists;
 	private HiddenPostsService? hiddenPosts;
 	private LocalCollectionService? collectionService;
+	private UserPostSetsService? userPostSetsService;
 
 	public PageStatsSnapshot PageStats {
 		get => GetProperty(() => PageStats) ?? PageStatsSnapshot.Empty;
@@ -342,12 +343,53 @@ internal partial class PostsViewModel {
 		if (IsLocalCollectionTab) {
 			collectionService.Changed += OnLocalCollectionsChanged;
 		}
+		if (IsSetTab) {
+			userPostSetsService = UserPostSetsService.Get(ModuleType);
+			userPostSetsService.SetMembershipChanged += OnUserSetMembershipChanged;
+		}
 	}
 
 	private void UnsubscribeCollections() {
 		if (collectionService != null) {
 			collectionService.Changed -= OnLocalCollectionsChanged;
 			collectionService = null;
+		}
+		if (userPostSetsService != null) {
+			userPostSetsService.SetMembershipChanged -= OnUserSetMembershipChanged;
+			userPostSetsService = null;
+		}
+	}
+
+	private void OnUserSetMembershipChanged(object? sender, PostSetMembershipChangedEventArgs e) {
+		if (disposed) {
+			return;
+		}
+
+		void Sync() {
+			if (disposed || !IsSetTab || TabItem == null || TabItem.SetId != e.SetId) {
+				return;
+			}
+
+			if (e.UpdatedSet != null) {
+				TabItem.PostSet = e.UpdatedSet;
+				if (!string.Equals(TabItem.Title, e.UpdatedSet.DisplayName, StringComparison.Ordinal)) {
+					TabItem.Title = e.UpdatedSet.DisplayName;
+				}
+			} else if (TabItem.PostSet != null) {
+				UserPostSetsService.ApplyLocalPostIdsMutation(TabItem.PostSet, e.PostIds, e.Removed);
+			}
+
+			List<int>? setPostIds = TabItem.PostSet?.PostIds;
+			if (setPostIds == null || !TryApplyLocalCollectionChangeInPlace(setPostIds)) {
+				Refresh(reloadPageCount: true, resetScroll: false);
+			}
+		}
+
+		Dispatcher? dispatcher = ResolveUiDispatcher();
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			Sync();
+		} else {
+			_ = dispatcher.BeginInvoke(Sync);
 		}
 	}
 

@@ -54,6 +54,12 @@
 		IsCheckable="True"
 		IsChecked="{Binding Displayer.DataContext.IsCurrentPostSelected, Mode=TwoWay}"/>
 	<MenuItem f:IconExtension.Icon="ArrowClockwise_Regular" f:ShortcutUI.ActionId="Detail.Reload" Command="{Binding Displayer.DataContext.ReloadPostDetailCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_ReloadPost}}"/>
+	<MenuItem x:Name="DetailAddToCollectionMenu" f:IconExtension.Icon="Bookmark_Regular" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_AddToCollection}}"/>
+	<MenuItem
+		x:Name="DetailAddToMySetMenu"
+		f:IconExtension.Icon="Collections_Regular"
+		Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_AddToMySet}}"
+		Visibility="{Binding Displayer.DataContext.ParentViewModel.IsUserLoggedIn, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 	<MenuItem f:IconExtension.Icon="CheckmarkCircle_Regular" Command="{Binding Displayer.DataContext.ToggleExemptPostCommand}" Header="{Binding Displayer.DataContext.ExemptPostMenuHeader}"/>
 	<MenuItem f:IconExtension.Icon="Block" Command="{Binding Displayer.DataContext.ToggleHidePostCommand}" Header="{Binding Displayer.DataContext.HidePostMenuHeader}"/>
 

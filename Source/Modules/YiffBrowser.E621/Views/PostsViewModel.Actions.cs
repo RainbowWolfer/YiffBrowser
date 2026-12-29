@@ -347,6 +347,25 @@ internal partial class PostsViewModel {
 		},
 		() => IsLocalCollectionTab && !string.IsNullOrWhiteSpace(TabItem?.CollectionId));
 
+	private DelegateCommand<PostCardControl?>? removeFromSetCommand;
+	public IDelegateCommand RemoveFromSetCommand => removeFromSetCommand ??= new(RemoveFromCurrentSet, CanRemoveFromCurrentSet);
+	private bool CanRemoveFromCurrentSet(PostCardControl? card) => IsOwnedSetTab && card != null && TabItem?.SetId is > 0;
+	private void RemoveFromCurrentSet(PostCardControl? card) {
+		if (!CanRemoveFromCurrentSet(card) || TabItem?.SetId is not int setId) {
+			return;
+		}
+
+		List<E621Post> targets = ResolveCardActionTargets(card!);
+		string setDisplayName = TabItem.PostSet?.DisplayName ?? $"#{setId}";
+		_ = PostCurationMenuBuilder.MutateSetWithToastAsync(
+			UserPostSetsService.Get(ModuleType),
+			setId,
+			setDisplayName,
+			targets,
+			remove: true,
+			msg => TabItem.ParentViewModel.ShowToast(msg));
+	}
+
 	private DelegateCommand<E621Post?>? downloadPostCommand;
 	public IDelegateCommand DownloadPostCommand => downloadPostCommand ??= new(DownloadPost, CanDownloadPost);
 	private void DownloadPost(E621Post? post) {

@@ -1,6 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.E621.Helpers;
+using YiffBrowser.E621.Models.E621;
+using YiffBrowser.E621.Views;
 
 namespace YiffBrowser.E621.Controls;
 
@@ -70,4 +73,31 @@ public partial class PostDisplayerContextMenu : ContextMenu {
 	);
 
 	public PostDisplayerContextMenu() => InitializeComponent();
+
+	protected override void OnOpened(RoutedEventArgs e) {
+		base.OnOpened(e);
+		if ((Displayer as FrameworkElement)?.DataContext is not PostDetailViewModel { Post: { ID: > 0 } post, ParentViewModel: { } postsVm }) {
+			return;
+		}
+
+		E621Post[] targets = [post];
+		Window? ownerWindow = PlacementTarget != null ? Window.GetWindow(PlacementTarget) : Application.Current?.MainWindow;
+		void ShowToast(string msg) => postsVm.TabItem?.ParentViewModel.ShowToast(msg);
+
+		PostCurationMenuBuilder.PopulateAddToCollectionSubmenu(
+			DetailAddToCollectionMenu,
+			targets,
+			postsVm.ModuleType,
+			ownerWindow,
+			ShowToast);
+
+		if (postsVm.IsUserLoggedIn) {
+			PostCurationMenuBuilder.PopulateAddToMySetSubmenu(
+				DetailAddToMySetMenu,
+				targets,
+				postsVm.ModuleType,
+				ShowToast,
+				openMySetsPanel: () => postsVm.TabItem?.ParentViewModel.ShowPoolsPanel(catalogIndex: 1, onlyMySets: true));
+		}
+	}
 }

@@ -337,6 +337,10 @@ internal partial class PostsViewModel(
 	private void OnMainViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e) {
 		if (e.PropertyName == nameof(E621MainViewModel.IsImmersiveFullScreen)) {
 			RaiseImmersiveMenuProperties();
+		} else if (e.PropertyName == nameof(E621MainViewModel.IsLoggedIn)) {
+			RaisePropertyChanged(() => IsUserLoggedIn);
+			RaisePropertyChanged(() => IsOwnedSetTab);
+			removeFromSetCommand?.RaiseCanExecuteChanged();
 		}
 	}
 
@@ -406,10 +410,19 @@ internal partial class PostsViewModel(
 	public bool HasDTextCollectionDescription => (IsPoolTab || IsSetTab) && CollectionDescription.IsNotBlank();
 	public bool HasPlainCollectionDescription => !HasDTextCollectionDescription && CollectionDescription.IsNotBlank();
 	public bool CanReorderCollectionCards => IsLocalCollectionTab && !HasActiveQuickFilter;
+	public bool IsUserLoggedIn => subscribedMainViewModel?.IsLoggedIn == true || E621UserService.GetUserService(ModuleType).LoggedInUser != null;
+	public bool IsOwnedSetTab =>
+		IsSetTab
+		&& IsUserLoggedIn
+		&& TabItem?.PostSet is { CreatorId: > 0 } set
+		&& E621UserService.GetUserService(ModuleType).LoggedInUser is { Id: > 0 } user
+		&& set.CreatorId == user.Id;
 
 	private void RaiseCollectionHeader() {
 		RaisePropertyChanged(() => IsPoolTab);
 		RaisePropertyChanged(() => IsSetTab);
+		RaisePropertyChanged(() => IsUserLoggedIn);
+		RaisePropertyChanged(() => IsOwnedSetTab);
 		RaisePropertyChanged(() => IsCollectionTab);
 		RaisePropertyChanged(() => IsLocalCollectionTab);
 		RaisePropertyChanged(() => IsAdHocPinnedTab);
@@ -422,6 +435,7 @@ internal partial class PostsViewModel(
 		RaisePropertyChanged(() => HasDTextCollectionDescription);
 		RaisePropertyChanged(() => HasPlainCollectionDescription);
 		downloadCurrentCollectionCommand?.RaiseCanExecuteChanged();
+		removeFromSetCommand?.RaiseCanExecuteChanged();
 	}
 
 	public void Dispose() {

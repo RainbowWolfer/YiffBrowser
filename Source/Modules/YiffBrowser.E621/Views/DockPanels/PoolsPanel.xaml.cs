@@ -2,7 +2,9 @@ using DevExpress.Mvvm;
 using RW.Common.Helpers;
 using RW.Icons;
 using System.Collections.ObjectModel;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Attributes;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.Strings;
@@ -30,6 +32,9 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 	private const int PageSize = 25;
 	private int loadVersion;
 	private CancellationTokenSource? loadCts;
+	private E621UserService? userService;
+	private UserPostSetsService? userPostSetsService;
+	private bool suppressAutoLoad;
 
 	public ObservableCollection<E621Pool> Pools { get; } = [];
 	public ObservableCollection<E621PostSet> Sets { get; } = [];
@@ -61,9 +66,10 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 			SetProperty(() => SelectedCatalog, value);
 			RaisePropertyChanged(() => IsPoolsCatalog);
 			RaisePropertyChanged(() => IsSetsCatalog);
+			RaisePropertyChanged(() => ShowMySetsToggle);
 			RaisePropertyChanged(() => IsPoolsEmpty);
 			RaisePropertyChanged(() => IsSetsEmpty);
-			if (previous != value) {
+			if (previous != value && !suppressAutoLoad) {
 				ResetToFirstPageAndLoad();
 			}
 		}
@@ -89,6 +95,17 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 
 	public bool IsPoolsEmpty => IsPoolsCatalog && !LoadingStatus.ShowLoading && Pools.Count == 0;
 	public bool IsSetsEmpty => IsSetsCatalog && !LoadingStatus.ShowLoading && Sets.Count == 0;
+	public bool IsLoggedIn => userService?.LoggedInUser != null;
+	public bool ShowMySetsToggle => IsSetsCatalog && IsLoggedIn;
+
+	public bool OnlyMySets {
+		get => GetProperty(() => OnlyMySets);
+		set {
+			if (SetProperty(() => OnlyMySets, value) && !suppressAutoLoad) {
+				ResetToFirstPageAndLoad();
+			}
+		}
+	}
 
 	public string SearchCondition {
 		get => GetProperty(() => SearchCondition) ?? string.Empty;
@@ -97,11 +114,75 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 
 	protected override void OnInitialized() {
 		base.OnInitialized();
+		if (ViewParameter != null) {
+			userService = E621UserService.GetUserService(ViewParameter.ModuleType);
+			userService.LoginChanged += OnUserLoginChanged;
+			userPostSetsService = UserPostSetsService.Get(ViewParameter.ModuleType);
+			userPostSetsService.SetMembershipChanged += OnSetMembershipChanged;
+		}
+		RaisePropertyChanged(() => IsLoggedIn);
+		RaisePropertyChanged(() => ShowMySetsToggle);
 		MaxPageCount = 1;
 		PageIndex = 1;
 	}
 
-	public void ShowCatalog(int catalogIndex) => SelectedCatalog = catalogIndex is 0 or 1 ? catalogIndex : 0;
+	private void OnUserLoginChanged(E621User? user, E621Post? avatar) {
+		void Apply() {
+			RaisePropertyChanged(() => IsLoggedIn);
+			RaisePropertyChanged(() => ShowMySetsToggle);
+			if (user == null && OnlyMySets) {
+				OnlyMySets = false;
+			} else if (IsSetsCatalog && OnlyMySets) {
+				ResetToFirstPageAndLoad();
+			}
+		}
+
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			Apply();
+		} else {
+			_ = dispatcher.BeginInvoke(Apply);
+		}
+	}
+
+	private void OnSetMembershipChanged(object? sender, PostSetMembershipChangedEventArgs e) {
+		void Apply() {
+			if (!IsSetsCatalog) {
+				return;
+			}
+			int idx = Sets.ToList().FindIndex(s => s.ID == e.SetId);
+			if (idx >= 0 && e.UpdatedSet != null) {
+				Sets[idx] = e.UpdatedSet;
+			}
+		}
+
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			Apply();
+		} else {
+			_ = dispatcher.BeginInvoke(Apply);
+		}
+	}
+
+	public void ShowCatalog(int catalogIndex, bool onlyMySets = false) {
+		int targetCatalog = catalogIndex is 0 or 1 ? catalogIndex : 0;
+		bool targetOnlyMySets = onlyMySets && IsLoggedIn && targetCatalog == 1;
+		bool changed = SelectedCatalog != targetCatalog || (targetCatalog == 1 && OnlyMySets != targetOnlyMySets);
+
+		suppressAutoLoad = true;
+		try {
+			SelectedCatalog = targetCatalog;
+			if (targetCatalog == 1 && (onlyMySets || !IsLoggedIn)) {
+				OnlyMySets = targetOnlyMySets;
+			}
+		} finally {
+			suppressAutoLoad = false;
+		}
+
+		if (changed) {
+			ResetToFirstPageAndLoad();
+		}
+	}
 
 	private DelegateCommand? refreshCommand;
 	public IDelegateCommand RefreshCommand => refreshCommand ??= new(() => _ = LoadAsync());
@@ -151,7 +232,8 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 				Pools.AddRange(items);
 				MaxPageCount = items.Length < PageSize ? Math.Max(1, page) : page + 1;
 			} else {
-				E621PostSet[] items = await api.GetPostSetsAsync(query, page, PageSize, token);
+				int? creatorId = OnlyMySets && userService?.LoggedInUser is { Id: > 0 } user ? user.Id : null;
+				E621PostSet[] items = await api.GetPostSetsAsync(query, page, PageSize, token, creatorId);
 				if (version != loadVersion || token.IsCancellationRequested) {
 					return;
 				}
@@ -175,6 +257,14 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 	}
 
 	public override void Dispose() {
+		if (userService != null) {
+			userService.LoginChanged -= OnUserLoginChanged;
+			userService = null;
+		}
+		if (userPostSetsService != null) {
+			userPostSetsService.SetMembershipChanged -= OnSetMembershipChanged;
+			userPostSetsService = null;
+		}
 		base.Dispose();
 		if (loadCts is { } oldCts) {
 			loadCts = null;
@@ -184,19 +274,27 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 	}
 
 	private DelegateCommand<E621Pool>? openPoolCommand;
-	public IDelegateCommand OpenPoolCommand => openPoolCommand ??= new(OpenPool, CanOpenPool);
-	private void OpenPool(E621Pool pool) {
+	public IDelegateCommand OpenPoolCommand => openPoolCommand ??= new(pool => OpenPool(pool, activate: true), CanOpenPool);
+
+	private DelegateCommand<E621Pool>? openPoolInBackgroundCommand;
+	public IDelegateCommand OpenPoolInBackgroundCommand => openPoolInBackgroundCommand ??= new(pool => OpenPool(pool, activate: false), CanOpenPool);
+
+	private void OpenPool(E621Pool pool, bool activate) {
 		if (CanOpenPool(pool)) {
-			MainViewModel.OpenPoolTab(pool.ID);
+			MainViewModel.OpenPoolTab(pool.ID, activate);
 		}
 	}
 	private bool CanOpenPool(E621Pool pool) => pool is { ID: > 0 };
 
 	private DelegateCommand<E621PostSet>? openSetCommand;
-	public IDelegateCommand OpenSetCommand => openSetCommand ??= new(OpenSet, CanOpenSet);
-	private void OpenSet(E621PostSet set) {
+	public IDelegateCommand OpenSetCommand => openSetCommand ??= new(set => OpenSet(set, activate: true), CanOpenSet);
+
+	private DelegateCommand<E621PostSet>? openSetInBackgroundCommand;
+	public IDelegateCommand OpenSetInBackgroundCommand => openSetInBackgroundCommand ??= new(set => OpenSet(set, activate: false), CanOpenSet);
+
+	private void OpenSet(E621PostSet set, bool activate) {
 		if (CanOpenSet(set)) {
-			MainViewModel.OpenSetTab(set.ID);
+			MainViewModel.OpenSetTab(set.ID, activate);
 		}
 	}
 	private bool CanOpenSet(E621PostSet set) => set is { ID: > 0 };

@@ -41,6 +41,7 @@
 		<wpf:CommandProxy x:Key="MoveCollectionPostsToTopCommand" Command="{Binding MoveCollectionPostsToTopCommand}"/>
 		<wpf:CommandProxy x:Key="MoveCollectionPostsToBottomCommand" Command="{Binding MoveCollectionPostsToBottomCommand}"/>
 		<wpf:CommandProxy x:Key="RemoveFromCollectionCommand" Command="{Binding RemoveFromCollectionCommand}"/>
+		<wpf:CommandProxy x:Key="RemoveFromSetCommand" Command="{Binding RemoveFromSetCommand}"/>
 		<wpf:CommandProxy x:Key="OpenPostInBrowserCommand" Command="{Binding OpenPostInBrowserCommand}"/>
 		<wpf:CommandProxy x:Key="ReverseSearchSauceNaoCommand" Command="{Binding ReverseSearchSauceNaoCommand}"/>
 		<wpf:CommandProxy x:Key="ReverseSearchE621IqdbCommand" Command="{Binding ReverseSearchE621IqdbCommand}"/>
@@ -1207,6 +1208,17 @@
 															CommandParameter="{Binding}"
 															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_RemoveFromCollection}}"
 															Visibility="{Binding Source={StaticResource ViewModel}, Path=Data.IsCollectionTab, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+														<MenuItem
+															bf:IconExtension.Icon="Collections_Regular"
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_AddToMySet}}"
+															Tag="AddToMySetMenu"
+															Visibility="{Binding Source={StaticResource ViewModel}, Path=Data.IsUserLoggedIn, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+														<MenuItem
+															bf:IconExtension.Icon="Delete_Regular"
+															Command="{StaticResource RemoveFromSetCommand}"
+															CommandParameter="{Binding}"
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_RemoveFromSet}}"
+															Visibility="{Binding Source={StaticResource ViewModel}, Path=Data.IsOwnedSetTab, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 														<Separator/>
 

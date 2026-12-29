@@ -371,14 +371,31 @@ internal partial class PostsView : UserControl, IPostTabContent {
 			return;
 		}
 
+		List<E621Post> targetPosts = viewModel.ResolveCardActionTargets(card);
+
 		MenuItem? addMenu = menu.Items.OfType<MenuItem>().FirstOrDefault(m => Equals(m.Tag, "AddToCollectionMenu"));
 		if (addMenu != null) {
-			PopulateAddToCollectionSubmenu(addMenu, card);
+			PostCurationMenuBuilder.PopulateAddToCollectionSubmenu(
+				addMenu,
+				targetPosts,
+				viewModel.ModuleType,
+				Window.GetWindow(this),
+				msg => viewModel.TabItem?.ParentViewModel.ShowToast(msg));
 		}
 
 		MenuItem? moveMenu = menu.Items.OfType<MenuItem>().FirstOrDefault(m => Equals(m.Tag, "MoveToCollectionMenu"));
 		if (moveMenu != null && viewModel.IsLocalCollectionTab) {
 			PopulateMoveToCollectionSubmenu(moveMenu, card);
+		}
+
+		MenuItem? setMenu = menu.Items.OfType<MenuItem>().FirstOrDefault(m => Equals(m.Tag, "AddToMySetMenu"));
+		if (setMenu != null && viewModel.IsUserLoggedIn) {
+			PostCurationMenuBuilder.PopulateAddToMySetSubmenu(
+				setMenu,
+				targetPosts,
+				viewModel.ModuleType,
+				msg => viewModel.TabItem?.ParentViewModel.ShowToast(msg),
+				openMySetsPanel: () => viewModel.TabItem?.ParentViewModel.ShowPoolsPanel(catalogIndex: 1, onlyMySets: true));
 		}
 
 		MenuItem? exemptItem = menu.Items.OfType<MenuItem>().FirstOrDefault(m => Equals(m.Tag, "ExemptPostMenuItem"));
@@ -419,55 +436,6 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		}
 	}
 
-	private void PopulateAddToCollectionSubmenu(MenuItem addMenu, PostCardControl card) {
-		addMenu.Items.Clear();
-		List<E621Post> targetPosts = viewModel.ResolveCardActionTargets(card);
-		bool multi = targetPosts.Count > 1;
-		LocalizationService loc = LocalizationService.Instance;
-		addMenu.Header = multi
-			? loc.Format(LocKeys.E621_Posts_AddSelectedToCollection, targetPosts.Count)
-			: loc.GetString(LocKeys.E621_Posts_AddToCollection);
-
-		LocalCollectionService service = LocalCollectionService.Get(viewModel.ModuleType);
-		IReadOnlyList<LocalCollection> collections = service.GetAll();
-
-		if (collections.Count == 0) {
-			MenuItem emptyHint = new() {
-				Header = loc.GetString(LocKeys.E621_Posts_NoCollectionsYet),
-				IsEnabled = false,
-			};
-			addMenu.Items.Add(emptyHint);
-		} else {
-			foreach (LocalCollection col in collections) {
-				bool allPresent = targetPosts.All(p => col.PostIds.Contains(p.ID));
-				MenuItem item = new() {
-					Header = $"{col.Name} ({col.PostCount})",
-				};
-				YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(
-					item,
-					allPresent ? RW.Icons.IconNameEnum.Checkmark_Regular : RW.Icons.IconNameEnum.Bookmark_Regular);
-				string colId = col.Id;
-				item.Click += (_, _) => viewModel.AddPostsToCollection(targetPosts, colId);
-				addMenu.Items.Add(item);
-			}
-		}
-
-		addMenu.Items.Add(new Separator());
-		MenuItem createNew = new() {
-			Header = loc.GetString(LocKeys.E621_Posts_NewCollectionEllipsis),
-		};
-		YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(createNew, RW.Icons.IconNameEnum.Add_Regular);
-		createNew.Click += (_, _) => PromptCreateCollectionAndAdd(targetPosts);
-		addMenu.Items.Add(createNew);
-	}
-
-	private void PromptCreateCollectionAndAdd(IReadOnlyList<E621Post> posts) {
-		string? name = PromptForCollectionName(LocalizationService.Instance.GetString(LocKeys.E621_Collections_NewCollectionTitle), string.Empty);
-		if (!string.IsNullOrWhiteSpace(name)) {
-			viewModel.CreateCollectionWithPosts(posts, name);
-		}
-	}
-
 	private void PopulateMoveToCollectionSubmenu(MenuItem moveMenu, PostCardControl card) {
 		moveMenu.Items.Clear();
 		List<E621Post> targetPosts = viewModel.ResolveCardActionTargets(card);
@@ -492,7 +460,7 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		} else {
 			foreach (LocalCollection col in otherCollections) {
 				MenuItem item = new() {
-					Header = $"{col.Name} ({col.PostCount})",
+					Header = new TextBlock { Text = $"{col.Name} ({col.PostCount})" },
 				};
 				YiffBrowser.BaseFramework.Extensions.IconExtension.SetIcon(item, RW.Icons.IconNameEnum.FolderArrowRight_Regular);
 				string colId = col.Id;

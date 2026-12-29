@@ -427,12 +427,33 @@ public class E621API(ModuleType moduleType) {
 
 	#region Sets
 
-	public async ValueTask<E621PostSet[]> GetPostSetsAsync(string? query, int page, int limit = 25, CancellationToken? token = null) {
-		string url = $"https://{GetApiHost()}/post_sets.json?page={Math.Max(1, page)}&limit={limit}";
+	public static string BuildPostSetsQueryUrl(string apiHost, string? query, int page, int limit = 25, int? creatorId = null) {
+		string url = $"https://{apiHost}/post_sets.json?page={Math.Max(1, page)}&limit={limit}";
+		if (creatorId is > 0) {
+			url += $"&search[creator_id]={creatorId.Value}&search[order]=update";
+		}
 		if (query.IsNotBlank()) {
 			url += $"&search[name]={Uri.EscapeDataString(query.Trim())}";
 		}
+		return url;
+	}
 
+	public static List<KeyValuePair<string, string>> BuildPostSetIdsFormPairs(IEnumerable<int> postIds) {
+		List<KeyValuePair<string, string>> pairs = [];
+		if (postIds == null) {
+			return pairs;
+		}
+		HashSet<int> seen = [];
+		foreach (int id in postIds) {
+			if (id > 0 && seen.Add(id)) {
+				pairs.Add(new KeyValuePair<string, string>("post_ids[]", id.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+			}
+		}
+		return pairs;
+	}
+
+	public async ValueTask<E621PostSet[]> GetPostSetsAsync(string? query, int page, int limit = 25, CancellationToken? token = null, int? creatorId = null) {
+		string url = BuildPostSetsQueryUrl(GetApiHost(), query, page, limit, creatorId);
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		result.EnsureSuccess();
 		return DeserializeArray<E621PostSet>(result.Content, "post_sets");
@@ -442,6 +463,34 @@ public class E621API(ModuleType moduleType) {
 		HttpResult<string> result = await ReadURLAsync($"https://{GetApiHost()}/post_sets/{id}.json", token: token);
 		result.EnsureSuccess();
 		return JsonDeserialize<E621PostSet>(result.Content);
+	}
+
+	public async ValueTask<DataResult<E621PostSet>> AddPostsToSetAsync(int setId, IEnumerable<int> postIds, CancellationToken? token = null) {
+		if (setId <= 0) {
+			return new DataResult<E621PostSet>(HttpResultType.Error, null);
+		}
+		List<KeyValuePair<string, string>> pairs = BuildPostSetIdsFormPairs(postIds);
+		if (pairs.Count == 0) {
+			return new DataResult<E621PostSet>(HttpResultType.Error, null);
+		}
+		string url = $"https://{GetApiHost()}/post_sets/{setId}/add_posts.json";
+		HttpResult<string> result = await PostRequestAsync(url, pairs, token);
+		E621PostSet? updated = result.IsSuccess ? JsonDeserialize<E621PostSet>(result.Content) : null;
+		return new DataResult<E621PostSet>(result.Result, updated);
+	}
+
+	public async ValueTask<DataResult<E621PostSet>> RemovePostsFromSetAsync(int setId, IEnumerable<int> postIds, CancellationToken? token = null) {
+		if (setId <= 0) {
+			return new DataResult<E621PostSet>(HttpResultType.Error, null);
+		}
+		List<KeyValuePair<string, string>> pairs = BuildPostSetIdsFormPairs(postIds);
+		if (pairs.Count == 0) {
+			return new DataResult<E621PostSet>(HttpResultType.Error, null);
+		}
+		string url = $"https://{GetApiHost()}/post_sets/{setId}/remove_posts.json";
+		HttpResult<string> result = await PostRequestAsync(url, pairs, token);
+		E621PostSet? updated = result.IsSuccess ? JsonDeserialize<E621PostSet>(result.Content) : null;
+		return new DataResult<E621PostSet>(result.Result, updated);
 	}
 
 	#endregion
