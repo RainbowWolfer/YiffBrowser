@@ -72,6 +72,13 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 		if (d is PlaybackControl control) {
 			control.Raise(nameof(PlaybackSpeedText));
 			control.Raise(nameof(IsNonDefaultSpeed));
+			control.Raise(nameof(IsSpeed025));
+			control.Raise(nameof(IsSpeed050));
+			control.Raise(nameof(IsSpeed075));
+			control.Raise(nameof(IsSpeed100));
+			control.Raise(nameof(IsSpeed125));
+			control.Raise(nameof(IsSpeed150));
+			control.Raise(nameof(IsSpeed200));
 		}
 	}
 
@@ -111,6 +118,13 @@ public class PlaybackControl : ContentControl, INotifyPropertyChanged {
 
 	public string PlaybackSpeedText => VideoAbLoopState.FormatSpeed(PlaybackSpeed);
 	public bool IsNonDefaultSpeed => Math.Abs(VideoAbLoopState.NormalizeSpeed(PlaybackSpeed) - 1.0) > 0.005;
+	public bool IsSpeed025 => Math.Abs(VideoAbLoopState.NormalizeSpeed(PlaybackSpeed) - 0.25) < 0.005;
+	public bool IsSpeed050 => Math.Abs(VideoAbLoopState.NormalizeSpeed(PlaybackSpeed) - 0.5) < 0.005;
+	public bool IsSpeed075 => Math.Abs(VideoAbLoopState.NormalizeSpeed(PlaybackSpeed) - 0.75) < 0.005;
+	public bool IsSpeed100 => Math.Abs(VideoAbLoopState.NormalizeSpeed(PlaybackSpeed) - 1.0) < 0.005;
+	public bool IsSpeed125 => Math.Abs(VideoAbLoopState.NormalizeSpeed(PlaybackSpeed) - 1.25) < 0.005;
+	public bool IsSpeed150 => Math.Abs(VideoAbLoopState.NormalizeSpeed(PlaybackSpeed) - 1.5) < 0.005;
+	public bool IsSpeed200 => Math.Abs(VideoAbLoopState.NormalizeSpeed(PlaybackSpeed) - 2.0) < 0.005;
 	public bool HasAbLoopPointA => AbLoopPointA.HasValue;
 	public bool IsAbLoopActive => AbLoopPointA.HasValue && AbLoopPointB.HasValue && AbLoopPointB.Value > AbLoopPointA.Value;
 	public string AbLoopButtonText => HasAbLoopPointA && !IsAbLoopActive ? "A-" : "A-B";

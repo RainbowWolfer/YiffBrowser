@@ -84,15 +84,6 @@
 							Click="FitView_Click">
 							<icons:IconView Icon="FullScreenMaximize_Regular"/>
 						</Button>
-						<Button
-							Style="{StaticResource Button.Custom.Icon}"
-							Width="30"
-							Height="30"
-							bf:ShortcutUI.ToolTipActionId="Relations.ResetZoom"
-							bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_RelationsGraph_ResetZoom}}"
-							Click="ResetZoom_Click">
-							<icons:IconView Icon="ZoomIn_Regular"/>
-						</Button>
 						<Border Style="{StaticResource HorizontalSeparator}" Margin="4,5"/>
 						<Button
 							Style="{StaticResource Button.Custom.Icon}"

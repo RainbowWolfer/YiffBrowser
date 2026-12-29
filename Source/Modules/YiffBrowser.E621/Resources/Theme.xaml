@@ -412,7 +412,7 @@
 
 									<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel}" HorizontalAlignment="Left">
 
-										<Button x:Name="ScoreStatButton" Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=VoteUpCommand}">
+										<Button x:Name="ScoreStatButton" Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=VoteUpCommand}" ToolTipService.ShowOnDisabled="True">
 											<Button.Style>
 												<Style TargetType="Button" BasedOn="{StaticResource PostCardStatButton}">
 													<Setter Property="ToolTip" Value="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_VoteToolTip}}"/>
@@ -441,7 +441,7 @@
 											</bf:HorizontalIconText>
 										</Button>
 
-										<Button Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=ToggleFavoriteCommand}">
+										<Button Command="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=ToggleFavoriteCommand}" ToolTipService.ShowOnDisabled="True">
 											<Button.Style>
 												<Style TargetType="Button" BasedOn="{StaticResource PostCardStatButton}">
 													<Setter Property="ToolTip" Value="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_FavoriteToolTip}}"/>

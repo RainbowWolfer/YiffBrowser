@@ -306,7 +306,15 @@ internal partial class PostDetailViewModel {
 	private AsyncCommand? voteDownCommand;
 	public IDelegateCommand VoteDownCommand => voteDownCommand ??= new AsyncCommand(() => VoteAsync(-1), CanInteract);
 
-	private bool CanInteract() => !interactionBusy && Post != null && ParentViewModel != null && PostInteractionService.IsLoggedIn(ParentViewModel.ModuleType);
+	private bool CanInteract() => !interactionBusy && Post != null && ParentViewModel != null && IsUserLoggedIn;
+
+	public bool IsUserLoggedIn => ParentViewModel != null && PostInteractionService.IsLoggedIn(ParentViewModel.ModuleType);
+
+	public string UpvoteToolTip => LocalizationService.Instance.GetString(
+		IsUserLoggedIn ? LocKeys.E621_Detail_Upvote : LocKeys.E621_PostCard_LoginToVoteToolTip);
+
+	public string DownvoteToolTip => LocalizationService.Instance.GetString(
+		IsUserLoggedIn ? LocKeys.E621_Detail_Downvote : LocKeys.E621_PostCard_LoginToVoteToolTip);
 
 	private async Task ToggleFavoriteAsync() {
 		if (!CanInteract()) {
@@ -357,5 +365,8 @@ internal partial class PostDetailViewModel {
 		toggleFavoriteCommand?.RaiseCanExecuteChanged();
 		voteUpCommand?.RaiseCanExecuteChanged();
 		voteDownCommand?.RaiseCanExecuteChanged();
+		RaisePropertyChanged(() => IsUserLoggedIn);
+		RaisePropertyChanged(() => UpvoteToolTip);
+		RaisePropertyChanged(() => DownvoteToolTip);
 	}
 }

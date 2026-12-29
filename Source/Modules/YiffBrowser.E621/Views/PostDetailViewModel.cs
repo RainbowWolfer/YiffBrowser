@@ -181,6 +181,8 @@ internal partial class PostDetailViewModel(
 		RaisePropertyChanged(() => FitWindowShortcutText);
 		RaisePropertyChanged(() => FitWidthShortcutText);
 		RaisePropertyChanged(() => ActualSizeShortcutText);
+		RaisePropertyChanged(() => UpvoteToolTip);
+		RaisePropertyChanged(() => DownvoteToolTip);
 	}
 
 	private DelegateCommand<string?>? setImageFitModeCommand;
@@ -398,6 +400,8 @@ internal partial class PostDetailViewModel(
 		RaisePropertyChanged(() => FitWindowShortcutText);
 		RaisePropertyChanged(() => FitWidthShortcutText);
 		RaisePropertyChanged(() => ActualSizeShortcutText);
+		RaisePropertyChanged(() => UpvoteToolTip);
+		RaisePropertyChanged(() => DownvoteToolTip);
 	}
 
 	private void AttachLayoutListeners() {

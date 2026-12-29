@@ -134,6 +134,7 @@
 								<TextBlock x:Name="PlayTimeText"
 									Margin="10,0,10,0"
 									VerticalAlignment="Center"
+									FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 									FontSize="14"
 									Text="00:00 / 00:00"/>
 							</Border>
@@ -289,15 +290,66 @@
 								</StackPanel>
 
 								<wpf:ButtonPopup Placement="Bottom" SourceButton="{Binding ElementName=SpeedButton}" VerticalOffset="2">
-									<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="112">
+									<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="120">
+										<Border.Resources>
+											<Style x:Key="PlaybackSpeedOptionButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+												<Setter Property="Height" Value="28"/>
+												<Setter Property="Padding" Value="10,0"/>
+												<Setter Property="HorizontalAlignment" Value="Stretch"/>
+												<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+												<Setter Property="FontSize" Value="12"/>
+												<Style.Triggers>
+													<Trigger Property="Tag" Value="True">
+														<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+														<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+														<Setter Property="FontWeight" Value="SemiBold"/>
+													</Trigger>
+												</Style.Triggers>
+											</Style>
+										</Border.Resources>
 										<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-											<Button Padding="8,4" HorizontalContentAlignment="Center" ex:ButtonPopupExtension.CloseOnClick="True" Command="{Binding SelectSpeedCommand}" CommandParameter="0.25" Content="0.25x" FontSize="12"/>
-											<Button Padding="8,4" HorizontalContentAlignment="Center" ex:ButtonPopupExtension.CloseOnClick="True" Command="{Binding SelectSpeedCommand}" CommandParameter="0.5" Content="0.5x" FontSize="12"/>
-											<Button Padding="8,4" HorizontalContentAlignment="Center" ex:ButtonPopupExtension.CloseOnClick="True" Command="{Binding SelectSpeedCommand}" CommandParameter="0.75" Content="0.75x" FontSize="12"/>
-											<Button Padding="8,4" HorizontalContentAlignment="Center" ex:ButtonPopupExtension.CloseOnClick="True" Command="{Binding SelectSpeedCommand}" CommandParameter="1" Content="1x" FontSize="12" FontWeight="SemiBold"/>
-											<Button Padding="8,4" HorizontalContentAlignment="Center" ex:ButtonPopupExtension.CloseOnClick="True" Command="{Binding SelectSpeedCommand}" CommandParameter="1.25" Content="1.25x" FontSize="12"/>
-											<Button Padding="8,4" HorizontalContentAlignment="Center" ex:ButtonPopupExtension.CloseOnClick="True" Command="{Binding SelectSpeedCommand}" CommandParameter="1.5" Content="1.5x" FontSize="12"/>
-											<Button Padding="8,4" HorizontalContentAlignment="Center" ex:ButtonPopupExtension.CloseOnClick="True" Command="{Binding SelectSpeedCommand}" CommandParameter="2" Content="2x" FontSize="12"/>
+											<Button Style="{StaticResource PlaybackSpeedOptionButtonStyle}" ex:ButtonPopupExtension.CloseOnClick="True" Command="{Binding SelectSpeedCommand}" CommandParameter="0.25" Tag="{Binding IsSpeed025}">
+												<DockPanel>
+													<icons:IconView VerticalAlignment="Center" DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource PrimaryBrush}" Icon="Checkmark_Regular" Visibility="{Binding IsSpeed025, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+													<TextBlock VerticalAlignment="Center" Text="0.25x"/>
+												</DockPanel>
+											</Button>
+											<Button Style="{StaticResource PlaybackSpeedOptionButtonStyle}" ex:ButtonPopupExtension.CloseOnClick="True" Command="{Binding SelectSpeedCommand}" CommandParameter="0.5" Tag="{Binding IsSpeed050}">
+												<DockPanel>
+													<icons:IconView VerticalAlignment="Center" DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource PrimaryBrush}" Icon="Checkmark_Regular" Visibility="{Binding IsSpeed050, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+													<TextBlock VerticalAlignment="Center" Text="0.5x"/>
+												</DockPanel>
+											</Button>
+											<Button Style="{StaticResource PlaybackSpeedOptionButtonStyle}" ex:ButtonPopupExtension.CloseOnClick="True" Command="{Binding SelectSpeedCommand}" CommandParameter="0.75" Tag="{Binding IsSpeed075}">
+												<DockPanel>
+													<icons:IconView VerticalAlignment="Center" DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource PrimaryBrush}" Icon="Checkmark_Regular" Visibility="{Binding IsSpeed075, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+													<TextBlock VerticalAlignment="Center" Text="0.75x"/>
+												</DockPanel>
+											</Button>
+											<Button Style="{StaticResource PlaybackSpeedOptionButtonStyle}" ex:ButtonPopupExtension.CloseOnClick="True" Command="{Binding SelectSpeedCommand}" CommandParameter="1" Tag="{Binding IsSpeed100}">
+												<DockPanel>
+													<icons:IconView VerticalAlignment="Center" DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource PrimaryBrush}" Icon="Checkmark_Regular" Visibility="{Binding IsSpeed100, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+													<TextBlock VerticalAlignment="Center" Text="1x"/>
+												</DockPanel>
+											</Button>
+											<Button Style="{StaticResource PlaybackSpeedOptionButtonStyle}" ex:ButtonPopupExtension.CloseOnClick="True" Command="{Binding SelectSpeedCommand}" CommandParameter="1.25" Tag="{Binding IsSpeed125}">
+												<DockPanel>
+													<icons:IconView VerticalAlignment="Center" DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource PrimaryBrush}" Icon="Checkmark_Regular" Visibility="{Binding IsSpeed125, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+													<TextBlock VerticalAlignment="Center" Text="1.25x"/>
+												</DockPanel>
+											</Button>
+											<Button Style="{StaticResource PlaybackSpeedOptionButtonStyle}" ex:ButtonPopupExtension.CloseOnClick="True" Command="{Binding SelectSpeedCommand}" CommandParameter="1.5" Tag="{Binding IsSpeed150}">
+												<DockPanel>
+													<icons:IconView VerticalAlignment="Center" DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource PrimaryBrush}" Icon="Checkmark_Regular" Visibility="{Binding IsSpeed150, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+													<TextBlock VerticalAlignment="Center" Text="1.5x"/>
+												</DockPanel>
+											</Button>
+											<Button Style="{StaticResource PlaybackSpeedOptionButtonStyle}" ex:ButtonPopupExtension.CloseOnClick="True" Command="{Binding SelectSpeedCommand}" CommandParameter="2" Tag="{Binding IsSpeed200}">
+												<DockPanel>
+													<icons:IconView VerticalAlignment="Center" DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource PrimaryBrush}" Icon="Checkmark_Regular" Visibility="{Binding IsSpeed200, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+													<TextBlock VerticalAlignment="Center" Text="2x"/>
+												</DockPanel>
+											</Button>
 										</wpf:SpacingStackPanel>
 									</Border>
 								</wpf:ButtonPopup>

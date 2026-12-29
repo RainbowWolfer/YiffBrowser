@@ -169,10 +169,8 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			view.Raise(nameof(IsDescriptionRawMode));
 			view.Raise(nameof(SourceTitle));
 			view.Raise(nameof(SourceURLs));
-			view.Raise(nameof(HasRelations));
-			view.Raise(nameof(HasPools));
 			view.Raise(nameof(ActiveDockReloadToolTip));
-			view.Raise(nameof(CanReloadActiveDockTab));
+			view.RaiseRelationsUi();
 			view.commentsLoadedForPostId = 0;
 			view.ClearComments();
 			view.UpdateRelations();
@@ -390,6 +388,16 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 	public bool HasRelations => ParentItems.Count > 0 || ChildItems.Count > 0;
 	public bool HasPools => PoolItems.Count > 0;
+	public bool IsRelationsCompletelyEmpty => !RelationsLoadingStatus.ShowLoading && !HasRelations && !HasPools;
+	public bool ShowNoParentChildrenInline => !RelationsLoadingStatus.ShowLoading && !HasRelations && HasPools;
+
+	private void RaiseRelationsUi() {
+		Raise(nameof(HasRelations));
+		Raise(nameof(HasPools));
+		Raise(nameof(IsRelationsCompletelyEmpty));
+		Raise(nameof(ShowNoParentChildrenInline));
+		Raise(nameof(CanReloadActiveDockTab));
+	}
 
 	public string ActiveDockReloadToolTip => LocalizationService.Instance.GetString(SelectedTabIndex switch {
 		1 => LocKeys.E621_DockView_ReloadCommentsToolTip,
@@ -802,8 +810,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		ParentItems.Clear();
 		ChildItems.Clear();
 		PoolItems.Clear();
-		Raise(nameof(HasRelations));
-		Raise(nameof(HasPools));
+		RaiseRelationsUi();
 
 		// Snapshot before any await: Post is a DP and can become null while we load
 		// (switch post / close detail), which used to NRE on the continuation.
@@ -815,7 +822,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		foreach (int poolId in post.Pools ?? []) {
 			PoolItems.Add(new PoolChipItem(poolId));
 		}
-		Raise(nameof(HasPools));
+		RaiseRelationsUi();
 
 		CancelAndDisposeCts(ref relations_cts);
 		CancellationTokenSource cts = new();
@@ -824,7 +831,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 		try {
 			RelationsLoadingStatus.Initialize();
-			Raise(nameof(CanReloadActiveDockTab));
+			RaiseRelationsUi();
 			E621API api = E621API.GetAPI(ModuleType.Value);
 
 			int? parentId = post.Relationships?.ParentId is int pid and > 0 ? pid : null;
@@ -841,8 +848,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 
 			if (ids.Count == 0) {
 				RelationsLoadingStatus.Done();
-				Raise(nameof(HasRelations));
-				Raise(nameof(CanReloadActiveDockTab));
+				RaiseRelationsUi();
 				return;
 			}
 
@@ -868,8 +874,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			}
 
 			RelationsLoadingStatus.Done();
-			Raise(nameof(HasRelations));
-			Raise(nameof(CanReloadActiveDockTab));
+			RaiseRelationsUi();
 			if (isKeyboardModeActive && SelectedTabIndex == 2 && keyboardFocusedTarget == null) {
 				_ = Dispatcher.BeginInvoke(() => {
 					if (isKeyboardModeActive && SelectedTabIndex == 2 && keyboardFocusedTarget == null) {
@@ -881,7 +886,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		} catch (Exception ex) {
 			if (!token.IsCancellationRequested) {
 				RelationsLoadingStatus.Error(ex.Message);
-				Raise(nameof(CanReloadActiveDockTab));
+				RaiseRelationsUi();
 				Debug.WriteLine(ex);
 			}
 		}
@@ -966,12 +971,10 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 			return detail.ParentViewModel?.TabItem.ParentViewModel;
 		}
 
-		DependencyObject? current = this;
-		while (current != null) {
+		for (DependencyObject? current = this; current != null; current = ViewHelper.GetParent(current)) {
 			if (current is FrameworkElement { DataContext: PostDetailViewModel vm }) {
 				return vm.ParentViewModel?.TabItem.ParentViewModel;
 			}
-			current = VisualTreeHelper.GetParent(current);
 		}
 		return null;
 	}

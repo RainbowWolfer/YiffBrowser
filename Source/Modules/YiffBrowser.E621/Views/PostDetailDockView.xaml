@@ -72,6 +72,48 @@
 			InputMethod.IsInputMethodEnabled="False"
 			SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
 			SelectionChanged="DockTabs_SelectionChanged">
+			<TabControl.Template>
+				<ControlTemplate TargetType="TabControl">
+					<Grid Background="{TemplateBinding Background}" ClipToBounds="True" SnapsToDevicePixels="True">
+						<Grid.RowDefinitions>
+							<RowDefinition Height="Auto"/>
+							<RowDefinition Height="*"/>
+						</Grid.RowDefinitions>
+
+						<Grid Grid.Row="0" Background="{DynamicResource RegionBrush}">
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="*"/>
+								<ColumnDefinition Width="Auto"/>
+							</Grid.ColumnDefinitions>
+							<c:ScrollViewerEx
+								Grid.Column="0"
+								wpf:ScrollViewerExtension.DefaultWheelScrollHorizontally="True"
+								Background="Transparent"
+								ClipToBounds="True"
+								HorizontalScrollBarVisibility="Hidden"
+								IsInertiaEnabled="True"
+								PanningMode="HorizontalOnly"
+								Stylus.IsFlicksEnabled="False"
+								VerticalScrollBarVisibility="Disabled">
+								<StackPanel Background="Transparent" IsItemsHost="True" Orientation="Horizontal"/>
+							</c:ScrollViewerEx>
+							<Border Grid.Column="1" Width="{Binding ActualWidth, ElementName=DockHeaderActionsPanel}" Margin="10,0,0,0"/>
+						</Grid>
+
+						<Border
+							Grid.Row="1"
+							Background="{TemplateBinding Background}"
+							BorderBrush="{TemplateBinding BorderBrush}"
+							BorderThickness="{TemplateBinding BorderThickness}">
+							<ContentPresenter
+								x:Name="PART_SelectedContentHost"
+								Margin="{TemplateBinding Padding}"
+								ContentSource="SelectedContent"
+								SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+						</Border>
+					</Grid>
+				</ControlTemplate>
+			</TabControl.Template>
 			<TabItem
 				x:Name="DescriptionTab"
 				bf:ShortcutUI.ToolTipActionId="Detail.RightTabDescription"
@@ -219,8 +261,10 @@
 						<StackPanel>
 							<TextBlock
 								d:Text="No Source"
-								Margin="4,0"
-								FontSize="20"
+								Margin="4,2,4,4"
+								FontSize="12"
+								FontWeight="SemiBold"
+								Opacity="0.8"
 								Text="{Binding SourceTitle}"/>
 							<ListBox
 								x:Name="SourceUrlsListBox"
@@ -639,37 +683,64 @@
 				FocusVisualStyle="{x:Null}"
 				InputMethod.IsInputMethodEnabled="False"
 				Header="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_Relations}}">
-				<ScrollViewer x:Name="RelationsScrollViewer" Padding="8" VerticalScrollBarVisibility="Auto">
-					<StackPanel>
-						<Border Margin="0,0,0,8" Visibility="{Binding RelationsLoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
-							<ProgressBar Height="6" IsIndeterminate="{Binding RelationsLoadingStatus.ShowLoading}"/>
-						</Border>
-
-						<Button
-							x:Name="OpenRelationsGraphButton"
-							Margin="0,0,0,12"
-							HorizontalAlignment="Left"
-							Click="OpenRelationsGraph_Click"
-							Visibility="{Binding HasRelations, Converter={StaticResource Boolean2VisibilityConverter}}">
-							<Button.Style>
-								<Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
-									<Style.Triggers>
-										<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
-											<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-											<Setter Property="BorderThickness" Value="1.5"/>
-										</DataTrigger>
-									</Style.Triggers>
-								</Style>
-							</Button.Style>
-							<bf:HorizontalIconText IconName="Organization_Regular" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_OpenRelationsGraph}}"/>
-						</Button>
-
+				<Grid>
+					<StackPanel
+						Margin="16"
+						HorizontalAlignment="Center"
+						VerticalAlignment="Center"
+						Visibility="{Binding IsRelationsCompletelyEmpty, Converter={StaticResource Boolean2VisibilityConverter}}">
+						<icons:IconView
+							Width="28"
+							Height="28"
+							HorizontalAlignment="Center"
+							Foreground="{DynamicResource SecondaryTextBrush}"
+							Icon="Organization_Regular"
+							Opacity="0.4"/>
 						<TextBlock
-							Margin="0,0,0,8"
-							FontSize="16"
-							Opacity="0.7"
+							Margin="0,8,0,0"
+							HorizontalAlignment="Center"
+							FontSize="14"
+							Opacity="0.6"
 							Text="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_NoParentChildren}}"
-							Visibility="{Binding HasRelations, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+							TextAlignment="Center"
+							TextWrapping="Wrap"/>
+					</StackPanel>
+
+					<ScrollViewer
+						x:Name="RelationsScrollViewer"
+						Padding="8"
+						VerticalScrollBarVisibility="Auto"
+						Visibility="{Binding IsRelationsCompletelyEmpty, Converter={StaticResource Boolean2VisibilityReConverter}}">
+						<StackPanel>
+							<Border Margin="0,0,0,8" Visibility="{Binding RelationsLoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<ProgressBar Height="6" IsIndeterminate="{Binding RelationsLoadingStatus.ShowLoading}"/>
+							</Border>
+
+							<Button
+								x:Name="OpenRelationsGraphButton"
+								Margin="0,0,0,12"
+								HorizontalAlignment="Left"
+								Click="OpenRelationsGraph_Click"
+								Visibility="{Binding HasRelations, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<Button.Style>
+									<Style TargetType="Button" BasedOn="{StaticResource ButtonDefault}">
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding (local:PostDetailDockView.IsKeyboardFocusedItem), RelativeSource={RelativeSource Self}}" Value="True">
+												<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+												<Setter Property="BorderThickness" Value="1.5"/>
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</Button.Style>
+								<bf:HorizontalIconText IconName="Organization_Regular" Spacing="6" Text="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_OpenRelationsGraph}}"/>
+							</Button>
+
+							<TextBlock
+								Margin="0,0,0,8"
+								FontSize="12"
+								Opacity="0.65"
+								Text="{loc:Tr Key={x:Static str:LocKeys.E621_DockView_NoParentChildren}}"
+								Visibility="{Binding ShowNoParentChildrenInline, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 						<TextBlock
 							Margin="0,0,0,4"
@@ -740,13 +811,16 @@
 							</ItemsControl.ItemsPanel>
 						</ItemsControl>
 					</StackPanel>
-				</ScrollViewer>
+					</ScrollViewer>
+				</Grid>
 			</TabItem>
 
 		</TabControl>
 
 		<StackPanel
-			Margin="0,5,8,0"
+			x:Name="DockHeaderActionsPanel"
+			Height="30"
+			Margin="0,0,6,0"
 			HorizontalAlignment="Right"
 			VerticalAlignment="Top"
 			Orientation="Horizontal">
@@ -754,6 +828,7 @@
 				x:Name="DescriptionRawToggleButton"
 				Style="{StaticResource DTextRawToggleButtonStyle}"
 				Margin="0,0,4,0"
+				VerticalAlignment="Center"
 				IsChecked="{Binding IsDescriptionRawMode, Mode=TwoWay}"
 				Visibility="{Binding ShowDescriptionRawToggle, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 			<Button
@@ -762,6 +837,7 @@
 				Width="24"
 				Height="24"
 				Padding="0"
+				VerticalAlignment="Center"
 				Click="ReloadActiveDockTab_Click"
 				Focusable="False"
 				IsEnabled="{Binding CanReloadActiveDockTab}"

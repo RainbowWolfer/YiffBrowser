@@ -65,8 +65,13 @@
 		<DockPanel>
 
 			<Border Padding="4" Background="{DynamicResource RegionBrush}" DockPanel.Dock="Top" Visibility="{Binding IsImmersiveFullScreen, Converter={StaticResource Boolean2VisibilityReConverter}}">
-				<DockPanel>
-					<Border DockPanel.Dock="Right">
+				<Grid>
+					<Grid.ColumnDefinitions>
+						<ColumnDefinition Width="*"/>
+						<ColumnDefinition Width="Auto"/>
+					</Grid.ColumnDefinitions>
+
+					<Border Grid.Column="1" Margin="4,0,0,0">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}">
 
 							<Grid Visibility="{Binding IsImageDisplay, Converter={StaticResource Boolean2VisibilityConverter}}">
@@ -234,30 +239,40 @@
 						</wpf:SpacingStackPanel>
 					</Border>
 
-					<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}">
+					<c:ScrollViewerEx
+						Grid.Column="0"
+						wpf:ScrollViewerExtension.DefaultWheelScrollHorizontally="True"
+						Background="Transparent"
+						ClipToBounds="True"
+						HorizontalScrollBarVisibility="Hidden"
+						IsInertiaEnabled="True"
+						PanningMode="HorizontalOnly"
+						Stylus.IsFlicksEnabled="False"
+						VerticalScrollBarVisibility="Disabled">
+						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}">
 
-						<ToggleButton
-							Width="30"
-							Height="30"
-							Padding="0"
-							bf:ShortcutUI.ToolTipActionId="Detail.ToggleLeftPanel"
-							bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_ToggleLeftPanel}}"
-							IsChecked="{Binding LeftSideGrid.IsExpanded, Mode=TwoWay}">
-							<bf:BoolContent Bool="{Binding LeftSideGrid.IsExpanded}">
-								<bf:BoolContent.TrueContent>
-									<icons:IconView Icon="PanelRight_Regular"/>
-								</bf:BoolContent.TrueContent>
-								<bf:BoolContent.FalseContent>
-									<icons:IconView Icon="PanelLeft_Regular"/>
-								</bf:BoolContent.FalseContent>
-							</bf:BoolContent>
-						</ToggleButton>
+							<ToggleButton
+								Width="30"
+								Height="30"
+								Padding="0"
+								bf:ShortcutUI.ToolTipActionId="Detail.ToggleLeftPanel"
+								bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_ToggleLeftPanel}}"
+								IsChecked="{Binding LeftSideGrid.IsExpanded, Mode=TwoWay}">
+								<bf:BoolContent Bool="{Binding LeftSideGrid.IsExpanded}">
+									<bf:BoolContent.TrueContent>
+										<icons:IconView Icon="PanelRight_Regular"/>
+									</bf:BoolContent.TrueContent>
+									<bf:BoolContent.FalseContent>
+										<icons:IconView Icon="PanelLeft_Regular"/>
+									</bf:BoolContent.FalseContent>
+								</bf:BoolContent>
+							</ToggleButton>
 
-						<Border Style="{StaticResource HorizontalSeparator}"/>
+							<Border Style="{StaticResource HorizontalSeparator}"/>
 
-						<Button MinWidth="70" Height="30" Padding="8,0" bf:ShortcutUI.ToolTipActionId="Nav.Back" bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_BackToList}}" Command="{Binding ParentViewModel.QuitPostDetailViewCommand}">
-							<bf:HorizontalIconText IconName="ChevronLeft_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Back}}"/>
-						</Button>
+							<Button MinWidth="64" Height="30" Padding="8,0" bf:ShortcutUI.ToolTipActionId="Nav.Back" bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_BackToList}}" Command="{Binding ParentViewModel.QuitPostDetailViewCommand}">
+								<bf:HorizontalIconText IconName="ChevronLeft_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Back}}"/>
+							</Button>
 
 						<Button
 							Style="{StaticResource Button.Custom.Icon}"
@@ -447,7 +462,11 @@
 
 						<Border Style="{StaticResource HorizontalSeparator}"/>
 
-						<Button Width="30" Height="30" Command="{Binding ToggleFavoriteCommand}">
+						<Button
+							Width="30"
+							Height="30"
+							Command="{Binding ToggleFavoriteCommand}"
+							ToolTipService.ShowOnDisabled="True">
 							<Button.Style>
 								<Style TargetType="Button" BasedOn="{StaticResource Button.Custom.Icon}">
 									<Setter Property="ToolTip" Value="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_FavoriteToolTip}}"/>
@@ -520,7 +539,8 @@
 									Height="30"
 									Padding="0"
 									Command="{Binding VoteUpCommand}"
-									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Upvote}}">
+									ToolTip="{Binding UpvoteToolTip}"
+									ToolTipService.ShowOnDisabled="True">
 									<icons:IconView Icon="ChevronUp_Regular" RenderTransformOrigin="0.5,0.5">
 										<icons:IconView.RenderTransform>
 											<TransformGroup>
@@ -565,8 +585,8 @@
 
 								<Button x:Name="ScoreDetailButton"
 									Height="30"
-									MinWidth="50"
-									Padding="8,0"
+									MinWidth="44"
+									Padding="6,0"
 									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_ScoreDetails}}">
 									<TextBlock VerticalAlignment="Center" FontWeight="Bold" TextAlignment="Center">
 										<TextBlock.Style>
@@ -590,7 +610,8 @@
 									Height="30"
 									Padding="0"
 									Command="{Binding VoteDownCommand}"
-									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Downvote}}">
+									ToolTip="{Binding DownvoteToolTip}"
+									ToolTipService.ShowOnDisabled="True">
 									<icons:IconView Icon="ChevronDown_Regular" RenderTransformOrigin="0.5,0.5">
 										<icons:IconView.RenderTransform>
 											<TransformGroup>
@@ -850,8 +871,9 @@
 						</Grid>
 
 					</wpf:SpacingStackPanel>
+					</c:ScrollViewerEx>
 
-				</DockPanel>
+				</Grid>
 			</Border>
 
 			<!-- Slideshow Countdown Progress Strip (flat, borderless, text-free) -->
