@@ -118,6 +118,7 @@ public sealed class LocalizationIntegrityTests {
 			typeof(GifAutoPlayType),
 			typeof(HolidayOverrideMode),
 			typeof(ImageFitMode),
+			typeof(PostCardTypeBadgeMode),
 			typeof(PreviewQuality),
 			typeof(ProxyMode),
 			typeof(ScrubberBarHeight),

@@ -133,6 +133,12 @@
 			"Preview": "Preview",
 			"Sample": "Sample"
 		},
+		"PostCardTypeBadgeMode": {
+			"AnimatedOnly": "Animated & videos only",
+			"AnimatedAndHiRes": "Animated + Hi-Res (4K+)",
+			"AllFormats": "All file formats",
+			"AllFormatsAndResolution": "All formats + resolution"
+		},
 		"ProxyMode": {
 			"None": "No proxy",
 			"System": "Use system proxy",
@@ -1849,6 +1855,9 @@
 			"GifAutoPlay": {
 				"Title": "GIF preview auto-play",
 				"Hint": "When to animate GIF thumbnails in the grid."
+			},
+			"PostCardTypeBadge": {
+				"Title": "Card media badge"
 			},
 			"Blacklist": {
 				"Title": "Blacklisted posts",

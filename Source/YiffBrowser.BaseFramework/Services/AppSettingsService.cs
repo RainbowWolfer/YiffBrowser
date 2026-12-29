@@ -98,6 +98,8 @@ public class AppSettingsModel {
 
 	public GifAutoPlayType GifAutoPlayType { get; set; } = GifAutoPlayType.WhenMouseOver;
 
+	public PostCardTypeBadgeMode PostCardTypeBadgeMode { get; set; } = PostCardTypeBadgeMode.AnimatedOnly;
+
 	public BlacklistDisplayMode BlacklistDisplayMode { get; set; } = BlacklistDisplayMode.Overlay;
 
 	public bool ShowViewedPostBadge { get; set; } = true;

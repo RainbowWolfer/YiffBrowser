@@ -133,6 +133,12 @@
 			"Preview": "缩略图 (Preview)",
 			"Sample": "高清采样 (Sample)"
 		},
+		"PostCardTypeBadgeMode": {
+			"AnimatedOnly": "仅动图与视频",
+			"AnimatedAndHiRes": "动图/视频与超清标记 (4K+)",
+			"AllFormats": "全部文件格式",
+			"AllFormatsAndResolution": "全部格式与分辨率"
+		},
 		"ProxyMode": {
 			"None": "不使用代理",
 			"System": "跟随系统代理",
@@ -1849,6 +1855,9 @@
 			"GifAutoPlay": {
 				"Title": "GIF 预览自动播放",
 				"Hint": "设置在帖子网格中何时自动播放 GIF 动图。"
+			},
+			"PostCardTypeBadge": {
+				"Title": "卡片媒体角标"
 			},
 			"Blacklist": {
 				"Title": "黑名单帖子",

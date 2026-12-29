@@ -347,6 +347,7 @@ public sealed class SettingsPackageService(
 		if (settingsChanged) {
 			appSettingsService.SaveSettings();
 			eventAggregator?.GetEvent<AppSettingsChangedEvent>().Publish(new AppSettingsChangedEventArgs(appSettingsService.Model));
+			AppSettingsChangedEvent.RaiseGlobalChanged(appSettingsService.Model);
 		}
 
 		if (profileChanged) {
@@ -387,6 +388,9 @@ public sealed class SettingsPackageService(
 		dst.MediaCacheMaxBytes = src.MediaCacheMaxBytes;
 		dst.MediaMemoryLimitMegabytes = Math.Clamp(src.MediaMemoryLimitMegabytes, 0, MediaMemoryCache.MaxLimitMegabytes);
 		dst.GifAutoPlayType = src.GifAutoPlayType;
+		dst.PostCardTypeBadgeMode = Enum.IsDefined(typeof(Enums.PostCardTypeBadgeMode), src.PostCardTypeBadgeMode)
+			? src.PostCardTypeBadgeMode
+			: Enums.PostCardTypeBadgeMode.AnimatedOnly;
 		dst.BlacklistDisplayMode = src.BlacklistDisplayMode;
 		dst.ShowViewedPostBadge = src.ShowViewedPostBadge;
 		dst.SeparateTaskbarIcons = src.SeparateTaskbarIcons;

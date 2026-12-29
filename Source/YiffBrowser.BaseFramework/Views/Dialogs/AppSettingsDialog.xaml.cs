@@ -824,6 +824,7 @@ public class AppSettingsDialogViewModel(
 			VideoControls.WriteTo(updatedVideoControls);
 			videoControlsService.Parameters.Apply(updatedVideoControls);
 			eventAggregator.GetEvent<AppSettingsChangedEvent>().Publish(new AppSettingsChangedEventArgs(appSettingsService.Model));
+			AppSettingsChangedEvent.RaiseGlobalChanged(appSettingsService.Model);
 			if (appSettingsService.Model.EnableMediaCache) {
 				BitmapCacheService.BackfillDisk();
 				VideoCacheService.BackfillDisk();

@@ -39,7 +39,7 @@
 									Padding="6,2"
 									HorizontalAlignment="Right"
 									CornerRadius="4"
-									Visibility="Collapsed">
+									Visibility="{Binding ShowTypeBadge, Converter={StaticResource Boolean2VisibilityConverter}}">
 									<Border.Background>
 										<SolidColorBrush Opacity="0.8" Color="{DynamicResource RegionColor}"/>
 									</Border.Background>
@@ -58,10 +58,11 @@
 											FontSize="14"
 											Foreground="{DynamicResource PrimaryBrush}"
 											Icon="Play_Regular"
-											Visibility="Collapsed"/>
+											Visibility="{Binding ShowVideoIcon, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 										<TextBlock
 											VerticalAlignment="Center"
-											FontSize="16"
+											FontSize="14"
+											FontWeight="SemiBold"
 											Foreground="{DynamicResource PrimaryBrush}"
 											Text="{Binding FileTypeHint}"/>
 									</DockPanel>
@@ -148,24 +149,6 @@
 					</Border>
 
 					<ControlTemplate.Triggers>
-
-						<Trigger Property="FileType" Value="{x:Static enums:E621FileType.WEBM}">
-							<Setter TargetName="VideoIcon" Property="Visibility" Value="Visible"/>
-							<Setter TargetName="TypeHintPanel" Property="Visibility" Value="Visible"/>
-						</Trigger>
-
-						<Trigger Property="FileType" Value="{x:Static enums:E621FileType.MP4}">
-							<Setter TargetName="VideoIcon" Property="Visibility" Value="Visible"/>
-							<Setter TargetName="TypeHintPanel" Property="Visibility" Value="Visible"/>
-						</Trigger>
-
-						<Trigger Property="FileType" Value="{x:Static enums:E621FileType.GIF}">
-							<Setter TargetName="TypeHintPanel" Property="Visibility" Value="Visible"/>
-						</Trigger>
-
-						<Trigger Property="FileType" Value="{x:Static enums:E621FileType.SWF}">
-							<Setter TargetName="TypeHintPanel" Property="Visibility" Value="Visible"/>
-						</Trigger>
 
 						<Trigger Property="SoundWarningType" Value="None">
 							<Setter TargetName="Panel_NoSound" Property="Visibility" Value="Collapsed"/>
