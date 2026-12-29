@@ -1238,7 +1238,7 @@
 				</TabItem>
 
 				<!-- ==================== ABOUT ==================== -->
-				<TabItem>
+				<TabItem AutomationProperties.AutomationId="AboutTab" AutomationProperties.Name="About">
 					<TabItem.Header>
 						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Info_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Tab}}"/>
 					</TabItem.Header>
@@ -1246,7 +1246,50 @@
 					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
 							<!-- App Identity Header (click icon 5× to unlock hidden Playground) -->
-							<DockPanel Margin="0,0,0,14">
+							<DockPanel Margin="0,0,0,10" LastChildFill="True">
+								<Button
+									AutomationProperties.AutomationId="CheckForUpdatesButton"
+									Style="{StaticResource ButtonDefault}"
+									Height="30"
+									MinHeight="0"
+									Margin="12,0,0,0"
+									Padding="12,0"
+									VerticalAlignment="Center"
+									Command="{Binding CheckForUpdatesCommand}"
+									DockPanel.Dock="Right">
+									<c:BoolContent Bool="{Binding IsCheckingForUpdates}">
+										<c:BoolContent.FalseContent>
+											<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+												<icons:IconView
+													Margin="0,0,6,0"
+													VerticalAlignment="Center"
+													FontSize="14"
+													Icon="ArrowClockwise_Regular"/>
+												<TextBlock
+													VerticalAlignment="Center"
+													FontSize="12"
+													Text="{Binding CheckForUpdatesButtonText}"
+													TextWrapping="NoWrap"/>
+											</StackPanel>
+										</c:BoolContent.FalseContent>
+										<c:BoolContent.TrueContent>
+											<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+												<hc:CircleProgressBar
+													Width="14"
+													Height="14"
+													Margin="0,0,6,0"
+													ArcThickness="2"
+													IsIndeterminate="{Binding IsCheckingForUpdates}"/>
+												<TextBlock
+													VerticalAlignment="Center"
+													FontSize="12"
+													Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_CheckingUpdates}}"
+													TextWrapping="NoWrap"/>
+											</StackPanel>
+										</c:BoolContent.TrueContent>
+									</c:BoolContent>
+								</Button>
+
 								<Button
 									Style="{x:Null}"
 									Width="56"
@@ -1290,7 +1333,7 @@
 										FontSize="12"
 										Opacity="0.7"
 										Text="{Binding AppManager.AppFullVersion}"/>
-									<StackPanel Orientation="Horizontal">
+									<WrapPanel Orientation="Horizontal">
 										<TextBlock FontSize="12" Opacity="0.75">
 											<Run Text="{loc:Tr Key={x:Static str:LocKeys.Common_By}}"/>
 											<Run Text="{Binding AppManager.Author, Mode=OneWay}"/>
@@ -1313,11 +1356,133 @@
 												<Run Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Repository}}"/>
 											</c:HyperlinkEx>
 										</TextBlock>
-									</StackPanel>
+										<TextBlock
+											Margin="8,0"
+											FontSize="12"
+											Opacity="0.4"
+											Text="·"/>
+										<TextBlock FontSize="12">
+											<c:HyperlinkEx wpf:ToolTipExtension.FastToolTip="True" NavigateString="{x:Static bf:AppConfig.ProjectReleasesURL}">
+												<Run Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Releases}}"/>
+											</c:HyperlinkEx>
+										</TextBlock>
+									</WrapPanel>
 								</StackPanel>
 							</DockPanel>
 
-							<Border Style="{StaticResource RowDivider}" Margin="0,0,0,12"/>
+							<!-- Update Check Status Strip (quiet at rest; shown only after checking) -->
+							<Border
+								AutomationProperties.AutomationId="UpdateStatusBanner"
+								Margin="0,0,0,10"
+								Padding="10,8"
+								Background="{DynamicResource SecondaryRegionBrush}"
+								BorderThickness="1"
+								CornerRadius="4"
+								Visibility="{Binding HasUpdateCheckResult, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<Border.Style>
+									<Style TargetType="Border">
+										<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding IsUpdateAvailable}" Value="True">
+												<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+											</DataTrigger>
+											<DataTrigger Binding="{Binding IsUpdateCheckFailed}" Value="True">
+												<Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</Border.Style>
+
+								<StackPanel>
+									<DockPanel LastChildFill="True">
+										<Button
+											AutomationProperties.AutomationId="OpenLatestReleaseButton"
+											Style="{StaticResource ButtonPrimary}"
+											Height="28"
+											MinHeight="0"
+											Margin="12,0,0,0"
+											Padding="12,0"
+											VerticalAlignment="Center"
+											Command="{Binding OpenUpdateReleasePageCommand}"
+											DockPanel.Dock="Right"
+											Visibility="{Binding IsUpdateAvailable, Converter={StaticResource Boolean2VisibilityConverter}}">
+											<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+												<icons:IconView
+													Margin="0,0,6,0"
+													VerticalAlignment="Center"
+													FontSize="14"
+													Icon="Open_Regular"/>
+												<TextBlock
+													VerticalAlignment="Center"
+													FontSize="12"
+													Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_UpdateViewRelease}}"
+													TextWrapping="NoWrap"/>
+											</StackPanel>
+										</Button>
+
+										<TextBlock
+											Margin="12,0,0,0"
+											VerticalAlignment="Center"
+											DockPanel.Dock="Right"
+											FontSize="12"
+											TextWrapping="NoWrap"
+											Visibility="{Binding IsUpdateAvailable, Converter={StaticResource Boolean2VisibilityReConverter}}">
+											<c:HyperlinkEx wpf:ToolTipExtension.FastToolTip="True" NavigateString="{Binding UpdateReleaseUrl}">
+												<Run Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_UpdateOpenReleases}}"/>
+											</c:HyperlinkEx>
+										</TextBlock>
+
+										<DockPanel VerticalAlignment="Center" LastChildFill="True">
+											<icons:IconView
+												Margin="0,1,8,0"
+												VerticalAlignment="Top"
+												DockPanel.Dock="Left"
+												FontSize="16"
+												Icon="{Binding UpdateStatusIcon}">
+												<icons:IconView.Style>
+													<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
+														<Style.Triggers>
+															<DataTrigger Binding="{Binding IsUpdateAvailable}" Value="True">
+																<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+															</DataTrigger>
+															<DataTrigger Binding="{Binding IsUpdateCheckFailed}" Value="True">
+																<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
+															</DataTrigger>
+														</Style.Triggers>
+													</Style>
+												</icons:IconView.Style>
+											</icons:IconView>
+
+											<TextBlock
+												VerticalAlignment="Center"
+												FontSize="12"
+												Text="{Binding UpdateStatusHeadline}"
+												TextWrapping="Wrap">
+												<TextBlock.Style>
+													<Style TargetType="TextBlock">
+														<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+														<Style.Triggers>
+															<DataTrigger Binding="{Binding IsUpdateAvailable}" Value="True">
+																<Setter Property="FontWeight" Value="SemiBold"/>
+															</DataTrigger>
+														</Style.Triggers>
+													</Style>
+												</TextBlock.Style>
+											</TextBlock>
+										</DockPanel>
+									</DockPanel>
+
+									<TextBlock
+										Margin="24,4,0,0"
+										FontSize="12"
+										Opacity="0.72"
+										Text="{Binding UpdateReleaseNotesSummary}"
+										TextWrapping="Wrap"
+										Visibility="{Binding UpdateReleaseNotesSummary, Converter={StaticResource String2VisibilityConverter}}"/>
+								</StackPanel>
+							</Border>
+
+							<Border Style="{StaticResource RowDivider}" Margin="0,2,0,12"/>
 
 							<!-- Compact Two-Column Environment Table -->
 							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Info_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_SectionEnvironment}}"/>

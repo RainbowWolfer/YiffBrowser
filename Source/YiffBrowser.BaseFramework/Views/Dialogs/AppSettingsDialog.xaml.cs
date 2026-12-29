@@ -5,6 +5,7 @@ using RW.Base.WPF.Extensions;
 using RW.Base.WPF.Interfaces;
 using RW.Base.WPF.Services;
 using RW.Common.Helpers;
+using RW.Icons;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -117,6 +118,7 @@ public class AppSettingsDialogViewModel(
 	}
 
 	public override void OnWindowClosed() {
+		CancelPendingUpdateCheck();
 		UnsubscribeLanguage();
 		if (!isLanguageCommitted && !string.Equals(localizationService.RequestedLanguageCode, initialLanguage, StringComparison.OrdinalIgnoreCase)) {
 			localizationService.ApplyLanguage(initialLanguage, persist: false);
@@ -160,6 +162,7 @@ public class AppSettingsDialogViewModel(
 		}
 		RecomputeShortcutConflicts();
 		RefreshFileNameTemplateState();
+		RefreshUpdateCheckPresentation();
 		if (PlaygroundHint != null && appIconTapCount > 0) {
 			int remaining = Math.Max(1, 5 - appIconTapCount);
 			PlaygroundHint = localizationService.FormatNamed(LocKeys.Settings_About_PlaygroundHint, ("count", remaining));
@@ -473,11 +476,17 @@ public class AppSettingsDialogViewModel(
 		AvailableCommentsPerPagePresets = BuildCommentsPerPagePresets();
 		DialogTitle = localizationService.Format(LocKeys.Settings_DialogTitle, AppConfig.DisplayAppName);
 
-		if (Parameter is string tabName && string.Equals(tabName, "Shortcuts", StringComparison.OrdinalIgnoreCase)) {
-			SelectedTabIndex = 1;
+		if (Parameter is string tabName) {
+			if (string.Equals(tabName, "Shortcuts", StringComparison.OrdinalIgnoreCase)) {
+				SelectedTabIndex = 1;
+			} else if (string.Equals(tabName, "About", StringComparison.OrdinalIgnoreCase)) {
+				SelectedTabIndex = 7;
+			}
 		}
 		SelectedShortcutScopeFilter = ShortcutScopeFilters[0];
 		ReloadDraftFromServices();
+		UpdateCheckResult = GitHubReleaseService.LastResult;
+		RefreshUpdateCheckPresentation();
 		IsPlaygroundVisible = AppConfig.IsPlaygroundUnlocked;
 		RaisePropertyChanged(() => HolidayOverride);
 	}
@@ -1024,6 +1033,130 @@ public class AppSettingsDialogViewModel(
 		}
 	}
 	private bool CanGenerateDiagnosticsFile() => !IsGeneratingDiagnosticsFile;
+
+	private CancellationTokenSource? updateCheckCts;
+
+	public bool IsCheckingForUpdates {
+		get => GetProperty(() => IsCheckingForUpdates);
+		private set {
+			if (SetProperty(() => IsCheckingForUpdates, value)) {
+				checkForUpdatesCommand?.RaiseCanExecuteChanged();
+			}
+		}
+	}
+
+	public UpdateCheckResult? UpdateCheckResult {
+		get => GetProperty(() => UpdateCheckResult);
+		private set {
+			if (SetProperty(() => UpdateCheckResult, value)) {
+				RefreshUpdateCheckPresentation();
+			}
+		}
+	}
+
+	public bool HasUpdateCheckResult => UpdateCheckResult != null;
+	public bool IsUpdateAvailable => UpdateCheckResult?.Outcome == UpdateCheckOutcome.UpdateAvailable;
+	public bool IsUpdateCheckFailed => UpdateCheckResult?.Outcome == UpdateCheckOutcome.Failed;
+	public string UpdateReleaseUrl => UpdateCheckResult?.ReleaseUrl ?? AppConfig.ProjectReleasesURL;
+
+	public string CheckForUpdatesButtonText => localizationService.GetString(
+		HasUpdateCheckResult ? LocKeys.Settings_About_CheckAgain : LocKeys.Settings_About_CheckForUpdates);
+
+	public IconNameEnum UpdateStatusIcon => UpdateCheckResult?.Outcome switch {
+		UpdateCheckOutcome.UpdateAvailable => IconNameEnum.ArrowDownload_Regular,
+		UpdateCheckOutcome.Failed => IconNameEnum.Warning_Regular,
+		_ => IconNameEnum.CheckmarkCircle_Regular,
+	};
+
+	public string UpdateStatusHeadline {
+		get {
+			if (UpdateCheckResult is not { } result) {
+				return string.Empty;
+			}
+
+			switch (result.Outcome) {
+				case UpdateCheckOutcome.UpdateAvailable: {
+					string tag = result.LatestTag ?? $"v{result.LatestVersion}";
+					string title = localizationService.Format(LocKeys.Settings_About_UpdateAvailableTitle, tag);
+					return !string.IsNullOrWhiteSpace(result.PublishedDateText)
+						? $"{title}  ·  {localizationService.Format(LocKeys.Settings_About_UpdatePublishedOn, result.PublishedDateText)}"
+						: title;
+				}
+				case UpdateCheckOutcome.UpToDate:
+					return localizationService.Format(LocKeys.Settings_About_UpdateUpToDate, result.CurrentVersion);
+				case UpdateCheckOutcome.Failed:
+				default:
+					return result.ErrorKind switch {
+						UpdateCheckErrorKind.RateLimited => localizationService.GetString(LocKeys.Settings_About_UpdateRateLimited),
+						UpdateCheckErrorKind.Timeout => localizationService.GetString(LocKeys.Settings_About_UpdateTimeout),
+						UpdateCheckErrorKind.HttpError when result.HttpStatusCode > 0 => localizationService.Format(LocKeys.Settings_About_UpdateHttpError, result.HttpStatusCode),
+						_ => localizationService.GetString(LocKeys.Settings_About_UpdateNetworkError),
+					};
+			}
+		}
+	}
+
+	public string? UpdateReleaseNotesSummary => IsUpdateAvailable ? UpdateCheckResult?.SummaryNotes : null;
+
+	private void RefreshUpdateCheckPresentation() {
+		RaisePropertyChanged(nameof(HasUpdateCheckResult));
+		RaisePropertyChanged(nameof(IsUpdateAvailable));
+		RaisePropertyChanged(nameof(IsUpdateCheckFailed));
+		RaisePropertyChanged(nameof(UpdateReleaseUrl));
+		RaisePropertyChanged(nameof(CheckForUpdatesButtonText));
+		RaisePropertyChanged(nameof(UpdateStatusIcon));
+		RaisePropertyChanged(nameof(UpdateStatusHeadline));
+		RaisePropertyChanged(nameof(UpdateReleaseNotesSummary));
+		openUpdateReleasePageCommand?.RaiseCanExecuteChanged();
+	}
+
+	private AsyncCommand? checkForUpdatesCommand;
+	public IDelegateCommand CheckForUpdatesCommand => checkForUpdatesCommand ??= new(CheckForUpdatesAsync, () => !IsCheckingForUpdates);
+
+	private async Task CheckForUpdatesAsync() {
+		if (IsCheckingForUpdates) {
+			return;
+		}
+
+		CancelPendingUpdateCheck();
+		CancellationTokenSource cts = new();
+		updateCheckCts = cts;
+
+		IsCheckingForUpdates = true;
+		try {
+			string shortVer = AppManager.AppVersion.ShortVersion;
+			string currentVersion = !string.IsNullOrWhiteSpace(shortVer) ? shortVer : (AppManager.AppFullVersion ?? "0.0.0");
+			UpdateCheckResult result = await GitHubReleaseService.CheckForUpdatesAsync(
+				currentVersion,
+				proxySettingsOverride: Model,
+				cancellationToken: cts.Token);
+			if (!cts.IsCancellationRequested) {
+				UpdateCheckResult = result;
+			}
+		} catch (OperationCanceledException) when (cts.IsCancellationRequested) {
+		} finally {
+			if (ReferenceEquals(updateCheckCts, cts)) {
+				updateCheckCts = null;
+				IsCheckingForUpdates = false;
+			}
+			cts.Dispose();
+		}
+	}
+
+	private void CancelPendingUpdateCheck() {
+		CancellationTokenSource? cts = Interlocked.Exchange(ref updateCheckCts, null);
+		if (cts != null) {
+			try {
+				cts.Cancel();
+			} catch {
+			}
+		}
+	}
+
+	private DelegateCommand? openUpdateReleasePageCommand;
+	public IDelegateCommand OpenUpdateReleasePageCommand => openUpdateReleasePageCommand ??= new(
+		() => UpdateReleaseUrl.OpenInBrowser(),
+		() => HasUpdateCheckResult);
 }
 
 public sealed record PostsPerPagePreset(int Value, string Label);
