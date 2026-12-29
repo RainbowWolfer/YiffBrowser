@@ -65,27 +65,27 @@ Each site opens in its own window with its own tabs, bookmarks, tag rules and co
 - **A window for each site**
   - Every site keeps its own tabs, bookmarks, tag rules and collections. Put windows side by side, and group their taskbar icons or keep them apart.
 - **Tabs and tab groups**
-  - Keep dozens of searches open, group tabs by color, collapse the groups you aren't using and preview a tab by hovering over it.
-  - Put the tab bar on any side. `Ctrl+Tab` switches to recent tabs, `Ctrl+1..9` jumps to a tab, `Ctrl+Shift+T` brings back closed tabs and `Ctrl+Shift+O` shows them all.
+  - Keep dozens of searches open, group tabs by color, collapse the groups you aren't using, edit a tab's tags in place (`F2`) and preview a tab by hovering over it.
+  - Put the tab bar on any side, save searches or watch pools in Bookmarks and check them for `+N` new posts. `Ctrl+Tab` switches to recent tabs, `Ctrl+1..9` jumps to a tab, `Ctrl+Shift+T` brings back closed tabs and `Ctrl+Shift+O` shows them all.
 - **Download manager**
-  - Download the selected posts, the current page, a range of pages or a whole pool or set. Downloads queue up and can be paused, resumed or canceled.
-  - Set a file name pattern, the number of downloads at once and what to do when a file already exists. Files can go into folders named after the artist or the search tags, and posts you already downloaded are marked.
+  - Download the selected posts, the current page, a range of pages, a pool or set, or a local collection into its own folder. You can also drag posts straight out to File Explorer or chat apps.
+  - Set a file name pattern, optional `.txt` tag sidecars, the number of downloads at once and what to do when a file already exists. Files can go into folders named after the artist or the search tags, cached media is reused, and posts you already downloaded are marked.
 - **Focused viewing and playback**
-  - Fullscreen (`F11`), slideshow (`T`) and collapsible side panels keep the art in front. The image viewer keeps your zoom and position when you resize the window, and can show translation notes (`N`).
-  - Videos play through the bundled FFmpeg with hardware decoding: frame by frame, loop, reverse and a preview on the timeline. Images, GIFs and the current video frame can be copied to the clipboard.
+  - Fullscreen (`F11`), chrome-free immersive fullscreen (`F12`), Fit Width comic mode (`Shift+R`), slideshow (`T`) and collapsible side panels keep the art in front. The image viewer keeps your zoom and position when you resize the window, can flip images (`H` / `Shift+H`) and shows translation notes (`N`).
+  - Videos play through the bundled FFmpeg with hardware decoding: `0.25x–2x` playback speed, A-B segment loop, frame by frame, loop, reverse and a preview on the timeline. Images, GIFs and the current video frame can be copied to the clipboard.
   - `F9` or `` ` `` blurs the window instantly.
 - **Filters and highlights**
-  - Write blacklist rules with `AND`, `OR`, `NOT`, parentheses and meta tags. Matching posts can be hidden, blurred or covered.
-  - Give the tags you care about a colored badge, and hide single posts per site. Hidden posts stay out of search results but still show up in your collections, in related posts and when you open them by `id:`.
+  - Write blacklist rules with `AND`, `OR`, `NOT`, parentheses and meta tags. Matching posts can be hidden, blurred or covered, and single posts can be exempted.
+  - Give the tags you care about a colored badge, filter or sort the current page on the fly (`Ctrl+F`), and hide single posts per site. Hidden posts stay out of search results but still show up in your collections, in related posts and when you open them by `id:`.
 - **Make it yours**
-  - Dark, light or follow Windows. Choose the card size, posts per page, preview quality and when GIFs play.
-  - Every shortcut can have two keys and can be rebound; conflicts are flagged. The UI comes in English, 简体中文, Русский and Bahasa Melayu.
+  - Dark, light or follow Windows. Choose between page-by-page browsing and infinite scroll, pick card size, posts per page, card format/resolution badges, preview quality and when GIFs play.
+  - Every shortcut can have two keys and can be rebound; conflicts are flagged. The UI switches live between English and 简体中文 (plus a playful Paw & Fur mode and custom JSON language packs in `Data/Languages/`).
 - **Keyboard, mouse and touch**
   - Browse one-handed: `WASD` to move, `E` to open, `Q` to go back, `F` for the context menu, `C` to download, `V` to select, `Z` / `X` to change page. `F1` shows every shortcut.
   - The mouse back button goes back and the forward button reopens the last post. On a touchscreen, pinch to zoom and drag to pan in the image viewer and relations graph.
 - **And more**
-  - Works without an account. Add your username and API key to favorite, vote, comment and sync your blacklist.
-  - Proxy support, a portable mode, and local collections saved on your PC.
+  - Works without an account. Add your username and API key to favorite, vote, comment, manage your sets and sync your blacklist.
+  - Proxy support, a portable mode, reverse image search, recently viewed history, and local collections on your PC with drag-and-drop ordering.
   - Memory and disk cache sizes are configurable, and you can see how much data each site is using.
   - When a site is down for maintenance (HTTP `502 / 503 / 520+`), the app tells you and reconnects automatically.
   - Settings can be exported and imported (merge or replace). Exports never include passwords, API keys, proxy credentials or account names.
@@ -102,8 +102,8 @@ Each site opens in its own window with its own tabs, bookmarks, tag rules and co
 | Download · Select mode · Select current card | `C` · `V` · `Space` |
 | Previous / Next page (or rotate / seek) | `Z` / `X` |
 | Description / Comments / Relations | `4` / `5` / `6` (or `Shift+Q` / `Shift+E`) |
-| Recent tabs · All tabs | `Ctrl+Tab` · `Ctrl+Shift+O` |
-| Blur window · Fullscreen · Cheat sheet | `F9` (`` ` ``) · `F11` · `F1` (`?`) |
+| Recent tabs · All tabs · Edit tab tags | `Ctrl+Tab` · `Ctrl+Shift+O` · `F2` |
+| Blur window · Fullscreen · Immersive · Cheat sheet | `F9` (`` ` ``) · `F11` · `F12` · `F1` (`?`) |
 
 ---
 
@@ -136,7 +136,7 @@ Every [release](https://github.com/RainbowWolfer/YiffBrowser/releases/latest) ha
 
 - **Why a rewrite**: Yiff Browser replaces [E621 Browser for UWP](https://github.com/RainbowWolfer/E621-Browser-For-UWP). Leaving UWP made it possible to open several sites in separate windows, play video through FFmpeg without sandbox limits, manage tabs properly and run on ARM64.
 - **A personal project**: I built it the way I like to browse every day and share it for anyone who works the same way. Features and trade-offs follow my own use and the time I have to maintain it.
-- **How it is developed**: It started as fully hand-written code. These days I use AI coding assistants as well, while I decide the architecture and UX and keep the code under strict style rules, a zero-warning build and 200+ unit tests. *(This is only about how the code is written. The app is a viewer and has no AI image generation.)*
+- **How it is developed**: It started as fully hand-written code. These days I use AI coding assistants as well, while I decide the architecture and UX and keep the code under strict style rules, a zero-warning build and 500+ unit tests. *(This is only about how the code is written. The app is a viewer and has no AI image generation.)*
 
 ---
 

@@ -12,8 +12,8 @@ body:
     id: app-version
     attributes:
       label: Yiff Browser Version
-      description: Which version are you running? (e.g. v1.1.0, or commit hash if built from source)
-      placeholder: "v1.1.0"
+      description: Which version are you running? (e.g. v0.0.4, or commit hash if built from source)
+      placeholder: "v0.0.4"
     validations:
       required: true
 

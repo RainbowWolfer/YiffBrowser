@@ -6,9 +6,9 @@ Thank you for your interest in contributing to **Yiff Browser**!
 
 ## Development Environment
 
-- **OS**: Windows 10 (19041+) or Windows 11 (x64)
+- **OS**: Windows 10 (19041+) or Windows 11 (x64 or ARM64)
 - **SDK**: [.NET 10 SDK](https://dotnet.microsoft.com/download) (C# 14)
-- **IDE**: Visual Studio 2022/2026 or JetBrains Rider (with WPF workload)
+- **IDE**: Visual Studio 2026 or JetBrains Rider (with WPF workload)
 
 ### Local NuGet Packages
 
@@ -43,7 +43,7 @@ Please follow the rules enforced by `.editorconfig` (see `AGENTS.md` for full ar
 
 ## Translations
 
-UI strings are maintained in `Source/YiffBrowser.Strings/AppStrings.*.resx` (currently supporting English, Simplified Chinese, Russian, and Malay). Adding or improving translations is always appreciated!
+UI strings live in JSON locale files under `Source/YiffBrowser.Strings/Locales/` (`en.json` as the baseline, `zh-Hans.json` for Simplified Chinese, and `furry.json` for the playful Paw & Fur mode), with strongly typed `LocKeys` generated at compile time and verified by `LocalizationIntegrityTests`. Users and translators can also drop custom or override `*.json` language packs into `Data/Languages/` and switch languages live in **Settings -> General** without restarting. Adding or improving translations is always appreciated!
 
 ## Code of Conduct & Content Guidelines
 

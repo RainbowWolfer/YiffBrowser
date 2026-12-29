@@ -6,11 +6,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Live language switching** in **Settings -> General**: switch between **English**, **简体中文** and **Paw & Fur** mode without restarting, or load custom JSON language packs from `Data/Languages/`.
+- **Infinite scroll** option alongside page-by-page browsing, configurable separately for posts and comments in **Settings -> Browsing**, plus browsing past e621's 750-page limit using ID cursors.
+- **Immersive fullscreen** (`F12`): hides all toolbars and tab bars so only the artwork or video fills the screen, while `Ctrl+Tab` and shortcuts still work.
+- **In-page quick filter and local sort** (`Ctrl+F`) to filter or reorder the loaded page by tag, media type, download state or highlight status, plus a **Page statistics** popup showing ratings, media counts and matched rules.
+- **Watched pools and bookmark update checks**: save pools to Bookmarks, check saved searches and watched pools for new posts on demand, and see `+N` badges that clear automatically when opened.
+- **Cloud "My Sets" tools**: filter **Pools & Sets -> Sets** to sets owned by your logged-in account, and add or remove single or selected posts in your sets from the right-click menu.
+- **Local collections upgrades**: drag post cards to reorder them inside a collection, move selected posts to another collection, or download an entire collection into a subfolder named after it.
+- **Post card media badge options** in **Settings -> Browsing**: show badges on animated/video posts only, add `4K+` hints, or display file format and resolution on every card.
+- **Comic & image tools**: **Fit Width** reading mode (`Shift+R`) aligned to the top across posts, horizontal/vertical image flip (`H` / `Shift+H`), and background prefetching of neighboring posts in detail view.
+- **Video playback speed & A-B loop**: `0.25x`–`2x` speed steps (`[` / `]` / `Backspace`) and A-B segment looping (`L`).
+- **Recently viewed posts** dock panel (`Alt+6`) and viewed badge on post cards.
+- **Drag-out file export & download upgrades**: drag a post card or detail view directly into Explorer, Discord or Telegram as a file; reuse cached media when downloading; save optional `.txt` tag sidecar files; open or reveal downloaded files from the context menu; and check for new app releases in **Settings -> About**.
+- **Quick open & reverse search**: paste or quick-open post URLs and `#ID`s from the clipboard, edit a tab's search tags in place (`F2`), exempt individual posts from blacklist rules, and run reverse image searches (SauceNAO, e621 IQDB, Google Lens, Yandex) from any post's right-click menu.
+
+### Improved
+- Reworked light theme contrast, full-width post card grid stretching, compact dock panels for narrow (`760px`) windows, masked proxy password input, high-density shortcut table in Settings, and confirmation prompts on statistics resets.
+- `Ctrl+Tab` tab switcher keeps a fixed layout and previews the open post alongside the 2x2 tab mosaic, with middle-click or `Delete` to close tabs in place.
+- Off-screen post cards in large pages stay virtualized to cut layout work and memory use, and the mouse cursor auto-hides over idle media in detail view.
+
 ### Removed
 - E6AI is no longer offered: e6ai.net shut down in November 2026. Its entry is gone from the site switcher and Settings, and a previously open E6AI window is not restored. Saved E6AI tabs and credentials stay in your profile untouched.
 
 ### Fixed
 - The Floofgens link in **Settings -> About** pointed to `floofgens.com` instead of `floofgens.net`.
+- Fixed keyboard shortcuts occasionally stopping after popup/fullscreen focus changes, horizontal indeterminate progress bars disappearing under DPI layout rounding, and blank detail state when opening a background single-post tab.
 
 ## [0.0.4] - 2026-12-23
 
