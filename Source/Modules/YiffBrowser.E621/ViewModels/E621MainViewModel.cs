@@ -1366,6 +1366,12 @@ internal partial class E621MainViewModel(
 
 	private bool tabsRestored;
 
+	internal void EnsureTabsRestoredForNavigation() {
+		if (!tabsRestored) {
+			RestoreOrCreateTabs();
+		}
+	}
+
 	private DelegateCommand? loadedCommand;
 	public IDelegateCommand LoadedCommand => loadedCommand ??= new(Loaded);
 	private void Loaded() => DispatcherService.Dispatcher.BeginInvoke(async () => {

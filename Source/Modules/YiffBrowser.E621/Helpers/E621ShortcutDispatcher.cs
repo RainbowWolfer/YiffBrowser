@@ -711,6 +711,9 @@ internal sealed class E621ShortcutDispatcher {
 			case ShortcutActions.GlobalNewTab:
 				vm.NewTabCommand.Execute(null);
 				return true;
+			case ShortcutActions.GlobalPasteQuickOpen:
+				vm.PasteQuickOpenCommand.Execute(null);
+				return true;
 			case ShortcutActions.GlobalCloseTab:
 				vm.CloseActiveTab();
 				return true;

@@ -40,6 +40,10 @@
 		<wpf:CommandProxy x:Key="OpenSelectedInBackgroundTabCommand" Command="{Binding OpenSelectedInBackgroundTabCommand}"/>
 		<wpf:CommandProxy x:Key="RemoveFromCollectionCommand" Command="{Binding RemoveFromCollectionCommand}"/>
 		<wpf:CommandProxy x:Key="OpenPostInBrowserCommand" Command="{Binding OpenPostInBrowserCommand}"/>
+		<wpf:CommandProxy x:Key="ReverseSearchSauceNaoCommand" Command="{Binding ReverseSearchSauceNaoCommand}"/>
+		<wpf:CommandProxy x:Key="ReverseSearchE621IqdbCommand" Command="{Binding ReverseSearchE621IqdbCommand}"/>
+		<wpf:CommandProxy x:Key="ReverseSearchGoogleLensCommand" Command="{Binding ReverseSearchGoogleLensCommand}"/>
+		<wpf:CommandProxy x:Key="ReverseSearchYandexCommand" Command="{Binding ReverseSearchYandexCommand}"/>
 		<wpf:CommandProxy x:Key="DownloadPostCommand" Command="{Binding DownloadPostCommand}"/>
 		<wpf:CommandProxy x:Key="OpenDownloadedFileCommand" Command="{Binding OpenDownloadedFileCommand}"/>
 		<wpf:CommandProxy x:Key="RevealDownloadedFileCommand" Command="{Binding RevealDownloadedFileCommand}"/>
@@ -890,7 +894,7 @@
 										</Grid>
 									</StackPanel>
 
-									<wpf:ButtonPopup SourceButton="{Binding ElementName=ViewConfigButton}" VerticalOffset="8">
+									<wpf:ButtonPopup x:Name="ViewConfigPopup" SourceButton="{Binding ElementName=ViewConfigButton}" VerticalOffset="8">
 										<Border Style="{DynamicResource ButtonPopupBorder}">
 											<wpf:SpacingStackPanel Style="{DynamicResource CustomVerticalPanel2}">
 
@@ -1111,6 +1115,12 @@
 															Command="{StaticResource OpenPostInBrowserCommand}"
 															CommandParameter="{Binding Post}"
 															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenInBrowser}}"/>
+														<MenuItem bf:IconExtension.Icon="ImageSearch_Regular" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_ReverseSearch}}">
+															<MenuItem Command="{StaticResource ReverseSearchSauceNaoCommand}" CommandParameter="{Binding Post}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_ReverseSearchSauceNao}}"/>
+															<MenuItem Command="{StaticResource ReverseSearchE621IqdbCommand}" CommandParameter="{Binding Post}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_ReverseSearchE621Iqdb}}"/>
+															<MenuItem Command="{StaticResource ReverseSearchGoogleLensCommand}" CommandParameter="{Binding Post}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_ReverseSearchGoogleLens}}"/>
+															<MenuItem Command="{StaticResource ReverseSearchYandexCommand}" CommandParameter="{Binding Post}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_ReverseSearchYandex}}"/>
+														</MenuItem>
 
 														<Separator/>
 
@@ -2131,6 +2141,7 @@
 		</Grid>
 
 		<wpf:ButtonPopup
+			x:Name="PaginationPopup"
 			Closed="PaginationButtonPopup_Closed"
 			OnClickOpenCommand="{Binding PaginationButtonPopupLoadedCommand}"
 			Placement="Bottom"

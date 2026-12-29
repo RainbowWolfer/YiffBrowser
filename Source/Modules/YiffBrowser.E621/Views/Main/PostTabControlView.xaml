@@ -33,6 +33,7 @@
 		<wpf:CommandProxy x:Key="EditTagsCommand" Command="{Binding EditTagsCommand}"/>
 		<wpf:CommandProxy x:Key="CopyTabTagsCommand" Command="{Binding CopyTabTagsCommand}"/>
 		<wpf:CommandProxy x:Key="NewTabCommand" Command="{Binding NewTabCommand}"/>
+		<wpf:CommandProxy x:Key="PasteQuickOpenCommand" Command="{Binding PasteQuickOpenCommand}"/>
 		<wpf:CommandProxy x:Key="StepTabSwitcherCommand" Command="{Binding StepTabSwitcherCommand}"/>
 		<wpf:CommandProxy x:Key="CloseAllTabsCommand" Command="{Binding CloseAllTabsCommand}"/>
 		<wpf:CommandProxy x:Key="CloseAllBeforeTabsCommand" Command="{Binding CloseAllBeforeTabsCommand}"/>
@@ -112,6 +113,11 @@
 				<ContextMenu>
 					<MenuItem bf:IconExtension.Icon="TabAdd_Regular" Command="{StaticResource NewTabCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_NewTab}}"/>
 					<MenuItem
+						bf:IconExtension.Icon="ClipboardPaste_Regular"
+						bf:ShortcutUI.ActionId="Global.PasteQuickOpen"
+						Command="{StaticResource PasteQuickOpenCommand}"
+						Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_PasteQuickOpen}}"/>
+					<MenuItem
 						bf:IconExtension.Icon="History_Regular"
 						bf:ShortcutUI.ActionId="Global.TabSwitcherNext"
 						Command="{StaticResource StepTabSwitcherCommand}"
@@ -143,6 +149,11 @@
 						<Setter.Value>
 							<ContextMenu>
 								<MenuItem bf:IconExtension.Icon="TabAdd_Regular" Command="{StaticResource NewTabCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_NewTab}}"/>
+								<MenuItem
+									bf:IconExtension.Icon="ClipboardPaste_Regular"
+									bf:ShortcutUI.ActionId="Global.PasteQuickOpen"
+									Command="{StaticResource PasteQuickOpenCommand}"
+									Header="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_PasteQuickOpen}}"/>
 								<MenuItem
 									bf:IconExtension.Icon="Copy_Regular"
 									Command="{StaticResource CloneTabCommand}"

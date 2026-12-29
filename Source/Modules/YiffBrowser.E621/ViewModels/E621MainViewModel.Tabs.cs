@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.E621.Enums;
+using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Views.DockPanels;
 using YiffBrowser.Strings;
 
@@ -343,6 +344,10 @@ internal partial class E621MainViewModel {
 		Tabs.Add(item);
 		TabSelectedIndex = Tabs.Count - 1;
 	}
+
+	private DelegateCommand? pasteQuickOpenCommand;
+	public IDelegateCommand PasteQuickOpenCommand => pasteQuickOpenCommand ??= new(PasteQuickOpen);
+	private void PasteQuickOpen() => PasteQuickOpenHelper.ExecuteFromClipboard(this);
 
 	private DelegateCommand<PostTabItem>? addTabToBookmarksCommand;
 	public IDelegateCommand AddTabToBookmarksCommand => addTabToBookmarksCommand ??= new(AddTabToBookmarks, CanAddTabToBookmarks);

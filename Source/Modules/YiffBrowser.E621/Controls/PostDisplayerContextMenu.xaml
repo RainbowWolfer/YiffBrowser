@@ -27,6 +27,12 @@
 		Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 	<MenuItem f:IconExtension.Icon="Copy_Regular" f:ShortcutUI.ActionId="Detail.CopyUrl" Command="{Binding Displayer.DataContext.CopyPostUrlCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_CopyPostUrl}}"/>
 	<MenuItem f:IconExtension.Icon="Globe_Regular" f:ShortcutUI.ActionId="Detail.OpenInBrowser" Command="{Binding Displayer.DataContext.OpenPostInBrowserCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenInBrowser}}"/>
+	<MenuItem f:IconExtension.Icon="ImageSearch_Regular" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_ReverseSearch}}">
+		<MenuItem Command="{Binding Displayer.DataContext.ReverseSearchSauceNaoCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_ReverseSearchSauceNao}}"/>
+		<MenuItem Command="{Binding Displayer.DataContext.ReverseSearchE621IqdbCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_ReverseSearchE621Iqdb}}"/>
+		<MenuItem Command="{Binding Displayer.DataContext.ReverseSearchGoogleLensCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_ReverseSearchGoogleLens}}"/>
+		<MenuItem Command="{Binding Displayer.DataContext.ReverseSearchYandexCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_ReverseSearchYandex}}"/>
+	</MenuItem>
 
 	<Separator/>
 

@@ -23,6 +23,7 @@ using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Enums;
+using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
@@ -930,6 +931,10 @@ internal class PostDetailViewModel(
 			RefreshHighlights();
 			copyPostUrlCommand?.RaiseCanExecuteChanged();
 			openPostInBrowserCommand?.RaiseCanExecuteChanged();
+			reverseSearchSauceNaoCommand?.RaiseCanExecuteChanged();
+			reverseSearchE621IqdbCommand?.RaiseCanExecuteChanged();
+			reverseSearchGoogleLensCommand?.RaiseCanExecuteChanged();
+			reverseSearchYandexCommand?.RaiseCanExecuteChanged();
 			downloadPostCommand?.RaiseCanExecuteChanged();
 			openDownloadedFileCommand?.RaiseCanExecuteChanged();
 			revealDownloadedFileCommand?.RaiseCanExecuteChanged();
@@ -1808,6 +1813,23 @@ internal class PostDetailViewModel(
 		}
 	}
 	private bool CanOpenPostInBrowser() => Post != null && ParentViewModel != null;
+
+	private DelegateCommand? reverseSearchSauceNaoCommand;
+	public IDelegateCommand ReverseSearchSauceNaoCommand => reverseSearchSauceNaoCommand ??= new(() => ExecuteReverseSearch(ReverseImageSearchEngine.SauceNao), CanReverseSearchCurrentPost);
+
+	private DelegateCommand? reverseSearchE621IqdbCommand;
+	public IDelegateCommand ReverseSearchE621IqdbCommand => reverseSearchE621IqdbCommand ??= new(() => ExecuteReverseSearch(ReverseImageSearchEngine.E621Iqdb), CanReverseSearchCurrentPost);
+
+	private DelegateCommand? reverseSearchGoogleLensCommand;
+	public IDelegateCommand ReverseSearchGoogleLensCommand => reverseSearchGoogleLensCommand ??= new(() => ExecuteReverseSearch(ReverseImageSearchEngine.GoogleLens), CanReverseSearchCurrentPost);
+
+	private DelegateCommand? reverseSearchYandexCommand;
+	public IDelegateCommand ReverseSearchYandexCommand => reverseSearchYandexCommand ??= new(() => ExecuteReverseSearch(ReverseImageSearchEngine.Yandex), CanReverseSearchCurrentPost);
+
+	private void ExecuteReverseSearch(ReverseImageSearchEngine engine) =>
+		ReverseImageSearchHelper.OpenInBrowser(engine, Post, msg => ParentViewModel?.TabItem.ParentViewModel.ShowToast(msg));
+
+	private bool CanReverseSearchCurrentPost() => ReverseImageSearchHelper.HasSearchableImageUrl(Post);
 
 	private DelegateCommand? downloadPostCommand;
 	public IDelegateCommand DownloadPostCommand => downloadPostCommand ??= new(DownloadPost, CanDownloadPost);

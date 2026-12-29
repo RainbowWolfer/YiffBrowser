@@ -12,6 +12,7 @@ public static class ShortcutActions {
 	public const string GlobalSearch = "Global.Search";
 	public const string GlobalEditTabTags = "Global.EditTabTags";
 	public const string GlobalNewTab = "Global.NewTab";
+	public const string GlobalPasteQuickOpen = "Global.PasteQuickOpen";
 	public const string GlobalCloseTab = "Global.CloseTab";
 	public const string GlobalReopenClosedTab = "Global.ReopenClosedTab";
 	public const string GlobalNextTab = "Global.NextTab";
@@ -177,6 +178,7 @@ public static class ShortcutRegistry {
 		new(ShortcutActions.GlobalSearch, ShortcutScope.Global, "Open Search", "Open and focus the tag search popup.", K(Key.F, ModifierKeys.Control), K(Key.OemQuestion)),
 		new(ShortcutActions.GlobalEditTabTags, ShortcutScope.Global, "Edit Current Tab Tags", "Open the inline tag editor popup for the active search tab.", K(Key.F2)),
 		new(ShortcutActions.GlobalNewTab, ShortcutScope.Global, "New Tab", "Open a new browsing tab.", K(Key.T, ModifierKeys.Control)),
+		new(ShortcutActions.GlobalPasteQuickOpen, ShortcutScope.Global, "Paste & Quick Open", "Open a post, pool, set, or tag search from a URL or ID in the clipboard.", K(Key.V, ModifierKeys.Control)),
 		new(ShortcutActions.GlobalCloseTab, ShortcutScope.Global, "Close Current Tab", "Close the currently active tab.", K(Key.W, ModifierKeys.Control)),
 		new(ShortcutActions.GlobalReopenClosedTab, ShortcutScope.Global, "Reopen Closed Tab", "Restore the most recently closed tab batch.", K(Key.T, ModifierKeys.Control | ModifierKeys.Shift)),
 		new(ShortcutActions.GlobalNextTab, ShortcutScope.Global, "Next Tab", "Immediately switch to the next tab in the tab bar.", K(Key.E, ModifierKeys.Control)),

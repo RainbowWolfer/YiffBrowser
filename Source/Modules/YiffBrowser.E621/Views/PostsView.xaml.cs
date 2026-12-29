@@ -54,14 +54,38 @@ internal partial class PostsView : UserControl, IPostTabContent {
 
 		Pagination.OpenPageInNewTabRequested += OnPaginationOpenPageInNewTabRequested;
 		PostsListBox.NearBottomScrolled += OnPostsListBoxNearBottomScrolled;
+		IsVisibleChanged += OnPostsViewIsVisibleChanged;
 	}
 
 	public void Dispose() {
+		IsVisibleChanged -= OnPostsViewIsVisibleChanged;
+		HideTransientPopups();
 		PostsListBox.NearBottomScrolled -= OnPostsListBoxNearBottomScrolled;
 		Pagination.OpenPageInNewTabRequested -= OnPaginationOpenPageInNewTabRequested;
 		VideoDisplayer.ReleaseIn(this);
 		PostDetailView.DisposeIn(this);
 		viewModel.Dispose();
+	}
+
+	private void OnPostsViewIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) {
+		if (!IsVisible) {
+			HideTransientPopups();
+		}
+	}
+
+	private void HideTransientPopups() {
+		if (QuickFilterPopup is { IsOpen: true }) {
+			QuickFilterPopup.Hide();
+		}
+		if (PageStatsPopup is { IsOpen: true }) {
+			PageStatsPopup.Hide();
+		}
+		if (ViewConfigPopup is { IsOpen: true }) {
+			ViewConfigPopup.Hide();
+		}
+		if (PaginationPopup is { IsOpen: true }) {
+			PaginationPopup.Hide();
+		}
 	}
 
 	private void OnPostsListBoxNearBottomScrolled(object? sender, EventArgs e) =>
@@ -2394,6 +2418,23 @@ internal class PostsViewModel(
 		}
 	}
 	private bool CanOpenPostInBrowser(E621Post? post) => post != null;
+
+	private DelegateCommand<E621Post?>? reverseSearchSauceNaoCommand;
+	public IDelegateCommand ReverseSearchSauceNaoCommand => reverseSearchSauceNaoCommand ??= new(post => ExecuteReverseSearch(ReverseImageSearchEngine.SauceNao, post), CanReverseSearchPost);
+
+	private DelegateCommand<E621Post?>? reverseSearchE621IqdbCommand;
+	public IDelegateCommand ReverseSearchE621IqdbCommand => reverseSearchE621IqdbCommand ??= new(post => ExecuteReverseSearch(ReverseImageSearchEngine.E621Iqdb, post), CanReverseSearchPost);
+
+	private DelegateCommand<E621Post?>? reverseSearchGoogleLensCommand;
+	public IDelegateCommand ReverseSearchGoogleLensCommand => reverseSearchGoogleLensCommand ??= new(post => ExecuteReverseSearch(ReverseImageSearchEngine.GoogleLens, post), CanReverseSearchPost);
+
+	private DelegateCommand<E621Post?>? reverseSearchYandexCommand;
+	public IDelegateCommand ReverseSearchYandexCommand => reverseSearchYandexCommand ??= new(post => ExecuteReverseSearch(ReverseImageSearchEngine.Yandex, post), CanReverseSearchPost);
+
+	private void ExecuteReverseSearch(ReverseImageSearchEngine engine, E621Post? post) =>
+		ReverseImageSearchHelper.OpenInBrowser(engine, post, msg => TabItem?.ParentViewModel.ShowToast(msg));
+
+	private static bool CanReverseSearchPost(E621Post? post) => ReverseImageSearchHelper.HasSearchableImageUrl(post);
 
 	private DelegateCommand<E621Post?>? copyPostIdCommand;
 	public IDelegateCommand CopyPostIdCommand => copyPostIdCommand ??= new(CopyPostId, CanCopyPostId);

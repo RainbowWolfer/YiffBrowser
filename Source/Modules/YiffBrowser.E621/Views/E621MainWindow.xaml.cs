@@ -1,4 +1,4 @@
-﻿using DevExpress.Mvvm;
+using DevExpress.Mvvm;
 using RW.Base.WPF.Extensions;
 using RW.Common.Helpers;
 using System.Windows;
@@ -23,6 +23,11 @@ public partial class E621MainWindow : WindowBase, IMainWindow {
 	private static E621MainWindow? activeGroupedWindow;
 
 	public ModuleType ModuleType { get; }
+
+	internal static ViewModels.E621MainViewModel? TryGetOpenMainViewModel(ModuleType moduleType) {
+		E621MainWindow? window = OpenWindows.FirstOrDefault(w => w.ModuleType == moduleType);
+		return window?.Root.Child is E621MainView { DataContext: ViewModels.E621MainViewModel vm } ? vm : null;
+	}
 
 	private readonly BitmapImage appIcon;
 	private readonly BitmapImage? siteIcon;
