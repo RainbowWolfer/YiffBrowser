@@ -1048,8 +1048,8 @@ internal partial class E621MainViewModel(
 		ScheduleSessionSave();
 	}
 
-	private PostTabItem CreateTabItem(string[] tags, int initialPage = 1) {
-		PostTabItem item = new(this, tags, initialPage);
+	private PostTabItem CreateTabItem(string[] tags, int initialPage = 1, string? initialPageCursor = null) {
+		PostTabItem item = new(this, tags, initialPage, initialPageCursor);
 		return item;
 	}
 
@@ -1063,7 +1063,8 @@ internal partial class E621MainViewModel(
 			record.SetId,
 			record.CollectionId,
 			record.CustomTitle,
-			record.PinnedPostIds);
+			record.PinnedPostIds,
+			record.PageCursor);
 
 	private PostTabItem CreateTabFromSession(TabSessionState tab) {
 		PostTabKind kind = Enum.IsDefined(typeof(PostTabKind), tab.Kind) ? (PostTabKind)tab.Kind : PostTabKind.Search;
@@ -1076,7 +1077,8 @@ internal partial class E621MainViewModel(
 			tab.SetId,
 			tab.CollectionId,
 			tab.CustomTitle,
-			tab.PinnedPostIds);
+			tab.PinnedPostIds,
+			tab.PageCursor);
 		item.RestoredSession = tab;
 		return item;
 	}
@@ -1090,25 +1092,27 @@ internal partial class E621MainViewModel(
 		int? setId,
 		string? collectionId = null,
 		string? customTitle = null,
-		int[]? pinnedPostIds = null
+		int[]? pinnedPostIds = null,
+		string? pageCursor = null
 	) => kind switch {
 		PostTabKind.Pool when poolId is int pid => PostTabItem.CreatePool(this, pid, page),
 		PostTabKind.Set when setId is int sid => PostTabItem.CreateSet(this, sid, page),
 		PostTabKind.Relations when relationsRootPostId is int rid => PostTabItem.CreateRelations(this, rid),
 		PostTabKind.Collection when !string.IsNullOrWhiteSpace(collectionId) => PostTabItem.CreateLocalCollectionById(this, collectionId, customTitle, page),
 		PostTabKind.Collection when pinnedPostIds is { Length: > 0 } => PostTabItem.CreatePinnedPostIds(this, pinnedPostIds, customTitle, page),
-		_ => CreateTabItem(tags is { Length: > 0 } ? tags : ["wallpaper", "rating:safe"], page),
+		_ => CreateTabItem(tags ?? [], page, pageCursor),
 	};
 
 	private PostTabItem CloneTabItem(PostTabItem item, int? overridePage = null) {
 		int page = Math.Max(1, overridePage ?? item.GetContentPage());
+		string? pageCursor = page > E621API.MaxNumberedPages ? item.GetPageCursor(page) : null;
 		return item.Kind switch {
 			PostTabKind.Pool when item.PoolId is int pid => PostTabItem.CreatePool(this, pid, page),
 			PostTabKind.Set when item.SetId is int sid => PostTabItem.CreateSet(this, sid, page),
 			PostTabKind.Relations when item.RelationsRootPostId is int rid => PostTabItem.CreateRelations(this, rid),
 			PostTabKind.Collection when !string.IsNullOrWhiteSpace(item.CollectionId) => PostTabItem.CreateLocalCollectionById(this, item.CollectionId, item.Title, page),
 			PostTabKind.Collection => PostTabItem.CreatePinnedPostIds(this, item.PinnedPostIds, item.CustomTitle ?? item.Title, page),
-			_ => CreateTabItem(item.Tags, page),
+			_ => CreateTabItem(item.Tags, page, pageCursor),
 		};
 	}
 

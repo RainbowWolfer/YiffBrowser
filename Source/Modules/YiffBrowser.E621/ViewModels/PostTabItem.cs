@@ -49,6 +49,9 @@ internal class PostTabItem : BindableBase, IDisposable {
 
 	public int InitialPage { get; }
 
+	/// <summary>Optional initial e621ng ID cursor (e.g. <c>b1948201</c>) when <see cref="InitialPage"/> exceeds 750.</summary>
+	public string? InitialPageCursor { get; }
+
 	/// <summary>When set, <see cref="PostsViewModel"/> automatically enters detail view for this post on first load.</summary>
 	public int? AutoOpenPostId { get; init; }
 
@@ -232,8 +235,47 @@ internal class PostTabItem : BindableBase, IDisposable {
 		IsViewingImageDetail = isImage;
 	}
 
-	public PostTabItem(E621MainViewModel parentViewModel, string[] tags, int initialPage = 1)
-		: this(parentViewModel, PostTabKind.Search, tags, poolId: null, relationsRootPostId: null, setId: null, initialPage) {
+	public PostTabItem(E621MainViewModel parentViewModel, string[] tags, int initialPage = 1, string? initialPageCursor = null)
+		: this(parentViewModel, PostTabKind.Search, tags, poolId: null, relationsRootPostId: null, setId: null, initialPage, initialPageCursor: initialPageCursor) {
+	}
+
+	private sealed class HeadlessPostTabContent : FrameworkElement, IPostTabContent {
+		public int CurrentPage { get; set; } = 1;
+		public Func<int, string?>? CursorResolver { get; set; }
+		public void RefreshPosts() { }
+		public string? TryGetPageCursor(int page) => CursorResolver?.Invoke(page);
+		public TabSessionState CaptureSessionState(PostTabItem tabItem) => new() {
+			Tags = tabItem.Tags,
+			CurrentPage = CurrentPage,
+			PageCursor = TryGetPageCursor(CurrentPage),
+			Kind = (int)tabItem.Kind,
+		};
+		public void Dispose() { }
+	}
+
+	internal static PostTabItem CreateHeadlessForTesting(
+		E621MainViewModel parentViewModel,
+		ViewParameter viewParameter,
+		string[] tags,
+		int initialPage = 1,
+		string? initialPageCursor = null,
+		Func<int, string?>? cursorResolver = null
+	) {
+		HeadlessPostTabContent headlessContent = new() {
+			CurrentPage = Math.Max(1, initialPage),
+			CursorResolver = cursorResolver,
+		};
+		return new PostTabItem(
+			parentViewModel,
+			PostTabKind.Search,
+			tags,
+			poolId: null,
+			relationsRootPostId: null,
+			setId: null,
+			initialPage: initialPage,
+			initialPageCursor: initialPageCursor,
+			viewParameterOverride: viewParameter,
+			contentOverride: headlessContent);
 	}
 
 	private PostTabItem(
@@ -248,10 +290,13 @@ internal class PostTabItem : BindableBase, IDisposable {
 		string? customTitle = null,
 		IEnumerable<int>? pinnedPostIds = null,
 		IReadOnlyList<E621Post>? initialPosts = null,
-		int? autoOpenPostId = null
+		int? autoOpenPostId = null,
+		string? initialPageCursor = null,
+		ViewParameter? viewParameterOverride = null,
+		IPostTabContent? contentOverride = null
 	) {
 		ParentViewModel = parentViewModel ?? throw new ArgumentNullException(nameof(parentViewModel));
-		ViewParameter = parentViewModel.ViewParameter ?? throw new ArgumentNullException(nameof(ViewParameter));
+		ViewParameter = viewParameterOverride ?? parentViewModel.ViewParameter ?? throw new ArgumentNullException(nameof(ViewParameter));
 
 		Api = E621API.GetAPI(ViewParameter.ModuleType);
 
@@ -282,6 +327,7 @@ internal class PostTabItem : BindableBase, IDisposable {
 		}
 
 		InitialPage = Math.Max(1, initialPage);
+		InitialPageCursor = E621API.IsValidPageCursor(initialPageCursor) ? initialPageCursor!.Trim().ToLowerInvariant() : null;
 		CurrentPage = InitialPage;
 
 		Title = kind switch {
@@ -298,11 +344,11 @@ internal class PostTabItem : BindableBase, IDisposable {
 
 		Posts.CollectionChanged += OnPostsCollectionChanged;
 
-		content = kind switch {
+		content = contentOverride ?? (kind switch {
 			PostTabKind.Relations => CreateRelationsContent(),
 			_ => CreatePostsContent(),
-		};
-		View = (FrameworkElement)content;
+		});
+		View = content as FrameworkElement ?? new FrameworkElement();
 	}
 
 	public static PostTabItem CreatePool(E621MainViewModel parent, int poolId, int initialPage = 1) =>
@@ -446,6 +492,8 @@ internal class PostTabItem : BindableBase, IDisposable {
 	public void Refresh() => content.RefreshPosts();
 
 	public int GetContentPage() => content.CurrentPage;
+
+	public string? GetPageCursor(int page) => content.TryGetPageCursor(page);
 
 	public TabSessionState CaptureSessionState() {
 		TabSessionState state = content.CaptureSessionState(this);

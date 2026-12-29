@@ -158,6 +158,8 @@ public class TabGroupState {
 public class TabSessionState {
 	public string[] Tags { get; set; } = [];
 	public int CurrentPage { get; set; } = 1;
+	/// <summary>Optional e621ng ID cursor (e.g. <c>b1948201</c> or <c>a42000</c>) when <see cref="CurrentPage"/> exceeds numbered pagination (750).</summary>
+	public string? PageCursor { get; set; }
 	/// <summary>0=Search, 1=Pool, 2=Relations, 3=Set, 4=Collection. Missing/unknown deserializes as Search.</summary>
 	public int Kind { get; set; }
 	public int? PoolId { get; set; }
@@ -268,6 +270,7 @@ public class ClosedTabRecordState {
 	public Guid Id { get; set; }
 	public string[] Tags { get; set; } = [];
 	public int Page { get; set; } = 1;
+	public string? PageCursor { get; set; }
 	public int Kind { get; set; }
 	public int? PoolId { get; set; }
 	public int? SetId { get; set; }

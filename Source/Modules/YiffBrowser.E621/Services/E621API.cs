@@ -49,7 +49,8 @@ public class E621API(ModuleType moduleType) {
 		_ => throw new NotSupportedException(),
 	};
 
-	private readonly IE621ProfileService profileService = IoC.GetService<IE621ProfileService>();
+	private static IE621ProfileService? ResolveProfileService() =>
+		IoC.Container != null ? IoC.GetService<IE621ProfileService>() : null;
 
 	public ModuleType ModuleType { get; } = moduleType;
 
@@ -62,22 +63,22 @@ public class E621API(ModuleType moduleType) {
 	public async Task<HttpResult<string>> ReadURLAsync(string url, string username, string api, CancellationToken? token = null) => await NetCode.ReadURLAsync(url, username, api, token);
 
 	public async Task<HttpResult<string>> ReadURLAsync(string url, CancellationToken? token = null) {
-		(string? username, string? apiKey) = profileService.GetUser(ModuleType);
+		(string? username, string? apiKey) = ResolveProfileService()?.GetUser(ModuleType) ?? (null, null);
 		return await NetCode.ReadURLAsync(url, username, apiKey, token);
 	}
 
 	public async Task<HttpResult<string>> PutRequestAsync(string url, KeyValuePair<string, string> pair, CancellationToken? token = null) {
-		(string? username, string? apiKey) = profileService.GetUser(ModuleType);
+		(string? username, string? apiKey) = ResolveProfileService()?.GetUser(ModuleType) ?? (null, null);
 		return await NetCode.PutRequestAsync(url, pair, username, apiKey, token);
 	}
 
 	public async Task<HttpResult<string>> PostRequestAsync(string url, List<KeyValuePair<string, string>> pairs, CancellationToken? token = null) {
-		(string? username, string? apiKey) = profileService.GetUser(ModuleType);
+		(string? username, string? apiKey) = ResolveProfileService()?.GetUser(ModuleType) ?? (null, null);
 		return await NetCode.PostRequestAsync(url, pairs, username, apiKey, token);
 	}
 
 	public async Task<HttpResult<string>> DeleteRequestAsync(string url, CancellationToken? token = null) {
-		(string? username, string? apiKey) = profileService.GetUser(ModuleType);
+		(string? username, string? apiKey) = ResolveProfileService()?.GetUser(ModuleType) ?? (null, null);
 		return await NetCode.DeleteRequestAsync(url, username, apiKey, token);
 	}
 
@@ -87,9 +88,11 @@ public class E621API(ModuleType moduleType) {
 
 	#region Posts
 	public async ValueTask<E621Post[]> GetPostsByTagsAsync(E621PostParameters parameters, CancellationToken? token = null) {
-		int page = parameters.Page <= 0 ? 1 : parameters.Page;
 		int limit = Math.Clamp(parameters.PageLimit <= 0 ? DefaultPageLimit : parameters.PageLimit, AppSettingsModel.MinPostsPerPage, MaxPageLimit);
-		string url = $"https://{GetApiHost()}/posts.json?page={page}&limit={limit}&mode=extended";
+		CursorPaginationDirection cursorDirection = ClassifyCursorPagination(parameters.Tags);
+		bool usingCursor = cursorDirection != CursorPaginationDirection.Unsupported && IsValidPageCursor(parameters.PageCursor);
+		string pageParam = FormatPageQueryValue(parameters.Page, usingCursor ? parameters.PageCursor : null);
+		string url = $"https://{GetApiHost()}/posts.json?page={pageParam}&limit={limit}&mode=extended";
 
 		string tags = BuildSearchTags(ModuleType, parameters.Tags);
 		if (tags.Length > 0) {
@@ -99,6 +102,18 @@ public class E621API(ModuleType moduleType) {
 		HttpResult<string> result = await ReadURLAsync(url, token: token);
 		result.EnsureSuccess();
 		E621Post[] posts = E621PostJson.ReadMany(result.Content);
+		if (usingCursor && posts.Length > 1) {
+			if (cursorDirection == CursorPaginationDirection.IdAscending) {
+				Array.Sort(posts, static (a, b) => a.ID.CompareTo(b.ID));
+			} else if (cursorDirection == CursorPaginationDirection.IdDescending && pageParam.StartsWith('a')) {
+				Array.Sort(posts, static (a, b) => b.ID.CompareTo(a.ID));
+			}
+		}
+
+		parameters.RawFetchedCount = posts.Length;
+		parameters.ResolvedNextCursor = BuildNextPageCursor(cursorDirection, posts);
+		parameters.ResolvedPreviousCursor = BuildPreviousPageCursor(cursorDirection, posts);
+
 		return ModuleType == ModuleType.E926
 			? posts.Where(p => p.Rating == E621Rating.Safe).ToArray()
 			: posts;
@@ -557,18 +572,124 @@ public class E621API(ModuleType moduleType) {
 
 		return new E621Paginator {
 			MaxPage = ToMaxPage(count, pageLimit),
+			UncappedMaxPage = ToUncappedMaxPage(count, pageLimit),
 			IsKnown = true,
 			TotalCount = Math.Max(0, count),
 		};
 	}
 
-	internal static int ToMaxPage(int count, int pageLimit) {
+	internal static int ToUncappedMaxPage(int count, int pageLimit) {
 		if (count <= 0 || pageLimit <= 0) {
 			return 0;
 		}
 
-		int pages = (int)Math.Ceiling(count / (double)pageLimit);
-		return Math.Min(pages, MaxNumberedPages);
+		return (int)Math.Ceiling(count / (double)pageLimit);
+	}
+
+	internal static int ToMaxPage(int count, int pageLimit) =>
+		Math.Min(ToUncappedMaxPage(count, pageLimit), MaxNumberedPages);
+
+	public static CursorPaginationDirection ClassifyCursorPagination(IEnumerable<string>? tags) {
+		CursorPaginationDirection direction = CursorPaginationDirection.IdDescending;
+		if (tags == null) {
+			return direction;
+		}
+
+		foreach (string entry in tags) {
+			if (string.IsNullOrWhiteSpace(entry)) {
+				continue;
+			}
+			foreach (string rawToken in entry.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)) {
+				if (rawToken.StartsWith('-')) {
+					continue;
+				}
+				if (!rawToken.StartsWith("order:", StringComparison.OrdinalIgnoreCase)) {
+					continue;
+				}
+
+				string orderValue = rawToken[6..];
+				if (string.Equals(orderValue, "id_desc", StringComparison.OrdinalIgnoreCase)
+					|| string.Equals(orderValue, "new", StringComparison.OrdinalIgnoreCase)) {
+					direction = CursorPaginationDirection.IdDescending;
+				} else if (string.Equals(orderValue, "id", StringComparison.OrdinalIgnoreCase)
+					|| string.Equals(orderValue, "id_asc", StringComparison.OrdinalIgnoreCase)) {
+					direction = CursorPaginationDirection.IdAscending;
+				} else {
+					direction = CursorPaginationDirection.Unsupported;
+				}
+			}
+		}
+
+		return direction;
+	}
+
+	public static bool IsValidPageCursor(string? cursor) {
+		if (string.IsNullOrWhiteSpace(cursor)) {
+			return false;
+		}
+
+		ReadOnlySpan<char> trimmed = cursor.AsSpan().Trim();
+		if (trimmed.Length is < 2 or > 11) {
+			return false;
+		}
+
+		char prefix = trimmed[0];
+		if (prefix is not ('b' or 'B' or 'a' or 'A')) {
+			return false;
+		}
+
+		return int.TryParse(trimmed[1..], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int id) && id > 0;
+	}
+
+	public static string FormatPageQueryValue(int page, string? pageCursor) {
+		if (IsValidPageCursor(pageCursor)) {
+			return pageCursor!.Trim().ToLowerInvariant();
+		}
+
+		int safePage = Math.Clamp(page <= 0 ? 1 : page, 1, MaxNumberedPages);
+		return safePage.ToString(System.Globalization.CultureInfo.InvariantCulture);
+	}
+
+	public static string? BuildNextPageCursor(CursorPaginationDirection direction, IReadOnlyList<E621Post>? rawPosts) =>
+		BuildDirectionalPageCursor(direction, rawPosts, forward: true);
+
+	public static string? BuildPreviousPageCursor(CursorPaginationDirection direction, IReadOnlyList<E621Post>? rawPosts) =>
+		BuildDirectionalPageCursor(direction, rawPosts, forward: false);
+
+	private static string? BuildDirectionalPageCursor(CursorPaginationDirection direction, IReadOnlyList<E621Post>? rawPosts, bool forward) {
+		if (direction == CursorPaginationDirection.Unsupported || rawPosts == null || rawPosts.Count == 0) {
+			return null;
+		}
+
+		int minId = int.MaxValue;
+		int maxId = 0;
+		bool anyValid = false;
+
+		for (int i = 0; i < rawPosts.Count; i++) {
+			int id = rawPosts[i]?.ID ?? 0;
+			if (id <= 0) {
+				continue;
+			}
+			anyValid = true;
+			if (id < minId) {
+				minId = id;
+			}
+			if (id > maxId) {
+				maxId = id;
+			}
+		}
+
+		if (!anyValid) {
+			return null;
+		}
+
+		return (direction, forward) switch {
+			(CursorPaginationDirection.IdDescending, true) => $"b{minId}",
+			(CursorPaginationDirection.IdDescending, false) => $"a{maxId}",
+			(CursorPaginationDirection.IdAscending, true) => $"a{maxId}",
+			(CursorPaginationDirection.IdAscending, false) => $"b{minId}",
+			_ => null,
+		};
 	}
 
 	#endregion
@@ -641,17 +762,19 @@ public class E621API(ModuleType moduleType) {
 	}
 }
 
-public class E621PostParameters {
-	//public event Action<string[]> OnPreviewsUpdated;
+public enum CursorPaginationDirection {
+	Unsupported = 0,
+	IdDescending = 1,
+	IdAscending = 2,
+}
 
+public class E621PostParameters {
 	public int Page { get; set; } = 1;
+	public string? PageCursor { get; set; }
 	public string[] Tags { get; set; } = [""];
 	public int PageLimit { get; set; } = E621API.DefaultPageLimit;
 
-
-	//public bool InputPosts { get; set; }
-	//public E621Post[]? Posts { get; set; }
-
-	//public E621Pool? Pool { get; set; }
-
+	internal int RawFetchedCount { get; set; }
+	internal string? ResolvedNextCursor { get; set; }
+	internal string? ResolvedPreviousCursor { get; set; }
 }

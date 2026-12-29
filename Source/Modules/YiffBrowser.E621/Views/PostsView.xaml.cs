@@ -424,6 +424,8 @@ internal partial class PostsView : UserControl, IPostTabContent {
 
 	public TabSessionState CaptureSessionState(PostTabItem tabItem) => viewModel.CaptureSessionState(tabItem, this);
 
+	public string? TryGetPageCursor(int page) => viewModel.TryGetPageCursor(page);
+
 	private void ListBoxItem_RequestBringIntoView(object sender, RequestBringIntoViewEventArgs e) {
 		//e.Handled = true;
 	}
@@ -516,16 +518,25 @@ internal class PostsViewModel(
 		get => GetProperty(() => MaxPage);
 		set {
 			SetProperty(() => MaxPage, value);
-			RaisePropertyChanged(() => PaginationMaxPage);
+			RaiseCursorPaginationBounds();
+		}
+	}
+
+	public int UncappedMaxPage {
+		get => GetProperty(() => UncappedMaxPage);
+		internal set {
+			if (SetProperty(() => UncappedMaxPage, value)) {
+				RaiseCursorPaginationBounds();
+			}
 		}
 	}
 
 	/// <summary>True once the page count was resolved authoritatively (including 0 results).</summary>
 	public bool IsMaxPageKnown {
 		get => GetProperty(() => IsMaxPageKnown);
-		private set {
+		internal set {
 			SetProperty(() => IsMaxPageKnown, value);
-			RaisePropertyChanged(() => PaginationMaxPage);
+			RaiseCursorPaginationBounds();
 		}
 	}
 
@@ -537,10 +548,91 @@ internal class PostsViewModel(
 	private bool lastPageWasFull;
 	private int loadedStartPage = 1;
 	private int loadedEndPage = 1;
+	private int pendingPageFloor = 1;
 	private int continuousAutoAppendedPages;
 	private ListPaginationMode activePaginationMode = ListPaginationMode.Paginator;
 	private readonly Dictionary<int, int> postPageById = [];
+	private readonly Dictionary<int, string> pageCursorsByPage = [];
+	private string? infiniteScrollNextCursor;
 	private CancellationTokenSource? appendPageCts;
+
+	internal CursorPaginationDirection ActiveCursorDirection =>
+		UsesLocalOrderedPagination || TabItem == null
+			? CursorPaginationDirection.Unsupported
+			: E621API.ClassifyCursorPagination(TabItem.Tags);
+
+	internal bool SupportsCursorPagination => ActiveCursorDirection != CursorPaginationDirection.Unsupported;
+
+	internal int HighestDiscoveredCursorPage => pageCursorsByPage.Count > 0 ? pageCursorsByPage.Keys.Max() : 0;
+
+	internal string? TryGetPageCursor(int page) =>
+		page > SiteMaxPage
+		&& pageCursorsByPage.TryGetValue(page, out string? cursor)
+		&& E621API.IsValidPageCursor(cursor)
+			? cursor
+			: null;
+
+	internal void SeedPageCursor(int page, string? cursor) {
+		if (page <= 1 || !SupportsCursorPagination || !E621API.IsValidPageCursor(cursor)) {
+			return;
+		}
+		pageCursorsByPage[page] = cursor!.Trim().ToLowerInvariant();
+		RaiseCursorPaginationBounds();
+	}
+
+	internal void SeedInfiniteScrollCursorForTesting(int loadedStart, int loadedEnd, bool wasFull, string? nextCursor) {
+		loadedStartPage = Math.Max(1, loadedStart);
+		loadedEndPage = Math.Max(loadedStartPage, loadedEnd);
+		lastPageWasFull = wasFull;
+		infiniteScrollNextCursor = SupportsCursorPagination && E621API.IsValidPageCursor(nextCursor)
+			? nextCursor!.Trim().ToLowerInvariant()
+			: null;
+		RaiseCursorPaginationBounds();
+		RaiseInfiniteScrollUi();
+	}
+
+	internal int MaxNavigablePage {
+		get {
+			if (UsesLocalOrderedPagination) {
+				return Math.Max(1, MaxPage > 0 ? MaxPage : (IsMaxPageKnown ? 1 : int.MaxValue));
+			}
+
+			int numberedMax = MaxPage > 0 ? MaxPage : (IsMaxPageKnown ? 1 : SiteMaxPage);
+			if (!SupportsCursorPagination) {
+				return numberedMax;
+			}
+
+			int discovered = HighestDiscoveredCursorPage;
+			if (discovered <= numberedMax) {
+				return numberedMax;
+			}
+
+			if (IsMaxPageKnown && UncappedMaxPage > 0 && UncappedMaxPage < SiteMaxPage) {
+				return numberedMax;
+			}
+
+			return discovered;
+		}
+	}
+
+	public double JumpMaxPageDouble => Math.Max(1, UsesLocalOrderedPagination && MaxPage <= 0 ? SiteMaxPage : MaxNavigablePage);
+
+	private void RaiseCursorPaginationBounds() {
+		RaisePropertyChanged(() => PaginationMaxPage);
+		RaisePropertyChanged(() => JumpMaxPageDouble);
+		RaisePropertyChanged(() => CanGoRight);
+		RaisePropertyChanged(() => CanJumpPage);
+		RaisePropertyChanged(() => HasMorePagesToAppend);
+		RaisePropertyChanged(() => ShowInfiniteScrollFooter);
+		RaisePropertyChanged(() => CanClickInfiniteScrollFooter);
+		nextPageCommand?.RaiseCanExecuteChanged();
+		jumpCommand?.RaiseCanExecuteChanged();
+		openNextPageInNewTabCommand?.RaiseCanExecuteChanged();
+		openNextPageInBackgroundTabCommand?.RaiseCanExecuteChanged();
+		openJumpPageInNewTabCommand?.RaiseCanExecuteChanged();
+		openJumpPageInBackgroundTabCommand?.RaiseCanExecuteChanged();
+		loadMorePostsCommand?.RaiseCanExecuteChanged();
+	}
 
 	public ListPaginationMode PostsPaginationMode =>
 		Enum.IsDefined(typeof(ListPaginationMode), appSettingsService.Model.PostsPaginationMode)
@@ -601,6 +693,16 @@ internal class PostsViewModel(
 			}
 			if (!lastPageWasFull) {
 				return false;
+			}
+			if (SupportsCursorPagination && E621API.IsValidPageCursor(infiniteScrollNextCursor)) {
+				if (IsMaxPageKnown) {
+					int totalPages = UncappedMaxPage > 0 ? UncappedMaxPage : MaxPage;
+					if (totalPages < SiteMaxPage) {
+						return nextPage <= totalPages;
+					}
+					return totalPages > 0;
+				}
+				return true;
 			}
 			int maxAllowed = MaxPage > 0 ? MaxPage : (IsMaxPageKnown ? 1 : SiteMaxPage);
 			return nextPage <= maxAllowed;
@@ -668,29 +770,37 @@ internal class PostsViewModel(
 	public int PaginationMaxPage {
 		get {
 			if (MaxPage > 0) {
-				return MaxPage;
+				return SupportsCursorPagination ? Math.Max(MaxPage, MaxNavigablePage) : MaxPage;
 			}
 			if (IsMaxPageKnown) {
 				return 1;
 			}
-			int highestPage = Math.Max(CurrentPage, loadedEndPage);
-			return Math.Clamp(highestPage + (lastPageWasFull ? 1 : 0), 1, SiteMaxPage);
+			int highestPage = Math.Max(Math.Max(CurrentPage, loadedEndPage), pendingPageFloor);
+			if (SupportsCursorPagination) {
+				highestPage = Math.Max(highestPage, HighestDiscoveredCursorPage);
+			}
+			int cap = SupportsCursorPagination ? Math.Max(SiteMaxPage, HighestDiscoveredCursorPage) : SiteMaxPage;
+			return Math.Clamp(highestPage + (lastPageWasFull ? 1 : 0), 1, cap);
 		}
 	}
 
 	public int CurrentPage {
 		get => GetProperty(() => CurrentPage);
 		set {
-			int upperBound = UsesLocalOrderedPagination ? Math.Max(1, MaxPage > 0 ? MaxPage : int.MaxValue) : SiteMaxPage;
+			int upperBound = UsesLocalOrderedPagination
+				? Math.Max(1, MaxPage > 0 ? MaxPage : int.MaxValue)
+				: (SupportsCursorPagination ? Math.Max(SiteMaxPage, HighestDiscoveredCursorPage) : SiteMaxPage);
 			int clamped = NumberHelper.Clamp(value, 1, upperBound);
 			int previous = GetProperty(() => CurrentPage);
+			pendingPageFloor = clamped;
+			RaisePropertyChanged(() => PaginationMaxPage);
+			RaisePropertyChanged(() => JumpMaxPageDouble);
 			SetProperty(() => CurrentPage, clamped);
 			RaisePropertyChanged(() => CurrentPageDisplayText);
 			RaisePropertyChanged(() => CanGoLeft);
 			RaisePropertyChanged(() => CanGoRight);
 			previousPageCommand?.RaiseCanExecuteChanged();
 			nextPageCommand?.RaiseCanExecuteChanged();
-			RaisePropertyChanged(() => PaginationMaxPage);
 			RaisePropertyChanged(() => PageStatsPopupTitle);
 			RaisePropertyChanged(() => PreviousPageNewTabHeader);
 			RaisePropertyChanged(() => PreviousPageBackgroundTabHeader);
@@ -713,7 +823,7 @@ internal class PostsViewModel(
 
 	public bool CanGoLeft => CurrentPage > 1;
 
-	public bool CanGoRight => CurrentPage < (MaxPage > 0 ? MaxPage : (IsMaxPageKnown ? 1 : SiteMaxPage));
+	public bool CanGoRight => CurrentPage < MaxNavigablePage;
 
 	public string PreviousPageNewTabHeader => LocalizationService.Instance.Format(LocKeys.E621_Posts_OpenPageInNewTab, Math.Max(1, CurrentPage - 1));
 	public string PreviousPageBackgroundTabHeader => LocalizationService.Instance.Format(LocKeys.E621_Posts_OpenPageInBackgroundTab, Math.Max(1, CurrentPage - 1));
@@ -828,6 +938,7 @@ internal class PostsViewModel(
 		TabSessionState state = new() {
 			Tags = tabItem.Tags,
 			CurrentPage = sessionPage,
+			PageCursor = TryGetPageCursor(sessionPage),
 			Kind = (int)tabItem.Kind,
 			PoolId = tabItem.PoolId,
 			SetId = tabItem.SetId,
@@ -838,6 +949,7 @@ internal class PostsViewModel(
 		};
 
 		if (!hasCompletedInitialLoad && tabItem.RestoredSession is { } pending) {
+			state.PageCursor ??= pending.PageCursor;
 			state.ListScrollOffset = pending.ListScrollOffset;
 			state.OpenPostDetail = pending.OpenPostDetail;
 			return state;
@@ -1409,6 +1521,10 @@ internal class PostsViewModel(
 		ModuleType = postTabItem.ViewParameter.ModuleType;
 
 		activePaginationMode = PostsPaginationMode;
+		string? initialCursor = postTabItem.InitialPageCursor ?? postTabItem.RestoredSession?.PageCursor;
+		if (postTabItem.InitialPage > SiteMaxPage && E621API.IsValidPageCursor(initialCursor)) {
+			SeedPageCursor(postTabItem.InitialPage, initialCursor);
+		}
 		CurrentPage = postTabItem.InitialPage;
 		loadedStartPage = CurrentPage;
 		loadedEndPage = CurrentPage;
@@ -1430,17 +1546,17 @@ internal class PostsViewModel(
 		if (!isHeadlessHost || TabItem?.Posts == null) {
 			return;
 		}
-		TagListsService lists = TagListsService.Get(ModuleType);
-		HiddenPostsService hidden = HiddenPostsService.Get(ModuleType);
+		TagListsService? lists = TagListsService.TryGet(ModuleType);
+		HiddenPostsService? hidden = HiddenPostsService.TryGet(ModuleType);
 		bool bypassHidden = HiddenPostsService.ShouldBypassHiddenFilter(TabItem.Kind, TabItem.Tags);
-		BlacklistDisplayMode mode = AppSettingsService.Instance.Model.BlacklistDisplayMode;
+		BlacklistDisplayMode mode = AppSettingsService.Instance?.Model.BlacklistDisplayMode ?? appSettingsService.Model.BlacklistDisplayMode;
 		List<E621Post> baseWanted = [];
 		Dictionary<int, bool> highlightedById = [];
 		foreach (E621Post post in TabItem.Posts) {
-			if (!bypassHidden && hidden.IsHidden(post.ID)) {
+			if (!bypassHidden && hidden?.IsHidden(post.ID) == true) {
 				continue;
 			}
-			PostTagAppearance appearance = lists.Evaluate(post);
+			PostTagAppearance appearance = lists?.Evaluate(post) ?? PostTagAppearance.Empty;
 			if (appearance.IsBlacklisted && mode == BlacklistDisplayMode.Hide) {
 				continue;
 			}
@@ -1646,14 +1762,20 @@ internal class PostsViewModel(
 	private void SubscribeTagLists() {
 		UnsubscribeTagLists();
 		UnsubscribeCollections();
-		tagLists = TagListsService.Get(ModuleType);
-		tagLists.EnsureLoaded();
-		tagLists.Changed += OnTagListsChanged;
-		hiddenPosts = HiddenPostsService.Get(ModuleType);
-		hiddenPosts.Changed += OnTagListsChanged;
-		viewedHistory = ViewedHistoryService.Get(ModuleType);
-		viewedHistory.EnsureLoaded();
-		viewedHistory.Changed += OnViewedHistoryChanged;
+		tagLists = TagListsService.TryGet(ModuleType);
+		tagLists?.EnsureLoaded();
+		if (tagLists != null) {
+			tagLists.Changed += OnTagListsChanged;
+		}
+		hiddenPosts = HiddenPostsService.TryGet(ModuleType);
+		if (hiddenPosts != null) {
+			hiddenPosts.Changed += OnTagListsChanged;
+		}
+		viewedHistory = ViewedHistoryService.TryGet(ModuleType);
+		viewedHistory?.EnsureLoaded();
+		if (viewedHistory != null) {
+			viewedHistory.Changed += OnViewedHistoryChanged;
+		}
 	}
 
 	private ViewedHistoryService? viewedHistory;
@@ -2125,7 +2247,7 @@ internal class PostsViewModel(
 	}
 
 	internal void OpenSpecificPageInNewTab(int page, bool activate) {
-		int maxAllowed = MaxPage > 0 ? MaxPage : (IsMaxPageKnown ? 1 : SiteMaxPage);
+		int maxAllowed = MaxNavigablePage;
 		if (page < 1 || page > maxAllowed || TabItem == null) {
 			return;
 		}
@@ -2146,7 +2268,7 @@ internal class PostsViewModel(
 	}
 
 	private void NextPage() {
-		int maxAllowed = MaxPage > 0 ? MaxPage : (IsMaxPageKnown ? 1 : SiteMaxPage);
+		int maxAllowed = MaxNavigablePage;
 		if (CurrentPage >= maxAllowed) {
 			return;
 		}
@@ -2759,6 +2881,7 @@ internal class PostsViewModel(
 		try {
 			E621Paginator? r = await TabItem.Api.GetPaginatorAsync(tags, pageLimit, cts.Token);
 			if (!cts.IsCancellationRequested) {
+				UncappedMaxPage = r?.UncappedMaxPage ?? 0;
 				MaxPage = r?.MaxPage ?? 0;
 				IsMaxPageKnown = r?.IsKnown == true;
 			}
@@ -2822,7 +2945,15 @@ internal class PostsViewModel(
 			UpdatePageStats();
 
 			int pageLimit = ResolvePostsPerPage();
+			if (loadedPageLimit != pageLimit) {
+				string? preservedCurrentCursor = TryGetPageCursor(requestPage);
+				pageCursorsByPage.Clear();
+				if (preservedCurrentCursor != null) {
+					pageCursorsByPage[requestPage] = preservedCurrentCursor;
+				}
+			}
 			loadedPageLimit = pageLimit;
+			infiniteScrollNextCursor = null;
 			E621Post[] posts;
 
 			if (TabItem.Kind == PostTabKind.Pool && TabItem.PoolId is int poolId) {
@@ -2832,18 +2963,42 @@ internal class PostsViewModel(
 			} else if (TabItem.Kind == PostTabKind.Collection) {
 				posts = await LoadCollectionPageAsync(pageLimit, forceReload: reloadPageCount, token);
 			} else {
-				posts = await TabItem.Api.GetPostsByTagsAsync(new E621PostParameters() {
+				string? requestCursor = TryGetPageCursor(requestPage);
+				if (requestPage > SiteMaxPage && requestCursor == null) {
+					requestPage = SiteMaxPage;
+					CurrentPage = SiteMaxPage;
+				}
+
+				E621PostParameters requestParams = new() {
 					Tags = TabItem.Tags,
 					Page = requestPage,
+					PageCursor = requestCursor,
 					PageLimit = pageLimit,
-				}, token);
+				};
+				posts = await TabItem.Api.GetPostsByTagsAsync(requestParams, token);
 				if (disposed || token.IsCancellationRequested || !ReferenceEquals(paginationLoadingCts, cts)) {
 					return;
 				}
-				lastPageWasFull = posts.Length >= pageLimit;
-				RaisePropertyChanged(() => CanGoRight);
-				nextPageCommand?.RaiseCanExecuteChanged();
-				RaisePropertyChanged(() => PaginationMaxPage);
+
+				lastPageWasFull = requestParams.RawFetchedCount >= pageLimit;
+				if (SupportsCursorPagination) {
+					if (E621API.IsValidPageCursor(requestParams.ResolvedNextCursor)) {
+						infiniteScrollNextCursor = requestParams.ResolvedNextCursor;
+						if (lastPageWasFull && requestPage >= SiteMaxPage) {
+							pageCursorsByPage[requestPage + 1] = requestParams.ResolvedNextCursor!;
+						}
+					} else {
+						infiniteScrollNextCursor = null;
+					}
+
+					if (requestPage > SiteMaxPage + 1 && E621API.IsValidPageCursor(requestParams.ResolvedPreviousCursor)) {
+						pageCursorsByPage.TryAdd(requestPage - 1, requestParams.ResolvedPreviousCursor!);
+					}
+				} else {
+					infiniteScrollNextCursor = null;
+				}
+
+				RaiseCursorPaginationBounds();
 
 				// Page count is a separate /posts/count.json call that rarely changes between
 				// pages, so it runs once per search + pageLimit pair after the posts.
@@ -3200,8 +3355,13 @@ internal class PostsViewModel(
 		IsAppendingPosts = true;
 		LastAppendFailed = false;
 		try {
-			E621Post[] posts = await FetchSpecificPagePostsAsync(nextPage, pageLimit, token);
+			(E621Post[] posts, int rawFetchedCount, string? usedCursor, string? resolvedNextCursor) =
+				await FetchSpecificPagePostsAsync(nextPage, pageLimit, token);
 			token.ThrowIfCancellationRequested();
+
+			if (usedCursor != null && nextPage > SiteMaxPage) {
+				pageCursorsByPage[nextPage] = usedCursor;
+			}
 
 			HashSet<int> existingIds = [.. TabItem.Posts.Select(p => p.ID)];
 			int addedCount = 0;
@@ -3222,11 +3382,20 @@ internal class PostsViewModel(
 			}
 
 			if (!UsesLocalOrderedPagination) {
-				lastPageWasFull = posts.Length >= pageLimit;
-				if (!lastPageWasFull) {
-					int actualFinalPage = posts.Length == 0 ? Math.Max(1, nextPage - 1) : nextPage;
-					if (MaxPage == 0 || actualFinalPage < MaxPage) {
+				lastPageWasFull = rawFetchedCount >= pageLimit;
+				if (SupportsCursorPagination && lastPageWasFull && E621API.IsValidPageCursor(resolvedNextCursor)) {
+					infiniteScrollNextCursor = resolvedNextCursor;
+					if (nextPage >= SiteMaxPage) {
+						pageCursorsByPage[nextPage + 1] = resolvedNextCursor!;
+					}
+				} else if (!lastPageWasFull) {
+					infiniteScrollNextCursor = null;
+					int actualFinalPage = rawFetchedCount == 0 ? Math.Max(1, nextPage - 1) : nextPage;
+					if (actualFinalPage <= SiteMaxPage && (MaxPage == 0 || actualFinalPage < MaxPage)) {
 						MaxPage = actualFinalPage;
+					}
+					if (UncappedMaxPage == 0 || actualFinalPage < UncappedMaxPage) {
+						UncappedMaxPage = actualFinalPage;
 					}
 					IsMaxPageKnown = true;
 				}
@@ -3272,27 +3441,45 @@ internal class PostsViewModel(
 		}
 	}
 
-	private async Task<E621Post[]> FetchSpecificPagePostsAsync(int page, int pageLimit, CancellationToken token) {
+	private async Task<(E621Post[] Posts, int RawFetchedCount, string? UsedCursor, string? ResolvedNextCursor)> FetchSpecificPagePostsAsync(
+		int page,
+		int pageLimit,
+		CancellationToken token
+	) {
 		if (TabItem.Kind == PostTabKind.Pool) {
 			int[] ids = TabItem.Pool?.PostIDs?.ToArray() ?? [];
-			return await FetchOrderedIdsSliceAsync(ids, page, pageLimit, token);
+			E621Post[] slice = await FetchOrderedIdsSliceAsync(ids, page, pageLimit, token);
+			return (slice, slice.Length, null, null);
 		}
 		if (TabItem.Kind == PostTabKind.Set) {
 			int[] ids = TabItem.PostSet?.PostIds?.ToArray() ?? [];
-			return await FetchOrderedIdsSliceAsync(ids, page, pageLimit, token);
+			E621Post[] slice = await FetchOrderedIdsSliceAsync(ids, page, pageLimit, token);
+			return (slice, slice.Length, null, null);
 		}
 		if (TabItem.Kind == PostTabKind.Collection) {
 			int[] ids = !string.IsNullOrWhiteSpace(TabItem.CollectionId)
 				? (LocalCollectionService.Get(ModuleType).FindById(TabItem.CollectionId)?.PostIds.ToArray() ?? [])
 				: TabItem.PinnedPostIds.ToArray();
-			return await FetchOrderedIdsSliceAsync(ids, page, pageLimit, token);
+			E621Post[] slice = await FetchOrderedIdsSliceAsync(ids, page, pageLimit, token);
+			return (slice, slice.Length, null, null);
 		}
 
-		return await TabItem.Api.GetPostsByTagsAsync(new E621PostParameters {
+		string? pageCursor = SupportsCursorPagination && E621API.IsValidPageCursor(infiniteScrollNextCursor)
+			? infiniteScrollNextCursor!.Trim().ToLowerInvariant()
+			: TryGetPageCursor(page);
+
+		if (page > SiteMaxPage && pageCursor == null) {
+			return ([], 0, null, null);
+		}
+
+		E621PostParameters parameters = new() {
 			Tags = TabItem.Tags,
 			Page = page,
+			PageCursor = pageCursor,
 			PageLimit = pageLimit,
-		}, token);
+		};
+		E621Post[] posts = await TabItem.Api.GetPostsByTagsAsync(parameters, token);
+		return (posts, parameters.RawFetchedCount, pageCursor, parameters.ResolvedNextCursor);
 	}
 
 	private async Task<E621Post[]> FetchOrderedIdsSliceAsync(int[] ids, int page, int pageLimit, CancellationToken token) {
@@ -3630,7 +3817,7 @@ internal class PostsViewModel(
 			PaginationButtonPopupService?.Object?.Hide();
 		}
 	}
-	private bool CanJump() => PaginationInputPage >= 1 && PaginationInputPage <= (MaxPage > 0 ? MaxPage : (IsMaxPageKnown ? 1 : SiteMaxPage));
+	private bool CanJump() => PaginationInputPage >= 1 && PaginationInputPage <= MaxNavigablePage;
 
 	private DelegateCommand? downloadSelectedCommand;
 	public IDelegateCommand DownloadSelectedCommand => downloadSelectedCommand ??= new(DownloadSelected, CanDownloadSelected);

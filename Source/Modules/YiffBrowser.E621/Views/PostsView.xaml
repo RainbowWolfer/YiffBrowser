@@ -2171,7 +2171,7 @@
 						<hc:NumericUpDown
 							MinWidth="60"
 							Minimum="1"
-							Maximum="{x:Static local:PostsViewModel.SiteMaxPageDouble}"
+							Maximum="{Binding JumpMaxPageDouble}"
 							Value="{Binding PaginationInputPage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
 						<Button x:Name="JumpPageButton"

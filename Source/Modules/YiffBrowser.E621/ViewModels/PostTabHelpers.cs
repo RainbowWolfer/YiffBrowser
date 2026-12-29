@@ -9,6 +9,7 @@ internal interface IPostTabContent : IDisposable {
 	int CurrentPage { get; }
 	void RefreshPosts();
 	TabSessionState CaptureSessionState(PostTabItem tabItem);
+	string? TryGetPageCursor(int page) => null;
 }
 
 internal static class PostTabTitleHelper {

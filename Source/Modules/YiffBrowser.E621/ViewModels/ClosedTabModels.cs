@@ -13,6 +13,7 @@ internal sealed class ClosedTabRecord {
 	public Guid Id { get; init; } = Guid.NewGuid();
 	public string[] Tags { get; init; } = [];
 	public int Page { get; init; } = 1;
+	public string? PageCursor { get; init; }
 	public PostTabKind Kind { get; init; } = PostTabKind.Search;
 	public int? PoolId { get; init; }
 	public int? SetId { get; init; }
@@ -27,6 +28,7 @@ internal sealed class ClosedTabRecord {
 	public ClosedTabRecord(PostTabItem tab) {
 		Tags = tab.Tags ?? [];
 		Page = Math.Max(1, tab.GetContentPage());
+		PageCursor = Page > Services.E621API.MaxNumberedPages ? tab.GetPageCursor(Page) : null;
 		Kind = tab.Kind;
 		PoolId = tab.PoolId;
 		SetId = tab.SetId;
@@ -63,6 +65,7 @@ internal sealed class ClosedTabRecord {
 		Id = Id,
 		Tags = Tags,
 		Page = Page,
+		PageCursor = PageCursor,
 		Kind = (int)Kind,
 		PoolId = PoolId,
 		SetId = SetId,
@@ -77,6 +80,7 @@ internal sealed class ClosedTabRecord {
 		Id = state.Id == Guid.Empty ? Guid.NewGuid() : state.Id,
 		Tags = state.Tags ?? [],
 		Page = Math.Max(1, state.Page),
+		PageCursor = state.PageCursor,
 		Kind = Enum.IsDefined(typeof(PostTabKind), state.Kind) ? (PostTabKind)state.Kind : PostTabKind.Search,
 		PoolId = state.PoolId,
 		SetId = state.SetId,
