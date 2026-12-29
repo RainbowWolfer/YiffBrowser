@@ -323,11 +323,17 @@
 		</Setter>
 	</Style>
 
-	<Style TargetType="c:PostCardControl" BasedOn="{StaticResource BaseStyle}">
-		<Setter Property="Template">
-			<Setter.Value>
-				<ControlTemplate TargetType="c:PostCardControl">
-					<wpf:ClippingBorder Name="RootBorder" BorderThickness="2" CornerRadius="8">
+	<ControlTemplate x:Key="PostCardControlShellTemplate" TargetType="c:PostCardControl">
+		<Border
+			Background="{DynamicResource SecondaryRegionBrush}"
+			BorderBrush="{DynamicResource BorderBrush}"
+			BorderThickness="1"
+			CornerRadius="8"
+			Opacity="0.45"/>
+	</ControlTemplate>
+
+	<ControlTemplate x:Key="PostCardControlFullTemplate" TargetType="c:PostCardControl">
+		<wpf:ClippingBorder Name="RootBorder" BorderThickness="2" CornerRadius="8">
 						<wpf:ClippingBorder.BorderBrush>
 							<SolidColorBrush x:Name="RootBorderBrush" Color="{DynamicResource BorderColor}"/>
 						</wpf:ClippingBorder.BorderBrush>
@@ -724,9 +730,15 @@
 
 					</ControlTemplate.Triggers>
 
-				</ControlTemplate>
-			</Setter.Value>
-		</Setter>
+	</ControlTemplate>
+
+	<Style TargetType="c:PostCardControl" BasedOn="{StaticResource BaseStyle}">
+		<Setter Property="Template" Value="{StaticResource PostCardControlShellTemplate}"/>
+		<Style.Triggers>
+			<Trigger Property="IsVisualRealized" Value="True">
+				<Setter Property="Template" Value="{StaticResource PostCardControlFullTemplate}"/>
+			</Trigger>
+		</Style.Triggers>
 	</Style>
 
 

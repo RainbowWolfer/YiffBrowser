@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
@@ -6,8 +6,6 @@ using System.Windows.Media;
 namespace YiffBrowser.BaseFramework.Controls;
 
 public class VariableSizedWrapGrid : Panel, IScrollInfo {
-
-
 
 	public double? VerticalScrollAmount {
 		get => (double?)GetValue(VerticalScrollAmountProperty);
@@ -20,8 +18,6 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 		typeof(VariableSizedWrapGrid),
 		new PropertyMetadata(null)
 	);
-
-
 
 	#region HorizontalAlignment HorizontalChildrenAlignment
 	public HorizontalAlignment HorizontalChildrenAlignment {
@@ -53,7 +49,7 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 			new FrameworkPropertyMetadata(double.NaN, FrameworkPropertyMetadataOptions.AffectsArrange | FrameworkPropertyMetadataOptions.AffectsMeasure));
 	#endregion
 
-	#region bool LatchIemSize
+	#region bool LatchItemSize
 	public bool LatchItemSize {
 		get => (bool)GetValue(LatchItemSizeProperty); set => SetValue(LatchItemSizeProperty, value);
 	}
@@ -197,8 +193,14 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 		}
 	}
 
-	private Point PlaceElement(Size requiredSize, ref List<Rect> plots,
-		double itemWidth, double itemHeight) {
+	internal static Point PlaceElementReference(
+		Size requiredSize,
+		ref List<Rect> plots,
+		double itemWidth,
+		double itemHeight,
+		Orientation orientation,
+		bool strictItemOrder
+	) {
 		Point location = new();
 
 		foreach (Rect plot in plots) {
@@ -209,7 +211,7 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 				Rect outerRect;
 				IComparer<Rect> plotSorter;
 
-				if (Orientation == Orientation.Vertical) {
+				if (orientation == Orientation.Vertical) {
 					innerRect = new Rect(0, 0, acreage.X + itemWidth, acreage.Y);
 					outerRect = new Rect(0, 0, acreage.X, double.MaxValue);
 					plotSorter = new PlotSorterVertical();
@@ -221,7 +223,7 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 
 				List<Rect> localPlots;
 
-				if (StrictItemOrder) {
+				if (strictItemOrder) {
 					localPlots = plots.SelectMany(p => ReserveAcreage(acreage, p))
 						.SelectMany(p => ReserveAcreage(outerRect, p))
 						.SelectMany(p => ReserveAcreage(innerRect, p)).Distinct().ToList();
@@ -240,6 +242,9 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 
 		return location;
 	}
+
+	private Point PlaceElement(Size requiredSize, ref List<Rect> plots, double itemWidth, double itemHeight) =>
+		PlaceElementReference(requiredSize, ref plots, itemWidth, itemHeight, Orientation, StrictItemOrder);
 
 	private Rect ArrangeElement(Rect acreage, Size desiredSize, Vector offset) {
 		Rect rect = acreage;
@@ -306,19 +311,49 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 		}
 	}
 
-	private IList<Rect>? _finalRects;
+	private readonly List<Rect> finalRects = [];
+	private readonly List<Size> elementSizesBuffer = [];
+	private readonly List<int> elementPrimarySpansBuffer = [];
+	private double[] skylineBuffer = [];
+
+	public IReadOnlyList<Rect> ItemRects => finalRects;
+
+	public bool TryGetItemRect(int index, out Rect rect) {
+		if ((uint)index < (uint)finalRects.Count) {
+			rect = finalRects[index];
+			return true;
+		}
+		rect = default;
+		return false;
+	}
 
 	protected override Size MeasureOverride(Size availableSize) {
+		int childCount = InternalChildren.Count;
 		Size desiredSizeMin = new();
-		List<Size> elementSizes = new(InternalChildren.Count);
+		elementSizesBuffer.Clear();
+		elementPrimarySpansBuffer.Clear();
+		if (elementSizesBuffer.Capacity < childCount) {
+			elementSizesBuffer.Capacity = childCount;
+		}
+		if (elementPrimarySpansBuffer.Capacity < childCount) {
+			elementPrimarySpansBuffer.Capacity = childCount;
+		}
 
 		_itemHeight = ItemHeight;
 		_itemWidth = ItemWidth;
+		bool isHorizontal = Orientation == Orientation.Horizontal;
+		bool allSpansPositive = true;
 
 		foreach (UIElement element in InternalChildren) {
+			int colSpan = GetColumnSpan(element);
+			int rowSpan = GetRowSpan(element);
+			if (colSpan < 1 || rowSpan < 1) {
+				allSpansPositive = false;
+			}
+
 			Size elementSize = LatchItemSize ?
-				new Size(double.IsNaN(_itemWidth) ? double.MaxValue : _itemWidth * GetColumnSpan(element), double.IsNaN(_itemHeight) ? double.MaxValue : _itemHeight * GetRowSpan(element)) :
-				new Size(double.IsNaN(ItemWidth) ? double.MaxValue : _itemWidth * GetColumnSpan(element), double.IsNaN(ItemHeight) ? double.MaxValue : _itemHeight * GetRowSpan(element));
+				new Size(double.IsNaN(_itemWidth) ? double.MaxValue : _itemWidth * colSpan, double.IsNaN(_itemHeight) ? double.MaxValue : _itemHeight * rowSpan) :
+				new Size(double.IsNaN(ItemWidth) ? double.MaxValue : _itemWidth * colSpan, double.IsNaN(ItemHeight) ? double.MaxValue : _itemHeight * rowSpan);
 
 			// Measure each element providing allocated plot size.
 			element.Measure(elementSize);
@@ -333,18 +368,19 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 			}
 
 			if (double.IsNaN(_itemHeight)) {
-				_itemHeight = element.DesiredSize.Height / GetRowSpan(element);
+				_itemHeight = element.DesiredSize.Height / rowSpan;
 			}
 
 			if (double.IsNaN(_itemWidth)) {
-				_itemWidth = element.DesiredSize.Width / GetColumnSpan(element);
+				_itemWidth = element.DesiredSize.Width / colSpan;
 			}
 
 			// The minimum size of the panel is equal to the largest element in each dimension.
 			desiredSizeMin.Height = Math.Max(desiredSizeMin.Height, elementSize.Height);
 			desiredSizeMin.Width = Math.Max(desiredSizeMin.Width, elementSize.Width);
 
-			elementSizes.Add(elementSize);
+			elementSizesBuffer.Add(elementSize);
+			elementPrimarySpansBuffer.Add(isHorizontal ? colSpan : rowSpan);
 		}
 
 		// Always use at least the available size for the panel unless infinite.
@@ -353,34 +389,60 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 			Width = double.IsPositiveInfinity(availableSize.Width) ? 0 : availableSize.Width
 		};
 
-		// Available plots on the panel real estate
-		List<Rect> plots = [];
-
 		// Calculate maximum size
 		Size maxSize = (MaximumRowsOrColumns > 0) ?
 			new Size(_itemWidth * MaximumRowsOrColumns, _itemHeight * MaximumRowsOrColumns) :
 			new Size(double.MaxValue, double.MaxValue);
 
-		// Add the first plot covering the entire estate.
-		Rect bigPlot = new(new Point(0, 0), (Orientation == Orientation.Vertical) ?
-			new Size(double.MaxValue, Math.Max(Math.Min(availableSize.Height, maxSize.Height), desiredSizeMin.Height)) :
-			new Size(Math.Max(Math.Min(availableSize.Width, maxSize.Width), desiredSizeMin.Width), double.MaxValue));
+		double estateExtent = isHorizontal
+			? Math.Max(Math.Min(availableSize.Width, maxSize.Width), desiredSizeMin.Width)
+			: Math.Max(Math.Min(availableSize.Height, maxSize.Height), desiredSizeMin.Height);
 
-		plots.Add(bigPlot);
+		finalRects.Clear();
+		if (finalRects.Capacity < childCount) {
+			finalRects.Capacity = childCount;
+		}
 
-		_finalRects = new List<Rect>(InternalChildren.Count);
+		bool canUseFastSkyline = childCount > 0
+			&& StrictItemOrder
+			&& LatchItemSize
+			&& allSpansPositive
+			&& _itemWidth > 0 && !double.IsNaN(_itemWidth) && !double.IsInfinity(_itemWidth)
+			&& _itemHeight > 0 && !double.IsNaN(_itemHeight) && !double.IsInfinity(_itemHeight);
 
-		using (List<Size>.Enumerator sizeEnumerator = elementSizes.GetEnumerator()) {
-			foreach (UIElement element in InternalChildren) {
-				sizeEnumerator.MoveNext();
-				Size elementSize = sizeEnumerator.Current;
+		if (canUseFastSkyline) {
+			double laneUnit = isHorizontal ? _itemWidth : _itemHeight;
+			double crossStep = isHorizontal ? _itemHeight : _itemWidth;
+			int laneCount = ComputeExactLaneCount(estateExtent, laneUnit, elementPrimarySpansBuffer);
+			if (skylineBuffer.Length < laneCount) {
+				skylineBuffer = new double[Math.Max(laneCount, 16)];
+			} else {
+				Array.Clear(skylineBuffer, 0, laneCount);
+			}
 
-				// Find a plot able to hold this element.
+			PlaceElementsSkyline(
+				elementSizesBuffer,
+				elementPrimarySpansBuffer,
+				laneCount,
+				laneUnit,
+				crossStep,
+				isHorizontal,
+				skylineBuffer,
+				finalRects,
+				ref desiredSize);
+		} else if (childCount > 0) {
+			List<Rect> plots = [
+				new Rect(
+					new Point(0, 0),
+					isHorizontal
+						? new Size(estateExtent, double.MaxValue)
+						: new Size(double.MaxValue, estateExtent)),
+			];
+
+			for (int i = 0; i < childCount; i++) {
+				Size elementSize = elementSizesBuffer[i];
 				Rect acreage = new(PlaceElement(elementSize, ref plots, _itemWidth, _itemHeight), elementSize);
-
-				_finalRects.Add(acreage);
-
-				// Keep track of panel size...
+				finalRects.Add(acreage);
 				desiredSize.Height = Math.Max(desiredSize.Height, acreage.Bottom);
 				desiredSize.Width = Math.Max(desiredSize.Width, acreage.Right);
 			}
@@ -392,25 +454,102 @@ public class VariableSizedWrapGrid : Panel, IScrollInfo {
 		return desiredSize;
 	}
 
+	internal static int ComputeExactLaneCount(double estateExtent, double laneUnit, IReadOnlyList<int> primarySpans) {
+		if (double.IsInfinity(estateExtent) || estateExtent >= double.MaxValue * 0.5) {
+			int totalSpans = 0;
+			for (int i = 0; i < primarySpans.Count; i++) {
+				totalSpans += Math.Max(1, primarySpans[i]);
+			}
+			return Math.Max(1, totalSpans);
+		}
+
+		int laneCount = Math.Max(1, (int)Math.Floor(estateExtent / laneUnit));
+		while ((laneCount + 1) * laneUnit <= estateExtent) {
+			laneCount++;
+		}
+		while (laneCount > 1 && laneCount * laneUnit > estateExtent) {
+			laneCount--;
+		}
+		return laneCount;
+	}
+
+	internal static void PlaceElementsSkyline(
+		IReadOnlyList<Size> elementSizes,
+		IReadOnlyList<int> primarySpans,
+		int laneCount,
+		double laneUnit,
+		double crossStep,
+		bool isHorizontal,
+		double[] skyline,
+		List<Rect> outputRects,
+		ref Size desiredSize
+	) {
+		int count = elementSizes.Count;
+		for (int i = 0; i < count; i++) {
+			Size elementSize = elementSizes[i];
+			int span = Math.Clamp(primarySpans[i], 1, laneCount);
+
+			int bestLane = 0;
+			double bestCross = double.MaxValue;
+			int maxStartLane = laneCount - span;
+			for (int lane = 0; lane <= maxStartLane; lane++) {
+				double candidateCross = skyline[lane];
+				for (int s = 1; s < span; s++) {
+					double v = skyline[lane + s];
+					if (v > candidateCross) {
+						candidateCross = v;
+					}
+				}
+				if (candidateCross < bestCross) {
+					bestCross = candidateCross;
+					bestLane = lane;
+				}
+			}
+
+			Rect acreage = isHorizontal
+				? new Rect(bestLane * laneUnit, bestCross, elementSize.Width, elementSize.Height)
+				: new Rect(bestCross, bestLane * laneUnit, elementSize.Width, elementSize.Height);
+
+			outputRects.Add(acreage);
+			desiredSize.Height = Math.Max(desiredSize.Height, acreage.Bottom);
+			desiredSize.Width = Math.Max(desiredSize.Width, acreage.Right);
+
+			double crossExtent = isHorizontal ? elementSize.Height : elementSize.Width;
+			double newEnd = bestCross + crossExtent;
+			for (int s = 0; s < span; s++) {
+				skyline[bestLane + s] = newEnd;
+			}
+
+			for (int lane = 0; lane < laneCount; lane++) {
+				if (skyline[lane] < bestCross) {
+					skyline[lane] = bestCross;
+				}
+			}
+
+			double innerFloor = bestCross + crossStep;
+			for (int lane = 0; lane < bestLane; lane++) {
+				if (skyline[lane] < innerFloor) {
+					skyline[lane] = innerFloor;
+				}
+			}
+		}
+	}
+
 	protected override Size ArrangeOverride(Size finalSize) {
 		Size actualSize = new() {
 			Height = double.IsPositiveInfinity(finalSize.Height) ? 0 : finalSize.Height,
 			Width = double.IsPositiveInfinity(finalSize.Width) ? 0 : finalSize.Width
 		};
 
-		if (_finalRects != null) {
-			using IEnumerator<Rect> rectEnumerator = _finalRects.GetEnumerator();
-			foreach (UIElement element in InternalChildren) {
-				rectEnumerator.MoveNext();
-				Rect acreage = rectEnumerator.Current;
+		int count = Math.Min(InternalChildren.Count, finalRects.Count);
+		for (int i = 0; i < count; i++) {
+			UIElement element = InternalChildren[i];
+			Rect acreage = finalRects[i];
 
-				// Keep track of panel size...
-				actualSize.Height = Math.Max(actualSize.Height, acreage.Bottom);
-				actualSize.Width = Math.Max(actualSize.Width, acreage.Right);
+			actualSize.Height = Math.Max(actualSize.Height, acreage.Bottom);
+			actualSize.Width = Math.Max(actualSize.Width, acreage.Right);
 
-				// Arrange each element using allocated plot location and size.
-				element.Arrange(ArrangeElement(acreage, element.DesiredSize, _offset));
-			}
+			element.Arrange(ArrangeElement(acreage, element.DesiredSize, _offset));
 		}
 
 		// Adjust offset when the viewport size changes

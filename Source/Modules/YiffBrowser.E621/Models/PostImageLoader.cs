@@ -26,11 +26,13 @@ public class PostImageLoader : IDisposable {
 	private static bool LoadSample =>
 		AppSettingsService.Instance.Model.PreviewQuality == PreviewQuality.Sample;
 
-	public PostImageLoader(E621Post post) {
+	public PostImageLoader(E621Post post, bool subscribeImmediately = true) {
 		Preview = BitmapCacheService.Get(post.Preview?.URL, E621MediaCacheKeys.For(post, E621MediaCacheKeys.Preview, post.Preview?.URL));
 		Sample = BitmapCacheService.Get(post.Sample?.URL, E621MediaCacheKeys.For(post, E621MediaCacheKeys.Sample, post.Sample?.URL));
 
-		EnsureSubscribed();
+		if (subscribeImmediately) {
+			EnsureSubscribed();
+		}
 	}
 
 	/// <summary>

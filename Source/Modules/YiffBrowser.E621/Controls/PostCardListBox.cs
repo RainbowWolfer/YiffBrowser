@@ -25,32 +25,70 @@ public class PostCardListBox : VariableSizedWrapGridView {
 	);
 
 	private ScrollViewer? scrollViewer;
+	private VariableSizedWrapGrid? masonryPanel;
 	private int keyboardCursorIndex = -1;
 	private PostCardListBoxItem? activeCursorContainer;
 	private bool pendingFocusOnContainerGenerated;
 	private bool refreshVisibilityScheduled;
+	private bool trailingScrollRefreshScheduled;
+	private bool postLayoutRefreshArmed;
+	private double lastEvaluatedScrollOffset = double.NaN;
+	private double lastEvaluatedViewportHeight = double.NaN;
 
 	public ScrollViewer? ScrollViewer => scrollViewer;
 	public int KeyboardCursorIndex => keyboardCursorIndex;
 	public event EventHandler? NearBottomScrolled;
 
 	public PostCardListBox() {
-		SizeChanged += (_, _) => ScheduleRefreshDownloadVisibility();
-		Loaded += (_, _) => ScheduleRefreshDownloadVisibility();
-		Unloaded += (_, _) => LeftHandNavigationHelper.CancelSmoothVerticalScroll(scrollViewer);
+		SizeChanged += (_, _) => {
+			ArmPostLayoutViewportRefresh();
+			ScheduleRefreshDownloadVisibility();
+		};
+		Loaded += (_, _) => {
+			ArmPostLayoutViewportRefresh();
+			ScheduleRefreshDownloadVisibility();
+		};
+		Unloaded += (_, _) => {
+			DisarmPostLayoutViewportRefresh();
+			LeftHandNavigationHelper.CancelSmoothVerticalScroll(scrollViewer);
+		};
 		IsVisibleChanged += (_, e) => {
 			if (e.NewValue is true) {
+				ArmPostLayoutViewportRefresh();
 				ScheduleRefreshDownloadVisibility();
 			} else {
+				DisarmPostLayoutViewportRefresh();
 				LeftHandNavigationHelper.CancelSmoothVerticalScroll(scrollViewer);
 			}
 		};
 		ItemContainerGenerator.StatusChanged += (_, _) => {
 			if (ItemContainerGenerator.Status == GeneratorStatus.ContainersGenerated) {
 				TrySyncDeferredCursorContainer();
+				ArmPostLayoutViewportRefresh();
 				ScheduleRefreshDownloadVisibility();
 			}
 		};
+	}
+
+	private void ArmPostLayoutViewportRefresh() {
+		if (postLayoutRefreshArmed) {
+			return;
+		}
+		postLayoutRefreshArmed = true;
+		LayoutUpdated += OnPostLayoutViewportRefresh;
+	}
+
+	private void DisarmPostLayoutViewportRefresh() {
+		if (!postLayoutRefreshArmed) {
+			return;
+		}
+		postLayoutRefreshArmed = false;
+		LayoutUpdated -= OnPostLayoutViewportRefresh;
+	}
+
+	private void OnPostLayoutViewportRefresh(object? sender, EventArgs e) {
+		DisarmPostLayoutViewportRefresh();
+		RefreshDownloadVisibility();
 	}
 
 	internal bool ShouldSuppressItemBringIntoView() => true;
@@ -62,23 +100,45 @@ public class PostCardListBox : VariableSizedWrapGridView {
 			scrollViewer.ScrollChanged -= ScrollViewer_ScrollChanged;
 		}
 
+		masonryPanel = null;
 		scrollViewer = GetTemplateChild("PART_ScrollViewer") as ScrollViewer;
 		scrollViewer?.ScrollChanged += ScrollViewer_ScrollChanged;
+		ArmPostLayoutViewportRefresh();
 		ScheduleRefreshDownloadVisibility();
 	}
 
 	protected override void OnItemsChanged(NotifyCollectionChangedEventArgs e) {
 		base.OnItemsChanged(e);
+		lastEvaluatedScrollOffset = double.NaN;
 		if (Items.Count == 0) {
 			ClearKeyboardCursor();
 		} else if (keyboardCursorIndex >= Items.Count) {
 			SetKeyboardCursorIndex(Items.Count - 1, bringIntoView: false, focusContainer: false);
 		}
+		ArmPostLayoutViewportRefresh();
 		ScheduleRefreshDownloadVisibility();
 	}
 
 	private void ScrollViewer_ScrollChanged(object sender, ScrollChangedEventArgs e) {
-		RefreshDownloadVisibility();
+		bool geometryChanged = e.ViewportHeightChange != 0
+			|| e.ViewportWidthChange != 0
+			|| e.ExtentHeightChange != 0
+			|| double.IsNaN(lastEvaluatedScrollOffset)
+			|| double.IsNaN(lastEvaluatedViewportHeight);
+		double deltaY = double.IsNaN(lastEvaluatedScrollOffset)
+			? double.MaxValue
+			: Math.Abs(e.VerticalOffset - lastEvaluatedScrollOffset);
+
+		if (geometryChanged || deltaY >= 36.0) {
+			RefreshDownloadVisibility();
+		} else if (!trailingScrollRefreshScheduled) {
+			trailingScrollRefreshScheduled = true;
+			_ = Dispatcher.BeginInvoke(() => {
+				trailingScrollRefreshScheduled = false;
+				RefreshDownloadVisibility();
+			}, DispatcherPriority.Background);
+		}
+
 		if (e.VerticalChange > 0 && e.ExtentHeight > 0) {
 			const double threshold = 320.0;
 			if (e.VerticalOffset + e.ViewportHeight >= e.ExtentHeight - threshold) {
@@ -92,7 +152,7 @@ public class PostCardListBox : VariableSizedWrapGridView {
 			return;
 		}
 		refreshVisibilityScheduled = true;
-		Dispatcher.BeginInvoke(() => {
+		_ = Dispatcher.BeginInvoke(() => {
 			refreshVisibilityScheduled = false;
 			RefreshDownloadVisibility();
 		}, DispatcherPriority.Loaded);
@@ -132,6 +192,17 @@ public class PostCardListBox : VariableSizedWrapGridView {
 			int firstVisible = FindFirstVisibleItemIndex();
 			SetKeyboardCursorIndex(firstVisible >= 0 ? firstVisible : 0, bringIntoView: true, focusContainer: true);
 			return true;
+		}
+
+		if (TryGetMasonryRects(out _, out IReadOnlyList<Rect> panelRects, out _)) {
+			if (keyboardCursorIndex >= 0 && keyboardCursorIndex < panelRects.Count) {
+				int nextIndex = LeftHandNavigationHelper.FindSpatialNeighbor(panelRects, keyboardCursorIndex, direction);
+				if (nextIndex >= 0 && nextIndex < Items.Count) {
+					SetKeyboardCursorIndex(nextIndex, bringIntoView: true, focusContainer: true);
+					return true;
+				}
+				return false;
+			}
 		}
 
 		List<Rect> bounds = [];
@@ -198,6 +269,10 @@ public class PostCardListBox : VariableSizedWrapGridView {
 		}
 
 		keyboardCursorIndex = index;
+		if (Items[index] is PostCardControl cursorCard && !cursorCard.IsVisualRealized) {
+			cursorCard.SetViewportState(inActive: true, inRealize: true, inRetention: true, forceRealize: true);
+		}
+
 		if (ItemContainerGenerator.ContainerFromIndex(index) is PostCardListBoxItem container) {
 			pendingFocusOnContainerGenerated = false;
 			container.IsKeyboardCursor = true;
@@ -258,6 +333,34 @@ public class PostCardListBox : VariableSizedWrapGridView {
 		int bestIndex = -1;
 		double bestY = double.MaxValue;
 		double bestX = double.MaxValue;
+
+		if (TryGetMasonryRects(out VariableSizedWrapGrid? panel, out IReadOnlyList<Rect> panelRects, out Point originInViewer) && panel != null) {
+			double offsetX = originInViewer.X - panel.HorizontalOffset;
+			double offsetY = originInViewer.Y - panel.VerticalOffset;
+			double vw = scrollViewer.ViewportWidth;
+			double vh = scrollViewer.ViewportHeight;
+
+			for (int i = 0; i < panelRects.Count; i++) {
+				Rect r = panelRects[i];
+				if (r.Width < 1 || r.Height < 1) {
+					continue;
+				}
+				double left = r.X + offsetX;
+				double top = r.Y + offsetY;
+				double right = left + r.Width;
+				double bottom = top + r.Height;
+				if (right > 0 && left < vw && bottom > 24 && top < vh) {
+					double y = Math.Max(0, top);
+					if (y < bestY - 12 || (Math.Abs(y - bestY) <= 12 && left < bestX)) {
+						bestY = y;
+						bestX = left;
+						bestIndex = i;
+					}
+				}
+			}
+			return bestIndex;
+		}
+
 		Rect viewport = new(0, 0, scrollViewer.ViewportWidth, scrollViewer.ViewportHeight);
 
 		for (int i = 0; i < Items.Count; i++) {
@@ -292,32 +395,104 @@ public class PostCardListBox : VariableSizedWrapGridView {
 		return idx >= 0 && idx < Items.Count ? Items[idx] as PostCardControl : null;
 	}
 
-	public void RefreshDownloadVisibility() {
-		scrollViewer ??= GetTemplateChild("PART_ScrollViewer") as ScrollViewer
-			?? LeftHandNavigationHelper.FindFirstVisibleDescendant<ScrollViewer>(this);
-		if (scrollViewer == null || !IsVisible) {
-			return;
+	private bool TryGetMasonryRects(out VariableSizedWrapGrid? panel, out IReadOnlyList<Rect> rects, out Point originInViewer) {
+		panel = null;
+		rects = [];
+		originInViewer = default;
+
+		if (scrollViewer == null || Items.Count == 0) {
+			return false;
 		}
 
-		double retentionMargin = Math.Max(1400.0, scrollViewer.ViewportHeight * 2.0);
-		foreach (object? item in Items) {
-			if (item is not PostCardControl card) {
-				continue;
+		if (masonryPanel == null || !masonryPanel.IsVisible || !ReferenceEquals(ItemsControl.GetItemsOwner(masonryPanel), this)) {
+			masonryPanel = LeftHandNavigationHelper.FindFirstVisibleDescendant<VariableSizedWrapGrid>(this);
+			if (masonryPanel != null && !ReferenceEquals(ItemsControl.GetItemsOwner(masonryPanel), this)) {
+				masonryPanel = null;
 			}
+		}
 
-			if (ItemContainerGenerator.ContainerFromItem(card) is not FrameworkElement container) {
-				card.SetViewportBand(visible: false, inRetention: false);
-				continue;
-			}
+		if (masonryPanel == null || masonryPanel.ItemRects.Count != Items.Count) {
+			return false;
+		}
 
-			(bool inActive, bool inRetention) = ClassifyViewportBand(container, scrollViewer, retentionMargin);
-			card.SetViewportBand(inActive, inRetention);
+		try {
+			originInViewer = masonryPanel.TransformToAncestor(scrollViewer).Transform(new Point(0, 0));
+			panel = masonryPanel;
+			rects = masonryPanel.ItemRects;
+			return true;
+		} catch (InvalidOperationException) {
+			return false;
 		}
 	}
 
-	private static (bool InActive, bool InRetention) ClassifyViewportBand(FrameworkElement element, ScrollViewer viewer, double retentionMargin) {
+	public void RefreshDownloadVisibility() {
+		scrollViewer ??= GetTemplateChild("PART_ScrollViewer") as ScrollViewer
+			?? LeftHandNavigationHelper.FindFirstVisibleDescendant<ScrollViewer>(this);
+		if (scrollViewer == null || !IsVisible || scrollViewer.ViewportHeight <= 0) {
+			return;
+		}
+
+		lastEvaluatedScrollOffset = scrollViewer.VerticalOffset;
+		lastEvaluatedViewportHeight = scrollViewer.ViewportHeight;
+
+		double vh = scrollViewer.ViewportHeight;
+		double realizeMargin = Math.Max(900.0, vh * 1.25);
+		double retentionMargin = Math.Max(1600.0, vh * 2.2);
+		int count = Items.Count;
+
+		if (TryGetMasonryRects(out VariableSizedWrapGrid? panel, out IReadOnlyList<Rect> rects, out Point originInViewer) && panel != null) {
+			double offsetY = originInViewer.Y - panel.VerticalOffset;
+			double activeTop = -400.0;
+			double activeBottom = vh + 400.0;
+			double realizeTop = -realizeMargin;
+			double realizeBottom = vh + realizeMargin;
+			double retentionTop = -retentionMargin;
+			double retentionBottom = vh + retentionMargin;
+
+			for (int i = 0; i < count; i++) {
+				if (Items[i] is not PostCardControl card) {
+					continue;
+				}
+
+				Rect r = rects[i];
+				if (r.Width < 1 || r.Height < 1) {
+					card.SetViewportState(inActive: false, inRealize: false, inRetention: false, forceRealize: i == keyboardCursorIndex);
+					continue;
+				}
+
+				double top = r.Y + offsetY;
+				double bottom = top + r.Height;
+				bool inRetention = bottom >= retentionTop && top <= retentionBottom;
+				bool inRealize = inRetention && bottom >= realizeTop && top <= realizeBottom;
+				bool inActive = inRealize && bottom >= activeTop && top <= activeBottom;
+				card.SetViewportState(inActive, inRealize, inRetention, forceRealize: i == keyboardCursorIndex);
+			}
+			return;
+		}
+
+		for (int i = 0; i < count; i++) {
+			if (Items[i] is not PostCardControl card) {
+				continue;
+			}
+
+			if (ItemContainerGenerator.ContainerFromIndex(i) is not FrameworkElement container) {
+				card.SetViewportState(inActive: false, inRealize: false, inRetention: false, forceRealize: i == keyboardCursorIndex);
+				continue;
+			}
+
+			(bool inActive, bool inRealize, bool inRetention) = ClassifyViewportBand(container, scrollViewer, realizeMargin, retentionMargin);
+			card.SetViewportState(inActive, inRealize, inRetention, forceRealize: i == keyboardCursorIndex);
+		}
+	}
+
+	private static (bool InActive, bool InRealize, bool InRetention) ClassifyViewportBand(
+		FrameworkElement element,
+		ScrollViewer viewer,
+		double realizeMargin,
+		double retentionMargin
+	) {
 		if (!element.IsVisible || element.ActualWidth < 1 || element.ActualHeight < 1) {
-			return (false, false);
+			return (false, false, false);
 		}
 
 		try {
@@ -326,14 +501,20 @@ public class PostCardListBox : VariableSizedWrapGridView {
 			Rect activeViewport = new(0, 0, viewer.ViewportWidth, viewer.ViewportHeight);
 			activeViewport.Inflate(0, 400);
 			if (activeViewport.IntersectsWith(bounds)) {
-				return (true, true);
+				return (true, true, true);
+			}
+
+			Rect realizeViewport = new(0, 0, viewer.ViewportWidth, viewer.ViewportHeight);
+			realizeViewport.Inflate(0, realizeMargin);
+			if (realizeViewport.IntersectsWith(bounds)) {
+				return (false, true, true);
 			}
 
 			Rect retentionViewport = new(0, 0, viewer.ViewportWidth, viewer.ViewportHeight);
 			retentionViewport.Inflate(0, retentionMargin);
-			return (false, retentionViewport.IntersectsWith(bounds));
+			return (false, false, retentionViewport.IntersectsWith(bounds));
 		} catch (InvalidOperationException) {
-			return (false, false);
+			return (false, false, false);
 		}
 	}
 

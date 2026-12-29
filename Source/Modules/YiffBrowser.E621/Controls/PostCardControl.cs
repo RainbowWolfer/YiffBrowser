@@ -1,6 +1,7 @@
 ﻿using DevExpress.Mvvm;
 using RW.Common.Data;
 using RW.Common.Helpers;
+using RW.Common.WPF.Helpers;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
@@ -117,6 +118,20 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 	);
 
 	public static readonly DependencyProperty IsInViewportProperty = IsInViewportPropertyKey.DependencyProperty;
+
+	public bool IsVisualRealized {
+		get => (bool)GetValue(IsVisualRealizedProperty);
+		private set => SetValue(IsVisualRealizedPropertyKey, value);
+	}
+
+	private static readonly DependencyPropertyKey IsVisualRealizedPropertyKey = DependencyProperty.RegisterReadOnly(
+		nameof(IsVisualRealized),
+		typeof(bool),
+		typeof(PostCardControl),
+		new PropertyMetadata(false)
+	);
+
+	public static readonly DependencyProperty IsVisualRealizedProperty = IsVisualRealizedPropertyKey.DependencyProperty;
 
 
 	public double LoadingProgress {
@@ -319,7 +334,9 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 	private readonly E621UserService userService;
 
 	private bool inViewport;
-	private bool inRetentionWindow = true;
+	private bool inRealizationBand;
+	private bool inRetentionWindow;
+	private bool forceVisualRealized;
 	private bool listActive = true;
 	private ListBoxItem? parentItem;
 	private DependencyPropertyDescriptor? parentPressedDescriptor;
@@ -334,7 +351,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		ModuleType = parentViewModel.ModuleType;
 		GifAutoPlayType = AppSettingsService.Instance.Model.GifAutoPlayType;
 
-		ImageLoader = new PostImageLoader(post);
+		ImageLoader = new PostImageLoader(post, subscribeImmediately: false);
 		ImageLoader.Progress += ImageLoader_Progress;
 		ImageLoader.ImageChanged += ImageLoader_ImageChanged;
 		ImageLoader.ImageGifChanged += ImageLoader_ImageGifChanged;
@@ -366,7 +383,6 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		CalculateSpans();
 		SyncListActive();
 		IsSelectionMode = parentViewModel.IsMultiSelecting;
-		ImageLoader.TryApplyCachedImmediately();
 	}
 
 	public void Dispose() {
@@ -390,17 +406,41 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 
 	private void SyncListActive() => listActive = !parentViewModel.CurrentHasPost || parentViewModel.CurrentPost?.ID == Post.ID;
 
-	public void SetInViewport(bool visible) => SetViewportBand(visible, inRetention: visible);
+	public void SetInViewport(bool visible) => SetViewportState(visible, inRealize: visible, inRetention: visible);
 
-	public void SetViewportBand(bool visible, bool inRetention) {
-		bool effectiveRetention = visible || inRetention;
-		if (inViewport == visible && inRetentionWindow == effectiveRetention) {
+	public void SetViewportBand(bool visible, bool inRetention) =>
+		SetViewportState(visible, inRealize: visible, inRetention: inRetention);
+
+	public void SetViewportState(bool inActive, bool inRealize, bool inRetention, bool forceRealize = false) {
+		bool effectiveRealize = inActive || inRealize;
+		bool effectiveRetention = effectiveRealize || inRetention || forceRealize;
+		bool keepForDetail = parentViewModel.CurrentPost?.ID == Post.ID;
+
+		bool nextRealized;
+		if (effectiveRealize || forceRealize || keepForDetail) {
+			nextRealized = true;
+		} else if (!effectiveRetention) {
+			nextRealized = false;
+		} else {
+			nextRealized = IsVisualRealized;
+		}
+
+		if (inViewport == inActive
+			&& inRealizationBand == effectiveRealize
+			&& inRetentionWindow == effectiveRetention
+			&& forceVisualRealized == forceRealize
+			&& IsVisualRealized == nextRealized) {
 			return;
 		}
 
-		inViewport = visible;
+		inViewport = inActive;
+		inRealizationBand = effectiveRealize;
 		inRetentionWindow = effectiveRetention;
-		IsInViewport = visible;
+		forceVisualRealized = forceRealize;
+		IsInViewport = inActive;
+		if (IsVisualRealized != nextRealized) {
+			IsVisualRealized = nextRealized;
+		}
 		UpdateLoad();
 	}
 
@@ -408,9 +448,17 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 
 	private void UpdateLoad() {
 		bool keepForDetail = parentViewModel.CurrentPost?.ID == Post.ID;
+		if (keepForDetail && !IsVisualRealized) {
+			IsVisualRealized = true;
+		}
+
+		if (IsVisualRealized && !HasLoadedMedia && (listActive || keepForDetail)) {
+			ImageLoader.TryApplyCachedImmediately();
+		}
+
 		if (!listActive || (!inViewport && !keepForDetail)) {
 			if (!keepForDetail) {
-				if (!inRetentionWindow) {
+				if (!inRetentionWindow && !IsVisualRealized) {
 					ReleaseFarOffscreenMedia();
 				} else {
 					ImageLoader.Pause();
@@ -477,6 +525,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 	public override void OnApplyTemplate() {
 		base.OnApplyTemplate();
 
+		UnhookScoreButton();
 		rootBorderBrush = GetTemplateChild("RootBorderBrush") as SolidColorBrush;
 		bottomBorderBrush = GetTemplateChild("BottomBorderBrush") as SolidColorBrush;
 		selectionBadgeBrush = GetTemplateChild("SelectionBadgeBrush") as SolidColorBrush;
@@ -491,10 +540,13 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 			imageRotate = group.Children[1] as RotateTransform;
 			imageTranslate = group.Children[2] as TranslateTransform;
 		}
-		chromeEasing = TryFindResource("DefaultEasingFunction") as IEasingFunction;
-		HookScoreButton();
-		templateApplied = true;
-		UpdateVisualState(false);
+
+		templateApplied = rootBorderBrush != null;
+		if (templateApplied) {
+			chromeEasing ??= TryFindResource("DefaultEasingFunction") as IEasingFunction;
+			HookScoreButton();
+			UpdateVisualState(false);
+		}
 	}
 
 	private void HookScoreButton() {
@@ -774,7 +826,7 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 	}
 
 	private static T? FindParent<T>(DependencyObject start) where T : DependencyObject {
-		for (DependencyObject? current = VisualTreeHelper.GetParent(start); current != null; current = VisualTreeHelper.GetParent(current)) {
+		for (DependencyObject? current = ViewHelper.GetParent(start); current != null; current = ViewHelper.GetParent(current)) {
 			if (current is T match) {
 				return match;
 			}
