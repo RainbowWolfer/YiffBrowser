@@ -38,7 +38,7 @@ public class E621Tag {
 	public static string GetCategory(int category) => GetCategory((E621TagCategory)category);
 
 	public static Color GetCategoryColor(E621TagCategory category) {
-		bool isDarkTheme = IoC.GetService<IThemeManager>().IsDarkTheme();
+		bool isDarkTheme = IoC.Container == null || IoC.GetService<IThemeManager>().IsDarkTheme();
 		return category switch {
 			// Align with e621 API category ids 0–8
 			E621TagCategory.General => (isDarkTheme ? "#B4C7D9" : "#0B7EE2").HexToColor(),

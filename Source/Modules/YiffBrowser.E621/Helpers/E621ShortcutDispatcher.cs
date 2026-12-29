@@ -154,29 +154,46 @@ internal sealed class E621ShortcutDispatcher {
 		}
 
 		if (e.ChangedButton == MouseButton.Left && e.OriginalSource is DependencyObject clicked) {
+			bool isInHookedWindow = hookedWindow == null
+				|| ReferenceEquals(PresentationSource.FromDependencyObject(clicked), PresentationSource.FromVisual(hookedWindow));
 			PostsView? activePostsView = GetActiveTabContent<PostsView>(vm);
-			PostDetailView? activeDetailView = activePostsView?.ViewModel.CurrentHasPost == true
-				? LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailView>(activePostsView)
+			RelationsGraphView? activeRelationsView = GetActiveTabContent<RelationsGraphView>(vm);
+			PostDetailView? activeDetailView = ResolveActiveDetailView(activePostsView, activeRelationsView);
+			MainDockView? activeDockView = vm is { EffectiveDockPanelShow: true, EffectiveIsDockPanelCollapsed: false }
+				? LeftHandNavigationHelper.FindFirstVisibleDescendant<MainDockView>(mainView)
 				: null;
-			if (activeDetailView != null) {
-				if (IsDescendantOrSelf(clicked, activeDetailView.RightRegionHost)) {
-					if (!ReferenceEquals(activeRegionHighlight, activeDetailView.RightRegionHost)) {
-						ApplyRegionHighlight(activeDetailView.RightRegionHost);
-					}
-					DependencyObject clickedTarget = clicked;
-					PostDetailView detail = activeDetailView;
-					_ = mainView.Dispatcher.BeginInvoke(() => {
-						if (LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailDockView>(detail.RightRegionHost) is { } dock) {
-							dock.ActivateFromMouseClick(detail.RightRegionHost, clickedTarget);
-						}
-					}, DispatcherPriority.Input);
-				} else if (IsDescendantOrSelf(clicked, activeDetailView.LeftRegionHost)) {
-					if (!ReferenceEquals(activeRegionHighlight, activeDetailView.LeftRegionHost)) {
-						ApplyRegionHighlight(activeDetailView.LeftRegionHost);
-					}
-				} else if (IsDescendantOrSelf(clicked, activeDetailView.CenterRegionHost) && activeRegionHighlight != null) {
-					ClearRegionHighlight();
+
+			if (activeDetailView != null && IsDescendantOrSelf(clicked, activeDetailView.RightRegionHost)) {
+				if (!ReferenceEquals(activeRegionHighlight, activeDetailView.RightRegionHost)) {
+					ApplyRegionHighlight(activeDetailView.RightRegionHost);
 				}
+				DependencyObject clickedTarget = clicked;
+				PostDetailView detail = activeDetailView;
+				_ = mainView.Dispatcher.BeginInvoke(() => {
+					if (ReferenceEquals(activeRegionHighlight, detail.RightRegionHost)
+						&& LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailDockView>(detail.RightRegionHost) is { } dock) {
+						dock.ActivateFromMouseClick(detail.RightRegionHost, clickedTarget);
+					}
+				}, DispatcherPriority.Input);
+			} else if (activeDetailView != null && IsDescendantOrSelf(clicked, activeDetailView.LeftRegionHost)) {
+				if (!ReferenceEquals(activeRegionHighlight, activeDetailView.LeftRegionHost)) {
+					ApplyRegionHighlight(activeDetailView.LeftRegionHost);
+				}
+				DependencyObject clickedTarget = clicked;
+				PostDetailView detail = activeDetailView;
+				_ = mainView.Dispatcher.BeginInvoke(() => {
+					if (ReferenceEquals(activeRegionHighlight, detail.LeftRegionHost)
+						&& LeftHandNavigationHelper.FindFirstVisibleDescendant<TagsListView>(detail.LeftRegionHost) is { } tagsView) {
+						tagsView.ActivateFromMouseClick(clickedTarget);
+					}
+				}, DispatcherPriority.Input);
+			} else if (activeDockView != null && IsDescendantOrSelf(clicked, activeDockView)) {
+				Border? dockBorder = activeDockView.Content as Border;
+				if (!ReferenceEquals(activeRegionHighlight, dockBorder)) {
+					ApplyRegionHighlight(dockBorder);
+				}
+			} else if (isInHookedWindow && activeRegionHighlight != null && LeftHandNavigationHelper.FindOpenContextMenu() == null) {
+				ClearRegionHighlight();
 			}
 		}
 
@@ -1342,14 +1359,20 @@ internal sealed class E621ShortcutDispatcher {
 		}
 
 		if (LeftHandNavigationHelper.FindFirstVisibleDescendant<ListBox>(target) is { } listBox && listBox.Items.Count > 0) {
+			InputMethod.SetIsInputMethodEnabled(listBox, false);
 			if (listBox.SelectedIndex < 0) {
 				listBox.SelectedIndex = 0;
 			}
 			if (listBox.ItemContainerGenerator.ContainerFromIndex(listBox.SelectedIndex) is FrameworkElement itemContainer) {
+				if (itemContainer is not TextBoxBase) {
+					InputMethod.SetIsInputMethodEnabled(itemContainer, false);
+				}
 				itemContainer.Focus();
+				Keyboard.Focus(itemContainer);
 				return;
 			}
 			listBox.Focus();
+			Keyboard.Focus(listBox);
 			return;
 		}
 
@@ -1357,6 +1380,9 @@ internal sealed class E621ShortcutDispatcher {
 			InputMethod.SetIsInputMethodEnabled(target, false);
 		}
 		target.Focusable = true;
+		if (FocusManager.GetFocusScope(target) is { } scope) {
+			FocusManager.SetFocusedElement(scope, target);
+		}
 		target.Focus();
 		Keyboard.Focus(target);
 	}
@@ -1369,6 +1395,9 @@ internal sealed class E621ShortcutDispatcher {
 		if (activeDetailView != null) {
 			InputMethod.SetIsInputMethodEnabled(activeDetailView.CenterRegionHost, false);
 			activeDetailView.CenterRegionHost.Focusable = true;
+			if (FocusManager.GetFocusScope(activeDetailView.CenterRegionHost) is { } centerScope) {
+				FocusManager.SetFocusedElement(centerScope, activeDetailView.CenterRegionHost);
+			}
 			activeDetailView.CenterRegionHost.Focus();
 			Keyboard.Focus(activeDetailView.CenterRegionHost);
 			return;
@@ -1484,16 +1513,54 @@ internal sealed class E621ShortcutDispatcher {
 			}
 		}
 
-		// When the window re-activates (or a tab has no focusable inner controls), Keyboard.FocusedElement
-		// can fall back to the Window/MainView/null while a side panel's highlight border stays active.
+		// Keep visual focus ring (activeRegionHighlight) and WASD routing strictly unified:
+		// whenever a side panel visibly owns the active region highlight border and focus is not inside an active
+		// text input elsewhere, self-heal keyboard focus back into that side panel and route WASD to it.
 		if (activeDetailView != null && activeRegionHighlight is { IsVisible: true } highlight
-			&& (focused == null || ReferenceEquals(focused, hookedWindow) || ReferenceEquals(focused, mainView))) {
-			if ((isRightExpanded && ReferenceEquals(highlight, activeDetailView.RightRegionHost))
-				|| (isLeftExpanded && ReferenceEquals(highlight, activeDetailView.LeftRegionHost))) {
+			&& !ShortcutInputGuard.IsTextInputElement(focused)) {
+			if (isRightExpanded && ReferenceEquals(highlight, activeDetailView.RightRegionHost)) {
+				EnsureKeyboardFocusInsideHighlight(highlight);
+				return highlight;
+			}
+			if (isLeftExpanded && ReferenceEquals(highlight, activeDetailView.LeftRegionHost)) {
+				EnsureKeyboardFocusInsideHighlight(highlight);
 				return highlight;
 			}
 		}
+		if (isDockExpanded && activeRegionHighlight is { IsVisible: true } dockHighlight
+			&& !ShortcutInputGuard.IsTextInputElement(focused)
+			&& LeftHandNavigationHelper.FindAncestor<MainDockView>(dockHighlight) is { } highlightedDockView) {
+			return highlightedDockView;
+		}
 		return null;
+	}
+
+	private static void EnsureKeyboardFocusInsideHighlight(Border highlight) {
+		DependencyObject? focused = Keyboard.FocusedElement as DependencyObject;
+		if (IsDescendantOrSelf(focused, highlight) && ShortcutInputGuard.IsLiveInputElement(focused)) {
+			if (!ShortcutInputGuard.IsTextInputElement(focused) && focused is UIElement nonTextUi) {
+				InputMethod.SetIsInputMethodEnabled(nonTextUi, false);
+			}
+			return;
+		}
+
+		if (LeftHandNavigationHelper.FindFirstVisibleDescendant<TagsListView>(highlight) is { } tagsListView) {
+			tagsListView.FocusKeyboardCursor(resetIfNone: false);
+			return;
+		}
+
+		if (LeftHandNavigationHelper.FindFirstVisibleDescendant<PostDetailDockView>(highlight) is { } rightDockView) {
+			rightDockView.EnsureHostKeyboardFocus(highlight);
+			return;
+		}
+
+		InputMethod.SetIsInputMethodEnabled(highlight, false);
+		highlight.Focusable = true;
+		if (FocusManager.GetFocusScope(highlight) is { } scope) {
+			FocusManager.SetFocusedElement(scope, highlight);
+		}
+		highlight.Focus();
+		Keyboard.Focus(highlight);
 	}
 
 	private T? GetActiveTabContent<T>(E621MainViewModel vm) where T : DependencyObject {

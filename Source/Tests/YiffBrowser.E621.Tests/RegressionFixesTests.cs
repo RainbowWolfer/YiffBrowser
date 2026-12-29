@@ -1911,6 +1911,123 @@ public class RegressionFixesTests {
 		Assert.Equal(PopupPrimaryAxis.None, single.PrimaryAxis);
 	}
 
+	[Fact]
+	public void TagsListView_FocusKeyboardCursor_DisablesImeAndTextSearch_WhilePreservingSearchBarIme() {
+		WpfTestApplicationHost.Run(() => {
+			TagsListView tagsView = new() {
+				Width = 240,
+				Height = 360,
+				Tags = new Tags {
+					Artist = ["falconfeather"],
+					Character = ["professor_softpaw"],
+					Species = ["canid", "fox"],
+				},
+			};
+
+			WindowBase window = WpfTestApplicationHost.CloakWindow(new WindowBase {
+				WindowStartupLocation = WindowStartupLocation.Manual,
+				Width = 280,
+				Height = 400,
+				Left = -10000,
+				Top = -10000,
+				ShowInTaskbar = false,
+				ShowActivated = false,
+				Opacity = 0.01,
+				Content = tagsView,
+			});
+
+			try {
+				window.Show();
+				window.UpdateLayout();
+				PumpFocusDispatcher();
+
+				Assert.False(InputMethod.GetIsInputMethodEnabled(tagsView.TagsListBox));
+				Assert.False(tagsView.TagsListBox.IsTextSearchEnabled);
+				Assert.True(InputMethod.GetIsInputMethodEnabled(tagsView.TagsSearchBar));
+
+				tagsView.FocusKeyboardCursor(resetIfNone: true);
+				window.UpdateLayout();
+				PumpFocusDispatcher();
+
+				Assert.False(InputMethod.GetIsInputMethodEnabled(tagsView.TagsListBox));
+				Assert.True(tagsView.HandleKeyboardNavigation(id => id == ShortcutActions.NavDown, Key.S));
+				Assert.True(tagsView.HandleKeyboardNavigation(id => id == ShortcutActions.NavDown, Key.S));
+				Assert.True(tagsView.HandleKeyboardNavigation(id => id == ShortcutActions.NavLeft, Key.A));
+				Assert.True(tagsView.HandleKeyboardNavigation(id => id == ShortcutActions.NavRight, Key.D));
+			} finally {
+				window.Close();
+			}
+		});
+	}
+
+	[Fact]
+	public void PostDetailDockView_ActivateFromMouseClick_ReclaimsHostFocusWhenNonFocusableControlClicked() {
+		WpfTestApplicationHost.Run(() => {
+			Border centerMediaHost = new() {
+				Width = 300,
+				Height = 300,
+				Focusable = true,
+			};
+			InputMethod.SetIsInputMethodEnabled(centerMediaHost, false);
+
+			Button nonFocusableDockButton = new() {
+				Width = 80,
+				Height = 28,
+				Focusable = false,
+				Content = "Load More",
+			};
+			PostDetailDockView dockView = new() {
+				Width = 280,
+				Height = 300,
+			};
+			StackPanel rightStack = new();
+			rightStack.Children.Add(nonFocusableDockButton);
+			rightStack.Children.Add(dockView);
+			Border rightRegionHost = new() {
+				Width = 280,
+				Height = 340,
+				Child = rightStack,
+			};
+			InputMethod.SetIsInputMethodEnabled(rightRegionHost, false);
+
+			StackPanel root = new() { Orientation = Orientation.Horizontal };
+			root.Children.Add(centerMediaHost);
+			root.Children.Add(rightRegionHost);
+
+			WindowBase window = WpfTestApplicationHost.CloakWindow(new WindowBase {
+				WindowStartupLocation = WindowStartupLocation.Manual,
+				Width = 620,
+				Height = 380,
+				Left = -10000,
+				Top = -10000,
+				ShowInTaskbar = false,
+				ShowActivated = false,
+				Opacity = 0.01,
+				Content = root,
+			});
+
+			try {
+				window.Show();
+				window.UpdateLayout();
+				PumpFocusDispatcher();
+
+				centerMediaHost.Focus();
+				Assert.Same(centerMediaHost, FocusManager.GetFocusedElement(window));
+
+				// Simulate clicking a non-focusable button/scrollbar inside RightRegionHost while CenterMediaHost held focus:
+				// ActivateFromMouseClick must NOT leave focus stranded on CenterMediaHost.
+				dockView.ActivateFromMouseClick(rightRegionHost, nonFocusableDockButton);
+				PumpFocusDispatcher();
+
+				Assert.Same(rightRegionHost, FocusManager.GetFocusedElement(window));
+				Assert.True(rightRegionHost.Focusable);
+				Assert.False(InputMethod.GetIsInputMethodEnabled(rightRegionHost));
+			} finally {
+				window.Close();
+			}
+		});
+	}
+
 	private static void PumpFocusDispatcher() {
 		DispatcherFrame frame = new();
 		Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));

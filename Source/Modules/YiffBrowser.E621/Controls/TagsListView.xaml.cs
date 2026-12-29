@@ -121,7 +121,9 @@ public partial class TagsListView : UserControl {
 	}
 
 	private void TagsListView_Loaded(object sender, RoutedEventArgs e) {
-		subscriptionToken ??= IoC.EventAggregator.GetEvent<ThemeChangedEvent>().Subscribe(OnThemeChanged);
+		if (IoC.Container != null) {
+			subscriptionToken ??= IoC.EventAggregator.GetEvent<ThemeChangedEvent>().Subscribe(OnThemeChanged);
+		}
 		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
 			LocalizationService.Instance,
 			nameof(ILocalizationService.LanguageChanged),
@@ -140,7 +142,7 @@ public partial class TagsListView : UserControl {
 			oldCts.Cancel();
 			oldCts.Dispose();
 		}
-		if (subscriptionToken != null) {
+		if (subscriptionToken != null && IoC.Container != null) {
 			IoC.EventAggregator.GetEvent<ThemeChangedEvent>().Unsubscribe(subscriptionToken);
 			subscriptionToken = null;
 		}
@@ -150,6 +152,9 @@ public partial class TagsListView : UserControl {
 	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) => ApplyTagListAppearance();
 
 	private void SubscribeTagLists() {
+		if (IoC.Container == null) {
+			return;
+		}
 		TagListsService service = TagListsService.Get(GetModuleType());
 		if (ReferenceEquals(subscribedTagLists, service)) {
 			return;
@@ -202,6 +207,7 @@ public partial class TagsListView : UserControl {
 	}
 
 	private void Update() {
+		bool restoreCursorAfterUpdate = (keyboardFocusedElement != null || TagsListBox.IsKeyboardFocusWithin) && !IsSearchBoxFocused;
 		ClearKeyboardCursor();
 		Items.Clear();
 		if (Tags == null) {
@@ -220,10 +226,18 @@ public partial class TagsListView : UserControl {
 		AddItems(E621TagCategory.Lore, Tags.Lore);
 		AddItems(E621TagCategory.Meta, Tags.Meta);
 		ApplyTagListAppearance();
+
+		if (restoreCursorAfterUpdate && Items.Count > 0) {
+			_ = Dispatcher.BeginInvoke(() => {
+				if (IsLoaded && IsVisible && !IsSearchBoxFocused && TagsListBox.IsKeyboardFocusWithin) {
+					EnsureKeyboardCursor(bringIntoView: false);
+				}
+			}, System.Windows.Threading.DispatcherPriority.Loaded);
+		}
 	}
 
 	private void ApplyTagListAppearance() {
-		if (ViewHelper.IsInDesignerMode || Items.Count == 0) {
+		if (ViewHelper.IsInDesignerMode || IoC.Container == null || Items.Count == 0) {
 			return;
 		}
 
@@ -304,25 +318,88 @@ public partial class TagsListView : UserControl {
 
 	internal void FocusSearchBox() {
 		ClearKeyboardCursor();
+		InputMethod.SetIsInputMethodEnabled(TagsSearchBar, true);
 		TagsSearchBar.Focus();
 		Keyboard.Focus(TagsSearchBar);
 		TagsSearchBar.SelectAll();
 	}
 
-	internal void ReturnFromSearchBox() {
+	private void FocusTagsListBox() {
+		InputMethod.SetIsInputMethodEnabled(TagsListBox, false);
+		TagsListBox.IsTextSearchEnabled = false;
 		TagsListBox.Focusable = true;
+		if (FocusManager.GetFocusScope(TagsListBox) is { } scope) {
+			FocusManager.SetFocusedElement(scope, TagsListBox);
+		}
 		TagsListBox.Focus();
 		Keyboard.Focus(TagsListBox);
+	}
+
+	internal void ReturnFromSearchBox() {
+		FocusTagsListBox();
 		EnsureKeyboardCursor(bringIntoView: true);
 	}
 
 	internal void FocusKeyboardCursor(bool resetIfNone = true) {
-		TagsListBox.Focusable = true;
-		TagsListBox.Focus();
-		Keyboard.Focus(TagsListBox);
+		FocusTagsListBox();
 		if (resetIfNone || keyboardFocusedElement == null) {
 			EnsureKeyboardCursor(bringIntoView: true);
 		}
+	}
+
+	internal void ActivateFromMouseClick(DependencyObject? clickedSource) {
+		if (!IsLoaded || !IsVisible) {
+			return;
+		}
+		if (IsDescendantOrSelfViaViewHelper(clickedSource, TagsSearchBar) || IsSearchBoxFocused) {
+			return;
+		}
+
+		FocusTagsListBox();
+
+		List<VisualTagNavRow> rows = CollectVisibleNavRows();
+		if (rows.Count == 0 && Items.Count > 0) {
+			TagsListBox.UpdateLayout();
+			rows = CollectVisibleNavRows();
+		}
+		if (rows.Count == 0) {
+			return;
+		}
+
+		if (clickedSource != null) {
+			ListBoxItem? clickedItem = clickedSource.FindVisualParent<ListBoxItem>();
+			if (clickedItem != null && IsDescendantOrSelfViaViewHelper(clickedItem, TagsListBox)) {
+				for (int i = 0; i < rows.Count; i++) {
+					if (!rows[i].IsGroup && ReferenceEquals(rows[i].ListBoxItem, clickedItem)) {
+						ApplyCursor(rows[i], bringIntoView: false);
+						return;
+					}
+				}
+			}
+
+			Expander? clickedExpander = clickedSource.FindVisualParent<Expander>();
+			if (clickedExpander != null && IsDescendantOrSelfViaViewHelper(clickedExpander, TagsListBox)) {
+				for (int i = 0; i < rows.Count; i++) {
+					if (rows[i].IsGroup && ReferenceEquals(rows[i].Expander, clickedExpander)) {
+						ApplyCursor(rows[i], bringIntoView: false);
+						return;
+					}
+				}
+			}
+		}
+
+		if (keyboardFocusedElement == null) {
+			EnsureKeyboardCursor(bringIntoView: false);
+		}
+	}
+
+	private static bool IsDescendantOrSelfViaViewHelper(DependencyObject? node, DependencyObject ancestor) {
+		for (DependencyObject? current = node; current != null; current = ViewHelper.GetParent(current)) {
+			if (ReferenceEquals(current, ancestor)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	internal void ClearKeyboardCursor() {
@@ -473,11 +550,9 @@ public partial class TagsListView : UserControl {
 		RoutedEventHandler? handler = null;
 		handler = (_, _) => {
 			menu.Closed -= handler;
-			Dispatcher.BeginInvoke(() => {
+			_ = Dispatcher.BeginInvoke(() => {
 				if (IsVisible && keyboardFocusedElement != null && !WikiPopup.IsOpen) {
-					TagsListBox.Focusable = true;
-					TagsListBox.Focus();
-					Keyboard.Focus(TagsListBox);
+					FocusTagsListBox();
 				}
 			}, System.Windows.Threading.DispatcherPriority.Input);
 		};
@@ -485,15 +560,30 @@ public partial class TagsListView : UserControl {
 	}
 
 	private static void FocusFirstMenuItemAsync(ContextMenu menu) {
-		menu.Dispatcher.BeginInvoke(() => {
+		_ = menu.Dispatcher.BeginInvoke(() => {
 			LeftHandNavigationHelper.TryHandleOpenContextMenu(menu, ShortcutActions.NavDown);
 		}, System.Windows.Threading.DispatcherPriority.Input);
 	}
 
 	private void EnsureKeyboardCursor(bool bringIntoView) {
 		List<VisualTagNavRow> rows = CollectVisibleNavRows();
+		if (rows.Count == 0 && Items.Count > 0 && TagsListBox.IsLoaded) {
+			TagsListBox.UpdateLayout();
+			rows = CollectVisibleNavRows();
+		}
 		if (rows.Count == 0) {
 			ClearKeyboardCursor();
+			if (Items.Count > 0) {
+				_ = Dispatcher.BeginInvoke(() => {
+					if (IsLoaded && IsVisible && !IsSearchBoxFocused && TagsListBox.IsKeyboardFocusWithin && keyboardFocusedElement == null) {
+						List<VisualTagNavRow> deferredRows = CollectVisibleNavRows();
+						if (deferredRows.Count > 0) {
+							int deferredIdx = ResolveCurrentCursorIndex(deferredRows);
+							ApplyCursor(deferredRows[deferredIdx >= 0 ? deferredIdx : 0], bringIntoView: false);
+						}
+					}
+				}, System.Windows.Threading.DispatcherPriority.Loaded);
+			}
 			return;
 		}
 

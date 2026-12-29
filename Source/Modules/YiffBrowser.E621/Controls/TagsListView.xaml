@@ -130,7 +130,8 @@
 				bf:TextBoxExtension.FocusUponClearFocus="{Binding ElementName=TagsListBox}"
 				hc:BorderElement.CornerRadius="0"
 				hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_SearchPlaceholder}}"
-				hc:InfoElement.ShowClearButton="True"/>
+				hc:InfoElement.ShowClearButton="True"
+				InputMethod.IsInputMethodEnabled="True"/>
 		</Border>
 
 		<ListBox x:Name="TagsListBox"
@@ -140,6 +141,8 @@
 			bf:BorderExtension.CornerRadius="0"
 			bf:ListBoxExtension.ClickBlankToDeselect="True"
 			bf:ListBoxExtension.EscapeToDeselect="True"
+			InputMethod.IsInputMethodEnabled="False"
+			IsTextSearchEnabled="False"
 			ScrollViewer.HorizontalScrollBarVisibility="Disabled"
 			d:ItemsSource="{d:SampleData ItemCount=15}">
 
@@ -298,6 +301,7 @@
 					<Setter Property="VerticalContentAlignment" Value="Center"/>
 					<Setter Property="Padding" Value="0"/>
 					<Setter Property="Margin" Value="0"/>
+					<Setter Property="InputMethod.IsInputMethodEnabled" Value="False"/>
 					<Setter Property="ContextMenu" Value="{StaticResource TagItemContextMenu}"/>
 					<!--<Setter Property="ToolTip" Value="Click: search this tag&#x0a;Ctrl+Click: add to current search"/>-->
 					<Setter Property="bf:ListBoxItemClickExtension.ClickCommand" Value="{Binding SearchTagCommand, RelativeSource={RelativeSource AncestorType=local:TagsListView}}"/>

@@ -448,7 +448,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	}
 
 	private void SubscribeAppSettings() {
-		if (subscribedEventAggregator != null) {
+		if (subscribedEventAggregator != null || IoC.Container == null) {
 			return;
 		}
 		subscribedEventAggregator = IoC.Resolve<IEventAggregator>();

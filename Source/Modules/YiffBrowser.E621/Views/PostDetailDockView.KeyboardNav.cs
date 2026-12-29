@@ -35,15 +35,22 @@ namespace YiffBrowser.E621.Views;
 public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	#region Single-Handed Keyboard Navigation (Description / Comments / Relations)
 
+	private static void FocusWithLogicalScope(FrameworkElement target) {
+		if (target is not TextBoxBase) {
+			InputMethod.SetIsInputMethodEnabled(target, false);
+		}
+		target.Focusable = true;
+		if (FocusManager.GetFocusScope(target) is { } scope) {
+			FocusManager.SetFocusedElement(scope, target);
+		}
+		target.Focus();
+		Keyboard.Focus(target);
+	}
+
 	internal void FocusKeyboardCursor(FrameworkElement host) {
 		regionHostElement = host;
 		isKeyboardModeActive = true;
-		if (host is not TextBoxBase) {
-			InputMethod.SetIsInputMethodEnabled(host, false);
-		}
-		host.Focusable = true;
-		host.Focus();
-		Keyboard.Focus(host);
+		FocusWithLogicalScope(host);
 		EnsureCursorForActiveTab();
 	}
 
@@ -57,12 +64,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 	internal void ReturnFromTextInput() {
 		FrameworkElement focusTarget = regionHostElement ?? this;
 		isKeyboardModeActive = true;
-		if (focusTarget is not TextBoxBase) {
-			InputMethod.SetIsInputMethodEnabled(focusTarget, false);
-		}
-		focusTarget.Focusable = true;
-		focusTarget.Focus();
-		Keyboard.Focus(focusTarget);
+		FocusWithLogicalScope(focusTarget);
 		if (keyboardFocusedTarget == null) {
 			EnsureCursorForActiveTab();
 		}
@@ -201,28 +203,33 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		}
 		FrameworkElement focusTarget = regionHostElement ?? this;
 		if (!IsDescendantOrSelfViaViewHelper(focused, focusTarget)) {
-			if (focusTarget is not TextBoxBase) {
-				InputMethod.SetIsInputMethodEnabled(focusTarget, false);
-			}
-			focusTarget.Focusable = true;
-			focusTarget.Focus();
-			Keyboard.Focus(focusTarget);
+			FocusWithLogicalScope(focusTarget);
+		}
+	}
+
+	internal void EnsureHostKeyboardFocus(FrameworkElement host) {
+		regionHostElement = host;
+		isKeyboardModeActive = true;
+		DependencyObject? focused = Keyboard.FocusedElement as DependencyObject;
+		if (ShortcutInputGuard.IsTextInputElement(focused)) {
+			return;
+		}
+		if (!IsDescendantOrSelfViaViewHelper(focused, host)) {
+			FocusWithLogicalScope(host);
+		} else if (focused is UIElement focusedUi && focusedUi is not TextBoxBase) {
+			InputMethod.SetIsInputMethodEnabled(focusedUi, false);
+		}
+		if (keyboardFocusedTarget == null) {
+			EnsureCursorForActiveTab();
 		}
 	}
 
 	internal void ActivateFromMouseClick(FrameworkElement host, DependencyObject? clickedSource) {
-		regionHostElement = host;
-		isKeyboardModeActive = true;
-		if (clickedSource != null && ShouldKeepNativeClickFocus(clickedSource)) {
+		if (!IsVisible || !host.IsVisible) {
 			return;
 		}
-
-		if (host is not TextBoxBase) {
-			InputMethod.SetIsInputMethodEnabled(host, false);
-		}
-		host.Focusable = true;
-		host.Focus();
-		Keyboard.Focus(host);
+		regionHostElement = host;
+		isKeyboardModeActive = true;
 
 		if (clickedSource != null && FindAncestorViaViewHelper<ListBoxItem>(clickedSource) is { } clickedLbi
 			&& CommentsListBox != null && IsDescendantOrSelfViaViewHelper(clickedLbi, CommentsListBox)) {
@@ -230,11 +237,30 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 				int idx = Comments.IndexOf(commentVm);
 				if (idx >= 0) {
 					focusedCommentIndex = idx;
+					isLoadMoreFocused = false;
 				}
+			} else if (clickedLbi.DataContext is CommentLoadMoreFooterItem) {
+				focusedCommentIndex = -1;
+				isLoadMoreFocused = true;
 			}
-			SetCursorTarget(clickedLbi);
+			if (!IsInteractiveChildForClick(clickedSource, clickedLbi)) {
+				SetCursorTarget(clickedLbi);
+			}
+		}
+
+		DependencyObject? currentFocused = (Keyboard.FocusedElement as DependencyObject)
+			?? (Window.GetWindow(host) is { } ownerWin ? FocusManager.GetFocusedElement(ownerWin) as DependencyObject : null);
+		if (clickedSource != null
+			&& ShouldKeepNativeClickFocus(clickedSource)
+			&& IsDescendantOrSelfViaViewHelper(currentFocused, host)
+			&& ShortcutInputGuard.IsLiveInputElement(currentFocused)) {
+			if (!ShortcutInputGuard.IsTextInputElement(currentFocused) && currentFocused is UIElement nonTextUi) {
+				InputMethod.SetIsInputMethodEnabled(nonTextUi, false);
+			}
 			return;
 		}
+
+		FocusWithLogicalScope(host);
 
 		if (keyboardFocusedTarget == null) {
 			EnsureCursorForActiveTab();

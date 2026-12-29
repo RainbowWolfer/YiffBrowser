@@ -40,6 +40,8 @@ public class PostCardListBox : VariableSizedWrapGridView {
 	public event EventHandler? NearBottomScrolled;
 
 	public PostCardListBox() {
+		InputMethod.SetIsInputMethodEnabled(this, false);
+		IsTextSearchEnabled = false;
 		SizeChanged += (_, _) => {
 			ArmPostLayoutViewportRefresh();
 			ScheduleRefreshDownloadVisibility();
@@ -580,6 +582,7 @@ public class PostCardListBoxItem : ListBoxItemEx {
 
 	public PostCardListBoxItem(PostCardListBox parentListBox) {
 		ParentListBox = parentListBox;
+		InputMethod.SetIsInputMethodEnabled(this, false);
 		RequestBringIntoView += OnPostCardItemRequestBringIntoView;
 	}
 

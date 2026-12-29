@@ -153,7 +153,7 @@ public class DTextView : Control {
 	}
 
 	private void OnLoaded(object sender, RoutedEventArgs e) {
-		if (themeToken == null) {
+		if (themeToken == null && IoC.Container != null) {
 			themeToken = IoC.EventAggregator.GetEvent<ThemeChangedEvent>().Subscribe(_ => RebuildContent());
 		}
 		WeakEventManager<ILocalizationService, LanguageChangedEventArgs>.AddHandler(
@@ -170,7 +170,7 @@ public class DTextView : Control {
 			LocalizationService.Instance,
 			nameof(ILocalizationService.LanguageChanged),
 			OnLanguageChanged);
-		if (themeToken != null) {
+		if (themeToken != null && IoC.Container != null) {
 			IoC.EventAggregator.GetEvent<ThemeChangedEvent>().Unsubscribe(themeToken);
 			themeToken = null;
 		}
