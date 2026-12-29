@@ -387,6 +387,26 @@
 									</Style.Triggers>
 								</Style>
 							</Button.Style>
+							<Button.ContextMenu>
+								<ContextMenu Style="{DynamicResource ContextMenu.Custom}">
+									<MenuItem
+										bf:IconExtension.Icon="Open_Regular"
+										Command="{Binding OpenDownloadedFileCommand}"
+										Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenDownloadedFile}}"
+										Visibility="{Binding IsCurrentPostDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+									<MenuItem
+										bf:IconExtension.Icon="FolderOpen_Regular"
+										Command="{Binding RevealDownloadedFileCommand}"
+										Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_RevealInExplorer}}"
+										Visibility="{Binding IsCurrentPostDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+									<Separator Visibility="{Binding IsCurrentPostDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+									<MenuItem
+										bf:IconExtension.Icon="ArrowDownload_Regular"
+										bf:ShortcutUI.ActionId="Detail.Download"
+										Command="{Binding DownloadPostCommand}"
+										Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickDownload}}"/>
+								</ContextMenu>
+							</Button.ContextMenu>
 							<bf:BoolContent Bool="{Binding IsCurrentPostDownloaded}">
 								<bf:BoolContent.TrueContent>
 									<icons:IconView Foreground="{DynamicResource SuccessBrush}" Icon="Checkmark_Regular"/>

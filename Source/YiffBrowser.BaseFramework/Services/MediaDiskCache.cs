@@ -36,9 +36,16 @@ public static class MediaDiskCache {
 		}
 	}
 
-	public static bool IsEnabled => AppSettingsService.Instance?.Model?.EnableMediaCache == true;
+	internal static readonly AsyncLocal<string?> TestRootOverride = new();
+
+	public static bool IsEnabled => !string.IsNullOrWhiteSpace(TestRootOverride.Value)
+		|| AppSettingsService.Instance?.Model?.EnableMediaCache == true;
 
 	public static string ResolveRoot(AppSettingsModel? model = null) {
+		if (TestRootOverride.Value is { Length: > 0 } testRoot) {
+			return Path.GetFullPath(testRoot);
+		}
+
 		model ??= AppSettingsService.Instance?.Model;
 		string folder = model?.MediaCacheFolder ?? string.Empty;
 		if (string.IsNullOrWhiteSpace(folder)) {

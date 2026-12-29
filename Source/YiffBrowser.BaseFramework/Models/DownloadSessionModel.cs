@@ -1,5 +1,6 @@
 using Newtonsoft.Json;
 using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Services;
 
 namespace YiffBrowser.BaseFramework.Models;
 
@@ -25,6 +26,8 @@ public class DownloadItemSnapshot {
 	public string? IndexSite { get; set; }
 	public string? IndexItemId { get; set; }
 	public string? IndexMd5 { get; set; }
+	public MediaCacheKey? CacheKey { get; set; }
+	public long ExpectedFileSize { get; set; }
 
 	/// <summary>When the item finished (completed, failed, or canceled).</summary>
 	public DateTime? FinishedAt { get; set; }

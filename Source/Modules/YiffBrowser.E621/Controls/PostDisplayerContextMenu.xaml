@@ -32,6 +32,16 @@
 
 	<MenuItem f:IconExtension.Icon="ArrowDownload_Regular" f:ShortcutUI.ActionId="Detail.Download" Command="{Binding Displayer.DataContext.DownloadPostCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickDownload}}"/>
 	<MenuItem
+		f:IconExtension.Icon="Open_Regular"
+		Command="{Binding Displayer.DataContext.OpenDownloadedFileCommand}"
+		Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenDownloadedFile}}"
+		Visibility="{Binding Displayer.DataContext.IsCurrentPostDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+	<MenuItem
+		f:IconExtension.Icon="FolderOpen_Regular"
+		Command="{Binding Displayer.DataContext.RevealDownloadedFileCommand}"
+		Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_RevealInExplorer}}"
+		Visibility="{Binding Displayer.DataContext.IsCurrentPostDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+	<MenuItem
 		f:IconExtension.Icon="SelectAllOn_Regular"
 		f:ShortcutUI.ActionId="Detail.ToggleSelect"
 		Header="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_ToggleSelect}}"
@@ -119,7 +129,7 @@
 
 	<Separator Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
-	<MenuItem f:IconExtension.Icon="Speed_Regular" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_PlaybackSpeed}}" Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}">
+	<MenuItem f:IconExtension.Icon="TopSpeed_Regular" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DisplayerMenu_PlaybackSpeed}}" Visibility="{Binding IsVideo, Converter={StaticResource Boolean2VisibilityConverter}}">
 		<MenuItem Command="{Binding VideoDisplayer.SetPlaybackSpeedCommand}" CommandParameter="0.25" Header="0.25x" IsChecked="{Binding VideoDisplayer.IsSpeed025, Mode=OneWay}"/>
 		<MenuItem Command="{Binding VideoDisplayer.SetPlaybackSpeedCommand}" CommandParameter="0.5" Header="0.5x" IsChecked="{Binding VideoDisplayer.IsSpeed050, Mode=OneWay}"/>
 		<MenuItem Command="{Binding VideoDisplayer.SetPlaybackSpeedCommand}" CommandParameter="0.75" Header="0.75x" IsChecked="{Binding VideoDisplayer.IsSpeed075, Mode=OneWay}"/>

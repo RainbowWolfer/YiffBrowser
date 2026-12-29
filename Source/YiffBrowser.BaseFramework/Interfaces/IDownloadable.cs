@@ -1,4 +1,6 @@
-﻿namespace YiffBrowser.BaseFramework.Interfaces;
+﻿using YiffBrowser.BaseFramework.Services;
+
+namespace YiffBrowser.BaseFramework.Interfaces;
 
 public interface IDownloadable {
 	string DownloadUrl { get; }
@@ -16,4 +18,10 @@ public interface IDownloadable {
 
 	/// <summary>Optional content hash for the download-folder index.</summary>
 	string? IndexMd5 => null;
+
+	/// <summary>Optional disk/memory media cache key allowing instant completion without re-downloading.</summary>
+	MediaCacheKey? CacheKey => null;
+
+	/// <summary>Optional expected full byte length (0 when unknown).</summary>
+	long ExpectedFileSize => 0;
 }

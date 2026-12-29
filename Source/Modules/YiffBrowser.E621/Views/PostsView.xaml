@@ -41,6 +41,8 @@
 		<wpf:CommandProxy x:Key="RemoveFromCollectionCommand" Command="{Binding RemoveFromCollectionCommand}"/>
 		<wpf:CommandProxy x:Key="OpenPostInBrowserCommand" Command="{Binding OpenPostInBrowserCommand}"/>
 		<wpf:CommandProxy x:Key="DownloadPostCommand" Command="{Binding DownloadPostCommand}"/>
+		<wpf:CommandProxy x:Key="OpenDownloadedFileCommand" Command="{Binding OpenDownloadedFileCommand}"/>
+		<wpf:CommandProxy x:Key="RevealDownloadedFileCommand" Command="{Binding RevealDownloadedFileCommand}"/>
 		<wpf:CommandProxy x:Key="DownloadSelectedCommand" Command="{Binding DownloadSelectedCommand}"/>
 		<wpf:CommandProxy x:Key="ShowCommonTagsCommand" Command="{Binding ShowCommonTagsCommand}"/>
 		<wpf:CommandProxy x:Key="SelectPostCommand" Command="{Binding SelectPostCommand}"/>
@@ -1128,6 +1130,18 @@
 															Command="{StaticResource DownloadPostCommand}"
 															CommandParameter="{Binding Post}"
 															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickDownload}}"/>
+														<MenuItem
+															bf:IconExtension.Icon="Open_Regular"
+															Command="{StaticResource OpenDownloadedFileCommand}"
+															CommandParameter="{Binding Post}"
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenDownloadedFile}}"
+															Visibility="{Binding IsDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+														<MenuItem
+															bf:IconExtension.Icon="FolderOpen_Regular"
+															Command="{StaticResource RevealDownloadedFileCommand}"
+															CommandParameter="{Binding Post}"
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_RevealInExplorer}}"
+															Visibility="{Binding IsDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 														<MenuItem
 															bf:IconExtension.Icon="Save_Regular"
 															Command="{StaticResource DownloadSelectedCommand}"

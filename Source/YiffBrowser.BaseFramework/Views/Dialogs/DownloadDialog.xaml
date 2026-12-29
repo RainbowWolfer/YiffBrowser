@@ -463,6 +463,7 @@
 			<MenuItem Command="{Binding CopyFilePathCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_CopyFilePath}}"/>
 			<MenuItem Command="{Binding CopyFileNameCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_CopyFileName}}"/>
 			<Separator/>
+			<MenuItem Command="{Binding OpenFileCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_OpenFile}}"/>
 			<MenuItem Command="{Binding OpenFolderCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_OpenFolder}}"/>
 			<MenuItem Command="{Binding PauseCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_Pause}}"/>
 			<MenuItem Command="{Binding ResumeCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_Resume}}"/>

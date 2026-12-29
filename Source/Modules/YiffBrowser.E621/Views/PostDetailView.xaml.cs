@@ -931,6 +931,8 @@ internal class PostDetailViewModel(
 			copyPostUrlCommand?.RaiseCanExecuteChanged();
 			openPostInBrowserCommand?.RaiseCanExecuteChanged();
 			downloadPostCommand?.RaiseCanExecuteChanged();
+			openDownloadedFileCommand?.RaiseCanExecuteChanged();
+			revealDownloadedFileCommand?.RaiseCanExecuteChanged();
 			reloadPostDetailCommand?.RaiseCanExecuteChanged();
 			toggleExemptPostCommand?.RaiseCanExecuteChanged();
 			toggleHidePostCommand?.RaiseCanExecuteChanged();
@@ -1622,6 +1624,8 @@ internal class PostDetailViewModel(
 	private void ParentViewModel_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) {
 		if (e.PropertyName == nameof(PostsViewModel.DownloadIndexVersion)) {
 			RaisePropertyChanged(() => IsCurrentPostDownloaded);
+			openDownloadedFileCommand?.RaiseCanExecuteChanged();
+			revealDownloadedFileCommand?.RaiseCanExecuteChanged();
 		} else if (e.PropertyName == nameof(PostsViewModel.CommentsTabRequestVersion)) {
 			RaisePropertyChanged(() => CommentsTabRequest);
 			EnsureRightDockVisible();
@@ -1813,6 +1817,20 @@ internal class PostDetailViewModel(
 		}
 	}
 	private bool CanDownloadPost() => Post != null && ParentViewModel?.DownloadPostCommand.CanExecute(Post) == true;
+
+	private DelegateCommand? openDownloadedFileCommand;
+	public IDelegateCommand OpenDownloadedFileCommand => openDownloadedFileCommand ??= new(() => {
+		if (Post != null && ParentViewModel != null) {
+			ParentViewModel.OpenDownloadedFileCommand.Execute(Post);
+		}
+	}, () => IsCurrentPostDownloaded);
+
+	private DelegateCommand? revealDownloadedFileCommand;
+	public IDelegateCommand RevealDownloadedFileCommand => revealDownloadedFileCommand ??= new(() => {
+		if (Post != null && ParentViewModel != null) {
+			ParentViewModel.RevealDownloadedFileCommand.Execute(Post);
+		}
+	}, () => IsCurrentPostDownloaded);
 
 	public bool IsReloadingDetail {
 		get => GetProperty(() => IsReloadingDetail);

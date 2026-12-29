@@ -9,6 +9,7 @@ using System.Net.Http.Headers;
 using System.Windows;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Logging;
 using YiffBrowser.BaseFramework.Models;
@@ -65,6 +66,8 @@ public class DownloadItem : BindableBase {
 	public string? IndexSite { get; private set; }
 	public string? IndexItemId { get; private set; }
 	public string? IndexMd5 { get; private set; }
+	public MediaCacheKey? CacheKey { get; }
+	public long ExpectedFileSize { get; }
 
 	public string FileSizeText {
 		get => GetProperty(() => FileSizeText);
@@ -148,6 +151,7 @@ public class DownloadItem : BindableBase {
 			RetryCommand.RaiseCanExecuteChanged();
 			CancelCommand.RaiseCanExecuteChanged();
 			RemoveFromListCommand.RaiseCanExecuteChanged();
+			OpenFileCommand.RaiseCanExecuteChanged();
 			OpenFolderCommand.RaiseCanExecuteChanged();
 		}
 	}
@@ -156,6 +160,7 @@ public class DownloadItem : BindableBase {
 	public AsyncCommand ResumeCommand => field ??= new AsyncCommand(ResumeAsync, CanResume);
 	public AsyncCommand RetryCommand => field ??= new AsyncCommand(RetryAsync, CanRetry);
 	public DelegateCommand CancelCommand => field ??= new DelegateCommand(Cancel, CanCancel);
+	public DelegateCommand OpenFileCommand => field ??= new DelegateCommand(OpenFile, CanOpenFile);
 	public DelegateCommand OpenFolderCommand => field ??= new DelegateCommand(OpenFolder, CanOpenFolder);
 	public DelegateCommand RemoveFromListCommand => field ??= new DelegateCommand(RemoveFromList, () => IsFinished);
 	public DelegateCommand CopyUrlCommand => field ??= new DelegateCommand(CopyUrl, FileUrl.IsNotBlank);
@@ -174,7 +179,9 @@ public class DownloadItem : BindableBase {
 		string? indexRootFolder = null,
 		string? indexSite = null,
 		string? indexItemId = null,
-		string? indexMd5 = null) {
+		string? indexMd5 = null,
+		MediaCacheKey? cacheKey = null,
+		long expectedFileSize = 0) {
 		FileUrl = fileUrl;
 		DestinationPath = destinationPath;
 		FileName = Path.GetFileName(destinationPath);
@@ -184,6 +191,8 @@ public class DownloadItem : BindableBase {
 		IndexSite = indexSite;
 		IndexItemId = indexItemId;
 		IndexMd5 = indexMd5;
+		CacheKey = cacheKey;
+		ExpectedFileSize = Math.Max(0, expectedFileSize);
 		this.httpClientProvider = httpClientProvider;
 		this.semaphore = semaphore;
 		CollisionBehavior = collisionBehavior;
@@ -202,6 +211,7 @@ public class DownloadItem : BindableBase {
 		"Paused" => LocKeys.Download_Status_Paused,
 		"Canceled" => LocKeys.Download_Status_Canceled,
 		"Downloaded" => LocKeys.Download_Status_Downloaded,
+		"Downloaded (from local cache)" => LocKeys.Download_Status_DownloadedFromCache,
 		"Downloaded (resumed)" => LocKeys.Download_Status_DownloadedResumed,
 		"Skipped" => LocKeys.Download_Status_Skipped,
 		"Skipped: local file already complete" => LocKeys.Download_Status_SkippedAlreadyComplete,
@@ -328,6 +338,8 @@ public class DownloadItem : BindableBase {
 		IndexSite = IndexSite,
 		IndexItemId = IndexItemId,
 		IndexMd5 = IndexMd5,
+		CacheKey = CacheKey,
+		ExpectedFileSize = ExpectedFileSize,
 		FinishedAt = FinishedAt,
 	};
 
@@ -371,6 +383,13 @@ public class DownloadItem : BindableBase {
 				}
 
 				existingLength = GetExistingFileLength();
+			}
+
+			if (TryCompleteFromLocalCache(token, out long cachedBytes)) {
+				NetworkTrafficService.Instance?.RecordCacheHit(cachedBytes);
+				hasWrittenToDestination = false;
+				RunOnUi(() => MarkCompleted(LocKeys.Download_Status_DownloadedFromCache, skipped: false));
+				return;
 			}
 
 			RunOnUi(() => {
@@ -470,7 +489,6 @@ public class DownloadItem : BindableBase {
 			if (isCanceling) {
 				DeleteIncompleteFile();
 				RunOnUi(() => {
-					State = DownloadItemState.Canceled;
 					statusKey = LocKeys.Download_Status_Canceled;
 					completionReasonKey = null;
 					isSkippedCompletion = false;
@@ -479,10 +497,10 @@ public class DownloadItem : BindableBase {
 					FinishedAt = DateTime.Now;
 					string canceledText = LocalizationService.Instance.GetString(statusKey);
 					Status.ErrorClose(canceledText, canceledText);
+					State = DownloadItemState.Canceled;
 				});
 			} else {
 				RunOnUi(() => {
-					State = DownloadItemState.Paused;
 					Status.SpeedText = "—";
 					Status.EtaText = "—";
 					Status.BytesPerSecond = 0;
@@ -497,15 +515,16 @@ public class DownloadItem : BindableBase {
 						statusKey = LocKeys.Download_Status_Paused;
 						Status.DownloadInfo = LocalizationService.Instance.GetString(statusKey);
 					}
+					State = DownloadItemState.Paused;
 				});
 			}
 		} catch (Exception ex) {
 			RunOnUi(() => {
-				State = DownloadItemState.Error;
 				CompletionSummary = string.Empty;
 				CompletionReason = string.Empty;
 				FinishedAt = DateTime.Now;
 				Status.ErrorClose(ex.Message, ex.ToString());
+				State = DownloadItemState.Error;
 			});
 		} finally {
 			downloadStopwatch.Stop();
@@ -528,6 +547,16 @@ public class DownloadItem : BindableBase {
 				return true;
 
 			case FileCollisionBehaviorType.SkipIfSameSize: {
+				if (ExpectedFileSize > 0) {
+					if (localLength == ExpectedFileSize) {
+						RunOnUi(() => MarkCompleted(LocKeys.Download_Status_SkippedSameSize, skipped: true));
+						return true;
+					}
+
+					TryDeleteDestination();
+					return false;
+				}
+
 				long? remoteSize = await TryGetRemoteContentLengthAsync(token).ConfigureAwait(false);
 				if (remoteSize is long size) {
 					if (localLength == size) {
@@ -629,7 +658,6 @@ public class DownloadItem : BindableBase {
 	}
 
 	private void MarkCompleted(string reasonKey, bool skipped) {
-		State = DownloadItemState.Completed;
 		isSkippedCompletion = skipped;
 		statusKey = null;
 		completionReasonKey = reasonKey;
@@ -640,6 +668,7 @@ public class DownloadItem : BindableBase {
 		FinishedAt = DateTime.Now;
 		RefreshFileSizeText();
 		Status.Done(reason);
+		State = DownloadItemState.Completed;
 	}
 
 	private void RefreshFileSizeText() {
@@ -748,7 +777,6 @@ public class DownloadItem : BindableBase {
 		if (State is DownloadItemState.Pending or DownloadItemState.Downloading) {
 			cts?.Cancel();
 		} else {
-			State = DownloadItemState.Canceled;
 			statusKey = LocKeys.Download_Status_Canceled;
 			completionReasonKey = null;
 			isSkippedCompletion = false;
@@ -758,6 +786,7 @@ public class DownloadItem : BindableBase {
 			string canceledText = LocalizationService.Instance.GetString(statusKey);
 			Status.ErrorClose(canceledText, canceledText);
 			DeleteIncompleteFile();
+			State = DownloadItemState.Canceled;
 		}
 	}
 
@@ -777,7 +806,122 @@ public class DownloadItem : BindableBase {
 		}
 	}
 
+	internal bool TryCompleteFromLocalCache(CancellationToken token, out long copiedBytes) {
+		copiedBytes = 0;
+		if (token.IsCancellationRequested || string.IsNullOrWhiteSpace(DestinationPath)) {
+			return false;
+		}
+
+		try {
+			if (CacheKey != null && MediaDiskCache.TryGetExistingFile(CacheKey, ExpectedFileSize, out string cachedFilePath)) {
+				return TryCopyCachedFileAtomically(cachedFilePath, DestinationPath, out copiedBytes);
+			}
+
+			VideoCacheItem videoItem = VideoCacheService.Get(FileUrl, ExpectedFileSize, CacheKey);
+			if (!videoItem.IsNull && videoItem.HasCompleted) {
+				if (!string.IsNullOrWhiteSpace(videoItem.LocalPath) && File.Exists(videoItem.LocalPath)) {
+					FileInfo localInfo = new(videoItem.LocalPath);
+					if (localInfo.Length > 0 && (ExpectedFileSize <= 0 || localInfo.Length == ExpectedFileSize)) {
+						return TryCopyCachedFileAtomically(videoItem.LocalPath, DestinationPath, out copiedBytes);
+					}
+				}
+
+				using MemoryStream? videoStream = videoItem.CreateReadStream();
+				if (videoStream != null && videoStream.Length > 0 && (ExpectedFileSize <= 0 || videoStream.Length == ExpectedFileSize)) {
+					return TryWriteCachedStreamAtomically(videoStream, DestinationPath, out copiedBytes);
+				}
+			}
+
+			BitmapCacheItem bitmapItem = BitmapCacheService.Get(FileUrl, CacheKey);
+			if (!bitmapItem.IsNull && bitmapItem.HasCompleted && bitmapItem.GifImage != null) {
+				using MemoryStream? gifStream = bitmapItem.GifImage.GetMemoryStream();
+				if (gifStream != null && gifStream.Length > 0 && (ExpectedFileSize <= 0 || gifStream.Length == ExpectedFileSize)) {
+					return TryWriteCachedStreamAtomically(gifStream, DestinationPath, out copiedBytes);
+				}
+			}
+		} catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) {
+			Log.Warn(ex, "Local cache reuse failed for {Path}, falling back to network", DestinationPath);
+		}
+
+		return false;
+	}
+
+	internal static bool TryCopyCachedFileAtomically(string sourceFilePath, string destinationPath, out long copiedBytes) {
+		copiedBytes = 0;
+		FileInfo sourceInfo = new(sourceFilePath);
+		if (!sourceInfo.Exists || sourceInfo.Length <= 0) {
+			return false;
+		}
+
+		string? dir = Path.GetDirectoryName(destinationPath);
+		if (!string.IsNullOrEmpty(dir)) {
+			Directory.CreateDirectory(dir);
+		}
+
+		string partial = $"{destinationPath}.{Guid.NewGuid():N}.part";
+		try {
+			File.Copy(sourceFilePath, partial, overwrite: true);
+			File.Move(partial, destinationPath, overwrite: true);
+			copiedBytes = sourceInfo.Length;
+			return true;
+		} catch {
+			try {
+				if (File.Exists(partial)) {
+					File.Delete(partial);
+				}
+			} catch {
+			}
+			return false;
+		}
+	}
+
+	private static bool TryWriteCachedStreamAtomically(Stream source, string destinationPath, out long copiedBytes) {
+		copiedBytes = 0;
+		string? dir = Path.GetDirectoryName(destinationPath);
+		if (!string.IsNullOrEmpty(dir)) {
+			Directory.CreateDirectory(dir);
+		}
+
+		string partial = $"{destinationPath}.{Guid.NewGuid():N}.part";
+		try {
+			source.Position = 0;
+			using (FileStream fs = new(partial, FileMode.Create, FileAccess.Write, FileShare.None)) {
+				source.CopyTo(fs);
+			}
+			long written = new FileInfo(partial).Length;
+			if (written <= 0) {
+				File.Delete(partial);
+				return false;
+			}
+			File.Move(partial, destinationPath, overwrite: true);
+			copiedBytes = written;
+			return true;
+		} catch {
+			try {
+				if (File.Exists(partial)) {
+					File.Delete(partial);
+				}
+			} catch {
+			}
+			return false;
+		}
+	}
+
+	private void OpenFile() {
+		if (CanOpenFile()) {
+			ExplorerFileHelper.TryOpenFile(DestinationPath);
+		}
+	}
+
+	private bool CanOpenFile() => State == DownloadItemState.Completed && ExplorerFileHelper.CanAccessFile(DestinationPath);
+
 	private void OpenFolder() {
+		if (DestinationPath.IsNotBlank() && File.Exists(DestinationPath)) {
+			if (ExplorerFileHelper.TryRevealInExplorer(DestinationPath)) {
+				return;
+			}
+		}
+
 		if (DirectoryPath.IsNotBlank()) {
 			DirectoryPath.OpenPathInSystemDefault();
 		}

@@ -316,6 +316,8 @@ internal sealed class E621PostDownloadable(E621Post post, string site, string? s
 	public string? IndexSite => site;
 	public string? IndexItemId => post.ID.ToString();
 	public string? IndexMd5 => post.File?.Md5;
+	public MediaCacheKey? CacheKey => E621MediaCacheKeys.For(post, E621MediaCacheKeys.File, post.File?.URL);
+	public long ExpectedFileSize => post.File?.Size ?? 0;
 
 	public string Site => site;
 	public string Id => post.ID.ToString();

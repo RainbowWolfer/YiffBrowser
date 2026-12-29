@@ -2325,6 +2325,40 @@ internal class PostsViewModel(
 	}
 	private bool CanDownloadPost(E621Post? post) => post?.File != null && post.File.URL.IsNotBlank();
 
+	internal bool TryResolveDownloadedFilePath(E621Post? post, out string? filePath) {
+		filePath = null;
+		if (post == null || post.ID <= 0) {
+			return false;
+		}
+
+		string site = E621API.GetHost(ModuleType);
+		if (DownloadIndexService.IsDownloaded(site, post.ID.ToString(), out string? resolved)
+			&& !string.IsNullOrWhiteSpace(resolved)
+			&& System.IO.File.Exists(resolved)) {
+			filePath = resolved;
+			return true;
+		}
+
+		TabItem?.ParentViewModel.ShowToast(LocalizationService.Instance.GetString(LocKeys.E621_Posts_DownloadedFileMissingToast));
+		return false;
+	}
+
+	private DelegateCommand<E621Post?>? openDownloadedFileCommand;
+	public IDelegateCommand OpenDownloadedFileCommand => openDownloadedFileCommand ??= new(OpenDownloadedFile, IsPostDownloaded);
+	private void OpenDownloadedFile(E621Post? post) {
+		if (TryResolveDownloadedFilePath(post, out string? path)) {
+			ExplorerFileHelper.TryOpenFile(path);
+		}
+	}
+
+	private DelegateCommand<E621Post?>? revealDownloadedFileCommand;
+	public IDelegateCommand RevealDownloadedFileCommand => revealDownloadedFileCommand ??= new(RevealDownloadedFile, IsPostDownloaded);
+	private void RevealDownloadedFile(E621Post? post) {
+		if (TryResolveDownloadedFilePath(post, out string? path)) {
+			ExplorerFileHelper.TryRevealInExplorer(path);
+		}
+	}
+
 	private DelegateCommand<PostCardControl?>? selectPostCommand;
 	public IDelegateCommand SelectPostCommand => selectPostCommand ??= new(SelectPost, CanSelectPost);
 	private void SelectPost(PostCardControl? card) {

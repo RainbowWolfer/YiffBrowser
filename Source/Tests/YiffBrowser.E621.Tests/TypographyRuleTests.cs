@@ -253,6 +253,53 @@ public class TypographyRuleTests {
 			+ string.Join("\n", violations));
 	}
 
+	[Fact]
+	public void AllXamlSources_MustOnlyReferenceValidRwIconNameEnumLiterals() {
+		string repoRoot = FindRepoRoot();
+		string sourceRoot = Path.Combine(repoRoot, "Source");
+		List<string> violations = [];
+
+		Regex iconAttrRegex = new(@"\b(?:[\w]+:)?(?:IconExtension\.Icon|IconName|Icon)\s*=\s*""([^""{}]+)""", RegexOptions.Compiled);
+		Regex iconSetterRegex = new(@"<Setter\b[^>]*\bProperty\s*=\s*""(?:[\w]+:)?(?:IconExtension\.Icon|IconName|Icon)""[^>]*\bValue\s*=\s*""([^""{}]+)""", RegexOptions.Compiled | RegexOptions.Singleline);
+
+		foreach (string xamlFile in Directory.EnumerateFiles(sourceRoot, "*.xaml", SearchOption.AllDirectories)) {
+			if (IsExcludedBuildPath(xamlFile)) {
+				continue;
+			}
+
+			string relPath = Path.GetRelativePath(repoRoot, xamlFile);
+			string content = File.ReadAllText(xamlFile);
+
+			foreach (Match match in iconAttrRegex.Matches(content)) {
+				ValidateIconLiteral(relPath, content, match.Index, match.Groups[1].Value, violations);
+			}
+
+			foreach (Match match in iconSetterRegex.Matches(content)) {
+				ValidateIconLiteral(relPath, content, match.Index, match.Groups[1].Value, violations);
+			}
+		}
+
+		Assert.True(
+			violations.Count == 0,
+			$"Found {violations.Count} invalid RW.Icons.IconNameEnum literal(s) in XAML:\n" + string.Join("\n", violations));
+	}
+
+	private static void ValidateIconLiteral(string relPath, string content, int charIndex, string rawValue, List<string> violations) {
+		string trimmed = rawValue.Trim();
+		if (trimmed.Length == 0
+			|| trimmed.Contains('/')
+			|| trimmed.Contains('\\')
+			|| trimmed.Contains('.')) {
+			// Window.Icon image URI / pack URI.
+			return;
+		}
+
+		if (!Enum.TryParse<RW.Icons.IconNameEnum>(trimmed, ignoreCase: false, out _)) {
+			int line = GetLineNumber(content, charIndex);
+			violations.Add($"  {relPath}:{line} -> '{trimmed}' is not a valid RW.Icons.IconNameEnum member");
+		}
+	}
+
 	private static int GetLineNumber(string content, int charIndex) {
 		int line = 1;
 		for (int i = 0; i < charIndex && i < content.Length; i++) {
