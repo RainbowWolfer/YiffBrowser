@@ -71,6 +71,9 @@ public class AppProfileModel {
 	/// <summary>Per-module local post collections.</summary>
 	public List<ModuleCollectionsState> ModuleCollections { get; set; } = [];
 
+	/// <summary>Per-module recently viewed post history (bounded LRU per site).</summary>
+	public List<ModuleViewedPostsState> ModuleViewedPosts { get; set; } = [];
+
 	/// <summary>Customizable quick search presets shown in the search popup. Null triggers built-in defaults.</summary>
 	public List<QuickSearchPresetState>? QuickSearchPresets { get; set; }
 
@@ -317,4 +320,21 @@ public class ExemptPostEntryState {
 	public string? PreviewUrl { get; set; }
 	public string? Note { get; set; }
 	public DateTime ExemptedAt { get; set; } = DateTime.Now;
+}
+
+[JsonObject]
+public class ModuleViewedPostsState {
+	public string Module { get; set; } = string.Empty;
+	public List<ViewedPostEntryState> Posts { get; set; } = [];
+}
+
+[JsonObject]
+public class ViewedPostEntryState {
+	public int PostId { get; set; }
+	public string? PreviewUrl { get; set; }
+	public string? Artists { get; set; }
+	public string? FileExt { get; set; }
+	public int Rating { get; set; }
+	public DateTime ViewedAt { get; set; } = DateTime.Now;
+	public int ViewCount { get; set; } = 1;
 }

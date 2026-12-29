@@ -36,6 +36,7 @@ public static class ShortcutActions {
 	public const string GlobalOpenSearchHistoryPanel = "Global.OpenSearchHistoryPanel";
 	public const string GlobalOpenClosedTabsPanel = "Global.OpenClosedTabsPanel";
 	public const string GlobalOpenCollectionsPanel = "Global.OpenCollectionsPanel";
+	public const string GlobalOpenViewedHistoryPanel = "Global.OpenViewedHistoryPanel";
 	public const string GlobalToggleDockCollapse = "Global.ToggleDockCollapse";
 
 	// Navigation & Scroll (Left-hand core)
@@ -200,6 +201,7 @@ public static class ShortcutRegistry {
 		new(ShortcutActions.GlobalOpenSearchHistoryPanel, ShortcutScope.Global, "Search History Panel", "Open and focus the Search History dock panel.", K(Key.D3, ModifierKeys.Alt)),
 		new(ShortcutActions.GlobalOpenClosedTabsPanel, ShortcutScope.Global, "Closed Tabs Panel", "Open and focus the Closed Tabs dock panel.", K(Key.D4, ModifierKeys.Alt)),
 		new(ShortcutActions.GlobalOpenCollectionsPanel, ShortcutScope.Global, "Collections Panel", "Open and focus the Local Collections dock panel.", K(Key.D5, ModifierKeys.Alt)),
+		new(ShortcutActions.GlobalOpenViewedHistoryPanel, ShortcutScope.Global, "Viewed Posts Panel", "Open and focus the Recently Viewed Posts dock panel.", K(Key.D6, ModifierKeys.Alt)),
 		new(ShortcutActions.GlobalToggleDockCollapse, ShortcutScope.Global, "Collapse / Expand Bottom Dock", "Toggle the collapsed state of the bottom dock area.", K(Key.Oem3, ModifierKeys.Alt)),
 
 		// ==================== POSTS GRID ====================

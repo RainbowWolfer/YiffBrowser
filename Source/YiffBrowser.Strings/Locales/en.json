@@ -336,6 +336,7 @@
 			"SearchHistoryPanel": "Open Search History Panel",
 			"ClosedTabsPanel": "Open Closed Tabs Panel",
 			"CollectionsPanel": "Open Collections Panel",
+			"ViewedHistoryPanel": "Open Viewed Posts Panel",
 			"DownloadPanel": "Open Download Panel",
 			"SwitchTheme": "Switch Theme",
 			"User": "User",
@@ -374,7 +375,8 @@
 				"PoolsAndSets": "Pools & Sets",
 				"SearchHistory": "Search History",
 				"ClosedTabs": "Closed Tabs",
-				"Collections": "Collections"
+				"Collections": "Collections",
+				"ViewedHistory": "Viewed Posts"
 			}
 		},
 		"Tabs": {
@@ -694,6 +696,7 @@
 			"LoginToFavoriteToolTip": "Log in to favorite",
 			"CommentsToolTip": "Comments",
 			"DownloadedToolTip": "Downloaded",
+			"ViewedToolTip": "Viewed",
 			"SelectedToolTip": "Selected",
 			"FavoritedToolTip": "Favorited",
 			"VoteFailedToast": "Vote failed",
@@ -1261,6 +1264,21 @@
 			"CopyAll": "Copy All",
 			"Restore": "Restore"
 		},
+		"ViewedHistory": {
+			"SearchPlaceholder": "Filter #id, artist, ext…",
+			"CountFormat": "{0} posts",
+			"FilteredCountFormat": "{shown} / {total}",
+			"ClearAll": "Clear All",
+			"ClearConfirmFormat": "Clear all {count} viewed posts for {site}?",
+			"ClearConfirmButton": "Clear History",
+			"ClearedToast": "Cleared {0} viewed posts",
+			"OpenInBackground": "Open in Background Tab",
+			"CopyId": "Copy Post ID",
+			"RemoveEntry": "Remove from History",
+			"UnknownArtist": "Unknown artist",
+			"Empty": "No viewed posts yet",
+			"EmptyFiltered": "No viewed posts match the filter"
+		},
 		"CollectionsPanel": {
 			"NewNamePlaceholder": "New collection name...",
 			"Create": "Create",
@@ -1588,6 +1606,7 @@
 				"OpenSearchHistoryPanel": { "Title": "Search History Panel", "Desc": "Open and focus the Search History dock panel." },
 				"OpenClosedTabsPanel": { "Title": "Closed Tabs Panel", "Desc": "Open and focus the Closed Tabs dock panel." },
 				"OpenCollectionsPanel": { "Title": "Collections Panel", "Desc": "Open and focus the Local Collections dock panel." },
+				"OpenViewedHistoryPanel": { "Title": "Viewed Posts Panel", "Desc": "Open and focus the Recently Viewed Posts dock panel." },
 				"ToggleDockCollapse": { "Title": "Collapse / Expand Bottom Dock", "Desc": "Toggle the collapsed state of the bottom dock area." }
 			},
 			"Posts": {
@@ -1787,6 +1806,10 @@
 			"Blacklist": {
 				"Title": "Blacklisted posts",
 				"Hint": "Hide removes matches; Overlay and Blur reveal on click."
+			},
+			"ShowViewedBadge": {
+				"Title": "Mark viewed posts in grid",
+				"Hint": "Show a subtle viewed badge on post cards you have already opened."
 			}
 		},
 		"Video": {

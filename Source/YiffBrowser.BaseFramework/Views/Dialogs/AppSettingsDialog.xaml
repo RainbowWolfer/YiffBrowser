@@ -669,6 +669,19 @@
 									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_Blacklist_Hint}}"/>
 								</StackPanel>
 							</DockPanel>
+
+							<Border Style="{StaticResource RowDivider}"/>
+
+							<StackPanel>
+								<CheckBox
+									AutomationProperties.AutomationId="ShowViewedPostBadgeCheckBox"
+									Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_ShowViewedBadge_Title}}"
+									IsChecked="{Binding Model.ShowViewedPostBadge}"/>
+								<TextBlock
+									Style="{StaticResource RowHint}"
+									Margin="22,2,0,0"
+									Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_ShowViewedBadge_Hint}}"/>
+							</StackPanel>
 						</StackPanel>
 					</ScrollViewer>
 				</TabItem>

@@ -119,6 +119,18 @@
 						<icons:IconView Icon="Bookmark_Regular"/>
 					</Button>
 
+					<Button
+						x:Name="ViewedHistoryRailButton"
+						AutomationProperties.AutomationId="ViewedHistoryRailButton"
+						Style="{DynamicResource Button.Custom.Icon.Vertical}"
+						Width="32"
+						Height="32"
+						bf:ShortcutUI.ToolTipActionId="Global.OpenViewedHistoryPanel"
+						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_ViewedHistoryPanel}}"
+						Command="{Binding OpenViewedHistoryPanelCommand}">
+						<icons:IconView Icon="EyeOpen"/>
+					</Button>
+
 					<Border Style="{StaticResource VerticalSeparator}"/>
 
 					<Button

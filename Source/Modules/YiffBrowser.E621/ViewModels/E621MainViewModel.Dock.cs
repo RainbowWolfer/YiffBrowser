@@ -132,6 +132,11 @@ internal partial class E621MainViewModel {
 		RevealDockPanelForUserAction();
 	}
 
+	public void ShowViewedHistoryPanel() {
+		SelectedDockPanelItem = DockPanelManager.ShowSingle<ViewedHistoryPanelItem>();
+		RevealDockPanelForUserAction();
+	}
+
 	public void ShowPoolsPanel(int catalogIndex = 0) {
 		PoolsPanelItem panel = DockPanelManager.ShowSingle<PoolsPanelItem>();
 		SelectedDockPanelItem = panel;
@@ -152,6 +157,9 @@ internal partial class E621MainViewModel {
 
 	private DelegateCommand? openCollectionsPanelCommand;
 	public IDelegateCommand OpenCollectionsPanelCommand => openCollectionsPanelCommand ??= new(ShowCollectionsPanel);
+
+	private DelegateCommand? openViewedHistoryPanelCommand;
+	public IDelegateCommand OpenViewedHistoryPanelCommand => openViewedHistoryPanelCommand ??= new(ShowViewedHistoryPanel);
 
 
 	private DelegateCommand? collapseDockPanelCommand;

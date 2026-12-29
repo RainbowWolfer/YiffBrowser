@@ -1612,13 +1612,51 @@ internal class PostsViewModel(
 		tagLists.Changed += OnTagListsChanged;
 		hiddenPosts = HiddenPostsService.Get(ModuleType);
 		hiddenPosts.Changed += OnTagListsChanged;
+		viewedHistory = ViewedHistoryService.Get(ModuleType);
+		viewedHistory.EnsureLoaded();
+		viewedHistory.Changed += OnViewedHistoryChanged;
 	}
+
+	private ViewedHistoryService? viewedHistory;
 
 	private void UnsubscribeTagLists() {
 		tagLists?.Changed -= OnTagListsChanged;
 		tagLists = null;
 		hiddenPosts?.Changed -= OnTagListsChanged;
 		hiddenPosts = null;
+		if (viewedHistory != null) {
+			viewedHistory.Changed -= OnViewedHistoryChanged;
+			viewedHistory = null;
+		}
+	}
+
+	private void OnViewedHistoryChanged(object? sender, EventArgs e) {
+		void Apply() {
+			if (!disposed) {
+				RefreshViewedBadges();
+			}
+		}
+
+		Dispatcher? dispatcher = ResolveUiDispatcher();
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			Apply();
+		} else {
+			_ = dispatcher.BeginInvoke(Apply, DispatcherPriority.Background);
+		}
+	}
+
+	internal bool ShouldShowViewedBadge(E621Post? post) =>
+		post != null
+		&& post.ID > 0
+		&& AppSettingsService.Instance.Model.ShowViewedPostBadge
+		&& (viewedHistory ?? ViewedHistoryService.TryGet(ModuleType))?.IsViewed(post.ID) == true;
+
+	private void RefreshViewedBadges() {
+		bool show = AppSettingsService.Instance.Model.ShowViewedPostBadge;
+		ViewedHistoryService? svc = show ? (viewedHistory ?? ViewedHistoryService.TryGet(ModuleType)) : null;
+		foreach (PostCardControl card in Items) {
+			card.IsViewed = show && svc?.IsViewed(card.Post.ID) == true;
+		}
 	}
 
 	private void SubscribeCollections() {
@@ -1790,7 +1828,8 @@ internal class PostsViewModel(
 
 			try {
 				card = new PostCardControl(this, ViewConfigService, post) {
-					IsDownloaded = IsPostDownloaded(post)
+					IsDownloaded = IsPostDownloaded(post),
+					IsViewed = ShouldShowViewedBadge(post),
 				};
 				card.ApplyTagLists(appearance);
 				Items.Insert(i, card);
@@ -1874,6 +1913,7 @@ internal class PostsViewModel(
 			foreach (PostCardControl card in Items) {
 				card.GifAutoPlayType = args.Model.GifAutoPlayType;
 			}
+			RefreshViewedBadges();
 
 			ListPaginationMode newMode = PostsPaginationMode;
 			if (activePaginationMode != newMode) {

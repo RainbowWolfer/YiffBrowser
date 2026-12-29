@@ -552,25 +552,48 @@
 									IsHitTestVisible="False"
 									Opacity="0"/>
 
-								<Border
-									Width="24"
-									Height="24"
+								<StackPanel
 									Margin="6"
-									Padding="0"
 									HorizontalAlignment="Right"
 									VerticalAlignment="Bottom"
-									Background="{DynamicResource SuccessBrush}"
-									CornerRadius="8"
-									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_DownloadedToolTip}}"
-									Visibility="{TemplateBinding IsDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}">
-									<icons:IconView
-										Margin="0,0,1,0"
-										HorizontalAlignment="Center"
+									Orientation="Horizontal">
+									<Border
+										Width="22"
+										Height="22"
+										Padding="0"
 										VerticalAlignment="Center"
-										FontSize="14"
-										Foreground="White"
-										Icon="DocumentCheckmark_Regular"/>
-								</Border>
+										Background="#8C000000"
+										CornerRadius="7"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_ViewedToolTip}}"
+										Visibility="{TemplateBinding IsViewed, Converter={StaticResource Boolean2VisibilityConverter}}">
+										<icons:IconView
+											HorizontalAlignment="Center"
+											VerticalAlignment="Center"
+											FontSize="12"
+											Foreground="White"
+											Icon="EyeOpen"
+											Opacity="0.86"/>
+									</Border>
+
+									<Border
+										Width="24"
+										Height="24"
+										Margin="4,0,0,0"
+										Padding="0"
+										VerticalAlignment="Center"
+										Background="{DynamicResource SuccessBrush}"
+										CornerRadius="8"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_PostCard_DownloadedToolTip}}"
+										Visibility="{TemplateBinding IsDownloaded, Converter={StaticResource Boolean2VisibilityConverter}}">
+										<icons:IconView
+											Margin="0,0,1,0"
+											HorizontalAlignment="Center"
+											VerticalAlignment="Center"
+											FontSize="14"
+											Foreground="White"
+											Icon="DocumentCheckmark_Regular"/>
+									</Border>
+								</StackPanel>
 
 								<StackPanel>
 									<ProgressBar Name="LoadingProgressBar"

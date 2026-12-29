@@ -336,6 +336,7 @@
 			"SearchHistoryPanel": "打开搜索历史面板",
 			"ClosedTabsPanel": "打开已关闭标签页面板",
 			"CollectionsPanel": "打开本地收藏夹面板",
+			"ViewedHistoryPanel": "打开最近浏览帖子面板",
 			"DownloadPanel": "打开下载管理器",
 			"SwitchTheme": "切换主题",
 			"User": "账号",
@@ -374,7 +375,8 @@
 				"PoolsAndSets": "图集与合集",
 				"SearchHistory": "搜索历史",
 				"ClosedTabs": "已关闭标签页",
-				"Collections": "本地收藏夹"
+				"Collections": "本地收藏夹",
+				"ViewedHistory": "最近浏览"
 			}
 		},
 		"Tabs": {
@@ -694,6 +696,7 @@
 			"LoginToFavoriteToolTip": "登录后可收藏",
 			"CommentsToolTip": "评论",
 			"DownloadedToolTip": "已下载",
+			"ViewedToolTip": "已浏览",
 			"SelectedToolTip": "已选中",
 			"FavoritedToolTip": "已收藏",
 			"VoteFailedToast": "投票失败",
@@ -1261,6 +1264,21 @@
 			"CopyAll": "复制全部",
 			"Restore": "恢复"
 		},
+		"ViewedHistory": {
+			"SearchPlaceholder": "筛选 #id、画师、扩展名…",
+			"CountFormat": "{0} 个帖子",
+			"FilteredCountFormat": "{shown} / {total}",
+			"ClearAll": "清空全部",
+			"ClearConfirmFormat": "确定清空 {site} 的全部 {count} 条浏览历史吗？",
+			"ClearConfirmButton": "确认清空",
+			"ClearedToast": "已清空 {0} 条浏览记录",
+			"OpenInBackground": "在后台标签页打开",
+			"CopyId": "复制帖子 ID",
+			"RemoveEntry": "从浏览历史移除",
+			"UnknownArtist": "未知画师",
+			"Empty": "暂无浏览记录",
+			"EmptyFiltered": "没有符合筛选条件的浏览记录"
+		},
 		"CollectionsPanel": {
 			"NewNamePlaceholder": "输入新收藏夹名称...",
 			"Create": "创建",
@@ -1588,6 +1606,7 @@
 				"OpenSearchHistoryPanel": { "Title": "搜索历史面板", "Desc": "打开并聚焦搜索历史停靠面板。" },
 				"OpenClosedTabsPanel": { "Title": "已关闭标签面板", "Desc": "打开并聚焦已关闭标签停靠面板。" },
 				"OpenCollectionsPanel": { "Title": "本地收藏夹面板", "Desc": "打开并聚焦本地收藏夹停靠面板。" },
+				"OpenViewedHistoryPanel": { "Title": "最近浏览帖子面板", "Desc": "打开并聚焦最近浏览帖子停靠面板。" },
 				"ToggleDockCollapse": { "Title": "折叠 / 展开底部停靠栏", "Desc": "切换底部停靠区域的折叠状态。" }
 			},
 			"Posts": {
@@ -1787,6 +1806,10 @@
 			"Blacklist": {
 				"Title": "黑名单帖子",
 				"Hint": "隐藏会直接移除匹配项；遮罩与模糊可点击临时揭开。"
+			},
+			"ShowViewedBadge": {
+				"Title": "在网格中标记已浏览帖子",
+				"Hint": "在已打开查看过的帖子卡片右下角显示低调的已读标记。"
 			}
 		},
 		"Video": {

@@ -218,6 +218,11 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 		set => SetValue(IsDownloadedProperty, value);
 	}
 
+	public bool IsViewed {
+		get => (bool)GetValue(IsViewedProperty);
+		set => SetValue(IsViewedProperty, value);
+	}
+
 	public int ExtraHighlightCount {
 		get => (int)GetValue(ExtraHighlightCountProperty);
 		set => SetValue(ExtraHighlightCountProperty, value);
@@ -258,6 +263,13 @@ internal class PostCardControl : ContentControl, IVariableSizedGridItem, IDispos
 
 	public static readonly DependencyProperty IsDownloadedProperty = DependencyProperty.Register(
 		nameof(IsDownloaded),
+		typeof(bool),
+		typeof(PostCardControl),
+		new PropertyMetadata(false)
+	);
+
+	public static readonly DependencyProperty IsViewedProperty = DependencyProperty.Register(
+		nameof(IsViewed),
 		typeof(bool),
 		typeof(PostCardControl),
 		new PropertyMetadata(false)

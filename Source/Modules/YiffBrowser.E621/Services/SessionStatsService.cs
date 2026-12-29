@@ -167,6 +167,7 @@ public sealed class SessionStatsService : INotifyPropertyChanged {
 		}
 
 		NotifyAll();
+		ViewedHistoryService.TryGet(moduleType)?.Record(post);
 	}
 
 	private void RecordArtistsLocked(List<string>? artists) {

@@ -98,6 +98,8 @@ public class AppSettingsModel {
 
 	public BlacklistDisplayMode BlacklistDisplayMode { get; set; } = BlacklistDisplayMode.Overlay;
 
+	public bool ShowViewedPostBadge { get; set; } = true;
+
 	/// <summary>Off: group all site windows under AppIcon with site badge overlay. On: separate taskbar icon per site.</summary>
 	public bool SeparateTaskbarIcons { get; set; }
 
