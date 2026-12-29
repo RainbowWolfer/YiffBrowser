@@ -339,6 +339,7 @@ internal partial class PostsViewModel {
 			}
 
 			TabItem.LoadingStatus.Done();
+			TabItem.ParentViewModel?.RecordTabBaselineForBookmarks(TabItem, requestPage);
 
 			bool firstLoad = !hasCompletedInitialLoad;
 			hasCompletedInitialLoad = true;

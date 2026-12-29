@@ -1308,7 +1308,7 @@ internal partial class E621MainViewModel(
 		}
 	}
 
-	public void OpenPoolTab(int poolId, bool activate = true) {
+	public void OpenPoolTab(int poolId, bool activate = true, int initialPage = 1) {
 		if (ViewParameter == null || poolId <= 0) {
 			return;
 		}
@@ -1327,7 +1327,7 @@ internal partial class E621MainViewModel(
 			return;
 		}
 
-		PostTabItem item = PostTabItem.CreatePool(this, poolId);
+		PostTabItem item = PostTabItem.CreatePool(this, poolId, Math.Max(1, initialPage));
 		InsertTabAdjacent(
 			ActiveTab,
 			item,
@@ -1666,6 +1666,7 @@ internal partial class E621MainViewModel(
 		}
 		downloadIconFeedbackTimer?.Stop();
 		downloadToastTimer?.Stop();
+		CancelBookmarkUpdatesCheck();
 		foreach (TabSwitcherEntry entry in TabSwitcherItems) {
 			entry.DeactivatePreview();
 		}

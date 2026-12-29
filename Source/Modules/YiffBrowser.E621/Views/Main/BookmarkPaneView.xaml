@@ -34,6 +34,8 @@
 		<wpf:CommandProxy x:Key="BeginEditBookmarkCommand" Command="{Binding BeginEditBookmarkCommand}"/>
 		<wpf:CommandProxy x:Key="ConfirmEditBookmarkCommand" Command="{Binding ConfirmEditBookmarkCommand}"/>
 		<wpf:CommandProxy x:Key="CancelEditBookmarkCommand" Command="{Binding CancelEditBookmarkCommand}"/>
+		<wpf:CommandProxy x:Key="CheckBookmarkNodeUpdatesCommand" Command="{Binding CheckBookmarkNodeUpdatesCommand}"/>
+		<wpf:CommandProxy x:Key="MarkBookmarkNodeReadCommand" Command="{Binding MarkBookmarkNodeReadCommand}"/>
 		<DataTemplate x:Key="BookmarkDragAdorner">
 			<Border
 				MaxWidth="280"
@@ -53,18 +55,37 @@
 				BorderThickness="0,0,0,1"
 				BorderBrush="{DynamicResource BorderBrush}"
 				DockPanel.Dock="Top">
-				<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel2}">
-					<Button Padding="4,2" Command="{Binding NewBookmarkFolderCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_NewFolder}}">
-						<icons:IconView Icon="FolderAdd_Regular"/>
+				<DockPanel LastChildFill="False">
+					<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel2}" DockPanel.Dock="Left">
+						<Button Padding="4,2" Command="{Binding NewBookmarkFolderCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_NewFolder}}">
+							<icons:IconView Icon="FolderAdd_Regular"/>
+						</Button>
+						<Button Padding="4,2" Command="{Binding DeleteBookmarkCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_DeleteSelected}}">
+							<icons:IconView Icon="Delete_Regular"/>
+						</Button>
+						<Button Padding="4,2" Command="{Binding OpenBookmarkCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_OpenSelected}}">
+							<icons:IconView Icon="Bookmark_Regular"/>
+						</Button>
+						<Button Padding="4,2" Command="{Binding CheckAllBookmarkUpdatesCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_CheckUpdatesToolTip}}">
+							<icons:IconView Icon="ArrowSync_Regular"/>
+						</Button>
+					</wpf:SpacingStackPanel>
+					<Button
+						Padding="4,2"
+						Command="{Binding MarkAllBookmarksReadCommand}"
+						DockPanel.Dock="Right"
+						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_MarkAllReadToolTip}}"
+						Visibility="{Binding HasAnyUnreadBookmarks, Converter={StaticResource Boolean2VisibilityConverter}}">
+						<icons:IconView Icon="Checkmark_Regular"/>
 					</Button>
-					<Button Padding="4,2" Command="{Binding DeleteBookmarkCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_DeleteSelected}}">
-						<icons:IconView Icon="Delete_Regular"/>
-					</Button>
-					<Button Padding="4,2" Command="{Binding OpenBookmarkCommand}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_OpenSelected}}">
-						<icons:IconView Icon="Bookmark_Regular"/>
-					</Button>
-				</wpf:SpacingStackPanel>
+				</DockPanel>
 			</Border>
+
+			<ProgressBar
+				Height="2"
+				DockPanel.Dock="Top"
+				IsIndeterminate="{Binding IsCheckingBookmarkUpdates}"
+				Visibility="{Binding IsCheckingBookmarkUpdates, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 			<Grid>
 				<TreeView x:Name="BookmarkTree"
@@ -92,42 +113,83 @@
 								<Border.ContextMenu>
 									<ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
 										<MenuItem
+											bf:IconExtension.Icon="Open_Regular"
 											Command="{StaticResource OpenBookmarkCommand}"
 											CommandParameter="{Binding}"
 											Header="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"
 											Visibility="{Binding IsBookmark, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 										<MenuItem
+											bf:IconExtension.Icon="ArrowSync_Regular"
+											Command="{StaticResource CheckBookmarkNodeUpdatesCommand}"
+											CommandParameter="{Binding}"
+											Header="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_CheckNodeUpdates}}"/>
+										<MenuItem
+											bf:IconExtension.Icon="Checkmark_Regular"
+											Command="{StaticResource MarkBookmarkNodeReadCommand}"
+											CommandParameter="{Binding}"
+											Header="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_MarkRead}}"
+											Visibility="{Binding HasUnreadNewPosts, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+										<Separator/>
+										<MenuItem
+											bf:IconExtension.Icon="Edit_Regular"
 											Command="{StaticResource BeginEditBookmarkCommand}"
 											CommandParameter="{Binding}"
 											Header="{loc:Tr Key={x:Static str:LocKeys.Common_Edit}}"
 											Visibility="{Binding IsBookmark, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 										<MenuItem
+											bf:IconExtension.Icon="Edit_Regular"
 											Command="{StaticResource BeginRenameBookmarkCommand}"
 											CommandParameter="{Binding}"
 											Header="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_Rename}}"
 											Visibility="{Binding IsFolder, Converter={StaticResource Boolean2VisibilityConverter}}"/>
-										<MenuItem Command="{StaticResource NewBookmarkFolderCommand}" CommandParameter="{Binding}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_NewFolder}}"/>
+										<MenuItem
+											bf:IconExtension.Icon="FolderAdd_Regular"
+											Command="{StaticResource NewBookmarkFolderCommand}"
+											CommandParameter="{Binding}"
+											Header="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_NewFolder}}"/>
 										<Separator/>
-										<MenuItem Command="{StaticResource DeleteBookmarkCommand}" CommandParameter="{Binding}" Header="{loc:Tr Key={x:Static str:LocKeys.Common_Delete}}"/>
+										<MenuItem
+											bf:IconExtension.Icon="Delete_Regular"
+											Command="{StaticResource DeleteBookmarkCommand}"
+											CommandParameter="{Binding}"
+											Header="{loc:Tr Key={x:Static str:LocKeys.Common_Delete}}"/>
 									</ContextMenu>
 								</Border.ContextMenu>
 
 								<Grid>
-									<StackPanel Orientation="Horizontal">
-										<icons:IconView Margin="0,0,4,0" FontSize="12">
+									<DockPanel LastChildFill="True">
+										<Border
+											Margin="6,0,2,0"
+											Padding="5,1"
+											VerticalAlignment="Center"
+											Background="{DynamicResource PrimaryBrush}"
+											CornerRadius="3"
+											DockPanel.Dock="Right"
+											Visibility="{Binding HasUnreadNewPosts, Converter={StaticResource Boolean2VisibilityConverter}}">
+											<TextBlock
+												FontSize="10"
+												FontWeight="SemiBold"
+												Foreground="{DynamicResource TextIconBrush}"
+												Text="{Binding UnreadBadgeText}"
+												TextWrapping="NoWrap"/>
+										</Border>
+										<icons:IconView Margin="0,0,4,0" VerticalAlignment="Center" DockPanel.Dock="Left" FontSize="12">
 											<icons:IconView.Style>
 												<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
 													<Setter Property="Icon" Value="Folder_Regular"/>
 													<Style.Triggers>
-														<DataTrigger Binding="{Binding IsBookmark}" Value="True">
+														<DataTrigger Binding="{Binding IsSearchBookmark}" Value="True">
 															<Setter Property="Icon" Value="Bookmark_Regular"/>
+														</DataTrigger>
+														<DataTrigger Binding="{Binding IsPoolBookmark}" Value="True">
+															<Setter Property="Icon" Value="Library_Regular"/>
 														</DataTrigger>
 													</Style.Triggers>
 												</Style>
 											</icons:IconView.Style>
 										</icons:IconView>
-										<TextBlock Text="{Binding DisplayText}" TextTrimming="CharacterEllipsis"/>
-									</StackPanel>
+										<TextBlock VerticalAlignment="Center" Text="{Binding DisplayText}" TextTrimming="CharacterEllipsis"/>
+									</DockPanel>
 
 									<wpf:CustomPopup
 										d:IsHidden="True"
@@ -167,9 +229,15 @@
 										StaysOpen="True">
 										<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="260">
 											<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-												<TextBlock Text="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_EditBookmarkTitle}}"/>
-												<TextBlock Opacity="0.75" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_Tags}}"/>
-												<TextBox AcceptsReturn="False" Text="{Binding DraftTagsText, UpdateSourceTrigger=PropertyChanged}"/>
+												<TextBlock FontWeight="SemiBold" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_EditBookmarkTitle}}"/>
+												<StackPanel Visibility="{Binding IsPoolBookmark, Converter={StaticResource Boolean2VisibilityConverter}}">
+													<TextBlock Margin="0,0,0,2" Opacity="0.75" Text="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColName}}"/>
+													<TextBox AcceptsReturn="False" Text="{Binding DraftName, UpdateSourceTrigger=PropertyChanged}"/>
+												</StackPanel>
+												<StackPanel Visibility="{Binding IsSearchBookmark, Converter={StaticResource Boolean2VisibilityConverter}}">
+													<TextBlock Margin="0,0,0,2" Opacity="0.75" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_Tags}}"/>
+													<TextBox AcceptsReturn="False" Text="{Binding DraftTagsText, UpdateSourceTrigger=PropertyChanged}"/>
+												</StackPanel>
 												<TextBlock Opacity="0.75" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_Page}}"/>
 												<hc:NumericUpDown Minimum="1" Value="{Binding DraftPage, UpdateSourceTrigger=PropertyChanged}"/>
 												<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}" HorizontalAlignment="Right">

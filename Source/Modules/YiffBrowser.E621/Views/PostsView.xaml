@@ -108,6 +108,17 @@
 										Visibility="{Binding IsLocalCollectionTab, Converter={StaticResource Boolean2VisibilityConverter}}">
 										<bf:HorizontalIconText IconName="ArrowDownload_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadCollection}}"/>
 									</Button>
+									<Button
+										Height="28"
+										Margin="12,0,0,0"
+										Padding="10,0"
+										VerticalAlignment="Center"
+										Command="{Binding BookmarkCurrentPoolCommand}"
+										DockPanel.Dock="Right"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_WatchPoolToolTip}}"
+										Visibility="{Binding IsPoolTab, Converter={StaticResource Boolean2VisibilityConverter}}">
+										<bf:HorizontalIconText IconName="BookmarkAdd_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_WatchPool}}"/>
+									</Button>
 									<StackPanel>
 										<TextBlock
 											FontSize="16"

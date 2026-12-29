@@ -62,12 +62,15 @@ internal sealed class TabBookmarkDropHandler(E621MainViewModel owner) : IDropTar
 	}
 
 	private static List<PostTabItem> GetDraggedTabs(object? data) {
+		static bool IsBookmarkableTab(PostTabItem tab) =>
+			tab.Kind is Enums.PostTabKind.Search or Enums.PostTabKind.Pool;
+
 		if (data is PostTabItem tab) {
-			return tab.Kind == Enums.PostTabKind.Search ? [tab] : [];
+			return IsBookmarkableTab(tab) ? [tab] : [];
 		}
 
 		if (data is IEnumerable items and not string) {
-			return items.OfType<PostTabItem>().Where(t => t.Kind == Enums.PostTabKind.Search).ToList();
+			return items.OfType<PostTabItem>().Where(IsBookmarkableTab).ToList();
 		}
 
 		return [];

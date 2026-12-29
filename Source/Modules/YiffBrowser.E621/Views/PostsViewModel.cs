@@ -435,6 +435,7 @@ internal partial class PostsViewModel(
 		RaisePropertyChanged(() => HasDTextCollectionDescription);
 		RaisePropertyChanged(() => HasPlainCollectionDescription);
 		downloadCurrentCollectionCommand?.RaiseCanExecuteChanged();
+		bookmarkCurrentPoolCommand?.RaiseCanExecuteChanged();
 		removeFromSetCommand?.RaiseCanExecuteChanged();
 	}
 

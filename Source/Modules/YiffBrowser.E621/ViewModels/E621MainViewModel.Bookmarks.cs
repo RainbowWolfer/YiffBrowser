@@ -3,14 +3,53 @@ using GongSolutions.Wpf.DragDrop;
 using RW.Common.Helpers;
 using RW.Icons;
 using System.Collections.ObjectModel;
+using System.Windows;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
+using YiffBrowser.E621.Enums;
+using YiffBrowser.E621.Models.E621;
+using YiffBrowser.E621.Services;
 using YiffBrowser.Strings;
 
 namespace YiffBrowser.E621.ViewModels;
 
 internal partial class E621MainViewModel {
+	private CancellationTokenSource? bookmarkCheckCts;
+
+	public bool IsCheckingBookmarkUpdates {
+		get => GetProperty(() => IsCheckingBookmarkUpdates);
+		private set {
+			if (SetProperty(() => IsCheckingBookmarkUpdates, value)) {
+				checkAllBookmarkUpdatesCommand?.RaiseCanExecuteChanged();
+				checkBookmarkNodeUpdatesCommand?.RaiseCanExecuteChanged();
+			}
+		}
+	}
+
+	public bool HasAnyUnreadBookmarks =>
+		BookmarkRoots.Any(static r => r.HasUnreadNewPosts);
+
+	public bool HasAnyTrackableBookmarks =>
+		BookmarkUpdateTracker.CollectLeafBookmarks(BookmarkRoots).Count > 0;
+
+	private void RaiseBookmarkTrackingUi() {
+		RaisePropertyChanged(() => HasAnyUnreadBookmarks);
+		RaisePropertyChanged(() => HasAnyTrackableBookmarks);
+		checkAllBookmarkUpdatesCommand?.RaiseCanExecuteChanged();
+		checkBookmarkNodeUpdatesCommand?.RaiseCanExecuteChanged();
+		markAllBookmarksReadCommand?.RaiseCanExecuteChanged();
+		markBookmarkNodeReadCommand?.RaiseCanExecuteChanged();
+	}
+
+	internal void CancelBookmarkUpdatesCheck() {
+		if (bookmarkCheckCts is { } oldCts) {
+			bookmarkCheckCts = null;
+			oldCts.Cancel();
+			oldCts.Dispose();
+		}
+	}
+
 	private DelegateCommand<BookmarkNode?>? newBookmarkFolderCommand;
 	public IDelegateCommand NewBookmarkFolderCommand => newBookmarkFolderCommand ??= new(NewBookmarkFolder);
 	private void NewBookmarkFolder(BookmarkNode? relative) {
@@ -43,6 +82,7 @@ internal partial class E621MainViewModel {
 			SelectedBookmark = null;
 		}
 
+		RaiseBookmarkTrackingUi();
 		ScheduleBookmarksSave();
 	}
 	private bool CanDeleteBookmark(BookmarkNode? node) => (node ?? SelectedBookmark) != null;
@@ -51,15 +91,30 @@ internal partial class E621MainViewModel {
 	public IDelegateCommand OpenBookmarkCommand => openBookmarkCommand ??= new(OpenBookmark, CanOpenBookmark);
 	private void OpenBookmark(BookmarkNode? node) {
 		BookmarkNode? target = node ?? SelectedBookmark;
-		if (!CanOpenBookmark(target) || target?.Tags is null) {
+		if (!CanOpenBookmark(target) || target is null) {
 			return;
 		}
 
-		PostTabItem item = CreateTabItem(target.Tags, target.Page);
-		Tabs.Add(item);
-		TabSelectedIndex = Tabs.Count - 1;
-		IsTabsManageSelecting = false;
-		ShowTabsManage = false;
+		bool clearedUnread = false;
+		if (target.UnreadNewCount > 0) {
+			target.UnreadNewCount = 0;
+			clearedUnread = true;
+		}
+
+		if (target.IsPoolBookmark && target.PoolId is int poolId and > 0) {
+			OpenPoolTab(poolId, activate: true, initialPage: target.Page);
+		} else if (target.Tags != null) {
+			PostTabItem item = CreateTabItem(target.Tags, target.Page);
+			Tabs.Add(item);
+			TabSelectedIndex = Tabs.Count - 1;
+			IsTabsManageSelecting = false;
+			ShowTabsManage = false;
+		}
+
+		if (clearedUnread) {
+			RaiseBookmarkTrackingUi();
+			ScheduleBookmarksSave();
+		}
 	}
 	private bool CanOpenBookmark(BookmarkNode? node) => (node ?? SelectedBookmark)?.IsBookmark == true;
 
@@ -73,7 +128,7 @@ internal partial class E621MainViewModel {
 		SelectedBookmark = node;
 		CloseAllBookmarkPopups();
 		node.DraftName = node.Name;
-		DispatcherService.Dispatcher.BeginInvoke(() => {
+		_ = DispatcherService.Dispatcher.BeginInvoke(() => {
 			node.IsRenamePopupOpen = true;
 		}, DispatcherPriority.Input);
 	}
@@ -105,9 +160,10 @@ internal partial class E621MainViewModel {
 
 		SelectedBookmark = node;
 		CloseAllBookmarkPopups();
+		node.DraftName = node.Name;
 		node.DraftTagsText = node.Tags is { Length: > 0 } ? string.Join(" ", node.Tags) : string.Empty;
 		node.DraftPage = node.Page;
-		DispatcherService.Dispatcher.BeginInvoke(() => {
+		_ = DispatcherService.Dispatcher.BeginInvoke(() => {
 			node.IsEditPopupOpen = true;
 		}, DispatcherPriority.Input);
 	}
@@ -120,12 +176,29 @@ internal partial class E621MainViewModel {
 			return;
 		}
 
-		string[] tags = (node.DraftTagsText ?? string.Empty)
-			.Split([' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-		node.Tags = tags;
-		node.Page = Math.Max(1, node.DraftPage);
-		node.Name = tags.Length > 0 ? string.Join(" ", tags) : LocalizationService.Instance.GetString(LocKeys.E621_Bookmarks_BookmarkFallback);
+		if (node.IsPoolBookmark) {
+			string trimmedName = (node.DraftName ?? string.Empty).Trim();
+			node.Name = trimmedName.Length > 0 ? trimmedName : $"Pool #{node.PoolId}";
+			node.Page = Math.Max(1, node.DraftPage);
+		} else {
+			string[] tags = (node.DraftTagsText ?? string.Empty)
+				.Split([' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+			bool tagsChanged = !string.Equals(
+				BookmarkUpdateTracker.NormalizeSearchKey(node.Tags),
+				BookmarkUpdateTracker.NormalizeSearchKey(tags),
+				StringComparison.Ordinal);
+			node.Tags = tags;
+			node.Page = Math.Max(1, node.DraftPage);
+			node.Name = tags.Length > 0 ? string.Join(" ", tags) : LocalizationService.Instance.GetString(LocKeys.E621_Bookmarks_BookmarkFallback);
+			if (tagsChanged) {
+				node.LastSeenMaxPostId = null;
+				node.LastSeenPostCount = null;
+				node.UnreadNewCount = 0;
+			}
+		}
+
 		node.IsEditPopupOpen = false;
+		RaiseBookmarkTrackingUi();
 		ScheduleBookmarksSave();
 	}
 	private bool CanConfirmEditBookmark(BookmarkNode node) => node?.IsBookmark == true;
@@ -151,15 +224,81 @@ internal partial class E621MainViewModel {
 	}
 
 	public void AddBookmarkFromTab(PostTabItem tab, BookmarkNode? target) {
-		if (tab.Kind != Enums.PostTabKind.Search) {
-			return;
-		}
 		BookmarkNode? folder = ResolveFolderTarget(target);
 		ObservableCollection<BookmarkNode> siblings = folder?.Children ?? BookmarkRoots;
-		BookmarkNode bookmark = BookmarkNode.CreateBookmark(tab.Tags, tab.GetContentPage(), parent: folder);
+
+		BookmarkNode bookmark;
+		if (tab.Kind == PostTabKind.Pool && tab.PoolId is int poolId and > 0) {
+			int? initialCount = tab.Pool != null
+				? (tab.Pool.PostIDs?.Count ?? tab.Pool.PostCount)
+				: null;
+			int? initialMaxId = tab.Pool?.PostIDs is { Count: > 0 } ids ? ids.Max() : null;
+			bookmark = BookmarkNode.CreatePoolBookmark(
+				poolId,
+				tab.Pool?.DisplayName,
+				page: tab.GetContentPage(),
+				lastSeenPostCount: initialCount,
+				lastSeenMaxPostId: initialMaxId,
+				parent: folder);
+		} else if (tab.Kind == PostTabKind.Search) {
+			int page = tab.GetContentPage();
+			int? initialMaxId = page == 1 && tab.Posts.Count > 0 && BookmarkUpdateTracker.IsTrackableSearch(tab.Tags)
+				? tab.Posts.Max(static p => p.ID)
+				: null;
+			bookmark = BookmarkNode.CreateBookmark(
+				tab.Tags,
+				page,
+				parent: folder,
+				lastSeenMaxPostId: initialMaxId);
+		} else {
+			return;
+		}
+
 		siblings.Add(bookmark);
 		SelectedBookmark = bookmark;
+		RaiseBookmarkTrackingUi();
 		ScheduleBookmarksSave();
+	}
+
+	public void AddOrFocusPoolBookmark(E621Pool? pool, int? poolIdFallback = null, int page = 1) {
+		int poolId = pool?.ID ?? poolIdFallback ?? 0;
+		if (poolId <= 0) {
+			return;
+		}
+
+		LocalizationService loc = LocalizationService.Instance;
+		BookmarkNode? existing = EnumerateBookmarkNodes(BookmarkRoots)
+			.FirstOrDefault(n => BookmarkUpdateTracker.TryExtractPoolId(n, out int pid) && pid == poolId);
+
+		string displayTitle = pool?.DisplayName is { Length: > 0 } dn ? dn : $"Pool #{poolId}";
+		if (existing != null) {
+			SelectedBookmark = existing;
+			if (pool != null) {
+				int count = pool.PostIDs?.Count ?? pool.PostCount;
+				int maxId = pool.PostIDs is { Count: > 0 } ids ? ids.Max() : 0;
+				if (BookmarkUpdateTracker.ApplyObservedPoolBaseline(BookmarkRoots, poolId, pool.DisplayName, count, maxId)) {
+					RaiseBookmarkTrackingUi();
+					ScheduleBookmarksSave();
+				}
+			}
+			ShowToast(loc.Format(LocKeys.E621_Bookmarks_PoolAlreadyBookmarkedToast, displayTitle));
+			return;
+		}
+
+		int? initialCount = pool != null ? (pool.PostIDs?.Count ?? pool.PostCount) : null;
+		int? initialMaxId = pool?.PostIDs is { Count: > 0 } poolIds ? poolIds.Max() : null;
+		BookmarkNode created = BookmarkNode.CreatePoolBookmark(
+			poolId,
+			pool?.DisplayName,
+			page: Math.Max(1, page),
+			lastSeenPostCount: initialCount,
+			lastSeenMaxPostId: initialMaxId,
+			parent: null);
+		BookmarkRoots.Add(created);
+		SelectedBookmark = created;
+		RaiseBookmarkTrackingUi();
+		ScheduleBookmarksSave();
+		ShowToast(loc.Format(LocKeys.E621_Bookmarks_BookmarkedToast, created.Name));
 	}
 
 	public void AddBookmarkFromTags(string[] tags) {
@@ -171,8 +310,127 @@ internal partial class E621MainViewModel {
 		BookmarkNode bookmark = BookmarkNode.CreateBookmark(clean, page: 1, parent: null);
 		BookmarkRoots.Add(bookmark);
 		SelectedBookmark = bookmark;
+		RaiseBookmarkTrackingUi();
 		ScheduleBookmarksSave();
 		ShowToast(LocalizationService.Instance.Format(LocKeys.E621_Bookmarks_BookmarkedToast, string.Join(' ', clean)));
+	}
+
+	internal void RecordTabBaselineForBookmarks(PostTabItem? tab, int loadedPage) {
+		if (!bookmarksLoaded || tab == null || BookmarkRoots.Count == 0) {
+			return;
+		}
+
+		bool changed = false;
+		if (tab.Kind == PostTabKind.Pool && tab.PoolId is int poolId and > 0 && tab.Pool != null) {
+			int count = tab.Pool.PostIDs?.Count ?? tab.Pool.PostCount;
+			int maxId = tab.Pool.PostIDs is { Count: > 0 } ids ? ids.Max() : 0;
+			changed = BookmarkUpdateTracker.ApplyObservedPoolBaseline(BookmarkRoots, poolId, tab.Pool.DisplayName, count, maxId);
+		} else if (tab.Kind == PostTabKind.Search && loadedPage == 1 && tab.Posts.Count > 0) {
+			int maxId = tab.Posts.Max(static p => p.ID);
+			changed = BookmarkUpdateTracker.ApplyObservedSearchBaseline(BookmarkRoots, tab.Tags, maxId);
+		}
+
+		if (changed) {
+			RaiseBookmarkTrackingUi();
+			ScheduleBookmarksSave();
+		}
+	}
+
+	private DelegateCommand? checkAllBookmarkUpdatesCommand;
+	public IDelegateCommand CheckAllBookmarkUpdatesCommand => checkAllBookmarkUpdatesCommand ??= new(
+		() => _ = RunBookmarkUpdateCheckAsync(BookmarkRoots),
+		() => !IsCheckingBookmarkUpdates && HasAnyTrackableBookmarks);
+
+	private DelegateCommand<BookmarkNode?>? checkBookmarkNodeUpdatesCommand;
+	public IDelegateCommand CheckBookmarkNodeUpdatesCommand => checkBookmarkNodeUpdatesCommand ??= new(
+		node => {
+			BookmarkNode? target = node ?? SelectedBookmark;
+			if (target != null) {
+				_ = RunBookmarkUpdateCheckAsync([target]);
+			}
+		},
+		node => !IsCheckingBookmarkUpdates && (node ?? SelectedBookmark) is { } target && BookmarkUpdateTracker.CollectLeafBookmarks([target]).Count > 0);
+
+	private async Task RunBookmarkUpdateCheckAsync(IEnumerable<BookmarkNode> targets) {
+		if (ViewParameter == null || IsCheckingBookmarkUpdates) {
+			return;
+		}
+
+		IReadOnlyList<BookmarkNode> leaves = BookmarkUpdateTracker.CollectLeafBookmarks(targets);
+		if (leaves.Count == 0) {
+			return;
+		}
+
+		CancelBookmarkUpdatesCheck();
+		CancellationTokenSource cts = new();
+		bookmarkCheckCts = cts;
+		IsCheckingBookmarkUpdates = true;
+
+		LocalizationService loc = LocalizationService.Instance;
+		E621API api = E621API.GetAPI(ViewParameter.ModuleType);
+
+		try {
+			BookmarkUpdateCheckSummary summary = await BookmarkUpdateTracker.CheckUpdatesAsync(
+				leaves,
+				fetchPoolAsync: (poolId, ct) => api.GetPoolAsync(poolId.ToString(System.Globalization.CultureInfo.InvariantCulture), ct),
+				fetchSearchPageAsync: (tags, limit, ct) => api.GetPostsByTagsAsync(new E621PostParameters {
+					Tags = tags,
+					Page = 1,
+					PageLimit = limit,
+				}, ct),
+				maxConcurrency: 2,
+				token: cts.Token);
+
+			if (cts.Token.IsCancellationRequested) {
+				return;
+			}
+
+			RaiseBookmarkTrackingUi();
+			ScheduleBookmarksSave();
+
+			string toast = summary.UpdatedBookmarksCount > 0
+				? loc.Format(LocKeys.E621_Bookmarks_CheckUpdatesFoundToast, summary.TotalNewPosts, summary.UpdatedBookmarksCount)
+				: loc.Format(LocKeys.E621_Bookmarks_CheckUpdatesNoneToast, Math.Max(1, summary.CheckedCount));
+			ShowToast(toast);
+		} catch (OperationCanceledException) {
+		} finally {
+			if (ReferenceEquals(bookmarkCheckCts, cts)) {
+				bookmarkCheckCts = null;
+			}
+			cts.Dispose();
+			IsCheckingBookmarkUpdates = false;
+			RaiseBookmarkTrackingUi();
+		}
+	}
+
+	private DelegateCommand? markAllBookmarksReadCommand;
+	public IDelegateCommand MarkAllBookmarksReadCommand => markAllBookmarksReadCommand ??= new(
+		() => MarkBookmarksRead(BookmarkRoots),
+		() => HasAnyUnreadBookmarks);
+
+	private DelegateCommand<BookmarkNode?>? markBookmarkNodeReadCommand;
+	public IDelegateCommand MarkBookmarkNodeReadCommand => markBookmarkNodeReadCommand ??= new(
+		node => {
+			BookmarkNode? target = node ?? SelectedBookmark;
+			if (target != null) {
+				MarkBookmarksRead([target]);
+			}
+		},
+		node => (node ?? SelectedBookmark)?.HasUnreadNewPosts == true);
+
+	private void MarkBookmarksRead(IEnumerable<BookmarkNode> targets) {
+		bool changed = false;
+		foreach (BookmarkNode leaf in BookmarkUpdateTracker.CollectLeafBookmarks(targets)) {
+			if (leaf.UnreadNewCount > 0) {
+				leaf.UnreadNewCount = 0;
+				changed = true;
+			}
+		}
+
+		if (changed) {
+			RaiseBookmarkTrackingUi();
+			ScheduleBookmarksSave();
+		}
 	}
 
 	private List<PostTabItem>? pendingDropTabs;
@@ -229,7 +487,7 @@ internal partial class E621MainViewModel {
 		addBookmarkDropAndCloseCommand?.RaiseCanExecuteChanged();
 		addBookmarkDropInNewFolderCommand?.RaiseCanExecuteChanged();
 
-		DispatcherService.Dispatcher.BeginInvoke(() => {
+		_ = DispatcherService.Dispatcher.BeginInvoke(() => {
 			if (pendingDropTabs == null) {
 				return;
 			}
@@ -288,7 +546,8 @@ internal partial class E621MainViewModel {
 			return;
 		}
 
-		ObservableCollection<BookmarkNode> oldSiblings = node.Parent?.Children ?? BookmarkRoots;
+		BookmarkNode? oldParent = node.Parent;
+		ObservableCollection<BookmarkNode> oldSiblings = oldParent?.Children ?? BookmarkRoots;
 		oldSiblings.Remove(node);
 
 		if (target == null) {
@@ -311,6 +570,9 @@ internal partial class E621MainViewModel {
 			}
 		}
 
+		oldParent?.RefreshFolderUnreadRollup();
+		node.Parent?.RefreshFolderUnreadRollup();
+		RaiseBookmarkTrackingUi();
 		ScheduleBookmarksSave();
 	}
 
@@ -369,6 +631,7 @@ internal partial class E621MainViewModel {
 		}
 
 		bookmarksLoaded = true;
+		RaiseBookmarkTrackingUi();
 	}
 
 	private void ScheduleBookmarksSave() {

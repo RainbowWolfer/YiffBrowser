@@ -347,6 +347,15 @@ internal partial class PostsViewModel {
 		},
 		() => IsLocalCollectionTab && !string.IsNullOrWhiteSpace(TabItem?.CollectionId));
 
+	private DelegateCommand? bookmarkCurrentPoolCommand;
+	public IDelegateCommand BookmarkCurrentPoolCommand => bookmarkCurrentPoolCommand ??= new(
+		() => {
+			if (IsPoolTab && TabItem?.PoolId is int poolId and > 0) {
+				TabItem.ParentViewModel.AddOrFocusPoolBookmark(TabItem.Pool, poolId, CurrentPage);
+			}
+		},
+		() => IsPoolTab && TabItem?.PoolId is > 0);
+
 	private DelegateCommand<PostCardControl?>? removeFromSetCommand;
 	public IDelegateCommand RemoveFromSetCommand => removeFromSetCommand ??= new(RemoveFromCurrentSet, CanRemoveFromCurrentSet);
 	private bool CanRemoveFromCurrentSet(PostCardControl? card) => IsOwnedSetTab && card != null && TabItem?.SetId is > 0;

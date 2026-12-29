@@ -286,6 +286,14 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 	}
 	private bool CanOpenPool(E621Pool pool) => pool is { ID: > 0 };
 
+	private DelegateCommand<E621Pool>? bookmarkPoolCommand;
+	public IDelegateCommand BookmarkPoolCommand => bookmarkPoolCommand ??= new(BookmarkPool, CanOpenPool);
+	private void BookmarkPool(E621Pool pool) {
+		if (CanOpenPool(pool)) {
+			MainViewModel.AddOrFocusPoolBookmark(pool, pool.ID, page: 1);
+		}
+	}
+
 	private DelegateCommand<E621PostSet>? openSetCommand;
 	public IDelegateCommand OpenSetCommand => openSetCommand ??= new(set => OpenSet(set, activate: true), CanOpenSet);
 

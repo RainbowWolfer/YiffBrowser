@@ -415,20 +415,28 @@ public sealed class SettingsPackageService(
 
 	private static void MergeBookmarkNodes(List<BookmarkNodeState> target, List<BookmarkNodeState> incoming) {
 		foreach (BookmarkNodeState node in incoming) {
-			bool isFolder = node.Tags == null || node.Tags.Length == 0;
+			bool isPool = node.PoolId is > 0;
+			bool isFolder = !isPool && (node.Tags == null || node.Tags.Length == 0);
 			if (isFolder) {
 				BookmarkNodeState? existingFolder = target.FirstOrDefault(n =>
-					(n.Tags == null || n.Tags.Length == 0)
+					n.PoolId is not > 0
+					&& (n.Tags == null || n.Tags.Length == 0)
 					&& string.Equals(n.Name, node.Name, StringComparison.OrdinalIgnoreCase));
 				if (existingFolder == null) {
 					target.Add(node);
 				} else {
 					MergeBookmarkNodes(existingFolder.Children, node.Children ?? []);
 				}
+			} else if (isPool) {
+				bool duplicatePool = target.Any(n => n.PoolId == node.PoolId && n.Page == node.Page);
+				if (!duplicatePool) {
+					target.Add(node);
+				}
 			} else {
 				string key = NormalizeTagArrayKey(node.Tags);
 				bool duplicate = target.Any(n =>
-					n.Tags is { Length: > 0 }
+					n.PoolId is not > 0
+					&& n.Tags is { Length: > 0 }
 					&& string.Equals(n.Name, node.Name, StringComparison.OrdinalIgnoreCase)
 					&& n.Page == node.Page
 					&& string.Equals(NormalizeTagArrayKey(n.Tags), key, StringComparison.OrdinalIgnoreCase));

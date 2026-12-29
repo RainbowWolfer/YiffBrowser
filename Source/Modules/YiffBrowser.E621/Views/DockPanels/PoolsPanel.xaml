@@ -21,6 +21,7 @@
 	<UserControl.Resources>
 		<wpf:CommandProxy x:Key="OpenPoolCommand" Command="{Binding OpenPoolCommand}"/>
 		<wpf:CommandProxy x:Key="OpenPoolInBackgroundCommand" Command="{Binding OpenPoolInBackgroundCommand}"/>
+		<wpf:CommandProxy x:Key="BookmarkPoolCommand" Command="{Binding BookmarkPoolCommand}"/>
 		<wpf:CommandProxy x:Key="OpenSetCommand" Command="{Binding OpenSetCommand}"/>
 		<wpf:CommandProxy x:Key="OpenSetInBackgroundCommand" Command="{Binding OpenSetInBackgroundCommand}"/>
 		<Style x:Key="CatalogSegmentButtonStyle" TargetType="RadioButton">
@@ -145,6 +146,12 @@
 											Command="{StaticResource OpenPoolInBackgroundCommand}"
 											CommandParameter="{Binding}"
 											Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenInBackgroundTab}}"/>
+										<Separator/>
+										<MenuItem
+											bf:IconExtension.Icon="BookmarkAdd_Regular"
+											Command="{StaticResource BookmarkPoolCommand}"
+											CommandParameter="{Binding}"
+											Header="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_WatchPool}}"/>
 									</ContextMenu>
 								</Setter.Value>
 							</Setter>
@@ -155,19 +162,31 @@
 						<DataGridTextColumn Width="Auto" MinWidth="80" Binding="{Binding PostCount}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColPosts}}"/>
 						<DataGridTextColumn Width="Auto" MinWidth="140" Binding="{Binding CreatorName}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColCreator}}"/>
 						<DataGridTextColumn Width="Auto" MinWidth="175" Binding="{Binding UpdatedAt, StringFormat=G}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColUpdated}}"/>
-						<DataGridTemplateColumn Width="Auto" MinWidth="90" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColAction}}">
+						<DataGridTemplateColumn Width="Auto" MinWidth="175" Header="{loc:Tr Key={x:Static str:LocKeys.E621_PoolsPanel_ColAction}}">
 							<DataGridTemplateColumn.CellTemplate>
 								<DataTemplate>
-									<Button
-										Margin="0,0,6,0"
-										Padding="2,0"
-										BorderThickness="0"
-										bf:ButtonExtension.SetPreviewClick="True"
-										Background="Transparent"
-										Command="{StaticResource OpenPoolCommand}"
-										CommandParameter="{Binding}">
-										<bf:HorizontalIconText IconName="Open_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
-									</Button>
+									<StackPanel Margin="0,0,6,0" Orientation="Horizontal" VerticalAlignment="Center">
+										<Button
+											Padding="4,0"
+											BorderThickness="0"
+											bf:ButtonExtension.SetPreviewClick="True"
+											Background="Transparent"
+											Command="{StaticResource OpenPoolCommand}"
+											CommandParameter="{Binding}">
+											<bf:HorizontalIconText IconName="Open_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Open}}"/>
+										</Button>
+										<Button
+											Margin="6,0,0,0"
+											Padding="4,0"
+											BorderThickness="0"
+											bf:ButtonExtension.SetPreviewClick="True"
+											Background="Transparent"
+											Command="{StaticResource BookmarkPoolCommand}"
+											CommandParameter="{Binding}"
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_WatchPoolToolTip}}">
+											<bf:HorizontalIconText IconName="BookmarkAdd_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_WatchShort}}"/>
+										</Button>
+									</StackPanel>
 								</DataTemplate>
 							</DataGridTemplateColumn.CellTemplate>
 						</DataGridTemplateColumn>

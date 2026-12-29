@@ -237,9 +237,13 @@ public class ModuleBookmarksState {
 [JsonObject]
 public class BookmarkNodeState {
 	public string Name { get; set; } = string.Empty;
-	/// <summary>Null/empty means this node is a folder.</summary>
+	/// <summary>Null/empty (when <see cref="PoolId"/> is also null) means this node is a folder.</summary>
 	public string[]? Tags { get; set; }
+	public int? PoolId { get; set; }
 	public int Page { get; set; } = 1;
+	public int? LastSeenMaxPostId { get; set; }
+	public int? LastSeenPostCount { get; set; }
+	public int UnreadNewCount { get; set; }
 	public List<BookmarkNodeState> Children { get; set; } = [];
 }
 
