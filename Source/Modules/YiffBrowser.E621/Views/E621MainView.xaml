@@ -35,6 +35,57 @@
 		<wpf:CommandProxy x:Key="ExpandDockPanelCommand" Command="{Binding ExpandDockPanelCommand}"/>
 		<wpf:BindingProxy x:Key="ViewModel" Data="{Binding}"/>
 
+		<Style x:Key="ImmersiveCaptionButtonStyle" TargetType="Button">
+			<Setter Property="Width" Value="46"/>
+			<Setter Property="Height" Value="32"/>
+			<Setter Property="Padding" Value="0"/>
+			<Setter Property="BorderThickness" Value="0"/>
+			<Setter Property="Background" Value="Transparent"/>
+			<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+			<Setter Property="Focusable" Value="False"/>
+			<Setter Property="IsTabStop" Value="False"/>
+			<Setter Property="ToolTipService.Placement" Value="Bottom"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="Button">
+						<Border x:Name="BtnBg" Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+							<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+						</Border>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="BtnBg" Property="Background" Value="{DynamicResource ThirdlyRegionBrush}"/>
+							</Trigger>
+							<Trigger Property="IsPressed" Value="True">
+								<Setter TargetName="BtnBg" Property="Background" Value="{DynamicResource BorderBrush}"/>
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+
+		<Style x:Key="ImmersiveCaptionCloseButtonStyle" TargetType="Button" BasedOn="{StaticResource ImmersiveCaptionButtonStyle}">
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="Button">
+						<Border x:Name="BtnBg" Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+							<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+						</Border>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="BtnBg" Property="Background" Value="#E81123"/>
+								<Setter Property="Foreground" Value="White"/>
+							</Trigger>
+							<Trigger Property="IsPressed" Value="True">
+								<Setter TargetName="BtnBg" Property="Background" Value="#C50F1F"/>
+								<Setter Property="Foreground" Value="White"/>
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+
 	</Control.Resources>
 
 	<dxmvvm:Interaction.Behaviors>
@@ -856,36 +907,100 @@
 				OpenSettingsRequested="ShortcutCheatSheetOverlay_OpenSettingsRequested"
 				Visibility="{Binding IsShortcutCheatSheetVisible, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
-			<!-- Top-Right Screen-Edge Floating Exit Pill for Immersive Fullscreen (F12) -->
-			<Popup x:Name="ImmersiveExitPopup"
+			<!-- UWP-Style Top-Edge Auto-Reveal Title Bar for Immersive Fullscreen (F12) -->
+			<Popup x:Name="ImmersiveTitleBarPopup"
 				d:IsOpen="False"
 				AllowsTransparency="True"
 				Focusable="False"
-				Placement="Relative"
+				HorizontalOffset="0"
+				Placement="Custom"
 				PlacementTarget="{Binding ElementName=MainRoot}"
-				PopupAnimation="Fade"
-				StaysOpen="True">
-				<Border x:Name="ImmersiveExitPopupBorder"
-					Margin="4"
-					Background="{DynamicResource SecondaryRegionBrush}"
-					BorderBrush="{DynamicResource BorderBrush}"
-					BorderThickness="1"
-					CornerRadius="6"
-					MouseEnter="ImmersiveExitPopupBorder_MouseEnter"
-					MouseLeave="ImmersiveExitPopupBorder_MouseLeave"
-					Opacity="0.92"
-					SnapsToDevicePixels="True">
-					<Button x:Name="ImmersiveExitButton"
-						Style="{StaticResource Button.Custom.Icon}"
-						Width="36"
-						Height="36"
-						bf:ShortcutUI.ToolTipActionId="Global.ToggleImmersiveFullscreen"
-						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Main_ExitImmersiveFullscreen}}"
-						Command="{Binding ExitImmersiveFullscreenCommand}"
-						Focusable="False">
-						<icons:IconView FontSize="16" Icon="FullScreenMinimize_Regular"/>
-					</Button>
-				</Border>
+				PopupAnimation="None"
+				StaysOpen="True"
+				VerticalOffset="0">
+				<Grid x:Name="ImmersiveTitleBarClipHost" Height="34" ClipToBounds="True">
+					<Border x:Name="ImmersiveTitleBarBorder"
+						Height="32"
+						VerticalAlignment="Top"
+						Background="{DynamicResource RegionBrush}"
+						BorderBrush="{DynamicResource BorderBrush}"
+						BorderThickness="0,0,0,1"
+						MouseEnter="ImmersiveTitleBarBorder_MouseEnter"
+						MouseLeave="ImmersiveTitleBarBorder_MouseLeave"
+						MouseLeftButtonDown="ImmersiveTitleBarBorder_MouseLeftButtonDown"
+						Opacity="0.96"
+						SnapsToDevicePixels="True">
+						<Border.RenderTransform>
+							<TranslateTransform x:Name="ImmersiveTitleBarSlideTransform" Y="-34"/>
+						</Border.RenderTransform>
+
+						<DockPanel LastChildFill="True">
+							<StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+								<Button x:Name="ImmersiveMinimizeButton"
+									AutomationProperties.AutomationId="ImmersiveMinimizeButton"
+									Style="{StaticResource ImmersiveCaptionButtonStyle}"
+									Click="ImmersiveMinimizeButton_Click"
+									ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Main_MinimizeWindow}}">
+									<icons:IconView FontSize="12" Icon="LineHorizontal1_Regular"/>
+								</Button>
+								<Button x:Name="ImmersiveExitButton"
+									AutomationProperties.AutomationId="ImmersiveExitButton"
+									Style="{StaticResource ImmersiveCaptionButtonStyle}"
+									bf:ShortcutUI.ToolTipActionId="Global.ToggleImmersiveFullscreen"
+									bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Main_ExitImmersiveFullscreen}}"
+									Command="{Binding ExitImmersiveFullscreenCommand}">
+									<icons:IconView FontSize="14" Icon="FullScreenMinimize_Regular"/>
+								</Button>
+								<Button x:Name="ImmersiveCloseButton"
+									AutomationProperties.AutomationId="ImmersiveCloseButton"
+									Style="{StaticResource ImmersiveCaptionCloseButtonStyle}"
+									Click="ImmersiveCloseButton_Click"
+									ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_Close}}">
+									<icons:IconView
+										FontSize="12"
+										Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+										Icon="Dismiss_Regular"/>
+								</Button>
+							</StackPanel>
+
+							<DockPanel Margin="10,0,12,0" VerticalAlignment="Center" IsHitTestVisible="False">
+								<Image
+									Width="16"
+									Height="16"
+									Margin="0,0,8,0"
+									VerticalAlignment="Center"
+									DockPanel.Dock="Left"
+									RenderOptions.BitmapScalingMode="HighQuality"
+									Source="{DynamicResource App_AppIcon_PNG}"/>
+								<Ellipse
+									Width="8"
+									Height="8"
+									Margin="0,0,6,0"
+									VerticalAlignment="Center"
+									DockPanel.Dock="Left"
+									Fill="{Binding ViewParameter.ModuleType, Converter={StaticResource ModuleTypeAccentBrushConverter}}"/>
+								<TextBlock
+									VerticalAlignment="Center"
+									DockPanel.Dock="Left"
+									FontSize="12"
+									FontWeight="SemiBold"
+									Foreground="{DynamicResource PrimaryTextBrush}"
+									Text="{Binding ImmersiveWindowTitleText}"
+									TextWrapping="NoWrap"/>
+								<TextBlock
+									Margin="8,0,0,0"
+									VerticalAlignment="Center"
+									FontSize="12"
+									Foreground="{DynamicResource SecondaryTextBrush}"
+									Opacity="0.82"
+									Text="{Binding SelectedTab.Title}"
+									TextTrimming="CharacterEllipsis"
+									TextWrapping="NoWrap"
+									Visibility="{Binding SelectedTab, Converter={StaticResource Object2VisibilityConverter}}"/>
+							</DockPanel>
+						</DockPanel>
+					</Border>
+				</Grid>
 			</Popup>
 		</Grid>
 	</hc:ConfettiCannonContainer>

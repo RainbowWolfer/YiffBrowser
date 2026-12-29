@@ -457,12 +457,22 @@ public class RegressionFixesTests {
 	}
 
 	[Fact]
-	public void ImmersiveExitHotzone_MatchesOnlyTopRightCorner() {
-		Assert.True(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveExitHotzone(new Point(1900, 12), 1920));
-		Assert.True(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveExitHotzone(new Point(1830, 56), 1920));
-		Assert.False(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveExitHotzone(new Point(1700, 12), 1920));
-		Assert.False(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveExitHotzone(new Point(1900, 120), 1920));
-		Assert.False(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveExitHotzone(new Point(20, 12), 1920));
+	public void ImmersiveTitleBarHotzones_MatchFullTopEdgeAndHysteresisBand() {
+		// Mouse reveal triggers anywhere along the top screen edge (left, center, right) within 0..8px
+		Assert.True(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveTopTriggerZone(new Point(16, 2), 1920, isTouch: false));
+		Assert.True(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveTopTriggerZone(new Point(960, 0), 1920, isTouch: false));
+		Assert.True(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveTopTriggerZone(new Point(1918, 8), 1920, isTouch: false));
+		Assert.False(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveTopTriggerZone(new Point(960, 14), 1920, isTouch: false));
+		Assert.False(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveTopTriggerZone(new Point(2200, 2), 1920, isTouch: false));
+
+		// Touch reveal allows a wider 24px top edge target
+		Assert.True(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveTopTriggerZone(new Point(640, 20), 1920, isTouch: true));
+		Assert.False(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveTopTriggerZone(new Point(640, 36), 1920, isTouch: true));
+
+		// Keep-open hysteresis zone covers the 32px title bar plus 12px cushion (<= 44px)
+		Assert.True(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveTitleBarKeepOpenZone(new Point(40, 28), 1920));
+		Assert.True(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveTitleBarKeepOpenZone(new Point(1895, 42), 1920));
+		Assert.False(YiffBrowser.E621.Views.E621MainView.IsPointInImmersiveTitleBarKeepOpenZone(new Point(960, 56), 1920));
 	}
 
 	[Fact]
@@ -1888,6 +1898,17 @@ public class RegressionFixesTests {
 				window.Close();
 			}
 		});
+	}
+
+	[Fact]
+	public void ImmersiveTitleBarPopup_CustomPlacement_AnchorsTopLeftRegardlessOfMenuHandedness() {
+		CustomPopupPlacement[] placements = E621MainView.PlaceImmersiveTitleBarPopup(
+			new Size(2880, 68),
+			new Size(2880, 1920),
+			new Point(0, 0));
+		CustomPopupPlacement single = Assert.Single(placements);
+		Assert.Equal(new Point(0, 0), single.Point);
+		Assert.Equal(PopupPrimaryAxis.None, single.PrimaryAxis);
 	}
 
 	private static void PumpFocusDispatcher() {

@@ -317,6 +317,7 @@
 			"StandardFullscreenMenu": "标准全屏",
 			"ImmersiveFullscreenMenu": "完整全屏",
 			"ExitImmersiveFullscreen": "退出完整全屏",
+			"MinimizeWindow": "最小化",
 			"DownloadsQueuedToast": "已将 {0} 个帖子加入下载队列"
 		},
 		"TabSwitcher": {

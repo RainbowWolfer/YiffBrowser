@@ -303,12 +303,12 @@ public class WindowBase : Window {
 	}
 
 	public void ReassertFullScreenBounds() {
-		if (!IsFullScreen || isTransitioningFullScreen || !usedNativeFullScreen || !IsVisible) {
+		if (!IsFullScreen || isTransitioningFullScreen || !usedNativeFullScreen || !IsVisible || WindowState == WindowState.Minimized) {
 			return;
 		}
 
 		nint hwnd = WindowHandle != 0 ? WindowHandle : new WindowInteropHelper(this).Handle;
-		if (hwnd == 0) {
+		if (hwnd == 0 || IsIconic(hwnd)) {
 			return;
 		}
 
@@ -540,6 +540,9 @@ public class WindowBase : Window {
 
 	[DllImport("user32.dll")]
 	private static extern bool IsWindowVisible(nint hWnd);
+
+	[DllImport("user32.dll")]
+	private static extern bool IsIconic(nint hWnd);
 
 	private const uint GwOwner = 4;
 

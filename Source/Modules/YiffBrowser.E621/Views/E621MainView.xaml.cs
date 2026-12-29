@@ -7,6 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Shortcuts;
@@ -18,10 +19,12 @@ using YiffBrowser.E621.Views.Subs;
 namespace YiffBrowser.E621.Views;
 
 public partial class E621MainView : UserControl {
-	private const double ImmersiveExitHotzoneWidth = 96.0;
-	private const double ImmersiveExitHotzoneHeight = 64.0;
-	private const double ImmersiveExitPopupRightInset = 52.0;
-	private const double ImmersiveExitPopupTopInset = 8.0;
+	internal const double ImmersiveTitleBarHeight = 32.0;
+	internal const double ImmersiveTopMouseTriggerHeight = 8.0;
+	internal const double ImmersiveTopTouchTriggerHeight = 24.0;
+	internal const double ImmersiveTitleBarKeepOpenHeight = 44.0;
+	private const double ImmersiveTitleBarHiddenOffsetY = -34.0;
+	private const int ImmersiveTitleBarHideDelayMs = 320;
 
 	private const int GwlExStyle = -20;
 	private const long WsExNoActivate = 0x08000000L;
@@ -30,9 +33,11 @@ public partial class E621MainView : UserControl {
 
 	private readonly E621ShortcutDispatcher shortcutDispatcher;
 	private Window? hostWindow;
-	private System.Windows.Interop.HwndSource? hookedImmersiveExitSource;
-	private DispatcherTimer? immersiveExitHideTimer;
-	private DateTime immersiveExitProtectedUntilUtc = DateTime.MinValue;
+	private System.Windows.Interop.HwndSource? hookedImmersiveTitleBarSource;
+	private DispatcherTimer? immersiveTitleBarWatchdogTimer;
+	private DateTime immersiveTitleBarProtectedUntilUtc = DateTime.MinValue;
+	private DateTime? immersiveTitleBarOutsideSinceUtc;
+	private bool isAnimatingImmersiveTitleBarClose;
 
 	[StructLayout(LayoutKind.Sequential)]
 	private struct Win32Point {
@@ -76,8 +81,9 @@ public partial class E621MainView : UserControl {
 		EnsureTabOverview(viewModel);
 
 		MainRoot.SizeChanged += MainRoot_SizeChanged;
-		ImmersiveExitPopup.Opened += ImmersiveExitPopup_Opened;
-		ImmersiveExitPopup.Closed += ImmersiveExitPopup_Closed;
+		ImmersiveTitleBarPopup.CustomPopupPlacementCallback = PlaceImmersiveTitleBarPopup;
+		ImmersiveTitleBarPopup.Opened += ImmersiveTitleBarPopup_Opened;
+		ImmersiveTitleBarPopup.Closed += ImmersiveTitleBarPopup_Closed;
 		Loaded += E621MainView_Loaded;
 		Unloaded += E621MainView_Unloaded;
 	}
@@ -86,12 +92,15 @@ public partial class E621MainView : UserControl {
 		DetachHostWindow();
 		VideoDisplayer.ForwardedPointerActivity -= OnForwardedVideoPointerActivity;
 		VideoDisplayer.ForwardedPointerActivity += OnForwardedVideoPointerActivity;
+		VideoDisplayer.ForwardedTouchActivity -= OnForwardedVideoTouchActivity;
+		VideoDisplayer.ForwardedTouchActivity += OnForwardedVideoTouchActivity;
 		if (Window.GetWindow(this) is { } window) {
 			hostWindow = window;
 			hostWindow.Deactivated += HostWindow_Deactivated;
 			hostWindow.LocationChanged += HostWindow_LocationChanged;
 			hostWindow.PreviewMouseMove += HostWindow_PreviewMouseMove;
 			hostWindow.PreviewMouseDown += HostWindow_PreviewMouseDown;
+			hostWindow.PreviewStylusDown += HostWindow_PreviewStylusDown;
 			hostWindow.PreviewTouchDown += HostWindow_PreviewTouchDown;
 			if (hostWindow is WindowBase windowBase) {
 				windowBase.FullScreenChanged += HostWindow_FullScreenChanged;
@@ -106,18 +115,19 @@ public partial class E621MainView : UserControl {
 
 	private void E621MainView_Unloaded(object sender, RoutedEventArgs e) {
 		VideoDisplayer.ForwardedPointerActivity -= OnForwardedVideoPointerActivity;
-		HideImmersiveExitPopup();
-		DetachImmersiveExitNoActivateHook();
+		VideoDisplayer.ForwardedTouchActivity -= OnForwardedVideoTouchActivity;
+		HideImmersiveTitleBarImmediate();
+		DetachImmersiveTitleBarNoActivateHook();
 		DetachHostWindow();
 		EditTabTagsPopup.IsOpen = false;
 		shortcutDispatcher.Detach();
 	}
 
-	private void ImmersiveExitPopup_Opened(object? sender, EventArgs e) {
-		DetachImmersiveExitNoActivateHook();
-		if (PresentationSource.FromVisual(ImmersiveExitPopupBorder) is System.Windows.Interop.HwndSource { Handle: not 0, IsDisposed: false } source) {
-			hookedImmersiveExitSource = source;
-			hookedImmersiveExitSource.AddHook(ImmersiveExitPopupWndProc);
+	private void ImmersiveTitleBarPopup_Opened(object? sender, EventArgs e) {
+		DetachImmersiveTitleBarNoActivateHook();
+		if (PresentationSource.FromVisual(ImmersiveTitleBarBorder) is System.Windows.Interop.HwndSource { Handle: not 0, IsDisposed: false } source) {
+			hookedImmersiveTitleBarSource = source;
+			hookedImmersiveTitleBarSource.AddHook(ImmersiveTitleBarPopupWndProc);
 			nint exStyle = GetWindowLongAuto(source.Handle, GwlExStyle);
 			if (((long)exStyle & WsExNoActivate) == 0) {
 				SetWindowLongAuto(source.Handle, GwlExStyle, (nint)((long)exStyle | WsExNoActivate));
@@ -125,17 +135,21 @@ public partial class E621MainView : UserControl {
 		}
 	}
 
-	private void ImmersiveExitPopup_Closed(object? sender, EventArgs e) =>
-		DetachImmersiveExitNoActivateHook();
-
-	private void DetachImmersiveExitNoActivateHook() {
-		if (hookedImmersiveExitSource != null) {
-			hookedImmersiveExitSource.RemoveHook(ImmersiveExitPopupWndProc);
-			hookedImmersiveExitSource = null;
+	private void ImmersiveTitleBarPopup_Closed(object? sender, EventArgs e) {
+		DetachImmersiveTitleBarNoActivateHook();
+		if (DataContext is E621MainViewModel vm) {
+			vm.IsImmersiveTitleBarOpen = false;
 		}
 	}
 
-	private static nint ImmersiveExitPopupWndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled) {
+	private void DetachImmersiveTitleBarNoActivateHook() {
+		if (hookedImmersiveTitleBarSource != null) {
+			hookedImmersiveTitleBarSource.RemoveHook(ImmersiveTitleBarPopupWndProc);
+			hookedImmersiveTitleBarSource = null;
+		}
+	}
+
+	private static nint ImmersiveTitleBarPopupWndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled) {
 		if (msg == WmMouseActivate) {
 			handled = true;
 			return MaNoActivate;
@@ -149,6 +163,7 @@ public partial class E621MainView : UserControl {
 			hostWindow.LocationChanged -= HostWindow_LocationChanged;
 			hostWindow.PreviewMouseMove -= HostWindow_PreviewMouseMove;
 			hostWindow.PreviewMouseDown -= HostWindow_PreviewMouseDown;
+			hostWindow.PreviewStylusDown -= HostWindow_PreviewStylusDown;
 			hostWindow.PreviewTouchDown -= HostWindow_PreviewTouchDown;
 			if (hostWindow is WindowBase windowBase) {
 				windowBase.FullScreenChanged -= HostWindow_FullScreenChanged;
@@ -176,18 +191,18 @@ public partial class E621MainView : UserControl {
 			fallbackVm.IsImmersiveFullScreen = isImmersive;
 		}
 		if (!isImmersive) {
-			HideImmersiveExitPopup();
+			HideImmersiveTitleBarImmediate();
 		}
 	}
 
 	private void HostWindow_Deactivated(object? sender, EventArgs e) {
-		HideImmersiveExitPopup();
+		HideImmersiveTitleBarImmediate();
 		HostWindow_DismissEditTabPopup(sender, e);
 	}
 
 	private void HostWindow_LocationChanged(object? sender, EventArgs e) {
-		if (ImmersiveExitPopup.IsOpen) {
-			UpdateImmersiveExitPopupOffset();
+		if (ImmersiveTitleBarPopup.IsOpen) {
+			UpdateImmersiveTitleBarGeometry();
 		}
 		HostWindow_DismissEditTabPopup(sender, e);
 	}
@@ -446,8 +461,8 @@ public partial class E621MainView : UserControl {
 
 		if (e.PropertyName is nameof(E621MainViewModel.IsImmersiveFullScreen)
 			or nameof(E621MainViewModel.HasWindowModalOverlay)) {
-			if (!CanShowImmersiveExitPopup()) {
-				HideImmersiveExitPopup();
+			if (!CanShowImmersiveTitleBarPopup()) {
+				HideImmersiveTitleBarImmediate();
 			}
 		}
 
@@ -467,50 +482,88 @@ public partial class E621MainView : UserControl {
 	}
 
 	private void MainRoot_SizeChanged(object sender, SizeChangedEventArgs e) {
-		if (ImmersiveExitPopup.IsOpen) {
-			UpdateImmersiveExitPopupOffset();
+		if (ImmersiveTitleBarPopup.IsOpen) {
+			UpdateImmersiveTitleBarGeometry();
 		}
 	}
 
-	private bool CanShowImmersiveExitPopup() =>
+	private bool CanShowImmersiveTitleBarPopup() =>
 		DataContext is E621MainViewModel { IsImmersiveFullScreen: true, HasWindowModalOverlay: false }
+		&& !EditTabTagsPopup.IsOpen
 		&& MainRoot.IsVisible
 		&& MainRoot.ActualWidth >= 100
 		&& (hostWindow == null || (hostWindow.IsVisible && hostWindow.IsActive));
 
-	internal static bool IsPointInImmersiveExitHotzone(Point point, double containerWidth) =>
+	internal static bool IsPointInImmersiveTopTriggerZone(Point point, double containerWidth, bool isTouch = false) {
+		double maxTriggerY = isTouch ? ImmersiveTopTouchTriggerHeight : ImmersiveTopMouseTriggerHeight;
+		return containerWidth >= 100
+			&& point.X >= -4
+			&& point.X <= containerWidth + 4
+			&& point.Y >= -12
+			&& point.Y <= maxTriggerY;
+	}
+
+	internal static bool IsPointInImmersiveTitleBarKeepOpenZone(Point point, double containerWidth) =>
 		containerWidth >= 100
-		&& point.X >= Math.Max(0, containerWidth - ImmersiveExitHotzoneWidth)
-		&& point.X <= containerWidth + 8
-		&& point.Y >= -8
-		&& point.Y <= ImmersiveExitHotzoneHeight;
+		&& point.X >= -12
+		&& point.X <= containerWidth + 12
+		&& point.Y >= -16
+		&& point.Y <= ImmersiveTitleBarKeepOpenHeight;
 
 	private void HostWindow_PreviewMouseMove(object sender, MouseEventArgs e) =>
-		EvaluateScreenPointerForImmersiveExit(extendedDuration: false);
+		EvaluateScreenPointerForImmersiveTitleBar(isTouch: false);
 
 	private void HostWindow_PreviewMouseDown(object sender, MouseButtonEventArgs e) =>
-		EvaluateScreenPointerForImmersiveExit(extendedDuration: false);
+		EvaluateScreenPointerForImmersiveTitleBar(isTouch: e.StylusDevice != null);
+
+	private void HostWindow_PreviewStylusDown(object? sender, StylusDownEventArgs e) {
+		if (!CanShowImmersiveTitleBarPopup() || LeftHandNavigationHelper.FindOpenContextMenu() != null) {
+			return;
+		}
+		Point pt = e.GetPosition(MainRoot);
+		if (IsPointInImmersiveTopTriggerZone(pt, MainRoot.ActualWidth, isTouch: true)) {
+			immersiveTitleBarProtectedUntilUtc = DateTime.UtcNow.AddSeconds(3.5);
+			ShowImmersiveTitleBar();
+		}
+	}
 
 	private void HostWindow_PreviewTouchDown(object? sender, TouchEventArgs e) {
-		if (!CanShowImmersiveExitPopup()) {
+		if (!CanShowImmersiveTitleBarPopup() || LeftHandNavigationHelper.FindOpenContextMenu() != null) {
 			return;
 		}
 		Point pt = e.GetTouchPoint(MainRoot).Position;
-		if (IsPointInImmersiveExitHotzone(pt, MainRoot.ActualWidth)) {
-			immersiveExitProtectedUntilUtc = DateTime.UtcNow.AddSeconds(3.5);
-			ShowImmersiveExitPopup(TimeSpan.FromSeconds(3.5));
+		if (IsPointInImmersiveTopTriggerZone(pt, MainRoot.ActualWidth, isTouch: true)) {
+			immersiveTitleBarProtectedUntilUtc = DateTime.UtcNow.AddSeconds(3.5);
+			ShowImmersiveTitleBar();
 		}
 	}
 
 	private void OnForwardedVideoPointerActivity(Window targetWindow) {
 		if (ReferenceEquals(targetWindow, hostWindow)) {
-			EvaluateScreenPointerForImmersiveExit(extendedDuration: false);
+			EvaluateScreenPointerForImmersiveTitleBar(isTouch: false);
 		}
 	}
 
-	private void EvaluateScreenPointerForImmersiveExit(bool extendedDuration) {
-		if (!CanShowImmersiveExitPopup()) {
-			HideImmersiveExitPopup();
+	private void OnForwardedVideoTouchActivity(Window targetWindow, Point screenPoint) {
+		if (!ReferenceEquals(targetWindow, hostWindow)
+			|| !CanShowImmersiveTitleBarPopup()
+			|| LeftHandNavigationHelper.FindOpenContextMenu() != null
+			|| PresentationSource.FromVisual(MainRoot) == null) {
+			return;
+		}
+		Point localPt = MainRoot.PointFromScreen(screenPoint);
+		if (IsPointInImmersiveTopTriggerZone(localPt, MainRoot.ActualWidth, isTouch: true)) {
+			immersiveTitleBarProtectedUntilUtc = DateTime.UtcNow.AddSeconds(3.5);
+			ShowImmersiveTitleBar();
+		} else if (ImmersiveTitleBarPopup.IsOpen && IsPointInImmersiveTitleBarKeepOpenZone(localPt, MainRoot.ActualWidth)) {
+			immersiveTitleBarProtectedUntilUtc = DateTime.UtcNow.AddSeconds(3.5);
+			immersiveTitleBarOutsideSinceUtc = null;
+		}
+	}
+
+	private void EvaluateScreenPointerForImmersiveTitleBar(bool isTouch = false) {
+		if (!CanShowImmersiveTitleBarPopup()) {
+			HideImmersiveTitleBarImmediate();
 			return;
 		}
 		if (PresentationSource.FromVisual(MainRoot) == null || !GetCursorPos(out Win32Point screenPt)) {
@@ -518,68 +571,183 @@ public partial class E621MainView : UserControl {
 		}
 
 		Point localPt = MainRoot.PointFromScreen(new Point(screenPt.X, screenPt.Y));
-		if (IsPointInImmersiveExitHotzone(localPt, MainRoot.ActualWidth)) {
-			TimeSpan duration = extendedDuration ? TimeSpan.FromSeconds(3.5) : TimeSpan.FromMilliseconds(1800);
-			TimeSpan remainingProtected = immersiveExitProtectedUntilUtc - DateTime.UtcNow;
-			if (remainingProtected > duration) {
-				duration = remainingProtected;
+		if (!ImmersiveTitleBarPopup.IsOpen || isAnimatingImmersiveTitleBarClose) {
+			if (LeftHandNavigationHelper.FindOpenContextMenu() == null
+				&& IsPointInImmersiveTopTriggerZone(localPt, MainRoot.ActualWidth, isTouch)) {
+				if (isTouch) {
+					immersiveTitleBarProtectedUntilUtc = DateTime.UtcNow.AddSeconds(3.5);
+				}
+				ShowImmersiveTitleBar();
 			}
-			ShowImmersiveExitPopup(duration);
-		} else if (ImmersiveExitPopup.IsOpen && !ImmersiveExitPopupBorder.IsMouseOver && DateTime.UtcNow >= immersiveExitProtectedUntilUtc) {
-			StartImmersiveExitHideTimer(TimeSpan.FromMilliseconds(650));
-		}
-	}
-
-	internal void ShowImmersiveExitPopup(TimeSpan hideAfter) {
-		if (!CanShowImmersiveExitPopup()) {
 			return;
 		}
-		UpdateImmersiveExitPopupOffset();
-		ImmersiveExitPopup.IsOpen = true;
-		if (!ImmersiveExitPopupBorder.IsMouseOver) {
-			StartImmersiveExitHideTimer(hideAfter);
-		} else {
-			immersiveExitHideTimer?.Stop();
+
+		if (isTouch && IsPointInImmersiveTitleBarKeepOpenZone(localPt, MainRoot.ActualWidth)) {
+			immersiveTitleBarProtectedUntilUtc = DateTime.UtcNow.AddSeconds(3.5);
+		}
+
+		if (ImmersiveTitleBarBorder.IsMouseOver || IsPointInImmersiveTitleBarKeepOpenZone(localPt, MainRoot.ActualWidth)) {
+			immersiveTitleBarOutsideSinceUtc = null;
 		}
 	}
 
-	private void UpdateImmersiveExitPopupOffset() {
-		ImmersiveExitPopup.HorizontalOffset = Math.Max(0, MainRoot.ActualWidth - ImmersiveExitPopupRightInset);
-		ImmersiveExitPopup.VerticalOffset = ImmersiveExitPopupTopInset;
-	}
-
-	private void StartImmersiveExitHideTimer(TimeSpan delay) {
-		immersiveExitHideTimer ??= new DispatcherTimer();
-		immersiveExitHideTimer.Tick -= ImmersiveExitHideTimer_Tick;
-		immersiveExitHideTimer.Tick += ImmersiveExitHideTimer_Tick;
-		immersiveExitHideTimer.Interval = delay;
-		immersiveExitHideTimer.Stop();
-		immersiveExitHideTimer.Start();
-	}
-
-	private void ImmersiveExitHideTimer_Tick(object? sender, EventArgs e) {
-		immersiveExitHideTimer?.Stop();
-		if (ImmersiveExitPopupBorder.IsMouseOver && CanShowImmersiveExitPopup()) {
+	internal void ShowImmersiveTitleBar() {
+		if (!CanShowImmersiveTitleBarPopup()) {
 			return;
 		}
-		ImmersiveExitPopup.IsOpen = false;
+
+		immersiveTitleBarOutsideSinceUtc = null;
+		bool wasOpen = ImmersiveTitleBarPopup.IsOpen;
+		bool shouldAnimateDown = !wasOpen || isAnimatingImmersiveTitleBarClose;
+		isAnimatingImmersiveTitleBarClose = false;
+
+		UpdateImmersiveTitleBarGeometry();
+		if (!wasOpen) {
+			ImmersiveTitleBarSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+			ImmersiveTitleBarSlideTransform.Y = ImmersiveTitleBarHiddenOffsetY;
+			ImmersiveTitleBarPopup.IsOpen = true;
+		}
+
+		if (DataContext is E621MainViewModel vm) {
+			vm.IsImmersiveTitleBarOpen = true;
+		}
+
+		if (shouldAnimateDown) {
+			DoubleAnimation slideDown = new() {
+				To = 0,
+				Duration = TimeSpan.FromMilliseconds(160),
+				EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+			};
+			ImmersiveTitleBarSlideTransform.BeginAnimation(TranslateTransform.YProperty, slideDown);
+		}
+
+		StartImmersiveTitleBarWatchdog();
 	}
 
-	internal void HideImmersiveExitPopup() {
-		immersiveExitProtectedUntilUtc = DateTime.MinValue;
-		immersiveExitHideTimer?.Stop();
-		if (ImmersiveExitPopup.IsOpen) {
-			ImmersiveExitPopup.IsOpen = false;
+	internal static CustomPopupPlacement[] PlaceImmersiveTitleBarPopup(Size popupSize, Size targetSize, Point offset) => [
+		new CustomPopupPlacement(new Point(0, 0), PopupPrimaryAxis.None),
+	];
+
+	private void UpdateImmersiveTitleBarGeometry() {
+		ImmersiveTitleBarClipHost.Width = Math.Max(100, MainRoot.ActualWidth);
+		ImmersiveTitleBarPopup.HorizontalOffset = 0;
+		ImmersiveTitleBarPopup.VerticalOffset = 0;
+	}
+
+	private void StartImmersiveTitleBarWatchdog() {
+		if (immersiveTitleBarWatchdogTimer == null) {
+			immersiveTitleBarWatchdogTimer = new DispatcherTimer {
+				Interval = TimeSpan.FromMilliseconds(120),
+			};
+			immersiveTitleBarWatchdogTimer.Tick += ImmersiveTitleBarWatchdogTimer_Tick;
+		}
+		if (!immersiveTitleBarWatchdogTimer.IsEnabled) {
+			immersiveTitleBarWatchdogTimer.Start();
 		}
 	}
 
-	private void ImmersiveExitPopupBorder_MouseEnter(object sender, MouseEventArgs e) =>
-		immersiveExitHideTimer?.Stop();
-
-	private void ImmersiveExitPopupBorder_MouseLeave(object sender, MouseEventArgs e) {
-		if (ImmersiveExitPopup.IsOpen) {
-			StartImmersiveExitHideTimer(TimeSpan.FromMilliseconds(600));
+	private void ImmersiveTitleBarWatchdogTimer_Tick(object? sender, EventArgs e) {
+		if (!ImmersiveTitleBarPopup.IsOpen || !CanShowImmersiveTitleBarPopup()) {
+			HideImmersiveTitleBarImmediate();
+			return;
 		}
+
+		bool mousePressed = Mouse.LeftButton == MouseButtonState.Pressed;
+		bool protectedByTouch = DateTime.UtcNow < immersiveTitleBarProtectedUntilUtc;
+		bool inKeepOpenZone = ImmersiveTitleBarBorder.IsMouseOver;
+
+		if (!inKeepOpenZone
+			&& PresentationSource.FromVisual(MainRoot) != null
+			&& GetCursorPos(out Win32Point screenPt)) {
+			Point localPt = MainRoot.PointFromScreen(new Point(screenPt.X, screenPt.Y));
+			inKeepOpenZone = IsPointInImmersiveTitleBarKeepOpenZone(localPt, MainRoot.ActualWidth);
+		}
+
+		if (mousePressed || protectedByTouch || inKeepOpenZone) {
+			immersiveTitleBarOutsideSinceUtc = null;
+			if (isAnimatingImmersiveTitleBarClose) {
+				ShowImmersiveTitleBar();
+			}
+			return;
+		}
+
+		immersiveTitleBarOutsideSinceUtc ??= DateTime.UtcNow;
+		if (!isAnimatingImmersiveTitleBarClose
+			&& (DateTime.UtcNow - immersiveTitleBarOutsideSinceUtc.Value).TotalMilliseconds >= ImmersiveTitleBarHideDelayMs) {
+			BeginAnimateHideImmersiveTitleBar();
+		}
+	}
+
+	private void BeginAnimateHideImmersiveTitleBar() {
+		if (!ImmersiveTitleBarPopup.IsOpen || isAnimatingImmersiveTitleBarClose) {
+			return;
+		}
+
+		isAnimatingImmersiveTitleBarClose = true;
+		DoubleAnimation slideUp = new() {
+			To = ImmersiveTitleBarHiddenOffsetY,
+			Duration = TimeSpan.FromMilliseconds(130),
+			EasingFunction = new CubicEase { EasingMode = EasingMode.EaseIn },
+		};
+		slideUp.Completed += (_, _) => {
+			if (isAnimatingImmersiveTitleBarClose) {
+				HideImmersiveTitleBarImmediate();
+			}
+		};
+		ImmersiveTitleBarSlideTransform.BeginAnimation(TranslateTransform.YProperty, slideUp);
+	}
+
+	internal void HideImmersiveTitleBarImmediate() {
+		isAnimatingImmersiveTitleBarClose = false;
+		immersiveTitleBarOutsideSinceUtc = null;
+		immersiveTitleBarProtectedUntilUtc = DateTime.MinValue;
+		immersiveTitleBarWatchdogTimer?.Stop();
+		ImmersiveTitleBarSlideTransform.BeginAnimation(TranslateTransform.YProperty, null);
+		ImmersiveTitleBarSlideTransform.Y = ImmersiveTitleBarHiddenOffsetY;
+		if (ImmersiveTitleBarPopup.IsOpen) {
+			ImmersiveTitleBarPopup.IsOpen = false;
+		}
+		if (DataContext is E621MainViewModel vm && vm.IsImmersiveTitleBarOpen) {
+			vm.IsImmersiveTitleBarOpen = false;
+		}
+	}
+
+	private void ImmersiveTitleBarBorder_MouseEnter(object sender, MouseEventArgs e) {
+		immersiveTitleBarOutsideSinceUtc = null;
+		if (isAnimatingImmersiveTitleBarClose && CanShowImmersiveTitleBarPopup()) {
+			ShowImmersiveTitleBar();
+		}
+	}
+
+	private void ImmersiveTitleBarBorder_MouseLeave(object sender, MouseEventArgs e) {
+		if (ImmersiveTitleBarPopup.IsOpen && DateTime.UtcNow >= immersiveTitleBarProtectedUntilUtc) {
+			immersiveTitleBarOutsideSinceUtc ??= DateTime.UtcNow;
+		}
+	}
+
+	private void ImmersiveTitleBarBorder_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) {
+		if (e.ClickCount == 2
+			&& e.ChangedButton == MouseButton.Left
+			&& (e.OriginalSource as DependencyObject)?.FindVisualParent<ButtonBase>() == null
+			&& DataContext is E621MainViewModel vm) {
+			HideImmersiveTitleBarImmediate();
+			vm.ExitImmersiveFullscreen();
+			e.Handled = true;
+		}
+	}
+
+	private void ImmersiveMinimizeButton_Click(object sender, RoutedEventArgs e) {
+		HideImmersiveTitleBarImmediate();
+		Window? target = hostWindow ?? Window.GetWindow(this);
+		if (target != null) {
+			SystemCommands.MinimizeWindow(target);
+		}
+	}
+
+	private void ImmersiveCloseButton_Click(object sender, RoutedEventArgs e) {
+		HideImmersiveTitleBarImmediate();
+		Window? target = hostWindow ?? Window.GetWindow(this);
+		target?.Close();
 	}
 
 	private void EnsureTabOverview(E621MainViewModel viewModel) {

@@ -317,6 +317,7 @@
 			"StandardFullscreenMenu": "Standard Fullscreen",
 			"ImmersiveFullscreenMenu": "Immersive Fullscreen",
 			"ExitImmersiveFullscreen": "Exit Immersive Fullscreen",
+			"MinimizeWindow": "Minimize",
 			"DownloadsQueuedToast": "{0, plural, one {# post added to downloads} other {# posts added to downloads}}"
 		},
 		"TabSwitcher": {

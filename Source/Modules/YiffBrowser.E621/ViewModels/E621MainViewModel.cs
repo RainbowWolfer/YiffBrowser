@@ -296,6 +296,13 @@ internal partial class E621MainViewModel(
 	public ICommand ToggleShortcutCheatSheetCommand => toggleShortcutCheatSheetCommand ??= new DelegateCommand(() => IsShortcutCheatSheetVisible = !IsShortcutCheatSheetVisible);
 
 	internal PostTabItem? ActiveTab => TabSelectedIndex >= 0 && TabSelectedIndex < Tabs.Count ? Tabs[TabSelectedIndex] : null;
+	public PostTabItem? SelectedTab => ActiveTab;
+	public string ImmersiveWindowTitleText => $"{AppConfig.DisplayAppName} - {CurrentSiteDisplayName}";
+
+	public bool IsImmersiveTitleBarOpen {
+		get => GetProperty(() => IsImmersiveTitleBarOpen);
+		internal set => SetProperty(() => IsImmersiveTitleBarOpen, value);
+	}
 
 	internal void SelectNextTab() {
 		if (Tabs.Count <= 1) {
@@ -829,6 +836,7 @@ internal partial class E621MainViewModel(
 				EnsureGroupExpandedForTab(GetSelectedTab());
 			}
 
+			RaisePropertyChanged(() => SelectedTab);
 			ScheduleSessionSave();
 		}
 	}
@@ -883,6 +891,7 @@ internal partial class E621MainViewModel(
 		Volatile.Write(ref cachedSiteApiHost, E621API.GetApiHost(parameter.ModuleType));
 		ViewParameter = parameter;
 		RaisePropertyChanged(() => CurrentSiteDisplayName);
+		RaisePropertyChanged(() => ImmersiveWindowTitleText);
 
 		if (!languageSubscribed) {
 			languageSubscribed = true;
@@ -1045,6 +1054,7 @@ internal partial class E621MainViewModel(
 		BackToTabsCommand.RaiseCanExecuteChanged();
 		stepTabSwitcherCommand?.RaiseCanExecuteChanged();
 		RaisePropertyChanged(() => Tabs);
+		RaisePropertyChanged(() => SelectedTab);
 		SyncGroupLayoutAndSections(scheduleSave: false);
 		NotifyTabOverviewChanged();
 		ScheduleSessionSave();
@@ -1577,6 +1587,7 @@ internal partial class E621MainViewModel(
 
 		if (TabSelectedIndex == index) {
 			RaisePropertyChanged(() => TabSelectedIndex);
+			RaisePropertyChanged(() => SelectedTab);
 		} else {
 			TabSelectedIndex = index;
 		}

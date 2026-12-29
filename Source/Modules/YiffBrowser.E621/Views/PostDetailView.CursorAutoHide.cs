@@ -181,7 +181,8 @@ public partial class PostDetailView {
 		ViewModels.E621MainViewModel? mainVm = ViewModel.ParentViewModel?.TabItem.ParentViewModel;
 		bool hasOpenMenuOrOverlay = LeftHandNavigationHelper.FindOpenContextMenu() != null
 			|| mainVm?.HasWindowModalOverlay == true
-			|| mainVm?.IsEditTabTagsPopupOpen == true;
+			|| mainVm?.IsEditTabTagsPopupOpen == true
+			|| mainVm?.IsImmersiveTitleBarOpen == true;
 
 		ImageDisplayer? activeImage = LeftHandNavigationHelper.FindFirstVisibleDescendant<ImageDisplayer>(CenterMediaHost);
 		bool isOverInteractive = (activeImage?.IsPointerOverInteractiveOverlay() == true)
