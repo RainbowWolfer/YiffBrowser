@@ -6,6 +6,19 @@ using YiffBrowser.E621.Models.E621;
 namespace YiffBrowser.E621.Helpers;
 
 internal static class DownloadGroupingHelper {
+	private static readonly HashSet<string> IgnoredArtistMetaTags = new(StringComparer.OrdinalIgnoreCase) {
+		"conditional_dnp",
+		"avoid_posting",
+		"sound_warning",
+		"epilepsy_warning",
+		"third-party_edit",
+		"anonymous_artist",
+		"unknown_artist",
+		"unknown_artist_signature",
+	};
+
+	public static bool IsArtistMetaTag(string? tag) =>
+		!string.IsNullOrWhiteSpace(tag) && IgnoredArtistMetaTags.Contains(tag.Trim());
 
 	/// <summary>
 	/// Resolves an optional subdirectory under the download root based on settings.
@@ -16,7 +29,7 @@ internal static class DownloadGroupingHelper {
 		IEnumerable<string>? searchedTags,
 		E621Post post) {
 		if (settings.IsGroupByAuthorTagOnly) {
-			return FormatFolderName(GetAuthorTags(post), emptyFallback: "unknown");
+			return FormatFolderName(GetAuthorTags(post), emptyFallback: "unknown", filterArtistMeta: true);
 		}
 
 		if (settings.IsGroupBySearchedTags) {
@@ -51,15 +64,15 @@ internal static class DownloadGroupingHelper {
 		}
 	}
 
-	/// <summary>Author/director tags for file naming: blank-filtered, case-insensitive distinct, alphabetical.</summary>
+	/// <summary>Author/director tags for file naming: blank/meta-filtered, case-insensitive distinct, alphabetical.</summary>
 	public static IEnumerable<string> GetAuthorsForFileName(E621Post post) => GetAuthorTags(post)
-			.Where(t => t.IsNotBlank())
+			.Where(t => t.IsNotBlank() && !IsArtistMetaTag(t))
 			.Distinct(StringComparer.OrdinalIgnoreCase)
 			.OrderBy(t => t, StringComparer.OrdinalIgnoreCase);
 
-	private static string? FormatFolderName(IEnumerable<string>? tags, string? emptyFallback) {
+	private static string? FormatFolderName(IEnumerable<string>? tags, string? emptyFallback, bool filterArtistMeta = false) {
 		string[] parts = (tags ?? [])
-			.Where(t => t.IsNotBlank())
+			.Where(t => t.IsNotBlank() && (!filterArtistMeta || !IsArtistMetaTag(t)))
 			.Select(NameTemplateHandler.SanitizePathSegment)
 			.Where(t => t.IsNotBlank())
 			.Distinct(StringComparer.OrdinalIgnoreCase)

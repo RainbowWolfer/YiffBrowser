@@ -882,7 +882,7 @@
 				</TabItem>
 
 				<!-- ==================== DOWNLOAD ==================== -->
-				<TabItem>
+				<TabItem AutomationProperties.AutomationId="DownloadTab" AutomationProperties.Name="Download">
 					<TabItem.Header>
 						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="ArrowDownload_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_Tab}}"/>
 					</TabItem.Header>
@@ -980,7 +980,13 @@
 								</ItemsControl.ItemsPanel>
 								<ItemsControl.ItemTemplate>
 									<DataTemplate>
-										<Button Style="{StaticResource MacroChipButton}" Click="InsertFileNameMacro_Click" Content="{Binding}"/>
+										<Button Style="{StaticResource MacroChipButton}" Click="InsertFileNameMacro_Click" Content="{Binding}">
+											<Button.ContentTemplate>
+												<DataTemplate>
+													<TextBlock Text="{Binding}"/>
+												</DataTemplate>
+											</Button.ContentTemplate>
+										</Button>
 									</DataTemplate>
 								</ItemsControl.ItemTemplate>
 							</ItemsControl>
@@ -998,6 +1004,17 @@
 								FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 								Text="{loc:TrFmt Key={x:Static str:LocKeys.Settings_Download_PreviewFormat}, Arg0={Binding FileNameTemplatePreview}}"
 								Visibility="{Binding HasFileNameTemplateError, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+
+							<StackPanel Margin="0,12,0,0">
+								<CheckBox
+									AutomationProperties.AutomationId="ExportTagSidecarCheckBox"
+									Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_ExportTagSidecar_Title}}"
+									IsChecked="{Binding Model.ExportTagSidecar}"/>
+								<TextBlock
+									Style="{StaticResource RowHint}"
+									Margin="22,2,0,0"
+									Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_ExportTagSidecar_Hint}}"/>
+							</StackPanel>
 						</StackPanel>
 					</ScrollViewer>
 				</TabItem>

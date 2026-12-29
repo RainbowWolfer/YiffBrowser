@@ -6,6 +6,7 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Text;
 using System.Windows;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Enums;
@@ -68,6 +69,7 @@ public class DownloadItem : BindableBase {
 	public string? IndexMd5 { get; private set; }
 	public MediaCacheKey? CacheKey { get; }
 	public long ExpectedFileSize { get; }
+	public string? SidecarTextContent { get; }
 
 	public string FileSizeText {
 		get => GetProperty(() => FileSizeText);
@@ -181,7 +183,8 @@ public class DownloadItem : BindableBase {
 		string? indexItemId = null,
 		string? indexMd5 = null,
 		MediaCacheKey? cacheKey = null,
-		long expectedFileSize = 0) {
+		long expectedFileSize = 0,
+		string? sidecarTextContent = null) {
 		FileUrl = fileUrl;
 		DestinationPath = destinationPath;
 		FileName = Path.GetFileName(destinationPath);
@@ -193,6 +196,7 @@ public class DownloadItem : BindableBase {
 		IndexMd5 = indexMd5;
 		CacheKey = cacheKey;
 		ExpectedFileSize = Math.Max(0, expectedFileSize);
+		SidecarTextContent = sidecarTextContent;
 		this.httpClientProvider = httpClientProvider;
 		this.semaphore = semaphore;
 		CollisionBehavior = collisionBehavior;
@@ -340,6 +344,7 @@ public class DownloadItem : BindableBase {
 		IndexMd5 = IndexMd5,
 		CacheKey = CacheKey,
 		ExpectedFileSize = ExpectedFileSize,
+		SidecarTextContent = SidecarTextContent,
 		FinishedAt = FinishedAt,
 	};
 
@@ -657,7 +662,47 @@ public class DownloadItem : BindableBase {
 		}
 	}
 
+	private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+
+	public static string GetSidecarFilePath(string mediaDestinationPath) =>
+		Path.ChangeExtension(mediaDestinationPath, ".txt");
+
+	internal void TryWriteSidecarFile(bool overwriteExisting) {
+		if (string.IsNullOrWhiteSpace(SidecarTextContent) || string.IsNullOrWhiteSpace(DestinationPath)) {
+			return;
+		}
+
+		try {
+			string sidecarPath = GetSidecarFilePath(DestinationPath);
+			if (!overwriteExisting && File.Exists(sidecarPath)) {
+				return;
+			}
+
+			string? dir = Path.GetDirectoryName(sidecarPath);
+			if (!string.IsNullOrEmpty(dir)) {
+				Directory.CreateDirectory(dir);
+			}
+
+			string partial = $"{sidecarPath}.{Guid.NewGuid():N}.part";
+			try {
+				File.WriteAllText(partial, SidecarTextContent, Utf8NoBom);
+				File.Move(partial, sidecarPath, overwrite: true);
+			} catch {
+				try {
+					if (File.Exists(partial)) {
+						File.Delete(partial);
+					}
+				} catch {
+				}
+				throw;
+			}
+		} catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) {
+			Log.Warn(ex, "Failed to write tag sidecar for {Path}", DestinationPath);
+		}
+	}
+
 	private void MarkCompleted(string reasonKey, bool skipped) {
+		TryWriteSidecarFile(overwriteExisting: !skipped || CollisionBehavior == FileCollisionBehaviorType.Overwrite);
 		isSkippedCompletion = skipped;
 		statusKey = null;
 		completionReasonKey = reasonKey;

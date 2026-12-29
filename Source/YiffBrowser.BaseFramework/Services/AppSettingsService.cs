@@ -78,6 +78,8 @@ public class AppSettingsModel {
 
 	public string FileNameTemplate { get; set; } = "<id>";
 
+	public bool ExportTagSidecar { get; set; }
+
 	public PreviewQuality PreviewQuality { get; set; } = PreviewQuality.Sample;
 
 	public DetailPrefetchMode DetailPrefetchMode { get; set; } = DetailPrefetchMode.ImagesAndVideos;

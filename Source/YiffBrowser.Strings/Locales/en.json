@@ -1902,7 +1902,11 @@
 				"Hint": "Skip, overwrite, or rename on conflict."
 			},
 			"SectionFileNaming": "FILE NAMING",
-			"PreviewFormat": "Preview: {0}"
+			"PreviewFormat": "Preview: {0}",
+			"ExportTagSidecar": {
+				"Title": "Save .txt tag sidecar alongside downloads",
+				"Hint": "Writes categorized tags (artist:, character:, species:, rating:, etc., one per line) for local media managers."
+			}
 		},
 		"Storage": {
 			"Tab": "Storage",

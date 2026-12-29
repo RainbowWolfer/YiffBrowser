@@ -28,6 +28,7 @@ public class DownloadItemSnapshot {
 	public string? IndexMd5 { get; set; }
 	public MediaCacheKey? CacheKey { get; set; }
 	public long ExpectedFileSize { get; set; }
+	public string? SidecarTextContent { get; set; }
 
 	/// <summary>When the item finished (completed, failed, or canceled).</summary>
 	public DateTime? FinishedAt { get; set; }

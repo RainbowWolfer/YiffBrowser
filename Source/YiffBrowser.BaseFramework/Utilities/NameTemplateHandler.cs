@@ -12,7 +12,8 @@ public static partial class NameTemplateHandler {
 	// 忽略大小写的标签（针对文件本身的属性）
 	private static readonly string[] CaseInsensitiveTags =
 	[
-		"id", "site", "md5", "authors"
+		"id", "site", "md5", "authors",
+		"rating", "score", "pool", "width", "height", "created_date"
 	];
 
 	// 严格区分大小写的标签（针对日期和时间）
@@ -26,6 +27,8 @@ public static partial class NameTemplateHandler {
 	[
 		"_", " - ",
 		"<id>", "<site>", "<md5>", "<authors>",
+		"<rating>", "<score>", "<pool>",
+		"<width>", "<height>", "<created_date>",
 		"<yyyy>", "<yy>", "<MM>", "<dd>",
 		"<HH>", "<hh>", "<mm>", "<ss>", "<fff>", "<tt>", "<t>"
 	];
@@ -38,6 +41,9 @@ public static partial class NameTemplateHandler {
 		"<authors> - <id>",
 		"<site> - <id> - <authors>",
 		"<site>_<id>_<authors>",
+		"<site>_<id>_<rating>_<authors>",
+		"<id> - <authors> [<width>x<height>]",
+		"<created_date> - <id> - <authors>",
 		"<site>_<id>",
 		"<id>_<md5>",
 		"<yyyy>-<MM>-<dd> <id>"
@@ -139,18 +145,25 @@ public static partial class NameTemplateHandler {
 
 		string safeAuthors = SanitizeFilename(string.Join(", ", post.Authors));
 		string safeMd5 = SanitizeFilename(post.Md5);
+		string safeRating = SanitizeFilename(post.Rating);
+		string safePool = SanitizeFilename(post.Pool);
+		CultureInfo culture = CultureInfo.InvariantCulture;
+		DateTime createdDate = post.CreatedAt ?? DateTime.Now;
 
 		// 第一部分：实体属性（忽略大小写，支持 <ID> 或 <id>）
 		result = result.Replace("<site>", post.Site, StringComparison.OrdinalIgnoreCase);
 		result = result.Replace("<id>", post.Id, StringComparison.OrdinalIgnoreCase);
 		result = result.Replace("<md5>", safeMd5, StringComparison.OrdinalIgnoreCase);
 		result = result.Replace("<authors>", safeAuthors, StringComparison.OrdinalIgnoreCase);
+		result = result.Replace("<rating>", safeRating, StringComparison.OrdinalIgnoreCase);
+		result = result.Replace("<score>", post.Score.ToString(culture), StringComparison.OrdinalIgnoreCase);
+		result = result.Replace("<pool>", safePool, StringComparison.OrdinalIgnoreCase);
+		result = result.Replace("<width>", Math.Max(0, post.Width).ToString(culture), StringComparison.OrdinalIgnoreCase);
+		result = result.Replace("<height>", Math.Max(0, post.Height).ToString(culture), StringComparison.OrdinalIgnoreCase);
+		result = result.Replace("<created_date>", createdDate.ToString("yyyy-MM-dd", culture), StringComparison.OrdinalIgnoreCase);
 
 		// 第二部分：日期时间（严格区分大小写，StringComparison.Ordinal）
 		DateTime now = DateTime.Now;
-
-		// 建议引入 Globalization 来使用 InvariantCulture
-		CultureInfo culture = CultureInfo.InvariantCulture;
 
 		result = result.Replace("<yyyy>", now.ToString("yyyy", culture), StringComparison.Ordinal);
 		result = result.Replace("<yy>", now.ToString("yy", culture), StringComparison.Ordinal);
@@ -193,6 +206,12 @@ public static partial class NameTemplateHandler {
 		public string Md5 => "8f3a2c9e1b4d7a60c5e8f1a2b3c4d5e6";
 		public IEnumerable<string> Authors => ["zonkpunch", "ruaidri"];
 		public string Extension => "png";
+		public string Rating => "safe";
+		public int Score => 245;
+		public string Pool => "pool_1204";
+		public int Width => 2400;
+		public int Height => 1600;
+		public DateTime? CreatedAt => new DateTime(2025, 6, 21, 12, 0, 0, DateTimeKind.Utc);
 	}
 
 	[GeneratedRegex(@"<([^>]*)>")]

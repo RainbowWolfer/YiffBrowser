@@ -1902,7 +1902,11 @@
 				"Hint": "发生同名冲突时的处理策略：跳过、覆盖或自动重命名。"
 			},
 			"SectionFileNaming": "文件命名模板",
-			"PreviewFormat": "预览：{0}"
+			"PreviewFormat": "预览：{0}",
+			"ExportTagSidecar": {
+				"Title": "下载时同步保存同名 .txt 标签文件",
+				"Hint": "按每行一个标签导出分类前缀（artist:、character:、species:、rating: 等），便于 Hydrus 等本地图库导入。"
+			}
 		},
 		"Storage": {
 			"Tab": "存储与缓存",

@@ -318,10 +318,74 @@ internal sealed class E621PostDownloadable(E621Post post, string site, string? s
 	public string? IndexMd5 => post.File?.Md5;
 	public MediaCacheKey? CacheKey => E621MediaCacheKeys.For(post, E621MediaCacheKeys.File, post.File?.URL);
 	public long ExpectedFileSize => post.File?.Size ?? 0;
+	public string? SidecarTextContent => AppSettingsService.Instance?.Model?.ExportTagSidecar == true
+		? BuildTagSidecarText(post)
+		: null;
 
 	public string Site => site;
 	public string Id => post.ID.ToString();
 	public string Md5 => post.File?.Md5 ?? string.Empty;
 	public IEnumerable<string> Authors => DownloadGroupingHelper.GetAuthorsForFileName(post);
 	public string Extension => post.File?.Ext ?? string.Empty;
+	public string Rating => FormatRatingMacro(post.Rating);
+	public int Score => post.Score?.Total ?? 0;
+	public string Pool => post.Pools is { Count: > 0 } pools && pools[0] > 0 ? $"pool_{pools[0]}" : string.Empty;
+	public int Width => post.File?.Width ?? 0;
+	public int Height => post.File?.Height ?? 0;
+	public DateTime? CreatedAt => post.CreatedAt;
+
+	internal static string FormatRatingMacro(E621Rating rating) => rating switch {
+		E621Rating.Safe => "safe",
+		E621Rating.Questionable => "questionable",
+		E621Rating.Explicit => "explicit",
+		_ => "safe",
+	};
+
+	internal static string BuildTagSidecarText(E621Post? post) {
+		if (post == null) {
+			return string.Empty;
+		}
+
+		List<string> lines = [];
+		HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+
+		static void AppendCategory(List<string> target, HashSet<string> dedup, string? prefix, IEnumerable<string>? tags) {
+			if (tags == null) {
+				return;
+			}
+
+			foreach (string raw in tags) {
+				string tag = raw?.Trim() ?? string.Empty;
+				if (tag.Length == 0) {
+					continue;
+				}
+
+				string formatted = string.IsNullOrEmpty(prefix) ? tag : $"{prefix}:{tag}";
+				if (dedup.Add(formatted)) {
+					target.Add(formatted);
+				}
+			}
+		}
+
+		Tags? tagsObj = post.Tags;
+		if (tagsObj != null) {
+			AppendCategory(lines, seen, "artist", tagsObj.Artist);
+			AppendCategory(lines, seen, "artist", tagsObj.Director);
+			AppendCategory(lines, seen, "contributor", tagsObj.Contributor);
+			AppendCategory(lines, seen, "copyright", tagsObj.Copyright);
+			AppendCategory(lines, seen, "copyright", tagsObj.Franchise);
+			AppendCategory(lines, seen, "character", tagsObj.Character);
+			AppendCategory(lines, seen, "species", tagsObj.Species);
+			AppendCategory(lines, seen, "lore", tagsObj.Lore);
+			AppendCategory(lines, seen, null, tagsObj.General);
+			AppendCategory(lines, seen, "meta", tagsObj.Meta);
+		}
+
+		string ratingTag = $"rating:{FormatRatingMacro(post.Rating)}";
+		if (seen.Add(ratingTag)) {
+			lines.Add(ratingTag);
+		}
+
+		return string.Join(Environment.NewLine, lines);
+	}
 }

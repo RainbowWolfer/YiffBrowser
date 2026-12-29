@@ -156,7 +156,8 @@ internal class DownloadService(
 					snapshot.IndexItemId,
 					snapshot.IndexMd5,
 					snapshot.CacheKey,
-					snapshot.ExpectedFileSize);
+					snapshot.ExpectedFileSize,
+					snapshot.SidecarTextContent);
 				item.ApplyRestoredSnapshot(snapshot);
 				item.PropertyChanged += OnItemPropertyChanged;
 				item.Status.PropertyChanged += OnItemStatusPropertyChanged;
@@ -308,7 +309,8 @@ internal class DownloadService(
 					i.IndexItemId,
 					i.IndexMd5,
 					i.CacheKey,
-					i.ExpectedFileSize);
+					i.ExpectedFileSize,
+					i.SidecarTextContent);
 				item.PropertyChanged += OnItemPropertyChanged;
 				item.Status.PropertyChanged += OnItemStatusPropertyChanged;
 				item.RemoveRequested += OnItemRemoveRequested;

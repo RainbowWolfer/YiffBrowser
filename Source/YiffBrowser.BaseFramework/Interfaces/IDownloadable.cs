@@ -24,4 +24,7 @@ public interface IDownloadable {
 
 	/// <summary>Optional expected full byte length (0 when unknown).</summary>
 	long ExpectedFileSize => 0;
+
+	/// <summary>Optional UTF-8 text content written to a matching <c>.txt</c> sidecar file alongside the downloaded media.</summary>
+	string? SidecarTextContent => null;
 }

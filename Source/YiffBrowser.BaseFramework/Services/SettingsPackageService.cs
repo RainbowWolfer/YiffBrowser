@@ -377,13 +377,18 @@ public sealed class SettingsPackageService(
 		dst.IsGroupBySearchedTags = src.IsGroupBySearchedTags;
 		dst.IsGroupByAuthorTagOnly = src.IsGroupByAuthorTagOnly;
 		dst.FileNameTemplate = string.IsNullOrWhiteSpace(src.FileNameTemplate) ? "<id>" : src.FileNameTemplate;
+		dst.ExportTagSidecar = src.ExportTagSidecar;
 		dst.PreviewQuality = src.PreviewQuality;
+		dst.DetailPrefetchMode = Enum.IsDefined(typeof(Enums.DetailPrefetchMode), src.DetailPrefetchMode)
+			? src.DetailPrefetchMode
+			: Enums.DetailPrefetchMode.ImagesAndVideos;
 		dst.EnableMediaCache = src.EnableMediaCache;
 		dst.MediaCacheFolder = src.MediaCacheFolder ?? string.Empty;
 		dst.MediaCacheMaxBytes = src.MediaCacheMaxBytes;
 		dst.MediaMemoryLimitMegabytes = Math.Clamp(src.MediaMemoryLimitMegabytes, 0, MediaMemoryCache.MaxLimitMegabytes);
 		dst.GifAutoPlayType = src.GifAutoPlayType;
 		dst.BlacklistDisplayMode = src.BlacklistDisplayMode;
+		dst.ShowViewedPostBadge = src.ShowViewedPostBadge;
 		dst.SeparateTaskbarIcons = src.SeparateTaskbarIcons;
 		dst.ProxyMode = src.ProxyMode;
 		dst.ProxyHost = src.ProxyHost ?? "127.0.0.1";
