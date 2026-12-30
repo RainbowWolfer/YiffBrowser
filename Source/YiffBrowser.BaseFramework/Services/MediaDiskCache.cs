@@ -1,6 +1,7 @@
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using YiffBrowser.BaseFramework.Models;
 
 namespace YiffBrowser.BaseFramework.Services;
 
@@ -136,11 +137,33 @@ public static class MediaDiskCache {
 	/// Streams a download straight to the cache file. Used for video so the bytes are not also
 	/// held in a <see cref="MemoryStream"/>.
 	/// </summary>
-	public static async Task<string?> DownloadToFileAsync(
+	public static Task<string?> DownloadToFileAsync(
 		MediaCacheKey key,
 		Uri uri,
 		long expectedLength,
 		Action<int>? progress,
+		CancellationToken token = default,
+		MediaDownloadPriority priority = MediaDownloadPriority.Background,
+		TrafficCategory? category = null
+	) {
+		Action<MediaDownloadProgress>? adapter = progress == null
+			? null
+			: p => {
+				if (p.Stage == CacheLoadingStage.Downloading && p.TotalBytes > 0) {
+					progress(p.Percent);
+				}
+			};
+		return DownloadToFileDetailedAsync(key, uri, expectedLength, adapter, token, priority, category);
+	}
+
+	/// <summary>
+	/// Streams a download straight to the cache file while reporting queue, connect, and byte-level progress.
+	/// </summary>
+	public static async Task<string?> DownloadToFileDetailedAsync(
+		MediaCacheKey key,
+		Uri uri,
+		long expectedLength,
+		Action<MediaDownloadProgress>? progress,
 		CancellationToken token = default,
 		MediaDownloadPriority priority = MediaDownloadPriority.Background,
 		TrafficCategory? category = null
@@ -162,7 +185,7 @@ public static class MediaDiskCache {
 		string partial = NewPartialPath(path);
 		try {
 			TrafficCategory resolvedCategory = category ?? NetworkTrafficService.ResolveMediaCategory(key.Variant, uri);
-			await MediaDownloadService.DownloadToFileAsync(uri, partial, priority, progress, token, resolvedCategory).ConfigureAwait(false);
+			await MediaDownloadService.DownloadToFileDetailedAsync(uri, partial, priority, progress, token, resolvedCategory).ConfigureAwait(false);
 			FileInfo written = new(partial);
 			if (expectedLength > 0 && written.Length != expectedLength) {
 				throw new IOException($"Cached download is {written.Length} bytes, expected {expectedLength}.");

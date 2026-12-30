@@ -438,6 +438,7 @@ public partial class VideoDisplayer {
 				LoadingStatus.ErrorClose(LocalizationService.Instance.GetString(LocKeys.E621_Media_InvalidMediaUrl));
 				return;
 			}
+			videoCacheItem.AttachLocalFileResolver(E621MediaCacheKeys.CreateDownloadedFileResolver(ModuleType, post.ID));
 			openedVideos.Add(videoCacheItem);
 
 			// Subscribe BEFORE Initialize so fast synchronous/background completion cannot slip between calls.
@@ -476,11 +477,17 @@ public partial class VideoDisplayer {
 		} else if (args.HasError) {
 			LoadingStatus.Error(LocalizationService.Instance.Format(LocKeys.E621_Media_LoadingErrorFormat, args.Exception?.Message ?? string.Empty));
 		} else {
-			double progress = args.Progress / 100d;
-			long downloaded = (long)(fileSize * (args.Progress / 100d));
-			string downloadInfo = $"{downloaded.FileSizeToKB()} / {fileSize.FileSizeToKB()}";
+			long totalBytes = args.TotalBytes > 0 ? args.TotalBytes : fileSize;
+			double? progress = args.Stage == CacheLoadingStage.Downloading && totalBytes > 0
+				? (args.BytesReceived > 0
+					? Math.Clamp(args.BytesReceived / (double)totalBytes, 0.0, 1.0)
+					: args.Progress / 100d)
+				: null;
+			CacheLoadingModel displayModel = totalBytes > 0 && args.TotalBytes <= 0
+				? args with { TotalBytes = totalBytes }
+				: args;
 
-			LoadingStatus.SetProgress(progress, downloadInfo);
+			LoadingStatus.SetProgress(progress, displayModel.FormatStageText());
 		}
 	}
 

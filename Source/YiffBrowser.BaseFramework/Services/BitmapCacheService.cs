@@ -186,11 +186,25 @@ public class BitmapCacheItem(string? url) {
 	private int generation = 0;
 
 	private MediaCacheKey? cacheKey;
+	private Func<string?>? localFileResolver;
+	private long expectedLocalFileSize;
+	private bool skipExternalLocalFile;
 	private CancellationTokenSource? loadCts;
 
 	public void AttachKey(MediaCacheKey? key) {
 		if (key != null && cacheKey == null) {
 			cacheKey = key;
+		}
+	}
+
+	public void AttachLocalFileResolver(Func<string?>? resolver, long expectedFileSize = 0) {
+		if (resolver != null) {
+			lock (stateLock) {
+				localFileResolver = resolver;
+				if (expectedFileSize > 0) {
+					expectedLocalFileSize = expectedFileSize;
+				}
+			}
 		}
 	}
 
@@ -258,7 +272,7 @@ public class BitmapCacheItem(string? url) {
 		}
 
 		RaiseUpdated(new CacheLoadingModel(false, false, false, 0, null, CacheLoadingStage.Connecting, 0, 0));
-		_ = LoadAsync(Uri, startedGeneration, priority, token);
+		_ = Task.Run(() => LoadAsync(Uri, startedGeneration, priority, token));
 	}
 
 	/// <summary>
@@ -312,14 +326,60 @@ public class BitmapCacheItem(string? url) {
 		CancelAndDisposeCts(ctsToCancel);
 	}
 
+	private bool TryResolveValidExternalFile(out string resolvedPath) {
+		resolvedPath = string.Empty;
+
+		Func<string?>? resolver;
+		long expectedSize;
+		bool skip;
+		lock (stateLock) {
+			resolver = localFileResolver;
+			expectedSize = expectedLocalFileSize;
+			skip = skipExternalLocalFile;
+		}
+
+		if (skip || resolver == null) {
+			return false;
+		}
+
+		try {
+			string? candidate = resolver();
+			if (candidate.IsBlank()) {
+				return false;
+			}
+
+			FileInfo info = new(candidate);
+			if (!info.Exists || info.Length <= 0) {
+				return false;
+			}
+
+			if (expectedSize > 0 && info.Length != expectedSize) {
+				return false;
+			}
+
+			resolvedPath = info.FullName;
+			return true;
+		} catch {
+			return false;
+		}
+	}
+
 	private async Task LoadAsync(Uri uri, int startedGeneration, MediaDownloadPriority priority, CancellationToken token) {
+		bool retriedExternal = false;
 		bool retriedDisk = false;
 
 		while (true) {
+			bool fromExternal = false;
 			bool fromDisk = false;
 			try {
 				byte[] data;
-				if (!retriedDisk && cacheKey != null && MediaDiskCache.TryRead(cacheKey, out byte[] cached)) {
+				if (!retriedExternal && TryResolveValidExternalFile(out string externalPath)) {
+					ReportStage(startedGeneration, CacheLoadingStage.ReadingCache, 0, expectedLocalFileSize, 0, hasStarted: true);
+					data = await File.ReadAllBytesAsync(externalPath, token).ConfigureAwait(false);
+					fromExternal = true;
+					NetworkTrafficService.Instance.RecordCacheHit(data.Length);
+					ReportStage(startedGeneration, CacheLoadingStage.ReadingCache, data.Length, data.Length, 100, hasStarted: true);
+				} else if (!retriedDisk && cacheKey != null && MediaDiskCache.TryRead(cacheKey, out byte[] cached)) {
 					data = cached;
 					fromDisk = true;
 					NetworkTrafficService.Instance.RecordCacheHit(cached.Length);
@@ -390,6 +450,10 @@ public class BitmapCacheItem(string? url) {
 				return;
 			} catch (Exception ex) {
 				BitmapCacheService.Log?.Warn(ex, "Image cache load failed: {Url}", UrlString ?? "");
+				if (fromExternal && !retriedExternal) {
+					retriedExternal = true;
+					continue;
+				}
 				if (fromDisk && cacheKey != null && !retriedDisk) {
 					MediaDiskCache.Delete(cacheKey);
 					retriedDisk = true;
@@ -540,10 +604,11 @@ public class BitmapCacheItem(string? url) {
 		MediaMemoryCache.RemoveBitmap(UrlString);
 	}
 
-	public void Clear() {
+	public void Clear(bool bypassExternalLocalFile = false) {
 		CancellationTokenSource? ctsToCancel;
 		lock (stateLock) {
 			ctsToCancel = Clear_NoLock();
+			skipExternalLocalFile = bypassExternalLocalFile;
 		}
 		CancelAndDisposeCts(ctsToCancel);
 		MediaMemoryCache.RemoveBitmap(UrlString);

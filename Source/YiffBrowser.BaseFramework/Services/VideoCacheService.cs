@@ -127,8 +127,12 @@ public class VideoCacheItem(string? url, long fileSize) {
 	public bool HasCompleted { get; private set; } = false;
 	public bool IsLoading { get; private set; } = false;
 
-	/// <summary>Set when the bytes live in the disk cache. Prefer this over <see cref="CreateReadStream"/>.</summary>
+	/// <summary>Set when the bytes live on disk (either in the media cache or the user's Downloads folder). Prefer this over <see cref="CreateReadStream"/>.</summary>
 	public string? LocalPath { get; private set; }
+
+	/// <summary>True when <see cref="LocalPath"/> points to an external file (such as the user's Downloads folder) that must never be deleted by cache eviction or reload.</summary>
+	public bool IsExternalLocalFile { get; private set; }
+
 	private byte[]? memoryBytes;
 
 	internal bool HasMemoryPayload => memoryBytes != null;
@@ -141,14 +145,28 @@ public class VideoCacheItem(string? url, long fileSize) {
 
 	private readonly object stateLock = new();
 	private MediaCacheKey? cacheKey;
+	private Func<string?>? localFileResolver;
+	private bool skipExternalLocalFile;
 	private int generation;
 	private int lastProgress;
+	private long lastBytesReceived;
+	private long lastTotalBytes;
+	private CacheLoadingStage lastStage = CacheLoadingStage.Pending;
+	private long lastProgressReportTick;
 	private CancellationTokenSource? loadCts;
 	public long FileSize { get; } = fileSize;
 
 	public void AttachKey(MediaCacheKey? key) {
 		if (key != null && cacheKey == null) {
 			cacheKey = key;
+		}
+	}
+
+	public void AttachLocalFileResolver(Func<string?>? resolver) {
+		if (resolver != null) {
+			lock (stateLock) {
+				localFileResolver = resolver;
+			}
 		}
 	}
 
@@ -161,13 +179,15 @@ public class VideoCacheItem(string? url, long fileSize) {
 		CancellationToken token;
 		lock (stateLock) {
 			if (HasCompleted) {
-				Raise(new CacheLoadingModel(true, false, true, 100));
+				long total = lastTotalBytes > 0 ? lastTotalBytes : FileSize;
+				Raise(new CacheLoadingModel(true, false, true, 100, null, CacheLoadingStage.Completed, total, total));
 				return;
 			}
 
 			if (IsLoading) {
 				MediaDownloadService.RaisePriority(Uri, priority);
-				Raise(new CacheLoadingModel(true, false, false, lastProgress));
+				bool started = lastStage is CacheLoadingStage.Downloading or CacheLoadingStage.ReadingCache;
+				Raise(new CacheLoadingModel(started, false, false, lastProgress, null, lastStage, lastBytesReceived, lastTotalBytes));
 				return;
 			}
 
@@ -175,7 +195,100 @@ public class VideoCacheItem(string? url, long fileSize) {
 				Clear_NoLock();
 			}
 
+			IsLoading = true;
+			lastProgress = 0;
+			lastBytesReceived = 0;
+			lastTotalBytes = FileSize;
+			lastStage = CacheLoadingStage.Connecting;
+			lastProgressReportTick = 0;
+			loadCts?.Dispose();
+			loadCts = new CancellationTokenSource();
+			token = loadCts.Token;
+			startedGeneration = generation;
+		}
+
+		Raise(new CacheLoadingModel(false, false, false, 0, null, CacheLoadingStage.Connecting, 0, FileSize));
+		_ = Task.Run(() => LoadAsync(Uri, startedGeneration, priority, token));
+	}
+
+	private bool TryResolveValidExternalFile(out string resolvedPath, out long resolvedLength) {
+		resolvedPath = string.Empty;
+		resolvedLength = 0;
+
+		Func<string?>? resolver;
+		bool skip;
+		lock (stateLock) {
+			resolver = localFileResolver;
+			skip = skipExternalLocalFile;
+		}
+
+		if (skip || resolver == null) {
+			return false;
+		}
+
+		try {
+			string? candidate = resolver();
+			if (candidate.IsBlank()) {
+				return false;
+			}
+
+			FileInfo info = new(candidate);
+			if (!info.Exists || info.Length <= 0) {
+				return false;
+			}
+
+			if (FileSize > 0 && info.Length != FileSize) {
+				return false;
+			}
+
+			resolvedPath = info.FullName;
+			resolvedLength = info.Length;
+			return true;
+		} catch {
+			return false;
+		}
+	}
+
+	private async Task LoadAsync(Uri uri, int startedGeneration, MediaDownloadPriority priority, CancellationToken token) {
+		try {
+			token.ThrowIfCancellationRequested();
+
+			// 1. Prefer an already-downloaded file in the user's Downloads folder (zero network traffic, zero cache duplication).
+			if (TryResolveValidExternalFile(out string externalPath, out long externalLength)) {
+				if (Volatile.Read(ref generation) != startedGeneration) {
+					return;
+				}
+
+				NetworkTrafficService.Instance.RecordCacheHit(externalLength);
+				bool completed;
+				lock (stateLock) {
+					completed = startedGeneration == generation;
+					if (completed) {
+						LocalPath = externalPath;
+						IsExternalLocalFile = true;
+						IsLoading = false;
+						HasError = false;
+						HasCompleted = true;
+						lastProgress = 100;
+						lastBytesReceived = externalLength;
+						lastTotalBytes = externalLength;
+						lastStage = CacheLoadingStage.Completed;
+						loadCts?.Dispose();
+						loadCts = null;
+					}
+				}
+				if (completed) {
+					Raise(new CacheLoadingModel(true, false, true, 100, null, CacheLoadingStage.Completed, externalLength, externalLength));
+				}
+				return;
+			}
+
+			// 2. Next check MediaDiskCache off the UI thread.
 			if (cacheKey != null && MediaDiskCache.TryGetExistingFile(cacheKey, FileSize, out string existing)) {
+				if (Volatile.Read(ref generation) != startedGeneration) {
+					return;
+				}
+
 				long cachedBytes = FileSize;
 				if (cachedBytes <= 0) {
 					try {
@@ -184,66 +297,94 @@ public class VideoCacheItem(string? url, long fileSize) {
 					}
 				}
 				NetworkTrafficService.Instance.RecordCacheHit(cachedBytes);
-				LocalPath = existing;
-				IsLoading = false;
-				HasError = false;
-				HasCompleted = true;
-				lastProgress = 100;
-				Raise(new CacheLoadingModel(true, false, true, 100));
+				bool completed;
+				lock (stateLock) {
+					completed = startedGeneration == generation;
+					if (completed) {
+						LocalPath = existing;
+						IsExternalLocalFile = false;
+						IsLoading = false;
+						HasError = false;
+						HasCompleted = true;
+						lastProgress = 100;
+						lastBytesReceived = cachedBytes;
+						lastTotalBytes = cachedBytes;
+						lastStage = CacheLoadingStage.Completed;
+						loadCts?.Dispose();
+						loadCts = null;
+					}
+				}
+				if (completed) {
+					Raise(new CacheLoadingModel(true, false, true, 100, null, CacheLoadingStage.Completed, cachedBytes, cachedBytes));
+				}
 				return;
 			}
 
-			IsLoading = true;
-			lastProgress = 0;
-			loadCts?.Dispose();
-			loadCts = new CancellationTokenSource();
-			token = loadCts.Token;
-			startedGeneration = generation;
-		}
-
-		Raise(new CacheLoadingModel(false, false, false, 0));
-		_ = LoadAsync(Uri, startedGeneration, priority, token);
-	}
-
-	private async Task LoadAsync(Uri uri, int startedGeneration, MediaDownloadPriority priority, CancellationToken token) {
-		try {
+			// 3. Stream to MediaDiskCache when enabled, or into RAM otherwise, reporting stage + byte progress.
 			if (cacheKey != null && MediaDiskCache.IsEnabled) {
-				string? path = await MediaDiskCache.DownloadToFileAsync(cacheKey, uri, FileSize, OnProgress, token, priority, TrafficCategory.Videos).ConfigureAwait(false);
+				string? path = await MediaDiskCache.DownloadToFileDetailedAsync(
+					cacheKey,
+					uri,
+					FileSize,
+					p => OnDetailedProgress(startedGeneration, p),
+					token,
+					priority,
+					TrafficCategory.Videos).ConfigureAwait(false);
 				if (Volatile.Read(ref generation) != startedGeneration) {
 					return;
 				}
 
 				if (path != null) {
+					long finalSize = FileSize;
+					if (finalSize <= 0) {
+						try {
+							finalSize = new FileInfo(path).Length;
+						} catch {
+						}
+					}
 					bool completed;
 					lock (stateLock) {
 						completed = startedGeneration == generation;
 						if (completed) {
 							LocalPath = path;
+							IsExternalLocalFile = false;
 							IsLoading = false;
 							HasError = false;
 							HasCompleted = true;
 							lastProgress = 100;
+							lastBytesReceived = finalSize;
+							lastTotalBytes = finalSize;
+							lastStage = CacheLoadingStage.Completed;
 							loadCts?.Dispose();
 							loadCts = null;
 						}
 					}
 					if (completed) {
-						Raise(new CacheLoadingModel(true, false, true, 100));
+						Raise(new CacheLoadingModel(true, false, true, 100, null, CacheLoadingStage.Completed, finalSize, finalSize));
 					}
 					return;
 				}
 			}
 
-			byte[] data = await MediaDownloadService.DownloadAsync(uri, priority, OnProgress, token, TrafficCategory.Videos).ConfigureAwait(false);
+			byte[] data = await MediaDownloadService.DownloadDetailedAsync(
+				uri,
+				priority,
+				p => OnDetailedProgress(startedGeneration, p),
+				token,
+				TrafficCategory.Videos).ConfigureAwait(false);
 			bool memoryCompleted;
 			lock (stateLock) {
 				memoryCompleted = startedGeneration == generation;
 				if (memoryCompleted) {
 					memoryBytes = data;
+					IsExternalLocalFile = false;
 					IsLoading = false;
 					HasError = false;
 					HasCompleted = true;
 					lastProgress = 100;
+					lastBytesReceived = data.Length;
+					lastTotalBytes = data.Length;
+					lastStage = CacheLoadingStage.Completed;
 					loadCts?.Dispose();
 					loadCts = null;
 				}
@@ -252,12 +393,13 @@ public class VideoCacheItem(string? url, long fileSize) {
 				if (UrlString != null) {
 					MediaMemoryCache.NotifyVideoDecoded(UrlString, data.Length);
 				}
-				Raise(new CacheLoadingModel(true, false, true, 100));
+				Raise(new CacheLoadingModel(true, false, true, 100, null, CacheLoadingStage.Completed, data.Length, data.Length));
 			}
 		} catch (OperationCanceledException) when (token.IsCancellationRequested) {
 			lock (stateLock) {
 				if (startedGeneration == generation) {
 					IsLoading = false;
+					lastStage = CacheLoadingStage.Pending;
 					loadCts?.Dispose();
 					loadCts = null;
 				}
@@ -270,22 +412,48 @@ public class VideoCacheItem(string? url, long fileSize) {
 				if (shouldFail) {
 					IsLoading = false;
 					HasError = true;
+					lastStage = CacheLoadingStage.Error;
 					loadCts?.Dispose();
 					loadCts = null;
 				}
 			}
 			if (shouldFail) {
-				Raise(new CacheLoadingModel(true, true, false, 0, ex));
+				Raise(new CacheLoadingModel(true, true, false, 0, ex, CacheLoadingStage.Error, lastBytesReceived, lastTotalBytes));
 			}
 		}
 	}
 
-	private void OnProgress(int progress) {
-		if (progress < 100 && progress - lastProgress < 5) {
-			return;
+	private void OnDetailedProgress(int startedGeneration, MediaDownloadProgress p) {
+		long effectiveTotal = p.TotalBytes > 0 ? p.TotalBytes : FileSize;
+		int effectivePercent = effectiveTotal > 0
+			? Math.Clamp((int)(p.BytesReceived * 100 / effectiveTotal), 0, 100)
+			: p.Percent;
+
+		long nowTick = Environment.TickCount64;
+		lock (stateLock) {
+			if (startedGeneration != generation) {
+				return;
+			}
+
+			bool stageChanged = p.Stage != lastStage || (effectiveTotal > 0 && lastTotalBytes <= 0);
+			if (!stageChanged && p.Stage == CacheLoadingStage.Downloading) {
+				bool timeElapsed = lastProgressReportTick == 0 || (nowTick - lastProgressReportTick) >= 100;
+				bool percentAdvanced = effectiveTotal > 0 && effectivePercent > lastProgress;
+				bool bytesAdvanced = effectiveTotal <= 0 && (p.BytesReceived - lastBytesReceived) >= 64 * 1024;
+				if (!timeElapsed && !percentAdvanced && !bytesAdvanced && effectivePercent < 100) {
+					return;
+				}
+			}
+
+			lastStage = p.Stage;
+			lastBytesReceived = p.BytesReceived;
+			lastTotalBytes = effectiveTotal;
+			lastProgress = effectivePercent;
+			lastProgressReportTick = nowTick;
 		}
-		lastProgress = progress;
-		Raise(new CacheLoadingModel(true, false, false, progress));
+
+		bool hasStarted = p.Stage == CacheLoadingStage.Downloading;
+		Raise(new CacheLoadingModel(hasStarted, false, false, effectivePercent, null, p.Stage, p.BytesReceived, effectiveTotal));
 	}
 
 	private void Raise(CacheLoadingModel model) {
@@ -296,16 +464,31 @@ public class VideoCacheItem(string? url, long fileSize) {
 		handlers?.Invoke(this, model);
 	}
 
-	/// <summary>Drops the file so the next <see cref="Initialize"/> downloads it again.</summary>
+	/// <summary>
+	/// Drops the cached disk copy so the next <see cref="Initialize"/> downloads it again.
+	/// Never deletes files owned by the user's Downloads folder; instead bypasses the external
+	/// local file for subsequent retries on this item.
+	/// </summary>
 	public void DiscardDisk() {
-		if (cacheKey != null) {
+		bool wasExternal;
+		lock (stateLock) {
+			wasExternal = IsExternalLocalFile;
+		}
+
+		if (!wasExternal && cacheKey != null) {
 			MediaDiskCache.Delete(cacheKey);
 		}
+
 		Clear();
+		if (wasExternal) {
+			lock (stateLock) {
+				skipExternalLocalFile = true;
+			}
+		}
 	}
 
 	public void BackfillDisk() {
-		if (cacheKey == null || Uri == null || IsNull || !MediaDiskCache.IsEnabled) {
+		if (IsExternalLocalFile || cacheKey == null || Uri == null || IsNull || !MediaDiskCache.IsEnabled) {
 			return;
 		}
 
@@ -446,10 +629,15 @@ public class VideoCacheItem(string? url, long fileSize) {
 		loadCts = null;
 		memoryBytes = null;
 		LocalPath = null;
+		IsExternalLocalFile = false;
 		HasCompleted = false;
 		HasError = false;
 		IsLoading = false;
 		lastProgress = 0;
+		lastBytesReceived = 0;
+		lastTotalBytes = 0;
+		lastStage = CacheLoadingStage.Pending;
+		lastProgressReportTick = 0;
 		return oldCts;
 	}
 

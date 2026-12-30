@@ -164,6 +164,128 @@ public class PerformanceAsyncProgressTests {
 		Assert.Null(BitmapCacheService.TryGetDecodedBitmap("https://example.invalid/uncached-" + Guid.NewGuid().ToString("N") + ".png"));
 	}
 
+	[Fact]
+	public async Task VideoCacheItem_ReusesDownloadedLocalFile_AndDiscardDiskNeverDeletesIt() {
+		string tempDir = Path.Combine(Path.GetTempPath(), "YiffBrowser_VideoReuse_" + Guid.NewGuid().ToString("N"));
+		string downloadedFile = Path.Combine(tempDir, "post_12345.webm");
+		byte[] fakeVideo = [0x1A, 0x45, 0xDF, 0xA3, 0x01, 0x02, 0x03, 0x04];
+		try {
+			Directory.CreateDirectory(tempDir);
+			IOFile.WriteAllBytes(downloadedFile, fakeVideo);
+
+			string url = $"https://static1.e621.net/data/test/{Guid.NewGuid():N}.webm";
+			VideoCacheItem item = VideoCacheService.Get(url, fakeVideo.Length);
+			item.AttachLocalFileResolver(() => downloadedFile);
+
+			TaskCompletionSource<YiffBrowser.BaseFramework.Models.CacheLoadingModel> completedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			item.Updated += (_, args) => {
+				if (args.HasCompleted || args.HasError) {
+					completedTcs.TrySetResult(args);
+				}
+			};
+
+			item.Initialize(MediaDownloadPriority.Critical);
+			YiffBrowser.BaseFramework.Models.CacheLoadingModel result = await completedTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+			Assert.True(result.HasCompleted);
+			Assert.False(result.HasError);
+			Assert.Equal(Path.GetFullPath(downloadedFile), item.LocalPath);
+			Assert.True(item.IsExternalLocalFile);
+
+			// Reload / open error recovery must NEVER delete the user's downloaded file.
+			item.DiscardDisk();
+			Assert.True(IOFile.Exists(downloadedFile));
+			Assert.Null(item.LocalPath);
+			Assert.False(item.IsExternalLocalFile);
+		} finally {
+			if (Directory.Exists(tempDir)) {
+				Directory.Delete(tempDir, recursive: true);
+			}
+		}
+	}
+
+	[Fact]
+	public async Task BitmapCacheItem_ReusesDownloadedLocalImage_WithoutHttpAndPreservesFile() {
+		string tempDir = Path.Combine(Path.GetTempPath(), "YiffBrowser_ImgReuse_" + Guid.NewGuid().ToString("N"));
+		string downloadedPng = Path.Combine(tempDir, "post_999.png");
+		try {
+			Directory.CreateDirectory(tempDir);
+			byte[] bgra = new byte[4 * 4 * 4];
+			for (int i = 0; i < bgra.Length; i += 4) {
+				bgra[i] = 100;
+				bgra[i + 1] = 150;
+				bgra[i + 2] = 200;
+				bgra[i + 3] = 255;
+			}
+			BitmapSource bmp = BitmapSource.Create(4, 4, 96, 96, PixelFormats.Bgra32, null, bgra, 16);
+			bmp.Freeze();
+			PngBitmapEncoder encoder = new();
+			encoder.Frames.Add(BitmapFrame.Create(bmp));
+			using (FileStream fs = IOFile.Create(downloadedPng)) {
+				encoder.Save(fs);
+			}
+
+			long expectedSize = new FileInfo(downloadedPng).Length;
+			string url = $"https://static1.e621.net/data/test/{Guid.NewGuid():N}.png";
+			BitmapCacheItem item = BitmapCacheService.Get(url);
+			item.AttachLocalFileResolver(() => downloadedPng, expectedSize);
+
+			TaskCompletionSource<YiffBrowser.BaseFramework.Models.CacheLoadingModel> completedTcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			item.Updated += (_, args) => {
+				if (args.HasCompleted || args.HasError) {
+					completedTcs.TrySetResult(args);
+				}
+			};
+
+			item.Initialize(MediaDownloadPriority.Critical);
+			YiffBrowser.BaseFramework.Models.CacheLoadingModel result = await completedTcs.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+			Assert.True(result.HasCompleted);
+			Assert.False(result.HasError);
+			Assert.NotNull(item.Image);
+			Assert.Equal(4, item.Image!.PixelWidth);
+
+			item.Clear(bypassExternalLocalFile: true);
+			Assert.True(IOFile.Exists(downloadedPng));
+		} finally {
+			if (Directory.Exists(tempDir)) {
+				Directory.Delete(tempDir, recursive: true);
+			}
+		}
+	}
+
+	[Fact]
+	public void CreateDownloadedFileResolver_ResolvesPrimaryAndSisterE621E926Sites() {
+		FakeDownloadIndex index = new();
+		index.Register("e621.net", "424242", @"C:\Downloads\424242.webm");
+
+		Func<string?>? e621Resolver = E621MediaCacheKeys.CreateDownloadedFileResolver(YiffBrowser.E621.Enums.ModuleType.E621, 424242, index);
+		Func<string?>? e926Resolver = E621MediaCacheKeys.CreateDownloadedFileResolver(YiffBrowser.E621.Enums.ModuleType.E926, 424242, index);
+		Func<string?>? blepResolver = E621MediaCacheKeys.CreateDownloadedFileResolver(YiffBrowser.E621.Enums.ModuleType.BlepArt, 424242, index);
+
+		Assert.NotNull(e621Resolver);
+		Assert.NotNull(e926Resolver);
+		Assert.NotNull(blepResolver);
+		Assert.Equal(@"C:\Downloads\424242.webm", e621Resolver!());
+		Assert.Equal(@"C:\Downloads\424242.webm", e926Resolver!());
+		Assert.Null(blepResolver!());
+	}
+
+	private sealed class FakeDownloadIndex : IDownloadIndexService {
+		private readonly Dictionary<string, string> map = new(StringComparer.OrdinalIgnoreCase);
+
+		public event EventHandler? IndexChanged { add { } remove { } }
+		public string? CurrentRootFolder => @"C:\Downloads";
+
+		public void Register(string site, string itemId, string path) => map[$"{site}|{itemId}"] = path;
+
+		public void EnsureRoot(string? downloadRootFolder) { }
+		public bool IsDownloaded(string site, string itemId) => map.ContainsKey($"{site}|{itemId}");
+		public bool IsDownloaded(string site, string itemId, out string? absolutePath) => map.TryGetValue($"{site}|{itemId}", out absolutePath);
+		public void Upsert(string downloadRootFolder, string site, string itemId, string? md5, string absoluteFilePath) => Register(site, itemId, absoluteFilePath);
+		public void Dispose() { }
+	}
+
 	private sealed class ImmediateProgress<T>(Action<T> onReport) : IProgress<T> {
 		public void Report(T value) => onReport(value);
 	}

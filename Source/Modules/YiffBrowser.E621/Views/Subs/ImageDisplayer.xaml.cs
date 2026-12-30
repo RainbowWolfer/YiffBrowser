@@ -144,6 +144,9 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 	private static void OnModuleTypeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
 		ImageDisplayer displayer = (ImageDisplayer)d;
 		if (displayer.Post is { } post && post.GetFileType().IsImage()) {
+			displayer.file?.AttachLocalFileResolver(
+				E621MediaCacheKeys.CreateDownloadedFileResolver(displayer.ModuleType, post.ID),
+				displayer.fileSize);
 			displayer.ClearNotes();
 			_ = displayer.LoadNotesAsync(post);
 		}
@@ -527,6 +530,9 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		preview = GetCache(post, E621MediaCacheKeys.Preview, post.Preview?.URL);
 		sample = LoadSample ? GetCache(post, E621MediaCacheKeys.Sample, post.Sample?.URL) : null;
 		file = GetCache(post, E621MediaCacheKeys.File, post.File?.URL);
+		file?.AttachLocalFileResolver(
+			E621MediaCacheKeys.CreateDownloadedFileResolver(ModuleType, post.ID),
+			fileSize);
 
 		Bind();
 
@@ -688,7 +694,9 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 		} else {
 			long totalBytes = args.TotalBytes > 0 ? args.TotalBytes : fileSize;
 			double? progress = args.Stage == CacheLoadingStage.Downloading && totalBytes > 0
-				? args.Progress / 100d
+				? (args.BytesReceived > 0
+					? Math.Clamp(args.BytesReceived / (double)totalBytes, 0.0, 1.0)
+					: args.Progress / 100d)
 				: null;
 			CacheLoadingModel displayModel = totalBytes > 0 && args.TotalBytes <= 0
 				? args with { TotalBytes = totalBytes, BytesReceived = (long)(totalBytes * (args.Progress / 100d)) }
@@ -723,7 +731,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 	private DelegateCommand? reloadCommand;
 	public IDelegateCommand ReloadCommand => reloadCommand ??= new(Reload);
 	private void Reload() {
-		file?.Clear();
+		file?.Clear(bypassExternalLocalFile: true);
 		Update();
 	}
 

@@ -100,7 +100,7 @@ public static class MediaDownloadService {
 	public static Task DownloadToFileAsync(Uri uri, string destination, Action<int>? progress = null, CancellationToken token = default) => DownloadToFileAsync(uri, destination, MediaDownloadPriority.Background, progress, token);
 
 	/// <summary>Same gate and client as <see cref="DownloadAsync"/>, but writes straight to disk.</summary>
-	public static async Task DownloadToFileAsync(
+	public static Task DownloadToFileAsync(
 		Uri uri,
 		string destination,
 		MediaDownloadPriority priority,
@@ -108,7 +108,31 @@ public static class MediaDownloadService {
 		CancellationToken token = default,
 		TrafficCategory? category = null
 	) {
-		using IDisposable slot = await PriorityGate.AcquireAsync(uri, priority, token).ConfigureAwait(false);
+		Action<MediaDownloadProgress>? adapter = progress == null
+			? null
+			: p => {
+				if (p.Stage == CacheLoadingStage.Downloading && p.TotalBytes > 0) {
+					progress(p.Percent);
+				}
+			};
+		return DownloadToFileDetailedAsync(uri, destination, priority, adapter, token, category);
+	}
+
+	/// <summary>Streams straight to disk while reporting queue, connect, and byte-level download progress.</summary>
+	public static async Task DownloadToFileDetailedAsync(
+		Uri uri,
+		string destination,
+		MediaDownloadPriority priority,
+		Action<MediaDownloadProgress>? progress = null,
+		CancellationToken token = default,
+		TrafficCategory? category = null
+	) {
+		Task<IDisposable> slotTask = PriorityGate.AcquireAsync(uri, priority, token);
+		if (!slotTask.IsCompleted) {
+			progress?.Invoke(new MediaDownloadProgress(CacheLoadingStage.Queued, 0, 0, 0));
+		}
+		using IDisposable slot = await slotTask.ConfigureAwait(false);
+		progress?.Invoke(new MediaDownloadProgress(CacheLoadingStage.Connecting, 0, 0, 0));
 		await WriteToFileAsync(uri, destination, progress, token, category).ConfigureAwait(false);
 	}
 
@@ -160,7 +184,7 @@ public static class MediaDownloadService {
 		return buffer.ToArray();
 	}
 
-	private static async Task WriteToFileAsync(Uri uri, string destination, Action<int>? progress, CancellationToken token, TrafficCategory? category) {
+	private static async Task WriteToFileAsync(Uri uri, string destination, Action<MediaDownloadProgress>? progress, CancellationToken token, TrafficCategory? category) {
 		TrafficCategory resolvedCategory = category ?? NetworkTrafficService.ResolveMediaCategory(null, uri);
 		string site = NetworkTrafficService.ResolveSite(uri);
 		NetworkTrafficService.Instance.RecordRequest(resolvedCategory, uri);
@@ -176,6 +200,8 @@ public static class MediaDownloadService {
 		response.EnsureSuccessStatusCode();
 
 		long length = response.Content.Headers.ContentLength ?? 0;
+		progress?.Invoke(new MediaDownloadProgress(CacheLoadingStage.Downloading, 0, length, 0));
+
 		using Stream stream = await response.Content.ReadAsStreamAsync(token).ConfigureAwait(false);
 		await using FileStream file = new(destination, FileMode.Create, FileAccess.Write, FileShare.None);
 
@@ -188,8 +214,9 @@ public static class MediaDownloadService {
 				await file.WriteAsync(chunk.AsMemory(0, read), token).ConfigureAwait(false);
 				total += read;
 
-				if (progress != null && length > 0) {
-					progress(Math.Clamp((int)(total * 100 / length), 0, 100));
+				if (progress != null) {
+					int pct = length > 0 ? Math.Clamp((int)(total * 100 / length), 0, 100) : 0;
+					progress(new MediaDownloadProgress(CacheLoadingStage.Downloading, total, length, pct));
 				}
 			}
 		} finally {
