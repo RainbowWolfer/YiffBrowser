@@ -143,6 +143,18 @@
 					<Border Style="{StaticResource VerticalSeparator}"/>
 
 					<Button
+						x:Name="DownloadsLibraryRailButton"
+						AutomationProperties.AutomationId="DownloadsLibraryRailButton"
+						Style="{DynamicResource Button.Custom.Icon.Vertical}"
+						Width="32"
+						Height="32"
+						bf:ShortcutUI.ToolTipActionId="Global.OpenDownloadsLibrary"
+						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_DownloadsLibrary}}"
+						Command="{Binding OpenDownloadsLibraryCommand}">
+						<icons:IconView Icon="FolderOpen_Regular"/>
+					</Button>
+
+					<Button
 						Style="{DynamicResource Button.Custom.Icon.Vertical}"
 						Width="32"
 						Height="32"

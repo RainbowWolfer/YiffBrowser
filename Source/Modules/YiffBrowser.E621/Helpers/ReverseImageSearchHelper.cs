@@ -52,6 +52,9 @@ public static class ReverseImageSearchHelper {
 			if (!isVideoOrArchive && IsSearchableImageOrGifUrl(post.File?.URL)) {
 				return post.File!.URL;
 			}
+			if (IsStaticRasterUrl(post.RemoteFallbackImageUrl) || IsSearchableImageOrGifUrl(post.RemoteFallbackImageUrl)) {
+				return post.RemoteFallbackImageUrl;
+			}
 			return null;
 		}
 
@@ -66,6 +69,9 @@ public static class ReverseImageSearchHelper {
 		}
 		if (IsSearchableImageOrGifUrl(post.File?.URL)) {
 			return post.File!.URL;
+		}
+		if (IsStaticRasterUrl(post.RemoteFallbackImageUrl) || IsSearchableImageOrGifUrl(post.RemoteFallbackImageUrl)) {
+			return post.RemoteFallbackImageUrl;
 		}
 		return null;
 	}

@@ -190,6 +190,19 @@
 											<icons:IconView Foreground="{DynamicResource PrimaryTextBrush}" Icon="Delete_Regular"/>
 										</Button>
 
+										<Button x:Name="BrowseLibraryButton"
+											AutomationProperties.AutomationId="BrowseLibraryButton"
+											Height="28"
+											Padding="8,0"
+											Command="{Binding BrowseLibraryCommand}"
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_BrowseLibraryToolTip}}">
+											<c:HorizontalIconText
+												FontSize="12"
+												IconName="FolderOpen_Regular"
+												Spacing="5"
+												Text="{loc:Tr Key={x:Static str:LocKeys.Download_Actions_BrowseLibrary}}"/>
+										</Button>
+
 										<Button x:Name="OpenDownloadFolderButton"
 											AutomationProperties.AutomationId="OpenDownloadFolderButton"
 											Style="{StaticResource Button.Custom.Icon}"

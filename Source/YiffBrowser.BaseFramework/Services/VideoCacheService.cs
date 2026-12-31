@@ -253,6 +253,41 @@ public class VideoCacheItem(string? url, long fileSize) {
 		try {
 			token.ThrowIfCancellationRequested();
 
+			// 0. Direct file:// URI fast-path for local downloads library (zero RAM copy, zero network).
+			if (uri.IsFile) {
+				FileInfo localInfo = new(uri.LocalPath);
+				if (!localInfo.Exists || localInfo.Length <= 0) {
+					throw new FileNotFoundException("Local video file was not found.", uri.LocalPath);
+				}
+				if (Volatile.Read(ref generation) != startedGeneration) {
+					return;
+				}
+
+				long localBytes = localInfo.Length;
+				NetworkTrafficService.Instance.RecordCacheHit(localBytes);
+				bool localCompleted;
+				lock (stateLock) {
+					localCompleted = startedGeneration == generation;
+					if (localCompleted) {
+						LocalPath = localInfo.FullName;
+						IsExternalLocalFile = true;
+						IsLoading = false;
+						HasError = false;
+						HasCompleted = true;
+						lastProgress = 100;
+						lastBytesReceived = localBytes;
+						lastTotalBytes = localBytes;
+						lastStage = CacheLoadingStage.Completed;
+						loadCts?.Dispose();
+						loadCts = null;
+					}
+				}
+				if (localCompleted) {
+					Raise(new CacheLoadingModel(true, false, true, 100, null, CacheLoadingStage.Completed, localBytes, localBytes));
+				}
+				return;
+			}
+
 			// 1. Prefer an already-downloaded file in the user's Downloads folder (zero network traffic, zero cache duplication).
 			if (TryResolveValidExternalFile(out string externalPath, out long externalLength)) {
 				if (Volatile.Read(ref generation) != startedGeneration) {

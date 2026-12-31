@@ -400,11 +400,20 @@ internal partial class PostsViewModel {
 
 	internal bool TryResolveDownloadedFilePath(E621Post? post, out string? filePath) {
 		filePath = null;
-		if (post == null || post.ID <= 0) {
+		if (post == null) {
 			return false;
 		}
 
-		string site = E621API.GetHost(ModuleType);
+		if (post.IsLocalLibraryPost && !string.IsNullOrWhiteSpace(post.LocalFilePath) && System.IO.File.Exists(post.LocalFilePath)) {
+			filePath = post.LocalFilePath;
+			return true;
+		}
+
+		if (post.ID <= 0) {
+			return false;
+		}
+
+		string site = !string.IsNullOrWhiteSpace(post.LocalSiteHost) ? post.LocalSiteHost! : E621API.GetHost(ModuleType);
 		if (DownloadIndexService.IsDownloaded(site, post.ID.ToString(), out string? resolved)
 			&& !string.IsNullOrWhiteSpace(resolved)
 			&& System.IO.File.Exists(resolved)) {

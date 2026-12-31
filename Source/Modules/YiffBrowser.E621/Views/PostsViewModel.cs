@@ -242,6 +242,7 @@ internal partial class PostsViewModel(
 			RaisePropertyChanged(() => EmptyTip);
 			RaiseMaintenanceProperties();
 			RaiseCollectionHeader();
+			RefreshDownloadsLibraryLocalization();
 			if (lastCommonTagsPostCount > 0) {
 				CommonTagsSummary = LocalizationService.Instance.Format(LocKeys.E621_CommonTags_SummaryFormat, CommonTags.Count, lastCommonTagsPostCount);
 			}
@@ -266,6 +267,7 @@ internal partial class PostsViewModel(
 		AttachMainViewModel(postTabItem.ParentViewModel);
 
 		ModuleType = postTabItem.ViewParameter.ModuleType;
+		InitializeDownloadsTabDefaults();
 
 		activePaginationMode = PostsPaginationMode;
 		string? initialCursor = postTabItem.InitialPageCursor ?? postTabItem.RestoredSession?.PageCursor;
@@ -347,6 +349,8 @@ internal partial class PostsViewModel(
 	private void RaiseImmersiveMenuProperties() {
 		RaisePropertyChanged(() => IsImmersiveFullScreen);
 		RaisePropertyChanged(() => EffectiveCollectionHeaderVisible);
+		RaisePropertyChanged(() => EffectiveLibrarySidebarVisible);
+		RaisePropertyChanged(() => ShowLibraryBackfillBanner);
 		RaisePropertyChanged(() => ImmersiveFullscreenMenuIcon);
 		RaisePropertyChanged(() => ImmersiveFullscreenMenuHeader);
 	}
@@ -463,6 +467,7 @@ internal partial class PostsViewModel(
 		scheduledPageRefreshTimer?.Dispose();
 		scheduledPageRefreshTimer = null;
 		pendingScheduledRefresh = null;
+		DisposeDownloadsTabResources();
 		if (appendPageCts is { } aCts) {
 			appendPageCts = null;
 			aCts.Cancel();
@@ -497,6 +502,14 @@ internal partial class PostsViewModel(
 		AppSettingsDialog.ShowOKCancel(this, null);
 		if (DownloadConfig != null) {
 			DownloadConfig.AppSettingsDownloadFolder = appSettingsService.Model.DownloadFolderPath;
+		}
+		if (IsDownloadsTab) {
+			DownloadIndexService.EnsureRoot(appSettingsService.Model.DownloadFolderPath);
+			RaisePropertyChanged(() => HasConfiguredDownloadFolder);
+			RaisePropertyChanged(() => LibraryRootPathText);
+			scanAndSyncLibraryCommand?.RaiseCanExecuteChanged();
+			pruneMissingLibraryCommand?.RaiseCanExecuteChanged();
+			Refresh(reloadPageCount: false, resetScroll: true);
 		}
 	}
 }

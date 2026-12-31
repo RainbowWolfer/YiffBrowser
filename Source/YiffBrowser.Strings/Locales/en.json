@@ -129,6 +129,13 @@
 			"FileSizeDesc": "File size (largest first)",
 			"NewestFirst": "Newest first (ID)"
 		},
+		"LocalLibrarySortMode": {
+			"DownloadedNewest": "Downloaded (newest)",
+			"DownloadedOldest": "Downloaded (oldest)",
+			"PostIdDescending": "Post ID (newest)",
+			"FileSizeDescending": "File size (largest)",
+			"ScoreDescending": "Score (highest)"
+		},
 		"PreviewQuality": {
 			"Preview": "Preview",
 			"Sample": "Sample"
@@ -199,7 +206,8 @@
 			"Pool": "Pool",
 			"Relations": "Relations",
 			"Set": "Set",
-			"Collection": "Collection"
+			"Collection": "Collection",
+			"Downloads": "Local Downloads"
 		},
 		"RelationGraphOrientation": {
 			"TopDown": "Top-Down",
@@ -336,6 +344,7 @@
 			"SummaryRelations": "Tab #{0} · Relations Graph",
 			"SummaryCollection": "Tab #{0} · Collection · {1, plural, one {# post} other {# posts}}",
 			"SummaryPinned": "Tab #{0} · Pinned · {1, plural, one {# post} other {# posts}}",
+			"SummaryDownloads": "Tab #{0} · Local Downloads · Page {1} · {2, plural, one {# file} other {# files}}",
 			"SummarySearch": "Tab #{0} · Page {1} · {2, plural, one {# post} other {# posts}}",
 			"BlacklistedBadge": "Blacklisted",
 			"BlacklistedWithRuleFormat": "Blacklisted · {0}"
@@ -350,9 +359,49 @@
 			"CollectionsPanel": "Open Collections Panel",
 			"ViewedHistoryPanel": "Open Viewed Posts Panel",
 			"DownloadPanel": "Open Download Panel",
+			"DownloadsLibrary": "Open Local Downloads Library",
 			"SwitchTheme": "Switch Theme",
 			"User": "User",
 			"Settings": "Settings"
+		},
+		"DownloadsLibrary": {
+			"TabTitle": "Local Downloads",
+			"FoldersHeader": "Folders",
+			"AllFolders": "All Downloaded",
+			"RootFiles": "(Root Files)",
+			"ToggleFoldersToolTip": "Show or hide folder sidebar",
+			"SearchPlaceholder": "Search local tags (AST), post ID, or file name...",
+			"TransferQueueButton": "Queue",
+			"TransferQueueToolTip": "Open Download Transfer Queue",
+			"LibraryMenuButton": "Library",
+			"ShowAllSites": "Show files from all sites",
+			"ScanAndSync": "Scan & Sync Folder",
+			"PruneMissing": "Prune Missing Records",
+			"OpenRootFolder": "Open Download Folder",
+			"ConfigureFolderButton": "Configure Download Folder",
+			"NoFolderTitle": "No download folder configured",
+			"EmptyLibraryTitle": "No downloaded files indexed yet",
+			"NoMatchingFilesTitle": "No matching local files",
+			"ClearFilterButton": "Clear Filter",
+			"BackfillBannerFormat": "{0, plural, one {# downloaded file lacks offline tag metadata.} other {# downloaded files lack offline tag metadata.}}",
+			"BackfillBannerAction": "Scan & Backfill Tags",
+			"SyncStepScanning": "Scanning download folder...",
+			"SyncStepBackfillingFormat": "Backfilling tag metadata ({0}/{1})...",
+			"SyncStepThumbsFormat": "Generating offline thumbnails ({0}/{1})...",
+			"SyncCompletedToastFormat": "Library synced: +{0} new, {1} backfilled, {2} missing pruned",
+			"PrunedToastFormat": "{0, plural, one {Removed # missing record} other {Removed # missing records}}",
+			"NoMissingRecordsToast": "All indexed files exist on disk",
+			"SummaryFilteredFormat": "{0} / {1} files · {2}",
+			"SummaryTotalFormat": "{0, plural, one {# file} other {# files}} · {1}",
+			"RemoveFromIndex": "Remove from Library Index",
+			"RemovedFromIndexToastFormat": "{0, plural, one {Removed # item from library index} other {Removed # items from library index}}",
+			"MoveToRecycleBin": "Move File to Recycle Bin...",
+			"RecycleBinConfirmSingleFormat": "Move \"{0}\" to the Recycle Bin?",
+			"RecycleBinConfirmMultipleFormat": "Move {0} local files to the Recycle Bin?",
+			"RecycleBinConfirmAction": "Move to Recycle Bin",
+			"MovedToRecycleBinToastFormat": "{0, plural, one {Moved # file to Recycle Bin} other {Moved # files to Recycle Bin}}",
+			"RecycleBinFailedToast": "Could not move one or more files to the Recycle Bin",
+			"SearchTagOnline": "Search Tag Online in New Tab"
 		},
 		"StatusBar": {
 			"OpenDownloadsToolTip": "Open Download Manager",
@@ -1567,6 +1616,8 @@
 			"OpenFile": "Open File",
 			"OpenFolder": "Reveal in File Explorer",
 			"OpenDownloadFolder": "Open Download Folder",
+			"BrowseLibrary": "Browse Library",
+			"BrowseLibraryToolTip": "Open Local Downloads Library Tab",
 			"NoDownloadFolderConfigured": "No download folder is configured yet. Set a destination folder in Settings → Download first.",
 			"CopyUrl": "Copy Download URL",
 			"CopyFilePath": "Copy File Path",
@@ -1694,6 +1745,7 @@
 				"SwitchToLastTab": { "Title": "Switch to Last Tab", "Desc": "Jump directly to the last open tab." },
 				"TabOverview": { "Title": "Toggle Tab Overview", "Desc": "Switch between the active tab and Tab Overview." },
 				"OpenDownloads": { "Title": "Open Downloads", "Desc": "Open the download manager window." },
+				"OpenDownloadsLibrary": { "Title": "Open Local Downloads Library", "Desc": "Open or focus the local downloaded media library tab." },
 				"OpenSettings": { "Title": "Open Settings", "Desc": "Open the application settings dialog." },
 				"SwitchTheme": { "Title": "Switch Theme", "Desc": "Toggle between Dark and Light theme." },
 				"OpenTagsPanel": { "Title": "Tags Management Panel", "Desc": "Open and focus the Tags Management dock panel." },

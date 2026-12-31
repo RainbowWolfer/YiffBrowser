@@ -373,7 +373,16 @@ public class BitmapCacheItem(string? url) {
 			bool fromDisk = false;
 			try {
 				byte[] data;
-				if (!retriedExternal && TryResolveValidExternalFile(out string externalPath)) {
+				if (uri.IsFile) {
+					string localFilePath = uri.LocalPath;
+					if (!File.Exists(localFilePath)) {
+						throw new FileNotFoundException("Local media file was not found.", localFilePath);
+					}
+					ReportStage(startedGeneration, CacheLoadingStage.ReadingCache, 0, 0, 0, hasStarted: true);
+					data = await File.ReadAllBytesAsync(localFilePath, token).ConfigureAwait(false);
+					NetworkTrafficService.Instance.RecordCacheHit(data.Length);
+					ReportStage(startedGeneration, CacheLoadingStage.ReadingCache, data.Length, data.Length, 100, hasStarted: true);
+				} else if (!retriedExternal && TryResolveValidExternalFile(out string externalPath)) {
 					ReportStage(startedGeneration, CacheLoadingStage.ReadingCache, 0, expectedLocalFileSize, 0, hasStarted: true);
 					data = await File.ReadAllBytesAsync(externalPath, token).ConfigureAwait(false);
 					fromExternal = true;
@@ -405,11 +414,12 @@ public class BitmapCacheItem(string? url) {
 
 				BitmapImage? decodedImage = null;
 				GifImage? decodedGif = null;
-				if (IsGif) {
+				bool downscaleThumb = uri.IsFile && string.Equals(uri.Fragment, "#thumb", StringComparison.OrdinalIgnoreCase);
+				if (IsGif && !downscaleThumb) {
 					decodedGif = new GifImage(uri);
 					decodedGif.Load(data);
 				} else {
-					decodedImage = CreateFrozenImage(data);
+					decodedImage = CreateFrozenImage(data, downscaleThumb ? 360 : 0);
 				}
 
 				lock (stateLock) {
@@ -483,7 +493,7 @@ public class BitmapCacheItem(string? url) {
 	/// Decoded on the calling (background) thread and frozen, so it can be handed to the UI
 	/// thread afterwards.
 	/// </summary>
-	private static BitmapImage CreateFrozenImage(byte[] data) {
+	private static BitmapImage CreateFrozenImage(byte[] data, int decodePixelWidth = 0) {
 		using MemoryStream stream = new(data, writable: false);
 
 		BitmapImage image = new();
@@ -491,6 +501,9 @@ public class BitmapCacheItem(string? url) {
 		// OnLoad decodes right here so the stream can be released and the image frozen.
 		image.CacheOption = BitmapCacheOption.OnLoad;
 		image.StreamSource = stream;
+		if (decodePixelWidth > 0) {
+			image.DecodePixelWidth = decodePixelWidth;
+		}
 		image.EndInit();
 		image.Freeze();
 

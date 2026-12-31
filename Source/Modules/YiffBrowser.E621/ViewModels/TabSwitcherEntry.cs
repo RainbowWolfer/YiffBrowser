@@ -217,6 +217,7 @@ internal sealed class TabSwitcherEntry : BindableBase {
 		PostTabKind.Collection => Tab.CollectionId != null
 			? LocalizationService.Instance.Format(LocKeys.E621_TabSwitcher_SummaryCollection, TabNumber, Tab.Posts.Count)
 			: LocalizationService.Instance.Format(LocKeys.E621_TabSwitcher_SummaryPinned, TabNumber, Tab.Posts.Count),
+		PostTabKind.Downloads => LocalizationService.Instance.Format(LocKeys.E621_TabSwitcher_SummaryDownloads, TabNumber, Tab.CurrentPage, Tab.Posts.Count),
 		_ => LocalizationService.Instance.Format(LocKeys.E621_TabSwitcher_SummarySearch, TabNumber, Tab.CurrentPage, Tab.Posts.Count),
 	};
 
@@ -231,6 +232,7 @@ internal sealed class TabSwitcherEntry : BindableBase {
 					PostTabKind.Set => IconNameEnum.Tag_Regular,
 					PostTabKind.Relations => IconNameEnum.BranchForkHint_Regular,
 					PostTabKind.Collection => IconNameEnum.Bookmark_Regular,
+					PostTabKind.Downloads => IconNameEnum.FolderOpen_Regular,
 					_ => IconNameEnum.Search_Regular,
 				};
 

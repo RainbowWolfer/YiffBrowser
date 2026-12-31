@@ -160,6 +160,7 @@
 						<MenuItem Click="SearchWithoutTagNew_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_NewSearch}}"/>
 					</MenuItem>
 					<Separator/>
+					<MenuItem bf:IconExtension.Icon="Globe_Regular" Click="SearchTagOnline_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_DownloadsLibrary_SearchTagOnline}}"/>
 					<MenuItem bf:IconExtension.Icon="Globe_Regular" Click="OpenTagInBrowser_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_OpenInBrowser}}"/>
 					<MenuItem bf:IconExtension.Icon="Info_Regular" Click="ShowWiki_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_Wiki}}"/>
 					<Separator/>

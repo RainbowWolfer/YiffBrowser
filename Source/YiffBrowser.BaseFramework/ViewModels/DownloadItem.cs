@@ -73,6 +73,7 @@ public class DownloadItem : BindableBase {
 	public string? IndexSite { get; private set; }
 	public string? IndexItemId { get; private set; }
 	public string? IndexMd5 { get; private set; }
+	public DownloadedPostSnapshot? IndexMetadata { get; private set; }
 	public MediaCacheKey? CacheKey { get; }
 	public long ExpectedFileSize { get; }
 	public string? SidecarTextContent { get; }
@@ -190,7 +191,8 @@ public class DownloadItem : BindableBase {
 		string? indexMd5 = null,
 		MediaCacheKey? cacheKey = null,
 		long expectedFileSize = 0,
-		string? sidecarTextContent = null) {
+		string? sidecarTextContent = null,
+		DownloadedPostSnapshot? indexMetadata = null) {
 		FileUrl = fileUrl;
 		DestinationPath = destinationPath;
 		FileName = Path.GetFileName(destinationPath);
@@ -200,6 +202,7 @@ public class DownloadItem : BindableBase {
 		IndexSite = indexSite;
 		IndexItemId = indexItemId;
 		IndexMd5 = indexMd5;
+		IndexMetadata = indexMetadata;
 		CacheKey = cacheKey;
 		ExpectedFileSize = Math.Max(0, expectedFileSize);
 		SidecarTextContent = sidecarTextContent;
@@ -348,6 +351,7 @@ public class DownloadItem : BindableBase {
 		IndexSite = IndexSite,
 		IndexItemId = IndexItemId,
 		IndexMd5 = IndexMd5,
+		IndexMetadata = IndexMetadata,
 		CacheKey = CacheKey,
 		ExpectedFileSize = ExpectedFileSize,
 		SidecarTextContent = SidecarTextContent,

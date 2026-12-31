@@ -283,7 +283,7 @@ internal sealed class HiddenPostsService {
 	/// explicitly requested posts (local collections, relations graph, or direct <c>id:12345</c> lookup).
 	/// </summary>
 	public static bool ShouldBypassHiddenFilter(PostTabKind kind, IReadOnlyList<string>? tags) {
-		if (kind is PostTabKind.Collection or PostTabKind.Relations) {
+		if (kind is PostTabKind.Collection or PostTabKind.Relations or PostTabKind.Downloads) {
 			return true;
 		}
 

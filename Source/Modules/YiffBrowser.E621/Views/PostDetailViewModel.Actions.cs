@@ -178,6 +178,22 @@ internal partial class PostDetailViewModel {
 		}
 	}
 
+	public bool IsInLocalDownloadsTab => ParentViewModel?.IsDownloadsTab == true;
+
+	private DelegateCommand? removeCurrentFromLibraryIndexCommand;
+	public IDelegateCommand RemoveCurrentFromLibraryIndexCommand => removeCurrentFromLibraryIndexCommand ??= new(() => {
+		if (Post != null && ParentViewModel != null) {
+			ParentViewModel.RemoveFromLibraryIndexCommand.Execute(Post);
+		}
+	}, () => IsInLocalDownloadsTab && Post != null);
+
+	private DelegateCommand? moveCurrentToRecycleBinCommand;
+	public IDelegateCommand MoveCurrentToRecycleBinCommand => moveCurrentToRecycleBinCommand ??= new(() => {
+		if (Post != null && ParentViewModel != null) {
+			ParentViewModel.PromptMoveToRecycleBinCommand.Execute(Post);
+		}
+	}, () => IsInLocalDownloadsTab && Post != null);
+
 	public string ReloadPostToolTip => LocalizationService.Instance.GetString(
 		IsReloadingDetail ? LocKeys.E621_Detail_ReloadingPost : LocKeys.E621_Detail_ReloadPost);
 
@@ -204,6 +220,7 @@ internal partial class PostDetailViewModel {
 		IsReloadingDetail = true;
 
 		try {
+			using IDisposable priorityScope = YiffBrowser.BaseFramework.Services.NetCode.UseHighPriority(E621API.GetApiHost(postsVm.ModuleType));
 			E621Post? fresh = await E621API.GetAPI(postsVm.ModuleType).GetPostAsync(targetPost.ID, cts.Token);
 			if (cts.IsCancellationRequested || !ReferenceEquals(Post, targetPost)) {
 				return;
@@ -233,7 +250,36 @@ internal partial class PostDetailViewModel {
 	}
 
 	internal void ApplyFreshPostMetadata(E621Post targetPost, E621Post fresh, bool reloadDockTabs, bool reloadMedia) {
+		string? preservedLocalFileUrl = targetPost.IsLocalLibraryPost ? targetPost.File?.URL : null;
+		string? preservedLocalPreviewUrl = targetPost.IsLocalLibraryPost ? targetPost.Preview?.URL : null;
+		string? preservedLocalSampleUrl = targetPost.IsLocalLibraryPost ? targetPost.Sample?.URL : null;
+
 		targetPost.ApplyRefreshedFrom(fresh);
+
+		if (targetPost.IsLocalLibraryPost) {
+			if (targetPost.File != null && !string.IsNullOrWhiteSpace(preservedLocalFileUrl)) {
+				targetPost.File.URL = preservedLocalFileUrl;
+			}
+			if (targetPost.Preview != null && !string.IsNullOrWhiteSpace(preservedLocalPreviewUrl)) {
+				targetPost.Preview.URL = preservedLocalPreviewUrl;
+			}
+			if (targetPost.Sample != null && !string.IsNullOrWhiteSpace(preservedLocalSampleUrl)) {
+				targetPost.Sample.URL = preservedLocalSampleUrl;
+			}
+			targetPost.HasOfflineMetadata = true;
+			if (ParentViewModel != null
+				&& !string.IsNullOrWhiteSpace(targetPost.LocalSiteHost)
+				&& targetPost.ID > 0) {
+				_ = ParentViewModel.DownloadIndexService.UpdateMetadataBatch([
+					new YiffBrowser.BaseFramework.Services.DownloadMetadataUpdateEntry(
+						targetPost.LocalSiteHost,
+						targetPost.ID.ToString(),
+						DownloadedPostSnapshotMapper.ToSnapshot(fresh),
+						fresh.File?.Md5),
+				]);
+			}
+		}
+
 		RaisePropertyChanged(() => FileType);
 		RaisePropertyChanged(() => DisplayType);
 		RaisePropertyChanged(() => IsImageDisplay);

@@ -419,7 +419,18 @@
 										bf:IconExtension.Icon="ArrowDownload_Regular"
 										bf:ShortcutUI.ActionId="Detail.Download"
 										Command="{Binding DownloadPostCommand}"
-										Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickDownload}}"/>
+										Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickDownload}}"
+										Visibility="{Binding IsInLocalDownloadsTab, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+									<MenuItem
+										bf:IconExtension.Icon="Dismiss_Regular"
+										Command="{Binding RemoveCurrentFromLibraryIndexCommand}"
+										Header="{loc:Tr Key={x:Static str:LocKeys.E621_DownloadsLibrary_RemoveFromIndex}}"
+										Visibility="{Binding IsInLocalDownloadsTab, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+									<MenuItem
+										bf:IconExtension.Icon="Delete_Regular"
+										Command="{Binding MoveCurrentToRecycleBinCommand}"
+										Header="{loc:Tr Key={x:Static str:LocKeys.E621_DownloadsLibrary_MoveToRecycleBin}}"
+										Visibility="{Binding IsInLocalDownloadsTab, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 								</ContextMenu>
 							</Button.ContextMenu>
 							<bf:BoolContent Bool="{Binding IsCurrentPostDownloaded}">

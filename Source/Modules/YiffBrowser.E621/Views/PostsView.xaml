@@ -59,6 +59,8 @@
 		<wpf:CommandProxy x:Key="CopyPostImageCommand" Command="{Binding CopyPostImageCommand}"/>
 		<wpf:CommandProxy x:Key="ToggleExemptPostCommand" Command="{Binding ToggleExemptPostCommand}"/>
 		<wpf:CommandProxy x:Key="ToggleHidePostCommand" Command="{Binding ToggleHidePostCommand}"/>
+		<wpf:CommandProxy x:Key="RemoveFromLibraryIndexCommand" Command="{Binding RemoveFromLibraryIndexCommand}"/>
+		<wpf:CommandProxy x:Key="PromptMoveToRecycleBinCommand" Command="{Binding PromptMoveToRecycleBinCommand}"/>
 		<wpf:CommandProxy x:Key="ToggleImmersiveFullscreenCommand" Command="{Binding ToggleImmersiveFullscreenCommand}"/>
 		<wpf:CommandProxy x:Key="InspectPageHighlightRuleCommand" Command="{Binding InspectPageHighlightRuleCommand}"/>
 
@@ -78,6 +80,10 @@
 
 					<Border Visibility="{Binding CurrentHasPost, Converter={StaticResource Boolean2VisibilityReConverter}}">
 						<DockPanel>
+							<subs:DownloadsLibraryToolbarView
+								DockPanel.Dock="Top"
+								Visibility="{Binding IsDownloadsTab, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+
 							<Border
 								Padding="8,6"
 								BorderThickness="0,0,0,1"
@@ -357,7 +363,8 @@
 											Style="{StaticResource Button.Custom.Icon}"
 											Width="30"
 											Height="30"
-											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_Download}}">
+											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_Download}}"
+											Visibility="{Binding IsDownloadsTab, Converter={StaticResource Boolean2VisibilityReConverter}}">
 											<icons:IconView Icon="ArrowDownload_Regular"/>
 
 											<wpf:MenuButton.ContextMenu>
@@ -1035,6 +1042,10 @@
 								<ProgressBar Style="{StaticResource ProgressBarFlat}" Height="10" IsIndeterminate="{Binding TabItem.LoadingStatus.ShowLoading}"/>
 							</Border>
 
+							<subs:DownloadsLibrarySidebarView
+								DockPanel.Dock="Left"
+								Visibility="{Binding EffectiveLibrarySidebarVisible, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+
 							<Grid>
 								<c1:PostCardListBox x:Name="PostsListBox"
 									Padding="2"
@@ -1382,7 +1393,20 @@
 															Command="{StaticResource ToggleHidePostCommand}"
 															CommandParameter="{Binding}"
 															Header="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_HidePost}}"
-															Tag="HidePostMenuItem"/>
+															Tag="HidePostMenuItem"
+															Visibility="{Binding Source={StaticResource ViewModel}, Path=Data.IsDownloadsTab, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+														<MenuItem
+															bf:IconExtension.Icon="Dismiss_Regular"
+															Command="{StaticResource RemoveFromLibraryIndexCommand}"
+															CommandParameter="{Binding}"
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_DownloadsLibrary_RemoveFromIndex}}"
+															Visibility="{Binding Source={StaticResource ViewModel}, Path=Data.IsDownloadsTab, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+														<MenuItem
+															bf:IconExtension.Icon="Delete_Regular"
+															Command="{StaticResource PromptMoveToRecycleBinCommand}"
+															CommandParameter="{Binding}"
+															Header="{loc:Tr Key={x:Static str:LocKeys.E621_DownloadsLibrary_MoveToRecycleBin}}"
+															Visibility="{Binding Source={StaticResource ViewModel}, Path=Data.IsDownloadsTab, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
 														<Separator/>
 
@@ -1679,7 +1703,64 @@
 												TextWrapping="Wrap"/>
 										</StackPanel>
 
-										<StackPanel Visibility="{Binding IsCollectionTab, Converter={StaticResource Boolean2VisibilityReConverter}}">
+										<StackPanel Visibility="{Binding IsDownloadsTab, Converter={StaticResource Boolean2VisibilityConverter}}">
+											<icons:IconView
+												HorizontalAlignment="Center"
+												FontSize="28"
+												Foreground="{DynamicResource PrimaryBrush}"
+												Icon="FolderOpen_Regular"
+												Opacity="0.82"/>
+											<TextBlock
+												Margin="0,10,0,12"
+												HorizontalAlignment="Center"
+												FontSize="16"
+												FontWeight="SemiBold"
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_DownloadsLibrary_NoFolderTitle}}"
+												Visibility="{Binding HasConfiguredDownloadFolder, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+											<TextBlock
+												Margin="0,10,0,12"
+												HorizontalAlignment="Center"
+												FontSize="16"
+												FontWeight="SemiBold"
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_DownloadsLibrary_EmptyLibraryTitle}}"
+												Visibility="{Binding IsEmptyLibraryUnindexed, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+											<TextBlock
+												Margin="0,10,0,12"
+												HorizontalAlignment="Center"
+												FontSize="16"
+												FontWeight="SemiBold"
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_DownloadsLibrary_NoMatchingFilesTitle}}"
+												Visibility="{Binding IsEmptyLibraryFiltered, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+											<StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+												<Button
+													Style="{StaticResource ButtonPrimary}"
+													Height="30"
+													Padding="12,0"
+													Command="{Binding OpenSettingsCommand}"
+													Content="{loc:Tr Key={x:Static str:LocKeys.E621_DownloadsLibrary_ConfigureFolderButton}}"
+													Visibility="{Binding HasConfiguredDownloadFolder, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+												<Button
+													Style="{StaticResource ButtonPrimary}"
+													Height="30"
+													Padding="12,0"
+													Command="{Binding ScanAndSyncLibraryCommand}"
+													Visibility="{Binding IsEmptyLibraryUnindexed, Converter={StaticResource Boolean2VisibilityConverter}}">
+													<bf:HorizontalIconText
+														FontSize="12"
+														IconName="ArrowSync_Regular"
+														Spacing="6"
+														Text="{loc:Tr Key={x:Static str:LocKeys.E621_DownloadsLibrary_ScanAndSync}}"/>
+												</Button>
+												<Button
+													Height="30"
+													Padding="12,0"
+													Command="{Binding ClearLibraryFilterCommand}"
+													Content="{loc:Tr Key={x:Static str:LocKeys.E621_DownloadsLibrary_ClearFilterButton}}"
+													Visibility="{Binding IsEmptyLibraryFiltered, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+											</StackPanel>
+										</StackPanel>
+
+										<StackPanel Visibility="{Binding IsNotSpecialEmptyTab, Converter={StaticResource Boolean2VisibilityConverter}}">
 											<TextBlock
 												d:Text="(=・ω・=)"
 												HorizontalAlignment="Center"

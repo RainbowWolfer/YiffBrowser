@@ -1,4 +1,5 @@
-﻿using YiffBrowser.BaseFramework.Services;
+﻿using YiffBrowser.BaseFramework.Models;
+using YiffBrowser.BaseFramework.Services;
 
 namespace YiffBrowser.BaseFramework.Interfaces;
 
@@ -18,6 +19,9 @@ public interface IDownloadable {
 
 	/// <summary>Optional content hash for the download-folder index.</summary>
 	string? IndexMd5 => null;
+
+	/// <summary>Optional offline post metadata snapshot persisted into <c>.yiffbrowser/index.db</c>.</summary>
+	DownloadedPostSnapshot? IndexMetadata => null;
 
 	/// <summary>Optional disk/memory media cache key allowing instant completion without re-downloading.</summary>
 	MediaCacheKey? CacheKey => null;

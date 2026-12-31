@@ -590,8 +590,13 @@ internal partial class PostsViewModel {
 			int[] ids = !string.IsNullOrWhiteSpace(TabItem.CollectionId)
 				? (LocalCollectionService.Get(ModuleType).FindById(TabItem.CollectionId)?.PostIds.ToArray() ?? [])
 				: TabItem.PinnedPostIds.ToArray();
+			using IDisposable priorityScope = YiffBrowser.BaseFramework.Services.NetCode.UseHighPriority(TabItem.Api.GetApiHost());
 			E621Post[] slice = await FetchOrderedIdsSliceAsync(ids, page, pageLimit, token);
 			return (slice, slice.Length, null, null);
+		}
+		if (TabItem.Kind == PostTabKind.Downloads) {
+			E621Post[] localSlice = await FetchDownloadsLibrarySliceAsync(page, pageLimit, token);
+			return (localSlice, localSlice.Length, null, null);
 		}
 
 		string? pageCursor = SupportsCursorPagination && E621API.IsValidPageCursor(infiniteScrollNextCursor)
@@ -608,6 +613,7 @@ internal partial class PostsViewModel {
 			PageCursor = pageCursor,
 			PageLimit = pageLimit,
 		};
+		using IDisposable onlinePriority = YiffBrowser.BaseFramework.Services.NetCode.UseHighPriority(TabItem.Api.GetApiHost());
 		E621Post[] posts = await TabItem.Api.GetPostsByTagsAsync(parameters, token);
 		return (posts, parameters.RawFetchedCount, pageCursor, parameters.ResolvedNextCursor);
 	}

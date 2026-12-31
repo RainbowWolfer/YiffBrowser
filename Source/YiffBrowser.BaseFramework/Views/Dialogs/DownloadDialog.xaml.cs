@@ -82,6 +82,7 @@ internal class DownloadDialogViewModel(IDownloadService downloadService) : Dialo
 	public DelegateCommand PauseAllCommand => field ??= new DelegateCommand(PauseAll, () => HasPausableItems);
 	public DelegateCommand ResumeAllCommand => field ??= new DelegateCommand(ResumeAll, () => HasResumableItems);
 	public DelegateCommand OpenDownloadFolderCommand => field ??= new DelegateCommand(OpenDownloadFolder);
+	public DelegateCommand BrowseLibraryCommand => field ??= new DelegateCommand(() => DownloadService.RequestBrowseLibrary());
 
 	private void OpenDownloadFolder() {
 		string? folder = AppSettingsService.Instance?.Model.DownloadFolderPath;

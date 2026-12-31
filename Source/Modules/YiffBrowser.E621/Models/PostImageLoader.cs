@@ -28,7 +28,8 @@ public class PostImageLoader : IDisposable {
 
 	public PostImageLoader(E621Post post, bool subscribeImmediately = true) {
 		Preview = BitmapCacheService.Get(post.Preview?.URL, E621MediaCacheKeys.For(post, E621MediaCacheKeys.Preview, post.Preview?.URL));
-		Sample = BitmapCacheService.Get(post.Sample?.URL, E621MediaCacheKeys.For(post, E621MediaCacheKeys.Sample, post.Sample?.URL));
+		BitmapCacheItem resolvedSample = BitmapCacheService.Get(post.Sample?.URL, E621MediaCacheKeys.For(post, E621MediaCacheKeys.Sample, post.Sample?.URL));
+		Sample = ReferenceEquals(resolvedSample, Preview) ? BitmapCacheItem.Null : resolvedSample;
 
 		if (subscribeImmediately) {
 			EnsureSubscribed();
@@ -91,7 +92,7 @@ public class PostImageLoader : IDisposable {
 			if (!sampleAlreadyDone) {
 				RaiseImageChanged(sender);
 			}
-			if (LoadSample && !Sample.IsNull) {
+			if (LoadSample && !Sample.IsNull && !sampleAlreadyDone) {
 				Sample.Initialize(lastPriority);
 			}
 		} else if (args.HasError && LoadSample && !Sample.IsNull && !Sample.HasCompleted) {

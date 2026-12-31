@@ -95,6 +95,40 @@ public class E621Post : INotifyPropertyChanged {
 	[JsonProperty("duration")]
 	public string? Duration { get; set; }
 
+	#region Local Library Runtime Metadata
+
+	[JsonIgnore]
+	public bool IsLocalLibraryPost { get; set; }
+
+	[JsonIgnore]
+	public string? LocalRecordId { get; set; }
+
+	[JsonIgnore]
+	public string? LocalSiteHost { get; set; }
+
+	[JsonIgnore]
+	public string? LocalFilePath { get; set; }
+
+	[JsonIgnore]
+	public string? LocalSubFolder { get; set; }
+
+	[JsonIgnore]
+	public DateTime? LocalDownloadedAt { get; set; }
+
+	[JsonIgnore]
+	public bool HasOfflineMetadata { get; set; }
+
+	[JsonIgnore]
+	public string? RemoteFallbackImageUrl { get; set; }
+
+	[JsonIgnore]
+	public string? SubscriptionSourceLabel { get; set; }
+
+	[JsonIgnore]
+	public bool IsSubscriptionUnseen { get; set; }
+
+	#endregion
+
 	#region Additional
 
 	public bool HasVotedUp => Vote > 0;
@@ -178,6 +212,9 @@ public class E621Post : INotifyPropertyChanged {
 	#endregion
 
 	public bool HasNoValidURLs() {
+		if (IsLocalLibraryPost) {
+			return File == null || !IsAbsoluteUrl(File.URL);
+		}
 		if (Preview == null || Sample == null || File == null) {
 			return true;
 		}

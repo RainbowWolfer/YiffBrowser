@@ -942,6 +942,7 @@ internal partial class E621MainViewModel(
 		if (!downloadFeedbackSubscribed) {
 			downloadFeedbackSubscribed = true;
 			DownloadService.DownloadsQueued += OnDownloadsQueued;
+			DownloadService.BrowseLibraryRequested += OnBrowseLibraryRequested;
 			IoC.EventAggregator.GetEvent<ProfileDataImportedEvent>().Subscribe(OnProfileDataImported);
 			if (ShortcutService.Instance is { } shortcutSvc) {
 				shortcutSvc.ShortcutsChanged += (_, _) => RaisePropertyChanged(() => PanicBlurResumeHint);
@@ -1128,6 +1129,7 @@ internal partial class E621MainViewModel(
 		PostTabKind.Relations when relationsRootPostId is int rid => PostTabItem.CreateRelations(this, rid),
 		PostTabKind.Collection when !string.IsNullOrWhiteSpace(collectionId) => PostTabItem.CreateLocalCollectionById(this, collectionId, customTitle, page),
 		PostTabKind.Collection when pinnedPostIds is { Length: > 0 } => PostTabItem.CreatePinnedPostIds(this, pinnedPostIds, customTitle, page),
+		PostTabKind.Downloads => PostTabItem.CreateDownloadsLibrary(this, page),
 		_ => CreateTabItem(tags ?? [], page, pageCursor),
 	};
 
@@ -1140,6 +1142,7 @@ internal partial class E621MainViewModel(
 			PostTabKind.Relations when item.RelationsRootPostId is int rid => PostTabItem.CreateRelations(this, rid),
 			PostTabKind.Collection when !string.IsNullOrWhiteSpace(item.CollectionId) => PostTabItem.CreateLocalCollectionById(this, item.CollectionId, item.Title, page),
 			PostTabKind.Collection => PostTabItem.CreatePinnedPostIds(this, item.PinnedPostIds, item.CustomTitle ?? item.Title, page),
+			PostTabKind.Downloads => PostTabItem.CreateDownloadsLibrary(this, page),
 			_ => CreateTabItem(item.Tags, page, pageCursor),
 		};
 	}
@@ -1712,6 +1715,57 @@ internal partial class E621MainViewModel(
 	public IDelegateCommand OpenDownloadCommand => openDownloadCommand ??= new(OpenDownload);
 	private void OpenDownload() => DownloadDialog.ShowDialog(this, null);
 
+	private DelegateCommand? openDownloadsLibraryCommand;
+	public IDelegateCommand OpenDownloadsLibraryCommand => openDownloadsLibraryCommand ??= new(() => OpenDownloadsLibraryTab(activate: true));
+
+	public void OpenDownloadsLibraryTab(bool activate = true) {
+		if (ViewParameter == null) {
+			return;
+		}
+
+		int existing = Tabs.ToList().FindIndex(static t => t.Kind == PostTabKind.Downloads);
+		if (existing >= 0) {
+			if (activate) {
+				if (IsTabOverviewVisible) {
+					IsTabsManageSelecting = false;
+					ShowTabsManage = false;
+				}
+				TabSelectedIndex = existing;
+			}
+			return;
+		}
+
+		PostTabItem item = PostTabItem.CreateDownloadsLibrary(this);
+		InsertTabAdjacent(
+			ActiveTab,
+			item,
+			activate,
+			backgroundToast: activate ? null : LocalizationService.Instance.Format(LocKeys.E621_Tabs_OpenedNamedBgToast, item.Title),
+			inheritGroup: false);
+	}
+
+	private void OnBrowseLibraryRequested(object? sender, EventArgs e) {
+		if (ViewParameter == null) {
+			return;
+		}
+
+		string? lastFocused = appProfileService.Model.LastFocusedModule;
+		string myModule = ViewParameter.ModuleType.ToString();
+		bool isTargetWindow = string.Equals(lastFocused, myModule, StringComparison.OrdinalIgnoreCase)
+			|| (string.IsNullOrWhiteSpace(lastFocused) && ViewParameter.ModuleType == ModuleType.E621);
+		if (!isTargetWindow) {
+			return;
+		}
+
+		OpenDownloadsLibraryTab(activate: true);
+		if (UserControl?.Object is { } uc && System.Windows.Window.GetWindow(uc) is { } win) {
+			if (win.WindowState == System.Windows.WindowState.Minimized) {
+				win.WindowState = System.Windows.WindowState.Normal;
+			}
+			_ = win.Activate();
+		}
+	}
+
 	public void Dispose() {
 		if (sessionFlushRegistered) {
 			sessionFlushRegistered = false;
@@ -1724,6 +1778,7 @@ internal partial class E621MainViewModel(
 		if (downloadFeedbackSubscribed) {
 			downloadFeedbackSubscribed = false;
 			DownloadService.DownloadsQueued -= OnDownloadsQueued;
+			DownloadService.BrowseLibraryRequested -= OnBrowseLibraryRequested;
 		}
 		if (holidayEventsSubscribed) {
 			holidayEventsSubscribed = false;

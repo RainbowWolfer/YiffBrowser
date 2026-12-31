@@ -25,6 +25,14 @@ public interface IDownloadService {
 	/// <summary>Raised on the UI thread after a batch is queued. Argument is the number of items added.</summary>
 	event EventHandler<int>? DownloadsQueued;
 
+	/// <summary>Raised when the user requests jumping from the transfer queue window to the Local Downloads library tab.</summary>
+	event EventHandler? BrowseLibraryRequested {
+		add { }
+		remove { }
+	}
+
+	void RequestBrowseLibrary() { }
+
 	void StartDownloads(IEnumerable<IDownloadable> items, string destinationFolder);
 	void ClearCompleted();
 	void ClearFailed();
@@ -116,6 +124,18 @@ internal class DownloadService(
 
 	public event EventHandler<int>? DownloadsQueued;
 
+	public event EventHandler? BrowseLibraryRequested;
+
+	public void RequestBrowseLibrary() {
+		void Raise() => BrowseLibraryRequested?.Invoke(this, EventArgs.Empty);
+
+		if (Application.Current?.Dispatcher is { } dispatcher && !dispatcher.CheckAccess()) {
+			_ = dispatcher.BeginInvoke(Raise);
+		} else {
+			Raise();
+		}
+	}
+
 	private void RaiseDownloadsQueued(int count) {
 		if (count <= 0) {
 			return;
@@ -157,7 +177,8 @@ internal class DownloadService(
 					snapshot.IndexMd5,
 					snapshot.CacheKey,
 					snapshot.ExpectedFileSize,
-					snapshot.SidecarTextContent);
+					snapshot.SidecarTextContent,
+					snapshot.IndexMetadata);
 				item.ApplyRestoredSnapshot(snapshot);
 				item.PropertyChanged += OnItemPropertyChanged;
 				item.Status.PropertyChanged += OnItemStatusPropertyChanged;
@@ -310,7 +331,8 @@ internal class DownloadService(
 					i.IndexMd5,
 					i.CacheKey,
 					i.ExpectedFileSize,
-					i.SidecarTextContent);
+					i.SidecarTextContent,
+					i.IndexMetadata);
 				item.PropertyChanged += OnItemPropertyChanged;
 				item.Status.PropertyChanged += OnItemStatusPropertyChanged;
 				item.RemoveRequested += OnItemRemoveRequested;
@@ -385,7 +407,20 @@ internal class DownloadService(
 				item.IndexSite,
 				item.IndexItemId,
 				item.IndexMd5,
-				item.DestinationPath);
+				item.DestinationPath,
+				item.IndexMetadata);
+
+			string rootFolder = item.IndexRootFolder;
+			string site = item.IndexSite;
+			string itemId = item.IndexItemId;
+			string destPath = item.DestinationPath;
+			string? previewUrl = item.PreviewUrl ?? item.IndexMetadata?.RemotePreviewUrl;
+			_ = Task.Run(async () => {
+				try {
+					await DownloadThumbnailHelper.EnsureThumbnailAsync(rootFolder, site, itemId, destPath, previewUrl).ConfigureAwait(false);
+				} catch {
+				}
+			});
 		} catch (Exception ex) {
 			System.Diagnostics.Debug.WriteLine($"Failed to index completed download: {ex.Message}");
 		}

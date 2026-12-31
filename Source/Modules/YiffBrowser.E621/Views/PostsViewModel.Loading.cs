@@ -176,6 +176,7 @@ internal partial class PostsViewModel {
 
 		IsLoadingPagination = true;
 		try {
+			using IDisposable priorityScope = NetCode.UseHighPriority(TabItem.Api.GetApiHost());
 			E621Paginator? r = await TabItem.Api.GetPaginatorAsync(tags, pageLimit, cts.Token);
 			if (!cts.IsCancellationRequested) {
 				UncappedMaxPage = r?.UncappedMaxPage ?? 0;
@@ -254,11 +255,16 @@ internal partial class PostsViewModel {
 			E621Post[] posts;
 
 			if (TabItem.Kind == PostTabKind.Pool && TabItem.PoolId is int poolId) {
+				using IDisposable priorityScope = NetCode.UseHighPriority(TabItem.Api.GetApiHost());
 				posts = await LoadPoolPageAsync(poolId, pageLimit, forceReload: reloadPageCount, token);
 			} else if (TabItem.Kind == PostTabKind.Set && TabItem.SetId is int setId) {
+				using IDisposable priorityScope = NetCode.UseHighPriority(TabItem.Api.GetApiHost());
 				posts = await LoadSetPageAsync(setId, pageLimit, forceReload: reloadPageCount, token);
 			} else if (TabItem.Kind == PostTabKind.Collection) {
+				using IDisposable priorityScope = NetCode.UseHighPriority(TabItem.Api.GetApiHost());
 				posts = await LoadCollectionPageAsync(pageLimit, forceReload: reloadPageCount, token);
+			} else if (TabItem.Kind == PostTabKind.Downloads) {
+				posts = await LoadDownloadsLibraryPageAsync(pageLimit, token);
 			} else {
 				string? requestCursor = TryGetPageCursor(requestPage);
 				if (requestPage > SiteMaxPage && requestCursor == null) {
@@ -272,6 +278,7 @@ internal partial class PostsViewModel {
 					PageCursor = requestCursor,
 					PageLimit = pageLimit,
 				};
+				using IDisposable priorityScope = NetCode.UseHighPriority(TabItem.Api.GetApiHost());
 				posts = await TabItem.Api.GetPostsByTagsAsync(requestParams, token);
 				if (disposed || token.IsCancellationRequested || !ReferenceEquals(paginationLoadingCts, cts)) {
 					return;
@@ -418,8 +425,18 @@ internal partial class PostsViewModel {
 		}
 
 		E621Post? target = TabItem.Posts.FirstOrDefault(p => p.ID == detailState.PostId);
-		if (target == null) {
+		if (target == null && IsDownloadsTab) {
+			string root = appSettingsService.Model.DownloadFolderPath;
+			if (!string.IsNullOrWhiteSpace(root)) {
+				DownloadedFileRecord? localRec = DownloadIndexService.GetRecordsSnapshot()
+					.FirstOrDefault(r => r.PostId == detailState.PostId);
+				if (localRec != null) {
+					target = DownloadedPostSnapshotMapper.ToLocalE621Post(localRec, root);
+				}
+			}
+		} else if (target == null) {
 			try {
+				using IDisposable priorityScope = NetCode.UseHighPriority(TabItem.Api.GetApiHost());
 				E621Post[] fetched = await TabItem.Api.GetPostsByIdsAsync([detailState.PostId], token);
 				token.ThrowIfCancellationRequested();
 				target = fetched.FirstOrDefault(p => p.ID == detailState.PostId && !p.HasNoValidURLs());

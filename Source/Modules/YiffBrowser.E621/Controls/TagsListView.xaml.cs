@@ -909,9 +909,26 @@ public partial class TagsListView : UserControl {
 		url.OpenInBrowser();
 	}
 
-	private void SearchTags(string[] tags) => GetMainViewModel()?.SearchSubmit(tags);
+	private void SearchTagOnline_Click(object sender, RoutedEventArgs e) {
+		if (GetContextTag(sender) is TagListItem item) {
+			GetMainViewModel()?.SearchSubmit([item.Text]);
+		}
+	}
 
-	private string[] GetCurrentTabTags() => GetDetailViewModel()?.ParentViewModel?.TabItem.Tags ?? [];
+	private void SearchTags(string[] tags) {
+		if (GetDetailViewModel()?.ParentViewModel is { IsDownloadsTab: true } localLibraryVm) {
+			localLibraryVm.ApplyLocalLibraryTagFilter(tags);
+			return;
+		}
+		GetMainViewModel()?.SearchSubmit(tags);
+	}
+
+	private string[] GetCurrentTabTags() {
+		if (GetDetailViewModel()?.ParentViewModel is { IsDownloadsTab: true } localLibraryVm) {
+			return TagMatcher.NormalizeExpressionTokens(localLibraryVm.LibrarySearchQuery);
+		}
+		return GetDetailViewModel()?.ParentViewModel?.TabItem.Tags ?? [];
+	}
 
 	private string[] MergeWithCurrentTags(string tag) {
 		string[] current = GetCurrentTabTags();

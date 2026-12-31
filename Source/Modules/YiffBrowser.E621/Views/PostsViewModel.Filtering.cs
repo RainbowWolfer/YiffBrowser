@@ -729,7 +729,12 @@ internal partial class PostsViewModel {
 	}
 
 	private void OnDownloadIndexChanged(object? sender, EventArgs e) {
-		void Refresh() => RefreshDownloadedBadges();
+		void Refresh() {
+			RefreshDownloadedBadges();
+			if (IsDownloadsTab) {
+				ScheduleLibraryIndexChangedRefresh();
+			}
+		}
 
 		Dispatcher? dispatcher = ResolveUiDispatcher();
 		if (dispatcher == null || dispatcher.CheckAccess()) {
@@ -745,6 +750,9 @@ internal partial class PostsViewModel {
 		if (post == null) {
 			return false;
 		}
+		if (post.IsLocalLibraryPost) {
+			return true;
+		}
 
 		string site = E621API.GetHost(ModuleType);
 		return DownloadIndexService.IsDownloaded(site, post.ID.ToString());
@@ -759,7 +767,8 @@ internal partial class PostsViewModel {
 		try {
 			string site = E621API.GetHost(ModuleType);
 			foreach (PostCardControl card in Items) {
-				card.IsDownloaded = DownloadIndexService.IsDownloaded(site, card.Post.ID.ToString());
+				card.IsDownloaded = card.Post.IsLocalLibraryPost
+					|| DownloadIndexService.IsDownloaded(site, card.Post.ID.ToString());
 			}
 
 			DownloadIndexVersion++;
