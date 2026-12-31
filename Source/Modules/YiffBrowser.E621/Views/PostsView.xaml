@@ -2334,9 +2334,10 @@
 						</bf:PaginationEx>
 
 						<hc:NumericUpDown
-							MinWidth="60"
+							MinWidth="84"
 							Minimum="1"
 							Maximum="{Binding JumpMaxPageDouble}"
+							PreviewKeyDown="PaginationInput_PreviewKeyDown"
 							Value="{Binding PaginationInputPage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
 						<Button x:Name="JumpPageButton"

@@ -631,6 +631,8 @@ internal partial class E621MainViewModel(
 
 	private DelegateCommand? toggleFullscreenCommand;
 	public ICommand ToggleFullscreenCommand => toggleFullscreenCommand ??= new DelegateCommand(ToggleFullscreen);
+	private string? lastFullscreenHintToastText;
+
 	private void ToggleFullscreen() {
 		if (UserControl?.Object is not { } uc || Window.GetWindow(uc) is not WindowBase window) {
 			return;
@@ -644,7 +646,20 @@ internal partial class E621MainViewModel(
 			string message = string.IsNullOrWhiteSpace(key)
 				? LocalizationService.Instance.GetString(LocKeys.E621_Main_EnteredFullscreenToast)
 				: LocalizationService.Instance.Format(LocKeys.E621_Main_ExitFullscreenHintToast, key);
+			lastFullscreenHintToastText = message;
 			ShowToast(message);
+		} else if (!window.IsFullScreen) {
+			DismissFullscreenHintToast();
+		}
+	}
+
+	private void DismissFullscreenHintToast() {
+		if (lastFullscreenHintToastText != null
+			&& ShowDownloadAddedToast
+			&& string.Equals(DownloadAddedToastText, lastFullscreenHintToastText, StringComparison.Ordinal)) {
+			downloadToastTimer?.Stop();
+			ShowDownloadAddedToast = false;
+			lastFullscreenHintToastText = null;
 		}
 	}
 
@@ -669,6 +684,7 @@ internal partial class E621MainViewModel(
 		if (window.IsImmersiveFullScreen) {
 			window.SetFullScreenMode(fullScreen: false, immersive: false);
 			SyncFullScreenState(window);
+			DismissFullscreenHintToast();
 		}
 	}
 

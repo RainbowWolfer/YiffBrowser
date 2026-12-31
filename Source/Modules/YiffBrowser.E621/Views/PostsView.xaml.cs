@@ -128,6 +128,13 @@ internal partial class PostsView : UserControl, IPostTabContent {
 		}
 	}
 
+	private void PaginationInput_PreviewKeyDown(object sender, KeyEventArgs e) {
+		if (e.Key == Key.Escape && PaginationPopup?.IsOpen == true) {
+			PaginationPopup.Hide();
+			e.Handled = true;
+		}
+	}
+
 	internal bool OpenQuickFilterPopup() {
 		if (QuickFilterPopup == null) {
 			return false;

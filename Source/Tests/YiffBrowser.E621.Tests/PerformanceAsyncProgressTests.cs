@@ -271,6 +271,16 @@ public class PerformanceAsyncProgressTests {
 		Assert.Null(blepResolver!());
 	}
 
+	[Fact]
+	public void PostsView_PaginationPopup_HasWideInputAndEscapeHandler() {
+		string xamlPath = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Modules", "YiffBrowser.E621", "Views", "PostsView.xaml");
+		string fullPath = Path.GetFullPath(xamlPath);
+		string xaml = IOFile.ReadAllText(fullPath);
+
+		Assert.Contains("MinWidth=\"84\"", xaml);
+		Assert.Contains("PreviewKeyDown=\"PaginationInput_PreviewKeyDown\"", xaml);
+	}
+
 	private sealed class FakeDownloadIndex : IDownloadIndexService {
 		private readonly Dictionary<string, string> map = new(StringComparer.OrdinalIgnoreCase);
 

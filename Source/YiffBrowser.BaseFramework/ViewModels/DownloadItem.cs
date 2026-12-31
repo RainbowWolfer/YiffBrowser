@@ -37,22 +37,28 @@ public class DownloadItem : BindableBase {
 
 	private HttpClient CurrentHttpClient => httpClientProvider();
 
-	private static void RunOnUi(Action action) {
-		Dispatcher? dispatcher = Application.Current?.Dispatcher;
-		if (dispatcher == null || dispatcher.CheckAccess()) {
-			action();
-		} else {
-			dispatcher.Invoke(action);
-		}
-	}
-
 	private static void PostToUi(Action action) {
 		Dispatcher? dispatcher = Application.Current?.Dispatcher;
-		if (dispatcher == null || dispatcher.CheckAccess()) {
+		if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished) {
+			return;
+		}
+		if (dispatcher.CheckAccess()) {
 			action();
 		} else {
 			_ = dispatcher.BeginInvoke(action);
 		}
+	}
+
+	private static Task RunOnUiAsync(Action action) {
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished) {
+			return Task.CompletedTask;
+		}
+		if (dispatcher.CheckAccess()) {
+			action();
+			return Task.CompletedTask;
+		}
+		return dispatcher.InvokeAsync(action).Task;
 	}
 
 	public string FileUrl { get; }
@@ -368,7 +374,7 @@ public class DownloadItem : BindableBase {
 
 		try {
 			// Stay Pending while queued for a slot; only flip to Downloading once transfer starts.
-			RunOnUi(() => {
+			PostToUi(() => {
 				State = DownloadItemState.Pending;
 				statusKey = LocKeys.Download_Status_WaitingForSlot;
 				Status.Initialize(LocalizationService.Instance.GetString(statusKey));
@@ -393,11 +399,11 @@ public class DownloadItem : BindableBase {
 			if (TryCompleteFromLocalCache(token, out long cachedBytes)) {
 				NetworkTrafficService.Instance?.RecordCacheHit(cachedBytes);
 				hasWrittenToDestination = false;
-				RunOnUi(() => MarkCompleted(LocKeys.Download_Status_DownloadedFromCache, skipped: false));
+				await RunOnUiAsync(() => MarkCompleted(LocKeys.Download_Status_DownloadedFromCache, skipped: false)).ConfigureAwait(false);
 				return;
 			}
 
-			RunOnUi(() => {
+			PostToUi(() => {
 				State = DownloadItemState.Downloading;
 				statusKey = isResume && existingLength > 0
 					? LocKeys.Download_Status_Resuming
@@ -438,7 +444,7 @@ public class DownloadItem : BindableBase {
 			} else if (requestRange && response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable) {
 				// 416: only treat as complete when sizes match exactly; an oversized file is corrupt/mismatched.
 				if (response.Content.Headers.ContentRange?.Length is long completeLength && existingLength == completeLength) {
-					RunOnUi(() => MarkCompleted(LocKeys.Download_Status_SkippedAlreadyComplete, skipped: true));
+					await RunOnUiAsync(() => MarkCompleted(LocKeys.Download_Status_SkippedAlreadyComplete, skipped: true)).ConfigureAwait(false);
 					return;
 				}
 
@@ -455,7 +461,7 @@ public class DownloadItem : BindableBase {
 					&& existingLength > 0
 					&& totalBytes is long remoteSize
 					&& existingLength == remoteSize) {
-					RunOnUi(() => MarkCompleted(LocKeys.Download_Status_SkippedSameSize, skipped: true));
+					await RunOnUiAsync(() => MarkCompleted(LocKeys.Download_Status_SkippedSameSize, skipped: true)).ConfigureAwait(false);
 					return;
 				}
 			}
@@ -487,13 +493,13 @@ public class DownloadItem : BindableBase {
 			}
 
 			hasWrittenToDestination = false;
-			RunOnUi(() => MarkCompleted(
+			await RunOnUiAsync(() => MarkCompleted(
 				startOffset > 0 ? LocKeys.Download_Status_DownloadedResumed : LocKeys.Download_Status_Downloaded,
-				skipped: false));
+				skipped: false)).ConfigureAwait(false);
 		} catch (OperationCanceledException) {
 			if (isCanceling) {
 				DeleteIncompleteFile();
-				RunOnUi(() => {
+				await RunOnUiAsync(() => {
 					statusKey = LocKeys.Download_Status_Canceled;
 					completionReasonKey = null;
 					isSkippedCompletion = false;
@@ -503,9 +509,9 @@ public class DownloadItem : BindableBase {
 					string canceledText = LocalizationService.Instance.GetString(statusKey);
 					Status.ErrorClose(canceledText, canceledText);
 					State = DownloadItemState.Canceled;
-				});
+				}).ConfigureAwait(false);
 			} else {
-				RunOnUi(() => {
+				await RunOnUiAsync(() => {
 					Status.SpeedText = "—";
 					Status.EtaText = "—";
 					Status.BytesPerSecond = 0;
@@ -521,16 +527,16 @@ public class DownloadItem : BindableBase {
 						Status.DownloadInfo = LocalizationService.Instance.GetString(statusKey);
 					}
 					State = DownloadItemState.Paused;
-				});
+				}).ConfigureAwait(false);
 			}
 		} catch (Exception ex) {
-			RunOnUi(() => {
+			await RunOnUiAsync(() => {
 				CompletionSummary = string.Empty;
 				CompletionReason = string.Empty;
 				FinishedAt = DateTime.Now;
 				Status.ErrorClose(ex.Message, ex.ToString());
 				State = DownloadItemState.Error;
-			});
+			}).ConfigureAwait(false);
 		} finally {
 			downloadStopwatch.Stop();
 			if (isSemaphoreAcquired) {
@@ -548,13 +554,13 @@ public class DownloadItem : BindableBase {
 
 		switch (CollisionBehavior) {
 			case FileCollisionBehaviorType.Skip:
-				RunOnUi(() => MarkCompleted(LocKeys.Download_Status_SkippedExists, skipped: true));
+				await RunOnUiAsync(() => MarkCompleted(LocKeys.Download_Status_SkippedExists, skipped: true)).ConfigureAwait(false);
 				return true;
 
 			case FileCollisionBehaviorType.SkipIfSameSize: {
 				if (ExpectedFileSize > 0) {
 					if (localLength == ExpectedFileSize) {
-						RunOnUi(() => MarkCompleted(LocKeys.Download_Status_SkippedSameSize, skipped: true));
+						await RunOnUiAsync(() => MarkCompleted(LocKeys.Download_Status_SkippedSameSize, skipped: true)).ConfigureAwait(false);
 						return true;
 					}
 
@@ -565,7 +571,7 @@ public class DownloadItem : BindableBase {
 				long? remoteSize = await TryGetRemoteContentLengthAsync(token).ConfigureAwait(false);
 				if (remoteSize is long size) {
 					if (localLength == size) {
-						RunOnUi(() => MarkCompleted(LocKeys.Download_Status_SkippedSameSize, skipped: true));
+						await RunOnUiAsync(() => MarkCompleted(LocKeys.Download_Status_SkippedSameSize, skipped: true)).ConfigureAwait(false);
 						return true;
 					}
 
@@ -582,7 +588,7 @@ public class DownloadItem : BindableBase {
 				return false;
 
 			case FileCollisionBehaviorType.AutoRename:
-				RunOnUi(ApplyUniqueDestinationPath);
+				await RunOnUiAsync(ApplyUniqueDestinationPath).ConfigureAwait(false);
 				return false;
 
 			default:
