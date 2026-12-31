@@ -3,6 +3,7 @@ using RW.Base.WPF.DependencyInjections;
 using RW.Base.WPF.Services;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Helpers;
+using YiffBrowser.BaseFramework.Models;
 
 namespace YiffBrowser.BaseFramework.Services;
 
@@ -87,6 +88,9 @@ public class AppProfileModel {
 
 	/// <summary>Per-module recently viewed post history (bounded LRU per site).</summary>
 	public List<ModuleViewedPostsState> ModuleViewedPosts { get; set; } = [];
+
+	/// <summary>Per-module tag/query/pool subscriptions, 1-level groups, unseen IDs, and recent timeline snapshots.</summary>
+	public List<ModuleSubscriptionsState> ModuleSubscriptions { get; set; } = [];
 
 	/// <summary>Customizable quick search presets shown in the search popup. Null triggers built-in defaults.</summary>
 	public List<QuickSearchPresetState>? QuickSearchPresets { get; set; }
@@ -358,4 +362,42 @@ public class ViewedPostEntryState {
 	public int Rating { get; set; }
 	public DateTime ViewedAt { get; set; } = DateTime.Now;
 	public int ViewCount { get; set; } = 1;
+}
+
+[JsonObject]
+public class ModuleSubscriptionsState {
+	public string Module { get; set; } = string.Empty;
+	public List<SubscriptionGroupState> Groups { get; set; } = [];
+	public List<SubscriptionItemState> Items { get; set; } = [];
+}
+
+[JsonObject]
+public class SubscriptionGroupState {
+	public string Name { get; set; } = string.Empty;
+	public bool IsCollapsed { get; set; }
+}
+
+[JsonObject]
+public class SubscriptionItemState {
+	public string Id { get; set; } = Guid.NewGuid().ToString("N");
+	public string Tags { get; set; } = string.Empty;
+	public int? PoolId { get; set; }
+	public string? CustomTitle { get; set; }
+	public string? ResolvedPoolTitle { get; set; }
+	public string? ResolvedAlias { get; set; }
+	public string? GroupName { get; set; }
+	public bool NotifyOnUpdate { get; set; }
+	public bool AutoDownload { get; set; }
+	public string? CustomSubFolder { get; set; }
+	public bool IgnoreBlacklist { get; set; }
+	public bool IsPaused { get; set; }
+	public bool IsPoolMissing { get; set; }
+	public int BaselinePostId { get; set; }
+	public int ZeroHitStreak { get; set; }
+	public List<int> UnseenPostIds { get; set; } = [];
+	public string? CoverThumbnailUrl { get; set; }
+	public DateTime CreatedAt { get; set; } = DateTime.Now;
+	public DateTime? LastCheckedAt { get; set; }
+	public DateTime? LastUpdatedAt { get; set; }
+	public List<DownloadedPostSnapshot> CachedPosts { get; set; } = [];
 }

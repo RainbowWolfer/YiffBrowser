@@ -181,6 +181,7 @@ internal class PostTabItem : BindableBase, IDisposable {
 			PostTabKind.Collection when !hasExplicitCustomTitle && string.IsNullOrWhiteSpace(CollectionId) =>
 				PostTabTitleHelper.ForCollection(null, PinnedPostIds),
 			PostTabKind.Downloads => LocalizationService.Instance.GetString(LocKeys.E621_DownloadsLibrary_TabTitle),
+			PostTabKind.Subscriptions => LocalizationService.Instance.GetString(LocKeys.E621_Subscriptions_TabTitle),
 			PostTabKind.Search when Tags.Length == 0 || (Tags.Length == 1 && string.IsNullOrWhiteSpace(Tags[0])) =>
 				PostTabTitleHelper.FromTags(Tags),
 			_ => Title,
@@ -347,6 +348,7 @@ internal class PostTabItem : BindableBase, IDisposable {
 			PostTabKind.Relations when relationsRootPostId is int rid => PostTabTitleHelper.ForRelations(rid),
 			PostTabKind.Collection => PostTabTitleHelper.ForCollection(CustomTitle, PinnedPostIds),
 			PostTabKind.Downloads => LocalizationService.Instance.GetString(LocKeys.E621_DownloadsLibrary_TabTitle),
+			PostTabKind.Subscriptions => LocalizationService.Instance.GetString(LocKeys.E621_Subscriptions_TabTitle),
 			_ => PostTabTitleHelper.FromTags(Tags),
 		};
 
@@ -374,6 +376,9 @@ internal class PostTabItem : BindableBase, IDisposable {
 
 	public static PostTabItem CreateDownloadsLibrary(E621MainViewModel parent, int initialPage = 1) =>
 		new(parent, PostTabKind.Downloads, [], null, null, null, initialPage);
+
+	public static PostTabItem CreateSubscriptions(E621MainViewModel parent, int initialPage = 1) =>
+		new(parent, PostTabKind.Subscriptions, [], null, null, null, initialPage);
 
 	public static PostTabItem CreateSinglePost(E621MainViewModel parent, E621Post post) {
 		string? firstArtist = post.Tags?.Artist?.FirstOrDefault(a => !string.IsNullOrWhiteSpace(a));

@@ -60,6 +60,7 @@ public partial class SearchView : UserControl {
 internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModelBase, IDisposable {
 	private SubscriptionToken? themeToken;
 	private bool presetsSubscribed;
+	private bool subscriptionsSubscribed;
 	private int suppressPresetReload;
 
 	public IDispatcherServiceEx DispatcherService => GetService<IDispatcherServiceEx>();
@@ -183,12 +184,18 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 			presetsSubscribed = true;
 			QuickSearchPresetsService.Instance.Changed += OnPresetsChanged;
 		}
+		if (!subscriptionsSubscribed && ViewParameter != null) {
+			subscriptionsSubscribed = true;
+			SubscriptionService.Get(ViewParameter.ModuleType).Changed += OnSubscriptionsChanged;
+		}
 
 		ReloadQuickPresets();
+		RaiseSubscribeQueryProperties();
 	}
 
 	private void OnLanguageChanged(object? sender, LanguageChangedEventArgs e) {
 		RaisePropertyChanged(() => SubmitToolTip);
+		RaiseSubscribeQueryProperties();
 		foreach (QuickTagsItem item in QuickTagsItems) {
 			item.RefreshLocalization();
 		}
@@ -209,12 +216,69 @@ internal class SearchViewModel(IEventAggregator eventAggregator) : E621ViewModel
 			presetsSubscribed = false;
 			QuickSearchPresetsService.Instance.Changed -= OnPresetsChanged;
 		}
+		if (subscriptionsSubscribed && ViewParameter != null) {
+			subscriptionsSubscribed = false;
+			SubscriptionService.Get(ViewParameter.ModuleType).Changed -= OnSubscriptionsChanged;
+		}
+	}
+
+	private void OnSubscriptionsChanged(object? sender, EventArgs e) {
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			RaiseSubscribeQueryProperties();
+		} else {
+			_ = dispatcher.BeginInvoke(RaiseSubscribeQueryProperties);
+		}
+	}
+
+	public bool IsCurrentQuerySubscribed =>
+		ViewParameter != null
+		&& !string.IsNullOrWhiteSpace(TagsSearchService.SearchText)
+		&& SubscriptionService.Get(ViewParameter.ModuleType).FindByQuery(TagsSearchService.SearchText, null) != null;
+
+	public IconNameEnum SubscribeQueryIcon =>
+		IsCurrentQuerySubscribed ? IconNameEnum.Rss_Filled : IconNameEnum.Rss_Regular;
+
+	public string SubscribeQueryToolTip =>
+		LocalizationService.Instance.GetString(IsCurrentQuerySubscribed
+			? LocKeys.E621_Search_UnsubscribeCurrentQueryToolTip
+			: LocKeys.E621_Search_SubscribeCurrentQueryToolTip);
+
+	private DelegateCommand? toggleSubscribeCurrentQueryCommand;
+	public ICommand ToggleSubscribeCurrentQueryCommand => toggleSubscribeCurrentQueryCommand ??= new DelegateCommand(
+		() => {
+			if (ViewParameter == null || string.IsNullOrWhiteSpace(TagsSearchService.SearchText)) {
+				return;
+			}
+			string[] tokens = TagsSearchService.SearchText.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+			if (tokens.Length == 0) {
+				return;
+			}
+			SubscriptionService subSvc = SubscriptionService.Get(ViewParameter.ModuleType);
+			(SubscriptionItemState? created, bool added) = subSvc.ToggleQuerySubscription(tokens);
+			string label = string.Join(' ', tokens);
+			parentViewModel?.ShowToast(LocalizationService.Instance.Format(
+				added ? LocKeys.E621_Subscriptions_SubscribedToastFormat : LocKeys.E621_Subscriptions_UnsubscribedToastFormat,
+				label));
+			if (added && created != null) {
+				_ = SubscriptionSyncService.Get(ViewParameter.ModuleType).CheckNowAsync(isManualUserTrigger: false, targetSubscriptionIds: [created.Id]);
+			}
+			RaiseSubscribeQueryProperties();
+		},
+		() => !string.IsNullOrWhiteSpace(TagsSearchService.SearchText));
+
+	private void RaiseSubscribeQueryProperties() {
+		RaisePropertyChanged(() => IsCurrentQuerySubscribed);
+		RaisePropertyChanged(() => SubscribeQueryIcon);
+		RaisePropertyChanged(() => SubscribeQueryToolTip);
+		toggleSubscribeCurrentQueryCommand?.RaiseCanExecuteChanged();
 	}
 
 	private void TagsSearchService_PropertyChanged(object? sender, PropertyChangedEventArgs e) {
 		if (e.PropertyName == nameof(TagsSearchService.SearchText)) {
 			RaisePropertyChanged(() => CanSaveCurrentAsPreset);
 			saveCurrentPresetCommand?.RaiseCanExecuteChanged();
+			RaiseSubscribeQueryProperties();
 		}
 	}
 

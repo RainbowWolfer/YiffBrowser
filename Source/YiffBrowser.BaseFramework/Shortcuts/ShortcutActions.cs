@@ -31,6 +31,7 @@ public static class ShortcutActions {
 	public const string GlobalTabOverview = "Global.TabOverview";
 	public const string GlobalOpenDownloads = "Global.OpenDownloads";
 	public const string GlobalOpenDownloadsLibrary = "Global.OpenDownloadsLibrary";
+	public const string GlobalOpenSubscriptions = "Global.OpenSubscriptions";
 	public const string GlobalOpenSettings = "Global.OpenSettings";
 	public const string GlobalSwitchTheme = "Global.SwitchTheme";
 	public const string GlobalOpenTagsPanel = "Global.OpenTagsPanel";
@@ -198,6 +199,7 @@ public static class ShortcutRegistry {
 		new(ShortcutActions.GlobalTabOverview, ShortcutScope.Global, "Toggle Tab Overview", "Switch between the active tab and Tab Overview.", K(Key.O, ModifierKeys.Control | ModifierKeys.Shift)),
 		new(ShortcutActions.GlobalOpenDownloads, ShortcutScope.Global, "Open Downloads", "Open the download manager window.", K(Key.J, ModifierKeys.Control)),
 		new(ShortcutActions.GlobalOpenDownloadsLibrary, ShortcutScope.Global, "Open Local Downloads Library", "Open or focus the local downloaded media library tab.", K(Key.J, ModifierKeys.Control | ModifierKeys.Shift)),
+		new(ShortcutActions.GlobalOpenSubscriptions, ShortcutScope.Global, "Open Subscriptions", "Open or focus the subscriptions timeline and management tab.", K(Key.S, ModifierKeys.Control | ModifierKeys.Shift)),
 		new(ShortcutActions.GlobalOpenSettings, ShortcutScope.Global, "Open Settings", "Open the application settings dialog.", K(Key.OemComma, ModifierKeys.Control)),
 		new(ShortcutActions.GlobalSwitchTheme, ShortcutScope.Global, "Switch Theme", "Toggle between Dark and Light theme.", K(Key.L, ModifierKeys.Control | ModifierKeys.Shift)),
 		new(ShortcutActions.GlobalOpenTagsPanel, ShortcutScope.Global, "Tags Management Panel", "Open and focus the Tags Management dock panel.", K(Key.D1, ModifierKeys.Alt)),

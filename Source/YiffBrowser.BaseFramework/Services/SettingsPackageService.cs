@@ -18,7 +18,8 @@ public enum SettingsPackageSections {
 	Bookmarks = 1 << 3,
 	TagLists = 1 << 4,
 	QuickSearchPresets = 1 << 5,
-	All = GeneralSettings | Shortcuts | VideoControls | Bookmarks | TagLists | QuickSearchPresets,
+	Subscriptions = 1 << 6,
+	All = GeneralSettings | Shortcuts | VideoControls | Bookmarks | TagLists | QuickSearchPresets | Subscriptions,
 }
 
 public enum ListImportMode {
@@ -64,6 +65,9 @@ public sealed class SettingsPackageModel {
 	[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
 	public List<QuickSearchPresetState>? QuickSearchPresets { get; set; }
 
+	[JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+	public List<ModuleSubscriptionsState>? Subscriptions { get; set; }
+
 	public SettingsPackageSections GetAvailableSections() {
 		SettingsPackageSections sections = SettingsPackageSections.None;
 		if (GeneralSettings != null) {
@@ -83,6 +87,9 @@ public sealed class SettingsPackageModel {
 		}
 		if (QuickSearchPresets != null) {
 			sections |= SettingsPackageSections.QuickSearchPresets;
+		}
+		if (Subscriptions != null) {
+			sections |= SettingsPackageSections.Subscriptions;
 		}
 		return sections;
 	}
@@ -117,6 +124,9 @@ public sealed record SettingsImportSummary(
 		}
 		if (ImportedSections.HasFlag(SettingsPackageSections.QuickSearchPresets)) {
 			items.Add(loc.FormatNamed(LocKeys.Settings_PackageSummary_QuickSearchPresets, ("mode", modeText)));
+		}
+		if (ImportedSections.HasFlag(SettingsPackageSections.Subscriptions)) {
+			items.Add(loc.FormatNamed(LocKeys.Settings_PackageSummary_Subscriptions, ("mode", modeText)));
 		}
 
 		if (items.Count == 0) {
@@ -196,6 +206,10 @@ public sealed class SettingsPackageService(
 
 		if (sections.HasFlag(SettingsPackageSections.QuickSearchPresets)) {
 			package.QuickSearchPresets = DeepClone(appProfileService.Model.QuickSearchPresets ?? []);
+		}
+
+		if (sections.HasFlag(SettingsPackageSections.Subscriptions)) {
+			package.Subscriptions = DeepClone(appProfileService.Model.ModuleSubscriptions ?? []);
 		}
 
 		return package;
@@ -344,6 +358,18 @@ public sealed class SettingsPackageService(
 			profileChanged = true;
 		}
 
+		if (sections.HasFlag(SettingsPackageSections.Subscriptions) && package.Subscriptions != null) {
+			List<ModuleSubscriptionsState> incoming = DeepClone(package.Subscriptions);
+			if (listMode == ListImportMode.Replace) {
+				appProfileService.Model.ModuleSubscriptions = incoming;
+			} else {
+				appProfileService.Model.ModuleSubscriptions ??= [];
+				MergeSubscriptions(appProfileService.Model.ModuleSubscriptions, incoming);
+			}
+			applied |= SettingsPackageSections.Subscriptions;
+			profileChanged = true;
+		}
+
 		if (settingsChanged) {
 			appSettingsService.SaveSettings();
 			eventAggregator?.GetEvent<AppSettingsChangedEvent>().Publish(new AppSettingsChangedEventArgs(appSettingsService.Model));
@@ -396,6 +422,9 @@ public sealed class SettingsPackageService(
 			: Enums.MediaCursorAutoHideMode.Always;
 		dst.BlacklistDisplayMode = src.BlacklistDisplayMode;
 		dst.ShowViewedPostBadge = src.ShowViewedPostBadge;
+		dst.SubscriptionSyncInterval = Enum.IsDefined(typeof(Enums.SubscriptionSyncInterval), src.SubscriptionSyncInterval)
+			? src.SubscriptionSyncInterval
+			: Enums.SubscriptionSyncInterval.Every60Minutes;
 		dst.SeparateTaskbarIcons = src.SeparateTaskbarIcons;
 		dst.ProxyMode = src.ProxyMode;
 		dst.ProxyHost = src.ProxyHost ?? "127.0.0.1";
@@ -641,6 +670,56 @@ public sealed class SettingsPackageService(
 					preset.Id = Guid.NewGuid().ToString("N");
 				}
 				target.Add(preset);
+			}
+		}
+	}
+
+	private static void MergeSubscriptions(List<ModuleSubscriptionsState> target, List<ModuleSubscriptionsState> incoming) {
+		foreach (ModuleSubscriptionsState incMod in incoming) {
+			if (string.IsNullOrWhiteSpace(incMod.Module)) {
+				continue;
+			}
+			ModuleSubscriptionsState? existingMod = target.FirstOrDefault(m => string.Equals(m.Module, incMod.Module, StringComparison.OrdinalIgnoreCase));
+			if (existingMod == null) {
+				target.Add(incMod);
+				continue;
+			}
+
+			existingMod.Groups ??= [];
+			foreach (SubscriptionGroupState incGroup in incMod.Groups ?? []) {
+				string groupName = (incGroup.Name ?? string.Empty).Trim();
+				if (groupName.Length > 0 && !existingMod.Groups.Any(g => string.Equals(g.Name, groupName, StringComparison.OrdinalIgnoreCase))) {
+					existingMod.Groups.Add(new SubscriptionGroupState {
+						Name = groupName,
+						IsCollapsed = incGroup.IsCollapsed,
+					});
+				}
+			}
+
+			existingMod.Items ??= [];
+			foreach (SubscriptionItemState incItem in incMod.Items ?? []) {
+				int? incPool = incItem.PoolId is > 0 ? incItem.PoolId : null;
+				string incKey = incPool.HasValue
+					? $"pool:{incPool.Value}"
+					: NormalizeWhitespaceKey(incItem.Tags);
+				if (incKey.Length == 0) {
+					continue;
+				}
+
+				bool duplicate = existingMod.Items.Any(existing => {
+					int? exPool = existing.PoolId is > 0 ? existing.PoolId : null;
+					string exKey = exPool.HasValue
+						? $"pool:{exPool.Value}"
+						: NormalizeWhitespaceKey(existing.Tags);
+					return string.Equals(exKey, incKey, StringComparison.OrdinalIgnoreCase);
+				});
+
+				if (!duplicate) {
+					if (string.IsNullOrWhiteSpace(incItem.Id)) {
+						incItem.Id = Guid.NewGuid().ToString("N");
+					}
+					existingMod.Items.Add(incItem);
+				}
 			}
 		}
 	}

@@ -410,6 +410,17 @@ public partial class PostTabControlView : UserControl {
 			removeItem.Click += (_, _) => vm.RemoveTabsFromGroup(targets);
 			menu.Items.Insert(insertIndex++, removeItem);
 		}
+
+		if (vm.CanSubscribeToTab(tab)) {
+			bool subscribed = vm.IsTabSubscribed(tab);
+			MenuItem subTabItem = new() {
+				Header = loc.GetString(subscribed ? LocKeys.E621_Tabs_UnsubscribeTab : LocKeys.E621_Tabs_SubscribeTab),
+				Tag = DynamicGroupMenuTag,
+			};
+			IconExtension.SetIcon(subTabItem, subscribed ? IconNameEnum.Rss_Filled : IconNameEnum.Rss_Regular);
+			subTabItem.Click += (_, _) => vm.ToggleTabSubscription(tab);
+			menu.Items.Insert(insertIndex++, subTabItem);
+		}
 	}
 
 	internal static UIElement CreateGroupMenuHeader(TabGroupItem group) {

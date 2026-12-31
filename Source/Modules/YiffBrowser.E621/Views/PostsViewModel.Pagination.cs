@@ -598,6 +598,10 @@ internal partial class PostsViewModel {
 			E621Post[] localSlice = await FetchDownloadsLibrarySliceAsync(page, pageLimit, token);
 			return (localSlice, localSlice.Length, null, null);
 		}
+		if (TabItem.Kind == PostTabKind.Subscriptions) {
+			E621Post[] subSlice = await FetchSubscriptionsTimelineSliceAsync(page, pageLimit, token);
+			return (subSlice, subSlice.Length, null, null);
+		}
 
 		string? pageCursor = SupportsCursorPagination && E621API.IsValidPageCursor(infiniteScrollNextCursor)
 			? infiniteScrollNextCursor!.Trim().ToLowerInvariant()

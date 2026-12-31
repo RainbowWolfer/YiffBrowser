@@ -96,6 +96,13 @@
 						<TextBlock FontSize="12" Opacity="0.62" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_QuickPresetsDesc}}" TextWrapping="Wrap"/>
 					</StackPanel>
 				</CheckBox>
+
+				<CheckBox x:Name="CbSubscriptions" Margin="0,8,0,2" Checked="SectionCheckChanged" Unchecked="SectionCheckChanged">
+					<StackPanel>
+						<TextBlock FontSize="14" FontWeight="Medium" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_SubscriptionsTitle}}"/>
+						<TextBlock FontSize="12" Opacity="0.62" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_PackageDialog_SubscriptionsDesc}}" TextWrapping="Wrap"/>
+					</StackPanel>
+				</CheckBox>
 			</StackPanel>
 		</Border>
 

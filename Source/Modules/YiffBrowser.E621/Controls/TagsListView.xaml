@@ -179,6 +179,11 @@
 						Click="FollowTag_Click"
 						Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_FollowTag}}"
 						Tag="Follow"/>
+					<MenuItem
+						bf:IconExtension.Icon="Rss_Regular"
+						Click="SubscribeTag_Click"
+						Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_SubscribeTag}}"
+						Tag="Subscribe"/>
 					<MenuItem bf:IconExtension.Icon="Bookmark_Regular" Click="BookmarkTag_Click" Header="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_AddToBookmarks}}"/>
 				</ContextMenu>
 			</ListBox.Resources>
@@ -245,6 +250,14 @@
 								VerticalAlignment="Center"
 								DockPanel.Dock="Right"
 								Orientation="Horizontal">
+								<icons:IconView
+									Margin="0,0,3,0"
+									VerticalAlignment="Center"
+									FontSize="12"
+									Foreground="{DynamicResource PrimaryBrush}"
+									Icon="Rss_Regular"
+									Opacity="0.92"
+									Visibility="{Binding IsSubscribed, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 								<icons:IconView
 									Margin="0,0,3,0"
 									VerticalAlignment="Center"

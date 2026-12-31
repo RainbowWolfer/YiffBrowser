@@ -243,6 +243,7 @@ internal partial class PostsViewModel(
 			RaiseMaintenanceProperties();
 			RaiseCollectionHeader();
 			RefreshDownloadsLibraryLocalization();
+			RefreshSubscriptionsLocalization();
 			if (lastCommonTagsPostCount > 0) {
 				CommonTagsSummary = LocalizationService.Instance.Format(LocKeys.E621_CommonTags_SummaryFormat, CommonTags.Count, lastCommonTagsPostCount);
 			}
@@ -268,6 +269,7 @@ internal partial class PostsViewModel(
 
 		ModuleType = postTabItem.ViewParameter.ModuleType;
 		InitializeDownloadsTabDefaults();
+		InitializeSubscriptionsTabDefaults();
 
 		activePaginationMode = PostsPaginationMode;
 		string? initialCursor = postTabItem.InitialPageCursor ?? postTabItem.RestoredSession?.PageCursor;
@@ -348,8 +350,10 @@ internal partial class PostsViewModel(
 
 	private void RaiseImmersiveMenuProperties() {
 		RaisePropertyChanged(() => IsImmersiveFullScreen);
+		RaisePropertyChanged(() => ShowPostGridSubToolbar);
 		RaisePropertyChanged(() => EffectiveCollectionHeaderVisible);
 		RaisePropertyChanged(() => EffectiveLibrarySidebarVisible);
+		RaisePropertyChanged(() => EffectiveSubscriptionsSidebarVisible);
 		RaisePropertyChanged(() => ShowLibraryBackfillBanner);
 		RaisePropertyChanged(() => ImmersiveFullscreenMenuIcon);
 		RaisePropertyChanged(() => ImmersiveFullscreenMenuHeader);
@@ -440,6 +444,7 @@ internal partial class PostsViewModel(
 		RaisePropertyChanged(() => HasPlainCollectionDescription);
 		downloadCurrentCollectionCommand?.RaiseCanExecuteChanged();
 		bookmarkCurrentPoolCommand?.RaiseCanExecuteChanged();
+		RaisePoolSubscriptionHeaderProperties();
 		removeFromSetCommand?.RaiseCanExecuteChanged();
 	}
 
@@ -468,6 +473,7 @@ internal partial class PostsViewModel(
 		scheduledPageRefreshTimer = null;
 		pendingScheduledRefresh = null;
 		DisposeDownloadsTabResources();
+		DisposeSubscriptionsTabResources();
 		if (appendPageCts is { } aCts) {
 			appendPageCts = null;
 			aCts.Cancel();

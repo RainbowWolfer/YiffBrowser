@@ -713,6 +713,22 @@
 								AutomationProperties.AutomationId="ShowViewedPostBadgeCheckBox"
 								Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_ShowViewedBadge_Title}}"
 								IsChecked="{Binding Model.ShowViewedPostBadge}"/>
+
+							<Border Style="{StaticResource RowDivider}"/>
+							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Rss_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_SectionSubscriptions}}"/>
+
+							<DockPanel LastChildFill="True">
+								<hc:ComboBox
+									AutomationProperties.AutomationId="SubscriptionSyncIntervalComboBox"
+									MinWidth="180"
+									VerticalAlignment="Center"
+									DisplayMemberPath="Display"
+									DockPanel.Dock="Right"
+									ItemsSource="{loc:EnumItems EnumType={x:Type enums:SubscriptionSyncInterval}}"
+									SelectedValue="{Binding Model.SubscriptionSyncInterval, Mode=TwoWay}"
+									SelectedValuePath="Value"/>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_SubscriptionSyncInterval_Title}}"/>
+							</DockPanel>
 						</StackPanel>
 					</ScrollViewer>
 				</TabItem>

@@ -122,10 +122,26 @@ public class E621Post : INotifyPropertyChanged {
 	public string? RemoteFallbackImageUrl { get; set; }
 
 	[JsonIgnore]
-	public string? SubscriptionSourceLabel { get; set; }
+	public string? SubscriptionSourceLabel {
+		get;
+		set {
+			if (field != value) {
+				field = value;
+				Raise(nameof(SubscriptionSourceLabel));
+			}
+		}
+	}
 
 	[JsonIgnore]
-	public bool IsSubscriptionUnseen { get; set; }
+	public bool IsSubscriptionUnseen {
+		get;
+		set {
+			if (field != value) {
+				field = value;
+				Raise(nameof(IsSubscriptionUnseen));
+			}
+		}
+	}
 
 	#endregion
 

@@ -47,7 +47,7 @@ internal sealed class ClosedTabRecord {
 	public string DisplayText {
 		get {
 			string tagsText = TagsDisplay;
-			return Kind is PostTabKind.Relations or PostTabKind.Downloads
+			return Kind is PostTabKind.Relations or PostTabKind.Downloads or PostTabKind.Subscriptions
 				? tagsText
 				: LocalizationService.Instance.Format(LocKeys.E621_ClosedTabs_RecordWithPageFormat, tagsText, Page);
 		}
@@ -59,6 +59,7 @@ internal sealed class ClosedTabRecord {
 		PostTabKind.Relations when RelationsRootPostId is int rootId => PostTabTitleHelper.ForRelations(rootId),
 		PostTabKind.Collection => PostTabTitleHelper.ForCollection(CustomTitle, PinnedPostIds),
 		PostTabKind.Downloads => LocalizationService.Instance.GetString(LocKeys.E621_DownloadsLibrary_TabTitle),
+		PostTabKind.Subscriptions => LocalizationService.Instance.GetString(LocKeys.E621_Subscriptions_TabTitle),
 		_ => Tags.Length > 0 ? string.Join(" ", Tags) : LocalizationService.Instance.GetString(LocKeys.E621_ClosedTabs_EmptyTags),
 	};
 

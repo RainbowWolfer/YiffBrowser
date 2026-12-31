@@ -7,4 +7,5 @@ public enum PostTabKind {
 	Set = 3,
 	Collection = 4,
 	Downloads = 5,
+	Subscriptions = 6,
 }

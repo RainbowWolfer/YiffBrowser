@@ -957,8 +957,18 @@ internal partial class E621MainViewModel(
 			siteStatusSubscribed = true;
 			SiteStatusService.Instance.StatusChanged += OnSiteStatusServiceChanged;
 		}
+		if (!subscriptionsEventsSubscribed && ViewParameter != null && !ViewParameter.ModuleType.IsRetired()) {
+			subscriptionsEventsSubscribed = true;
+			SubscriptionService subSvc = SubscriptionService.Get(ViewParameter.ModuleType);
+			SubscriptionSyncService syncSvc = SubscriptionSyncService.Get(ViewParameter.ModuleType);
+			subSvc.Changed += OnSubscriptionsServiceChanged;
+			syncSvc.SyncStateChanged += OnSubscriptionSyncStateChanged;
+			syncSvc.ToastNotificationRequested += OnSubscriptionToastRequested;
+			syncSvc.EnsureBackgroundMonitorStarted();
+		}
 		lastObservedSiteState = CurrentSiteHealth.State;
 		RaiseSiteHealthProperties();
+		RaiseSubscriptionsRailProperties();
 	}
 
 	private void OnProfileDataImported(ProfileDataImportedEventArgs args) {
@@ -1130,6 +1140,7 @@ internal partial class E621MainViewModel(
 		PostTabKind.Collection when !string.IsNullOrWhiteSpace(collectionId) => PostTabItem.CreateLocalCollectionById(this, collectionId, customTitle, page),
 		PostTabKind.Collection when pinnedPostIds is { Length: > 0 } => PostTabItem.CreatePinnedPostIds(this, pinnedPostIds, customTitle, page),
 		PostTabKind.Downloads => PostTabItem.CreateDownloadsLibrary(this, page),
+		PostTabKind.Subscriptions => PostTabItem.CreateSubscriptions(this, page),
 		_ => CreateTabItem(tags ?? [], page, pageCursor),
 	};
 
@@ -1143,6 +1154,7 @@ internal partial class E621MainViewModel(
 			PostTabKind.Collection when !string.IsNullOrWhiteSpace(item.CollectionId) => PostTabItem.CreateLocalCollectionById(this, item.CollectionId, item.Title, page),
 			PostTabKind.Collection => PostTabItem.CreatePinnedPostIds(this, item.PinnedPostIds, item.CustomTitle ?? item.Title, page),
 			PostTabKind.Downloads => PostTabItem.CreateDownloadsLibrary(this, page),
+			PostTabKind.Subscriptions => PostTabItem.CreateSubscriptions(this, page),
 			_ => CreateTabItem(item.Tags, page, pageCursor),
 		};
 	}
@@ -1715,8 +1727,136 @@ internal partial class E621MainViewModel(
 	public IDelegateCommand OpenDownloadCommand => openDownloadCommand ??= new(OpenDownload);
 	private void OpenDownload() => DownloadDialog.ShowDialog(this, null);
 
+	private bool subscriptionsEventsSubscribed;
+
 	private DelegateCommand? openDownloadsLibraryCommand;
 	public IDelegateCommand OpenDownloadsLibraryCommand => openDownloadsLibraryCommand ??= new(() => OpenDownloadsLibraryTab(activate: true));
+
+	private DelegateCommand? openSubscriptionsCommand;
+	public IDelegateCommand OpenSubscriptionsCommand => openSubscriptionsCommand ??= new(() => OpenSubscriptionsTab(activate: true));
+
+	public int TotalUnseenSubscriptionsCount =>
+		ViewParameter == null ? 0 : SubscriptionService.Get(ViewParameter.ModuleType).TotalUnseenCount;
+
+	public bool HasUnseenSubscriptions => TotalUnseenSubscriptionsCount > 0;
+
+	public string UnseenSubscriptionsBadgeText {
+		get {
+			int count = TotalUnseenSubscriptionsCount;
+			return count <= 0 ? string.Empty : (count > 99 ? "99+" : count.ToString());
+		}
+	}
+
+	public bool IsSyncingSubscriptions =>
+		ViewParameter != null && SubscriptionSyncService.Get(ViewParameter.ModuleType).IsSyncing;
+
+	private void RaiseSubscriptionsRailProperties() {
+		RaisePropertyChanged(() => TotalUnseenSubscriptionsCount);
+		RaisePropertyChanged(() => HasUnseenSubscriptions);
+		RaisePropertyChanged(() => UnseenSubscriptionsBadgeText);
+		RaisePropertyChanged(() => IsSyncingSubscriptions);
+	}
+
+	private void OnSubscriptionsServiceChanged(object? sender, EventArgs e) {
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			RaiseSubscriptionsRailProperties();
+		} else {
+			_ = dispatcher.BeginInvoke(RaiseSubscriptionsRailProperties);
+		}
+	}
+
+	private void OnSubscriptionSyncStateChanged(object? sender, EventArgs e) {
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			RaiseSubscriptionsRailProperties();
+		} else {
+			_ = dispatcher.BeginInvoke(RaiseSubscriptionsRailProperties);
+		}
+	}
+
+	private void OnSubscriptionToastRequested(string message) {
+		if (string.IsNullOrWhiteSpace(message)) {
+			return;
+		}
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			ShowToast(message);
+		} else {
+			_ = dispatcher.BeginInvoke(() => ShowToast(message));
+		}
+	}
+
+	public void OpenSubscriptionsTab(bool activate = true) {
+		if (ViewParameter == null) {
+			return;
+		}
+
+		int existing = Tabs.ToList().FindIndex(static t => t.Kind == PostTabKind.Subscriptions);
+		if (existing >= 0) {
+			if (activate) {
+				if (IsTabOverviewVisible) {
+					IsTabsManageSelecting = false;
+					ShowTabsManage = false;
+				}
+				TabSelectedIndex = existing;
+			}
+			return;
+		}
+
+		PostTabItem item = PostTabItem.CreateSubscriptions(this);
+		InsertTabAdjacent(
+			ActiveTab,
+			item,
+			activate,
+			backgroundToast: activate ? null : LocalizationService.Instance.Format(LocKeys.E621_Tabs_OpenedNamedBgToast, item.Title),
+			inheritGroup: false);
+	}
+
+	public bool CanSubscribeToTab(PostTabItem? tab) {
+		if (tab == null || ViewParameter == null) {
+			return false;
+		}
+		if (tab.Kind == PostTabKind.Pool && tab.PoolId is > 0) {
+			return true;
+		}
+		return tab.Kind == PostTabKind.Search && tab.Tags.Any(static t => !string.IsNullOrWhiteSpace(t));
+	}
+
+	public bool IsTabSubscribed(PostTabItem? tab) {
+		if (!CanSubscribeToTab(tab) || tab == null || ViewParameter == null) {
+			return false;
+		}
+		SubscriptionService svc = SubscriptionService.Get(ViewParameter.ModuleType);
+		return tab.Kind == PostTabKind.Pool && tab.PoolId is int pid and > 0
+			? svc.IsSubscribedPool(pid)
+			: svc.IsSubscribedQuery(tab.Tags);
+	}
+
+	public void ToggleTabSubscription(PostTabItem? tab) {
+		if (!CanSubscribeToTab(tab) || tab == null || ViewParameter == null) {
+			return;
+		}
+
+		SubscriptionService svc = SubscriptionService.Get(ViewParameter.ModuleType);
+		LocalizationService loc = LocalizationService.Instance;
+		if (tab.Kind == PostTabKind.Pool && tab.PoolId is int pid and > 0) {
+			string label = tab.Pool?.DisplayName ?? $"pool:{pid}";
+			(SubscriptionItemState? created, bool added) = svc.TogglePoolSubscription(pid, tab.Pool?.Name);
+			ShowToast(loc.Format(added ? LocKeys.E621_Subscriptions_SubscribedToastFormat : LocKeys.E621_Subscriptions_UnsubscribedToastFormat, label));
+			if (added && created != null) {
+				_ = SubscriptionSyncService.Get(ViewParameter.ModuleType).CheckNowAsync(isManualUserTrigger: false, targetSubscriptionIds: [created.Id]);
+			}
+			return;
+		}
+
+		string queryLabel = string.Join(' ', tab.Tags.Where(static t => !string.IsNullOrWhiteSpace(t)).Select(static t => t.Trim()));
+		(SubscriptionItemState? createdQuery, bool addedQuery) = svc.ToggleQuerySubscription(tab.Tags);
+		ShowToast(loc.Format(addedQuery ? LocKeys.E621_Subscriptions_SubscribedToastFormat : LocKeys.E621_Subscriptions_UnsubscribedToastFormat, queryLabel));
+		if (addedQuery && createdQuery != null) {
+			_ = SubscriptionSyncService.Get(ViewParameter.ModuleType).CheckNowAsync(isManualUserTrigger: false, targetSubscriptionIds: [createdQuery.Id]);
+		}
+	}
 
 	public void OpenDownloadsLibraryTab(bool activate = true) {
 		if (ViewParameter == null) {
@@ -1788,6 +1928,14 @@ internal partial class E621MainViewModel(
 		if (siteStatusSubscribed) {
 			siteStatusSubscribed = false;
 			SiteStatusService.Instance.StatusChanged -= OnSiteStatusServiceChanged;
+		}
+		if (subscriptionsEventsSubscribed && ViewParameter != null) {
+			subscriptionsEventsSubscribed = false;
+			SubscriptionService subSvc = SubscriptionService.Get(ViewParameter.ModuleType);
+			SubscriptionSyncService syncSvc = SubscriptionSyncService.Get(ViewParameter.ModuleType);
+			subSvc.Changed -= OnSubscriptionsServiceChanged;
+			syncSvc.SyncStateChanged -= OnSubscriptionSyncStateChanged;
+			syncSvc.ToastNotificationRequested -= OnSubscriptionToastRequested;
 		}
 		if (languageSubscribed) {
 			languageSubscribed = false;

@@ -783,6 +783,9 @@ internal sealed class E621ShortcutDispatcher {
 			case ShortcutActions.GlobalOpenDownloadsLibrary:
 				vm.OpenDownloadsLibraryCommand.Execute(null);
 				return true;
+			case ShortcutActions.GlobalOpenSubscriptions:
+				vm.OpenSubscriptionsCommand.Execute(null);
+				return true;
 			case ShortcutActions.GlobalOpenSettings:
 				if (vm.ShowAppSettingsDialogCommand.CanExecute(null)) {
 					vm.ShowAppSettingsDialogCommand.Execute(null);

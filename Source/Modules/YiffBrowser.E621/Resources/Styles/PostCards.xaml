@@ -435,6 +435,41 @@
 											IsHitTestVisible="False"
 											Text="{Binding ExtraHighlightCount, RelativeSource={RelativeSource TemplatedParent}, StringFormat=+{0}}"/>
 									</Border>
+
+									<Border
+										Margin="0,0,4,0"
+										Padding="5,1"
+										VerticalAlignment="Center"
+										Background="{DynamicResource PrimaryBrush}"
+										CornerRadius="3"
+										IsHitTestVisible="False"
+										Visibility="{Binding Post.IsSubscriptionUnseen, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Boolean2VisibilityConverter}, FallbackValue=Collapsed}">
+										<TextBlock
+											FontSize="10"
+											FontWeight="Bold"
+											Foreground="White"
+											Text="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_NewBadge}}"
+											TextWrapping="NoWrap"/>
+									</Border>
+
+									<Border
+										MaxWidth="168"
+										Padding="6,1"
+										VerticalAlignment="Center"
+										Background="#BF14161B"
+										BorderBrush="#33FFFFFF"
+										BorderThickness="1"
+										CornerRadius="3"
+										IsHitTestVisible="False"
+										Visibility="{Binding Post.SubscriptionSourceLabel, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource String2VisibilityConverter}, FallbackValue=Collapsed}">
+										<TextBlock
+											FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+											FontSize="10"
+											Foreground="#F0FFFFFF"
+											Text="{Binding Post.SubscriptionSourceLabel, RelativeSource={RelativeSource TemplatedParent}}"
+											TextTrimming="CharacterEllipsis"
+											TextWrapping="NoWrap"/>
+									</Border>
 								</StackPanel>
 
 								<Border x:Name="SelectionHoverOverlay"

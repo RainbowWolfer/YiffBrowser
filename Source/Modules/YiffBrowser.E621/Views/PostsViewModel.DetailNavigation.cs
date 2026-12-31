@@ -94,6 +94,7 @@ internal partial class PostsViewModel {
 	private void ViewPostDetailDirect(E621Post? post) {
 		LastViewedPost = post;
 		CurrentPost = post;
+		NotifyPostOpenedForSubscriptions(post);
 	}
 
 	public int CommentsTabRequestVersion { get; private set; }

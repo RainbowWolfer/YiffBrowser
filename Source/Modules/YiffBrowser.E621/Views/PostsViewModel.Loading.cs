@@ -98,6 +98,12 @@ internal partial class PostsViewModel {
 		if (disposed) {
 			return;
 		}
+		if (IsSubscriptionsTab && reloadPageCount && isSamePageRefresh) {
+			if (CheckSubscriptionsNowCommand.CanExecute(null)) {
+				CheckSubscriptionsNowCommand.Execute(null);
+			}
+			return;
+		}
 
 		PageRequestGateDecision decision = requestCooldownGate.TryAcquire(isSamePageRefresh, out TimeSpan remaining);
 		if (decision == PageRequestGateDecision.RejectedByCooldown) {
@@ -265,6 +271,8 @@ internal partial class PostsViewModel {
 				posts = await LoadCollectionPageAsync(pageLimit, forceReload: reloadPageCount, token);
 			} else if (TabItem.Kind == PostTabKind.Downloads) {
 				posts = await LoadDownloadsLibraryPageAsync(pageLimit, token);
+			} else if (TabItem.Kind == PostTabKind.Subscriptions) {
+				posts = await LoadSubscriptionsTimelinePageAsync(pageLimit, token);
 			} else {
 				string? requestCursor = TryGetPageCursor(requestPage);
 				if (requestPage > SiteMaxPage && requestCursor == null) {

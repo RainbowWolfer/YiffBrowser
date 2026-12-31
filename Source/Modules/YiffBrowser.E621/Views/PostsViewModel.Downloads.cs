@@ -27,7 +27,7 @@ internal partial class PostsViewModel {
 
 	public bool IsDownloadsTab => TabItem?.Kind == PostTabKind.Downloads;
 
-	public bool IsNotSpecialEmptyTab => !IsCollectionTab && !IsDownloadsTab;
+	public bool IsNotSpecialEmptyTab => !IsCollectionTab && !IsDownloadsTab && !IsSubscriptionsTab;
 
 	public bool HasConfiguredDownloadFolder => !string.IsNullOrWhiteSpace(appSettingsService.Model.DownloadFolderPath);
 

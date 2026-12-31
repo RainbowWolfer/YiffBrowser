@@ -50,6 +50,7 @@ public static class E621SessionFlush {
 		HiddenPostsService.FlushAllPendingSaves();
 		ExemptPostsService.FlushAllPendingSaves();
 		ViewedHistoryService.FlushAllPendingSaves();
+		SubscriptionService.FlushAllPendingSaves();
 	}
 }
 

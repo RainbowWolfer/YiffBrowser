@@ -206,6 +206,27 @@
 					<Border Style="{StaticResource HorizontalSeparator}"/>
 
 					<Button
+						AutomationProperties.AutomationId="SearchSubscribeQueryButton"
+						Style="{StaticResource Button.Custom.Icon}"
+						Width="30"
+						Padding="0"
+						Command="{Binding ToggleSubscribeCurrentQueryCommand}"
+						DockPanel.Dock="Right"
+						ToolTip="{Binding SubscribeQueryToolTip}">
+						<icons:IconView Icon="{Binding SubscribeQueryIcon}">
+							<icons:IconView.Style>
+								<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
+									<Style.Triggers>
+										<DataTrigger Binding="{Binding IsCurrentQuerySubscribed}" Value="True">
+											<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+										</DataTrigger>
+									</Style.Triggers>
+								</Style>
+							</icons:IconView.Style>
+						</icons:IconView>
+					</Button>
+
+					<Button
 						Style="{StaticResource Button.Custom.Icon}"
 						Width="30"
 						Padding="0"

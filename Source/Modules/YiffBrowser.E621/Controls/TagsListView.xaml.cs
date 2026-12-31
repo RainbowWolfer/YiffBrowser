@@ -15,6 +15,7 @@ using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Localization;
+using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Models;
@@ -98,6 +99,7 @@ public partial class TagsListView : UserControl {
 
 	private SubscriptionToken? subscriptionToken;
 	private TagListsService? subscribedTagLists;
+	private SubscriptionService? subscribedSubscriptions;
 	private CancellationTokenSource? wikiCts;
 
 	public TagsListView() {
@@ -156,19 +158,26 @@ public partial class TagsListView : UserControl {
 			return;
 		}
 		TagListsService service = TagListsService.Get(GetModuleType());
-		if (ReferenceEquals(subscribedTagLists, service)) {
+		SubscriptionService subSvc = SubscriptionService.Get(GetModuleType());
+		if (ReferenceEquals(subscribedTagLists, service) && ReferenceEquals(subscribedSubscriptions, subSvc)) {
 			return;
 		}
 
 		UnsubscribeTagLists();
 		subscribedTagLists = service;
 		subscribedTagLists.Changed += OnTagListsChanged;
+		subscribedSubscriptions = subSvc;
+		subscribedSubscriptions.Changed += OnTagListsChanged;
 	}
 
 	private void UnsubscribeTagLists() {
 		if (subscribedTagLists != null) {
 			subscribedTagLists.Changed -= OnTagListsChanged;
 			subscribedTagLists = null;
+		}
+		if (subscribedSubscriptions != null) {
+			subscribedSubscriptions.Changed -= OnTagListsChanged;
+			subscribedSubscriptions = null;
 		}
 	}
 
@@ -250,11 +259,12 @@ public partial class TagsListView : UserControl {
 
 		Dictionary<string, List<HighlightBadge>> highlightsByTag = TagListsEvaluator.BuildHighlightBadgesByTag(appearance);
 		Dictionary<string, List<string>> blockLinesByTag = TagListsEvaluator.BuildBlockLinesByTag(appearance);
+		SubscriptionService subService = SubscriptionService.Get(GetModuleType());
 
 		foreach (TagListItem item in Items) {
 			highlightsByTag.TryGetValue(item.Text, out List<HighlightBadge>? badges);
 			blockLinesByTag.TryGetValue(item.Text, out List<string>? blockLines);
-			item.ApplyAppearance(badges, blockLines);
+			item.ApplyAppearance(badges, blockLines, subService.IsSubscribedTag(item.Text));
 		}
 	}
 
@@ -790,6 +800,7 @@ public partial class TagsListView : UserControl {
 		bool isBlocked = service.ContainsBlockTag(item.Text);
 		bool isHighlighted = service.ContainsHighlightTag(item.Text);
 		bool isFollowed = service.ContainsFollowTag(item.Text);
+		bool isSubscribed = SubscriptionService.Get(GetModuleType()).IsSubscribedTag(item.Text);
 
 		LocalizationService loc = LocalizationService.Instance;
 		foreach (MenuItem menuItem in menu.Items.OfType<MenuItem>()) {
@@ -802,6 +813,9 @@ public partial class TagsListView : UserControl {
 					break;
 				case "Follow":
 					menuItem.Header = loc.GetString(isFollowed ? LocKeys.E621_TagsList_UnfollowTag : LocKeys.E621_TagsList_FollowTag);
+					break;
+				case "Subscribe":
+					menuItem.Header = loc.GetString(isSubscribed ? LocKeys.E621_TagsList_UnsubscribeTag : LocKeys.E621_TagsList_SubscribeTag);
 					break;
 			}
 		}
@@ -851,6 +865,21 @@ public partial class TagsListView : UserControl {
 			} else {
 				service.AddFollowTag(item.Text);
 				GetMainViewModel()?.ShowToast(loc.Format(LocKeys.E621_TagsList_FollowedToast, item.Text));
+			}
+		}
+	}
+
+	private void SubscribeTag_Click(object sender, RoutedEventArgs e) {
+		if (GetContextTag(sender) is TagListItem item) {
+			ModuleType mod = GetModuleType();
+			SubscriptionService subService = SubscriptionService.Get(mod);
+			LocalizationService loc = LocalizationService.Instance;
+			(SubscriptionItemState? created, bool added) = subService.ToggleTagSubscription(item.Text);
+			GetMainViewModel()?.ShowToast(loc.Format(
+				added ? LocKeys.E621_Subscriptions_SubscribedToastFormat : LocKeys.E621_Subscriptions_UnsubscribedToastFormat,
+				item.Text));
+			if (added && created != null) {
+				_ = SubscriptionSyncService.Get(mod).CheckNowAsync(isManualUserTrigger: false, targetSubscriptionIds: [created.Id]);
 			}
 		}
 	}
@@ -1044,7 +1073,13 @@ public class TagListItem(E621TagCategory category, string text) : BindableBase {
 		private set => SetProperty(() => BlockHint, value);
 	}
 
-	public void ApplyAppearance(IReadOnlyList<HighlightBadge>? badges, IReadOnlyList<string>? blockLines) {
+	public bool IsSubscribed {
+		get => GetProperty(() => IsSubscribed);
+		private set => SetProperty(() => IsSubscribed, value);
+	}
+
+	public void ApplyAppearance(IReadOnlyList<HighlightBadge>? badges, IReadOnlyList<string>? blockLines, bool isSubscribed = false) {
+		IsSubscribed = isSubscribed;
 		HighlightBadges.Clear();
 		if (badges is { Count: > 0 }) {
 			int take = Math.Min(MaxVisibleBadges, badges.Count);

@@ -143,6 +143,61 @@
 					<Border Style="{StaticResource VerticalSeparator}"/>
 
 					<Button
+						x:Name="SubscriptionsRailButton"
+						AutomationProperties.AutomationId="SubscriptionsRailButton"
+						Style="{DynamicResource Button.Custom.Icon.Vertical}"
+						Width="32"
+						Height="32"
+						Padding="0"
+						bf:ShortcutUI.ToolTipActionId="Global.OpenSubscriptions"
+						bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Rail_Subscriptions}}"
+						Command="{Binding OpenSubscriptionsCommand}">
+						<Grid Width="28" Height="28">
+							<icons:IconView HorizontalAlignment="Center" VerticalAlignment="Center" Icon="Rss_Regular">
+								<icons:IconView.Style>
+									<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding HasUnseenSubscriptions}" Value="True">
+												<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+											</DataTrigger>
+										</Style.Triggers>
+									</Style>
+								</icons:IconView.Style>
+							</icons:IconView>
+							<hc:CircleProgressBar
+								Width="22"
+								Height="22"
+								HorizontalAlignment="Center"
+								VerticalAlignment="Center"
+								ArcThickness="2"
+								IsHitTestVisible="False"
+								IsIndeterminate="{Binding IsSyncingSubscriptions}"
+								Visibility="{Binding IsSyncingSubscriptions, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+							<Border
+								MinWidth="14"
+								Height="14"
+								Margin="0,-1,-1,0"
+								Padding="3,0"
+								HorizontalAlignment="Right"
+								VerticalAlignment="Top"
+								Background="{DynamicResource PrimaryBrush}"
+								CornerRadius="7"
+								IsHitTestVisible="False"
+								Visibility="{Binding HasUnseenSubscriptions, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<TextBlock
+									HorizontalAlignment="Center"
+									VerticalAlignment="Center"
+									FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+									FontSize="10"
+									FontWeight="Bold"
+									Foreground="White"
+									Text="{Binding UnseenSubscriptionsBadgeText}"
+									TextWrapping="NoWrap"/>
+							</Border>
+						</Grid>
+					</Button>
+
+					<Button
 						x:Name="DownloadsLibraryRailButton"
 						AutomationProperties.AutomationId="DownloadsLibraryRailButton"
 						Style="{DynamicResource Button.Custom.Icon.Vertical}"

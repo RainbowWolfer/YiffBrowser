@@ -378,6 +378,33 @@ public class E621API(ModuleType moduleType) {
 		return result.Result == HttpResultType.Success;
 	}
 
+	/// <summary>
+	/// Looks up an active tag alias on the server (e.g. when a subscribed tag was renamed/merged).
+	/// Returns the active consequent tag name if found; otherwise null.
+	/// </summary>
+	public async ValueTask<string?> GetActiveTagAliasAsync(string antecedentTag, CancellationToken? token = null) {
+		if (antecedentTag.IsBlank()) {
+			return null;
+		}
+
+		string normalized = antecedentTag.Trim().ToLowerInvariant();
+		string url = $"https://{GetApiHost()}/tag_aliases.json?search[antecedent_name]={Uri.EscapeDataString(normalized)}&search[status]=active";
+		HttpResult<string> result = await ReadURLAsync(url, token: token);
+		if (result.Result == HttpResultType.Canceled) {
+			throw new OperationCanceledException();
+		}
+		if (result.Result != HttpResultType.Success) {
+			return null;
+		}
+
+		E621TagAliasRecord[] aliases = DeserializeArray<E621TagAliasRecord>(result.Content, "tag_aliases");
+		E621TagAliasRecord? exact = aliases.FirstOrDefault(a =>
+			string.Equals(a.AntecedentName, normalized, StringComparison.OrdinalIgnoreCase)
+			&& !string.IsNullOrWhiteSpace(a.ConsequentName)
+			&& (string.IsNullOrWhiteSpace(a.Status) || string.Equals(a.Status, "active", StringComparison.OrdinalIgnoreCase)));
+		return exact?.ConsequentName?.Trim().ToLowerInvariant();
+	}
+
 	#endregion
 
 	#region Comments
@@ -417,6 +444,21 @@ public class E621API(ModuleType moduleType) {
 		HttpResult<string> result = await ReadURLAsync($"https://{GetApiHost()}/pools/{Uri.EscapeDataString(id)}.json", token: token);
 		result.EnsureSuccess();
 		return JsonDeserialize<E621Pool>(result.Content);
+	}
+
+	public async ValueTask<(E621Pool? Pool, bool IsNotFound)> TryGetPoolAsync(int poolId, CancellationToken? token = null) {
+		if (poolId <= 0) {
+			return (null, true);
+		}
+		HttpResult<string> result = await ReadURLAsync($"https://{GetApiHost()}/pools/{poolId}.json", token: token);
+		if (result.Result == HttpResultType.Canceled) {
+			throw new OperationCanceledException();
+		}
+		if (result.StatusCode == System.Net.HttpStatusCode.NotFound) {
+			return (null, true);
+		}
+		result.EnsureSuccess();
+		return (JsonDeserialize<E621Pool>(result.Content), false);
 	}
 
 	public async ValueTask<E621Pool[]> GetPoolsAsync(string? query, int page, int limit = 25, CancellationToken? token = null) {
@@ -833,4 +875,15 @@ public class E621PostParameters {
 	internal int RawFetchedCount { get; set; }
 	internal string? ResolvedNextCursor { get; set; }
 	internal string? ResolvedPreviousCursor { get; set; }
+}
+
+internal sealed class E621TagAliasRecord {
+	[JsonProperty("antecedent_name")]
+	public string? AntecedentName { get; set; }
+
+	[JsonProperty("consequent_name")]
+	public string? ConsequentName { get; set; }
+
+	[JsonProperty("status")]
+	public string? Status { get; set; }
 }

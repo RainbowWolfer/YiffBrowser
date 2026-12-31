@@ -106,6 +106,8 @@ public class AppSettingsModel {
 
 	public bool ShowViewedPostBadge { get; set; } = true;
 
+	public SubscriptionSyncInterval SubscriptionSyncInterval { get; set; } = SubscriptionSyncInterval.Every60Minutes;
+
 	/// <summary>Off: group all site windows under AppIcon with site badge overlay. On: separate taskbar icon per site.</summary>
 	public bool SeparateTaskbarIcons { get; set; }
 

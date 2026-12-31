@@ -34,6 +34,7 @@ public partial class SettingsPackageDialog : WindowBase {
 		ConfigureCheckBox(CbBookmarks, SettingsPackageSections.Bookmarks, initialSelection);
 		ConfigureCheckBox(CbTagLists, SettingsPackageSections.TagLists, initialSelection);
 		ConfigureCheckBox(CbQuickPresets, SettingsPackageSections.QuickSearchPresets, initialSelection);
+		ConfigureCheckBox(CbSubscriptions, SettingsPackageSections.Subscriptions, initialSelection);
 
 		UpdateUiState();
 	}
@@ -74,6 +75,7 @@ public partial class SettingsPackageDialog : WindowBase {
 		if (CbBookmarks.IsEnabled && CbBookmarks.IsChecked == true) result |= SettingsPackageSections.Bookmarks;
 		if (CbTagLists.IsEnabled && CbTagLists.IsChecked == true) result |= SettingsPackageSections.TagLists;
 		if (CbQuickPresets.IsEnabled && CbQuickPresets.IsChecked == true) result |= SettingsPackageSections.QuickSearchPresets;
+		if (CbSubscriptions.IsEnabled && CbSubscriptions.IsChecked == true) result |= SettingsPackageSections.Subscriptions;
 		return result;
 	}
 
@@ -83,7 +85,8 @@ public partial class SettingsPackageDialog : WindowBase {
 
 		bool anyListSelected = selected.HasFlag(SettingsPackageSections.Bookmarks)
 			|| selected.HasFlag(SettingsPackageSections.TagLists)
-			|| selected.HasFlag(SettingsPackageSections.QuickSearchPresets);
+			|| selected.HasFlag(SettingsPackageSections.QuickSearchPresets)
+			|| selected.HasFlag(SettingsPackageSections.Subscriptions);
 		ListModePanel.Visibility = isImport && anyListSelected ? Visibility.Visible : Visibility.Collapsed;
 	}
 
@@ -108,7 +111,7 @@ public partial class SettingsPackageDialog : WindowBase {
 	}
 
 	private void SetAll(bool value) {
-		foreach (CheckBox cb in new[] { CbGeneral, CbShortcuts, CbVideo, CbBookmarks, CbTagLists, CbQuickPresets }) {
+		foreach (CheckBox cb in new[] { CbGeneral, CbShortcuts, CbVideo, CbBookmarks, CbTagLists, CbQuickPresets, CbSubscriptions }) {
 			if (cb.IsEnabled) {
 				cb.IsChecked = value;
 			}

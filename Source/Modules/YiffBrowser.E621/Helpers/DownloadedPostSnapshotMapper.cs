@@ -158,6 +158,70 @@ internal static class DownloadedPostSnapshotMapper {
 		};
 	}
 
+	public static E621Post ToRemoteE621Post(DownloadedPostSnapshot snapshot, string? attributionLabel = null, bool isUnseen = false) {
+		ArgumentNullException.ThrowIfNull(snapshot);
+
+		DownloadedPostTagsSnapshot? ts = snapshot.Tags;
+		Tags tags = new() {
+			Artist = ts?.Artist is { Count: > 0 } ? [.. ts.Artist] : [],
+			Director = ts?.Director is { Count: > 0 } ? [.. ts.Director] : [],
+			Contributor = ts?.Contributor is { Count: > 0 } ? [.. ts.Contributor] : [],
+			Copyright = ts?.Copyright is { Count: > 0 } ? [.. ts.Copyright] : [],
+			Franchise = ts?.Franchise is { Count: > 0 } ? [.. ts.Franchise] : [],
+			Character = ts?.Character is { Count: > 0 } ? [.. ts.Character] : [],
+			Species = ts?.Species is { Count: > 0 } ? [.. ts.Species] : [],
+			Lore = ts?.Lore is { Count: > 0 } ? [.. ts.Lore] : [],
+			General = ts?.General is { Count: > 0 } ? [.. ts.General] : [],
+			Meta = ts?.Meta is { Count: > 0 } ? [.. ts.Meta] : [],
+		};
+
+		string? fileUrl = snapshot.RemoteFileUrl ?? snapshot.RemoteSampleUrl ?? snapshot.RemotePreviewUrl;
+		string? sampleUrl = snapshot.RemoteSampleUrl ?? snapshot.RemoteFileUrl ?? snapshot.RemotePreviewUrl;
+		string? previewUrl = snapshot.RemotePreviewUrl ?? snapshot.RemoteSampleUrl ?? snapshot.RemoteFileUrl;
+		string ext = DownloadedFileRecord.NormalizeExtension(snapshot.Ext);
+
+		return new E621Post {
+			ID = snapshot.PostId,
+			CreatedAt = snapshot.PostCreatedAt,
+			UpdatedAt = snapshot.PostCreatedAt,
+			Rating = ParseRatingCode(snapshot.Rating),
+			FavCount = snapshot.FavCount,
+			Description = snapshot.Description,
+			Duration = snapshot.Duration,
+			Pools = snapshot.Pools is { Count: > 0 } ? [.. snapshot.Pools] : [],
+			Sources = snapshot.Sources is { Count: > 0 } ? [.. snapshot.Sources] : [],
+			Relationships = snapshot.ParentId is int pid and > 0
+				? new Relationships { ParentId = pid }
+				: null,
+			Score = new Score {
+				Up = Math.Max(0, snapshot.Score),
+				Down = Math.Min(0, snapshot.Score),
+				Total = snapshot.Score,
+			},
+			File = new Models.E621.File {
+				Width = snapshot.Width,
+				Height = snapshot.Height,
+				Ext = ext,
+				Size = snapshot.FileSize,
+				URL = fileUrl,
+			},
+			Sample = new Sample {
+				Has = !string.IsNullOrWhiteSpace(sampleUrl),
+				Width = snapshot.Width,
+				Height = snapshot.Height,
+				URL = sampleUrl,
+			},
+			Preview = new Preview {
+				Width = snapshot.Width > 0 ? Math.Min(360, snapshot.Width) : 250,
+				Height = snapshot.Height > 0 ? Math.Min(360, snapshot.Height) : 250,
+				URL = previewUrl,
+			},
+			Tags = tags,
+			SubscriptionSourceLabel = attributionLabel,
+			IsSubscriptionUnseen = isUnseen,
+		};
+	}
+
 	/// <summary>
 	/// Parses a <c>.txt</c> tag sidecar written by <c>E621PostDownloadable.BuildTagSidecarText</c>
 	/// (or standard Hydrus/Danbooru one-tag-per-line sidecars) into a <see cref="DownloadedPostSnapshot"/>.

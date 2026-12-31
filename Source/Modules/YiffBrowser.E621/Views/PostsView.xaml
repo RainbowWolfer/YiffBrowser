@@ -84,6 +84,10 @@
 								DockPanel.Dock="Top"
 								Visibility="{Binding IsDownloadsTab, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
+							<subs:SubscriptionsToolbarView
+								DockPanel.Dock="Top"
+								Visibility="{Binding IsSubscriptionsTab, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+
 							<Border
 								Padding="8,6"
 								BorderThickness="0,0,0,1"
@@ -113,6 +117,18 @@
 										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadCollectionToolTip}}"
 										Visibility="{Binding IsLocalCollectionTab, Converter={StaticResource Boolean2VisibilityConverter}}">
 										<bf:HorizontalIconText IconName="ArrowDownload_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadCollection}}"/>
+									</Button>
+									<Button
+										AutomationProperties.AutomationId="SubscribePoolHeaderButton"
+										Height="28"
+										Margin="8,0,0,0"
+										Padding="10,0"
+										VerticalAlignment="Center"
+										Command="{Binding ToggleSubscribeCurrentPoolCommand}"
+										DockPanel.Dock="Right"
+										ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_SubscribePoolToolTip}}"
+										Visibility="{Binding IsPoolTab, Converter={StaticResource Boolean2VisibilityConverter}}">
+										<bf:HorizontalIconText IconName="{Binding SubscribePoolButtonIcon}" Spacing="5" Text="{Binding SubscribePoolButtonText}"/>
 									</Button>
 									<Button
 										Height="28"
@@ -174,7 +190,7 @@
 								</DockPanel>
 							</Border>
 
-							<Border Padding="4" Background="{DynamicResource RegionBrush}" DockPanel.Dock="Top" Visibility="{Binding IsImmersiveFullScreen, Converter={StaticResource Boolean2VisibilityReConverter}}">
+							<Border Padding="4" Background="{DynamicResource RegionBrush}" DockPanel.Dock="Top" Visibility="{Binding ShowPostGridSubToolbar, Converter={StaticResource Boolean2VisibilityConverter}}">
 
 								<Grid>
 									<Grid.ColumnDefinitions>
@@ -1046,7 +1062,14 @@
 								DockPanel.Dock="Left"
 								Visibility="{Binding EffectiveLibrarySidebarVisible, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
-							<Grid>
+							<subs:SubscriptionsSidebarView
+								DockPanel.Dock="Left"
+								Visibility="{Binding EffectiveSubscriptionsSidebarVisible, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+
+							<subs:SubscriptionsCardsView
+								Visibility="{Binding IsSubscriptionsCardsMode, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+
+							<Grid Visibility="{Binding IsStandardGridVisible, Converter={StaticResource Boolean2VisibilityConverter}}">
 								<c1:PostCardListBox x:Name="PostsListBox"
 									Padding="2"
 									BorderBrush="{DynamicResource BorderBrush}"
@@ -1757,6 +1780,88 @@
 													Command="{Binding ClearLibraryFilterCommand}"
 													Content="{loc:Tr Key={x:Static str:LocKeys.E621_DownloadsLibrary_ClearFilterButton}}"
 													Visibility="{Binding IsEmptyLibraryFiltered, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+											</StackPanel>
+										</StackPanel>
+
+										<StackPanel Visibility="{Binding IsSubscriptionsTab, Converter={StaticResource Boolean2VisibilityConverter}}">
+											<icons:IconView
+												HorizontalAlignment="Center"
+												FontSize="28"
+												Foreground="{DynamicResource PrimaryBrush}"
+												Icon="Rss_Regular"
+												Opacity="0.82"/>
+											<TextBlock
+												Margin="0,10,0,12"
+												HorizontalAlignment="Center"
+												FontSize="16"
+												FontWeight="SemiBold"
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_EmptyNoSubscriptionsTitle}}"
+												Visibility="{Binding IsSubscriptionsEmptyNoItems, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+											<TextBlock
+												Margin="0,10,0,12"
+												HorizontalAlignment="Center"
+												FontSize="16"
+												FontWeight="SemiBold"
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_EmptyNoUnseenPostsTitle}}"
+												Visibility="{Binding IsSubscriptionsEmptyUnseenCaughtUp, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+											<TextBlock
+												Margin="0,10,0,12"
+												HorizontalAlignment="Center"
+												FontSize="16"
+												FontWeight="SemiBold"
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_EmptyNoMatchingFilterTitle}}"
+												Visibility="{Binding IsSubscriptionsEmptyFiltered, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+											<TextBlock
+												Margin="0,10,0,12"
+												HorizontalAlignment="Center"
+												FontSize="16"
+												FontWeight="SemiBold"
+												Text="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_EmptyNoTimelinePostsTitle}}"
+												Visibility="{Binding IsSubscriptionsEmptyUncached, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+											<StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+												<Button
+													Style="{StaticResource ButtonPrimary}"
+													Height="30"
+													Padding="12,0"
+													Command="{Binding OpenNewSubscriptionPopupCommand}"
+													Visibility="{Binding IsSubscriptionsEmptyNoItems, Converter={StaticResource Boolean2VisibilityConverter}}">
+													<bf:HorizontalIconText
+														FontSize="12"
+														IconName="Add_Regular"
+														Spacing="5"
+														Text="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_AddSubscription}}"/>
+												</Button>
+												<Button
+													Height="30"
+													Margin="8,0,0,0"
+													Padding="12,0"
+													Command="{Binding ImportBookmarksToSubscriptionsCommand}"
+													Content="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_ImportBookmarks}}"
+													Visibility="{Binding IsSubscriptionsEmptyNoItems, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+												<Button
+													Style="{StaticResource ButtonPrimary}"
+													Height="30"
+													Padding="12,0"
+													Command="{Binding CheckSubscriptionsNowCommand}"
+													Visibility="{Binding IsSubscriptionsEmptyUncached, Converter={StaticResource Boolean2VisibilityConverter}}">
+													<bf:HorizontalIconText
+														FontSize="12"
+														IconName="ArrowSync_Regular"
+														Spacing="5"
+														Text="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_CheckUpdates}}"/>
+												</Button>
+												<Button
+													Height="30"
+													Padding="12,0"
+													Command="{Binding ClearSubscriptionsFilterCommand}"
+													Content="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_ShowAllPostsButton}}"
+													Visibility="{Binding IsSubscriptionsEmptyUnseenCaughtUp, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+												<Button
+													Height="30"
+													Padding="12,0"
+													Command="{Binding ClearSubscriptionsFilterCommand}"
+													Content="{loc:Tr Key={x:Static str:LocKeys.E621_DownloadsLibrary_ClearFilterButton}}"
+													Visibility="{Binding IsSubscriptionsEmptyFiltered, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 											</StackPanel>
 										</StackPanel>
 

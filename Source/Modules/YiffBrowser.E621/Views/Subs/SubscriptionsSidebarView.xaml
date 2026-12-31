@@ -1,0 +1,298 @@
+<UserControl
+	x:Class="YiffBrowser.E621.Views.Subs.SubscriptionsSidebarView"
+	x:ClassModifier="internal"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:bf="YiffBrowser.BaseFramework"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:hc="https://handyorg.github.io/handycontrol"
+	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
+	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
+	xmlns:views="clr-namespace:YiffBrowser.E621.Views"
+	xmlns:wpf="RW.Common.WPF"
+	Width="220"
+	d:DataContext="{d:DesignInstance Type=views:PostsViewModel}"
+	d:DesignHeight="480"
+	mc:Ignorable="d">
+	<UserControl.Resources>
+		<wpf:CommandProxy x:Key="SelectEntryCommand" Command="{Binding SelectSubscriptionSidebarEntryCommand}"/>
+		<wpf:CommandProxy x:Key="ToggleGroupCollapseCommand" Command="{Binding ToggleSubscriptionGroupCollapseCommand}"/>
+		<wpf:CommandProxy x:Key="OpenOnlineTabCommand" Command="{Binding OpenSubscriptionOnlineTabCommand}"/>
+		<wpf:CommandProxy x:Key="OpenOnlineBgTabCommand" Command="{Binding OpenSubscriptionOnlineBackgroundTabCommand}"/>
+		<wpf:CommandProxy x:Key="CheckSingleNowCommand" Command="{Binding CheckSingleSubscriptionNowCommand}"/>
+		<wpf:CommandProxy x:Key="MarkReadCommand" Command="{Binding MarkSingleOrGroupReadCommand}"/>
+		<wpf:CommandProxy x:Key="EditSubscriptionCommand" Command="{Binding OpenEditSubscriptionPopupCommand}"/>
+		<wpf:CommandProxy x:Key="DeleteSubscriptionCommand" Command="{Binding PromptDeleteSubscriptionCommand}"/>
+		<wpf:CommandProxy x:Key="RenameGroupCommand" Command="{Binding OpenRenameGroupPopupCommand}"/>
+		<wpf:CommandProxy x:Key="RemoveGroupKeepItemsCommand" Command="{Binding RemoveGroupKeepItemsCommand}"/>
+		<wpf:CommandProxy x:Key="DeleteGroupAndItemsCommand" Command="{Binding PromptDeleteGroupAndItemsCommand}"/>
+
+		<ContextMenu x:Key="SubscriptionItemContextMenu" Style="{DynamicResource ContextMenu.Custom}">
+			<MenuItem
+				bf:IconExtension.Icon="Open_Regular"
+				Command="{StaticResource OpenOnlineTabCommand}"
+				CommandParameter="{Binding}"
+				Header="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_OpenOnlineTab}}"/>
+			<MenuItem
+				bf:IconExtension.Icon="TabAdd_Regular"
+				Command="{StaticResource OpenOnlineBgTabCommand}"
+				CommandParameter="{Binding}"
+				Header="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_OpenOnlineBackgroundTab}}"/>
+			<Separator/>
+			<MenuItem
+				bf:IconExtension.Icon="ArrowSync_Regular"
+				Command="{StaticResource CheckSingleNowCommand}"
+				CommandParameter="{Binding}"
+				Header="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_CheckSingleNow}}"/>
+			<MenuItem
+				bf:IconExtension.Icon="MailRead_Regular"
+				Command="{StaticResource MarkReadCommand}"
+				CommandParameter="{Binding}"
+				Header="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_MarkRead}}"
+				IsEnabled="{Binding HasUnseen}"/>
+			<MenuItem
+				bf:IconExtension.Icon="Edit_Regular"
+				Command="{StaticResource EditSubscriptionCommand}"
+				CommandParameter="{Binding}"
+				Header="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_EditItem}}"/>
+			<Separator/>
+			<MenuItem
+				bf:IconExtension.Icon="Delete_Regular"
+				Command="{StaticResource DeleteSubscriptionCommand}"
+				CommandParameter="{Binding}"
+				Header="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_DeleteItem}}"/>
+		</ContextMenu>
+
+		<ContextMenu x:Key="SubscriptionGroupContextMenu" Style="{DynamicResource ContextMenu.Custom}">
+			<MenuItem
+				bf:IconExtension.Icon="MailAllRead_Regular"
+				Command="{StaticResource MarkReadCommand}"
+				CommandParameter="{Binding}"
+				Header="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_MarkRead}}"
+				IsEnabled="{Binding HasUnseen}"/>
+			<MenuItem
+				bf:IconExtension.Icon="Edit_Regular"
+				Command="{StaticResource RenameGroupCommand}"
+				CommandParameter="{Binding}"
+				Header="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_RenameGroup}}"/>
+			<Separator/>
+			<MenuItem
+				bf:IconExtension.Icon="Folder_Regular"
+				Command="{StaticResource RemoveGroupKeepItemsCommand}"
+				CommandParameter="{Binding}"
+				Header="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_DeleteGroupUngroup}}"/>
+			<MenuItem
+				bf:IconExtension.Icon="Delete_Regular"
+				Command="{StaticResource DeleteGroupAndItemsCommand}"
+				CommandParameter="{Binding}"
+				Header="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_DeleteGroupAndItems}}"/>
+		</ContextMenu>
+	</UserControl.Resources>
+
+	<Border
+		BorderThickness="0,1,1,0"
+		BorderBrush="{DynamicResource BorderBrush}"
+		Background="{DynamicResource SecondaryRegionBrush}">
+		<DockPanel>
+			<!-- Sidebar Header: Title + New Group + Add Subscription -->
+			<Border
+				Padding="10,5,6,5"
+				BorderThickness="0,0,0,1"
+				BorderBrush="{DynamicResource BorderBrush}"
+				DockPanel.Dock="Top">
+				<DockPanel>
+					<StackPanel VerticalAlignment="Center" DockPanel.Dock="Right" Orientation="Horizontal">
+						<Button
+							AutomationProperties.AutomationId="SubscriptionsNewGroupButton"
+							Style="{StaticResource Button.Custom.Icon}"
+							Width="24"
+							Height="24"
+							Padding="0"
+							Command="{Binding OpenCreateGroupPopupCommand}"
+							ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_NewGroup}}">
+							<icons:IconView FontSize="14" Icon="FolderAdd_Regular"/>
+						</Button>
+						<Button
+							Style="{StaticResource Button.Custom.Icon}"
+							Width="24"
+							Height="24"
+							Margin="2,0,0,0"
+							Padding="0"
+							Command="{Binding OpenNewSubscriptionPopupCommand}"
+							ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_AddSubscription}}">
+							<icons:IconView FontSize="14" Icon="Add_Regular"/>
+						</Button>
+					</StackPanel>
+					<TextBlock
+						VerticalAlignment="Center"
+						FontSize="12"
+						FontWeight="SemiBold"
+						Text="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_SidebarHeader}}"
+						TextTrimming="CharacterEllipsis"/>
+				</DockPanel>
+			</Border>
+
+			<!-- Sidebar Footer: Scoped Subscription & Unseen Summary -->
+			<Border
+				Padding="10,5"
+				BorderThickness="0,1,0,0"
+				BorderBrush="{DynamicResource BorderBrush}"
+				DockPanel.Dock="Bottom"
+				Visibility="{Binding SubscriptionsSummaryText, Converter={StaticResource String2VisibilityConverter}}">
+				<TextBlock
+					FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+					FontSize="10"
+					Opacity="0.65"
+					Text="{Binding SubscriptionsSummaryText}"
+					TextTrimming="CharacterEllipsis"
+					TextWrapping="NoWrap"/>
+			</Border>
+
+			<!-- 1-Level Tree Rows: All Timeline, Collapsible Group Headers (clickable for group feed), and Subscription Rows -->
+			<ScrollViewer
+				hc:ScrollViewerAttach.AutoHide="False"
+				HorizontalScrollBarVisibility="Disabled"
+				PanningMode="VerticalOnly"
+				Stylus.IsFlicksEnabled="False"
+				VerticalScrollBarVisibility="Auto">
+				<ItemsControl Padding="4" ItemsSource="{Binding SubscriptionSidebarEntries}">
+					<ItemsControl.ItemTemplate>
+						<DataTemplate DataType="{x:Type views:SubscriptionSidebarEntry}">
+							<Grid Margin="{Binding RowMargin}" PreviewMouseDown="SidebarRow_PreviewMouseDown">
+								<Grid.Style>
+									<Style TargetType="Grid">
+										<Style.Triggers>
+											<DataTrigger Binding="{Binding IsItem}" Value="True">
+												<Setter Property="ContextMenu" Value="{StaticResource SubscriptionItemContextMenu}"/>
+											</DataTrigger>
+											<MultiDataTrigger>
+												<MultiDataTrigger.Conditions>
+													<Condition Binding="{Binding IsGroupHeader}" Value="True"/>
+													<Condition Binding="{Binding GroupName, Converter={StaticResource String2VisibilityConverter}}" Value="Visible"/>
+												</MultiDataTrigger.Conditions>
+												<Setter Property="ContextMenu" Value="{StaticResource SubscriptionGroupContextMenu}"/>
+											</MultiDataTrigger>
+										</Style.Triggers>
+									</Style>
+								</Grid.Style>
+
+								<Button
+									Height="28"
+									Padding="0"
+									HorizontalAlignment="Stretch"
+									HorizontalContentAlignment="Stretch"
+									VerticalContentAlignment="Stretch"
+									Command="{StaticResource SelectEntryCommand}"
+									CommandParameter="{Binding}"
+									Cursor="Hand"
+									Focusable="False">
+									<Button.Template>
+										<ControlTemplate TargetType="Button">
+											<Border x:Name="RowBd"
+												Padding="8,0"
+												Background="Transparent"
+												BorderBrush="Transparent"
+												BorderThickness="1"
+												CornerRadius="4"
+												SnapsToDevicePixels="True">
+												<DockPanel VerticalAlignment="Center">
+													<!-- Right: Unseen Count (ONLY when Unseen > 0; 0-unseen stays quiet!) + Auto-Download subtle indicator -->
+													<StackPanel
+														Margin="6,0,0,0"
+														VerticalAlignment="Center"
+														DockPanel.Dock="Right"
+														Orientation="Horizontal">
+														<icons:IconView
+															Margin="0,0,4,0"
+															VerticalAlignment="Center"
+															FontSize="12"
+															Icon="ArrowDownload_Regular"
+															Opacity="0.62"
+															Visibility="{Binding IsAutoDownload, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+														<TextBlock
+															VerticalAlignment="Center"
+															FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+															FontSize="12"
+															FontWeight="SemiBold"
+															Foreground="{DynamicResource PrimaryBrush}"
+															Text="{Binding UnseenCount}"
+															TextWrapping="NoWrap"
+															Visibility="{Binding HasUnseen, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+													</StackPanel>
+
+													<!-- Left: Optional Collapse Chevron Reserve Space for Named Groups -->
+													<Border
+														Width="16"
+														DockPanel.Dock="Left"
+														Visibility="{Binding IsCollapsibleGroupHeader, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+
+													<icons:IconView
+														x:Name="EntryIcon"
+														Width="14"
+														Margin="0,0,6,0"
+														VerticalAlignment="Center"
+														DockPanel.Dock="Left"
+														FontSize="14"
+														Icon="{Binding LeadingIcon}"
+														Opacity="0.8"/>
+
+													<TextBlock
+														x:Name="EntryTitle"
+														VerticalAlignment="Center"
+														FontSize="12"
+														Text="{Binding DisplayTitle}"
+														TextTrimming="CharacterEllipsis"/>
+												</DockPanel>
+											</Border>
+											<ControlTemplate.Triggers>
+												<Trigger Property="IsMouseOver" Value="True">
+													<Setter TargetName="RowBd" Property="Background" Value="{DynamicResource RegionBrush}"/>
+												</Trigger>
+												<DataTrigger Binding="{Binding IsGroupHeader}" Value="True">
+													<Setter TargetName="EntryTitle" Property="FontWeight" Value="SemiBold"/>
+												</DataTrigger>
+												<DataTrigger Binding="{Binding HasUnseen}" Value="True">
+													<Setter TargetName="EntryTitle" Property="FontWeight" Value="SemiBold"/>
+													<Setter TargetName="EntryIcon" Property="Opacity" Value="1"/>
+												</DataTrigger>
+												<DataTrigger Binding="{Binding IsPaused}" Value="True">
+													<Setter TargetName="EntryTitle" Property="Opacity" Value="0.55"/>
+													<Setter TargetName="EntryIcon" Property="Opacity" Value="0.5"/>
+												</DataTrigger>
+												<DataTrigger Binding="{Binding IsSelected}" Value="True">
+													<Setter TargetName="RowBd" Property="Background" Value="{DynamicResource RegionBrush}"/>
+													<Setter TargetName="RowBd" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+													<Setter TargetName="EntryIcon" Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+													<Setter TargetName="EntryIcon" Property="Opacity" Value="1"/>
+													<Setter TargetName="EntryTitle" Property="FontWeight" Value="SemiBold"/>
+												</DataTrigger>
+											</ControlTemplate.Triggers>
+										</ControlTemplate>
+									</Button.Template>
+								</Button>
+
+								<!-- Independent Collapse/Expand Chevron Button Overlaid on Left of Named Group Headers -->
+								<Button
+									Style="{StaticResource Button.Custom.Icon}"
+									Width="22"
+									Height="26"
+									Margin="2,0,0,0"
+									Padding="0"
+									HorizontalAlignment="Left"
+									VerticalAlignment="Center"
+									Command="{StaticResource ToggleGroupCollapseCommand}"
+									CommandParameter="{Binding}"
+									Focusable="False"
+									Visibility="{Binding IsCollapsibleGroupHeader, Converter={StaticResource Boolean2VisibilityConverter}}">
+									<icons:IconView FontSize="10" Icon="{Binding ChevronIcon}" Opacity="0.72"/>
+								</Button>
+							</Grid>
+						</DataTemplate>
+					</ItemsControl.ItemTemplate>
+				</ItemsControl>
+			</ScrollViewer>
+		</DockPanel>
+	</Border>
+</UserControl>
