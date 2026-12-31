@@ -659,7 +659,8 @@
 												BorderThickness="1"
 												BorderBrush="{DynamicResource BorderBrush}"
 												Background="{DynamicResource RegionBrush}"
-												CornerRadius="6">
+												CornerRadius="6"
+												TextElement.Foreground="{DynamicResource PrimaryTextBrush}">
 												<DockPanel>
 													<ProgressBar
 														Height="3"
@@ -1278,7 +1279,8 @@
 													BorderThickness="1"
 													BorderBrush="{DynamicResource BorderBrush}"
 													Background="{DynamicResource RegionBrush}"
-													CornerRadius="6">
+													CornerRadius="6"
+													TextElement.Foreground="{DynamicResource PrimaryTextBrush}">
 													<DockPanel>
 														<ProgressBar
 															Height="3"

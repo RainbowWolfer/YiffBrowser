@@ -5,6 +5,7 @@
 
 	<Style x:Key="ListBox.Custom.ScrollBar" TargetType="ListBox">
 		<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 		<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
 		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
 		<Setter Property="BorderThickness" Value="1"/>

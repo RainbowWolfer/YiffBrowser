@@ -323,7 +323,8 @@
 				BorderThickness="1"
 				BorderBrush="{DynamicResource BorderBrush}"
 				Background="{DynamicResource RegionBrush}"
-				CornerRadius="6">
+				CornerRadius="6"
+				TextElement.Foreground="{DynamicResource PrimaryTextBrush}">
 				<StackPanel>
 					<TextBlock
 						FontSize="16"

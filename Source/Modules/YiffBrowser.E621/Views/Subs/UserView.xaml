@@ -243,6 +243,7 @@
 				ToolTip="{Binding AvatarToolTip}">
 				<Button.Style>
 					<Style TargetType="Button">
+						<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 						<Setter Property="Cursor" Value="Arrow"/>
 						<Style.Triggers>
 							<DataTrigger Binding="{Binding HasAvatarPost}" Value="True">

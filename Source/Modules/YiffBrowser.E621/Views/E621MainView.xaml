@@ -381,6 +381,7 @@
 								ItemsSource="{Binding TabSwitcherItems}">
 								<ListBox.ItemContainerStyle>
 									<Style TargetType="ListBoxItem">
+										<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 										<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
 										<Setter Property="Padding" Value="0"/>
 										<Setter Property="Margin" Value="0,1"/>
@@ -526,6 +527,7 @@
 													</Button.Template>
 													<Button.Style>
 														<Style TargetType="Button">
+															<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 															<Setter Property="Opacity" Value="0"/>
 															<Setter Property="IsHitTestVisible" Value="False"/>
 															<Style.Triggers>
@@ -929,7 +931,8 @@
 						MouseLeave="ImmersiveTitleBarBorder_MouseLeave"
 						MouseLeftButtonDown="ImmersiveTitleBarBorder_MouseLeftButtonDown"
 						Opacity="0.96"
-						SnapsToDevicePixels="True">
+						SnapsToDevicePixels="True"
+						TextElement.Foreground="{DynamicResource PrimaryTextBrush}">
 						<Border.RenderTransform>
 							<TranslateTransform x:Name="ImmersiveTitleBarSlideTransform" Y="-34"/>
 						</Border.RenderTransform>

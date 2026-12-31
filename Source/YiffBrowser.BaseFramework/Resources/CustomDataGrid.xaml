@@ -68,6 +68,7 @@
 
 
 	<Style x:Key="DataGridRowHeader.Custom" TargetType="DataGridRowHeader">
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="DataGridRowHeader">
@@ -263,6 +264,7 @@
 
 	<Style x:Key="DataGrid.Custom" TargetType="DataGrid">
 		<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
 		<Setter Property="BorderThickness" Value="1"/>
 		<Setter Property="GridLinesVisibility" Value="None"/>

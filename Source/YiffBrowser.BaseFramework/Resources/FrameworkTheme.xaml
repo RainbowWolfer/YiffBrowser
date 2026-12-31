@@ -371,6 +371,7 @@
 
 	<Style x:Key="WindowContentStyle" TargetType="c:WindowContent">
 
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 		<Setter Property="Focusable" Value="False"/>
 		<Setter Property="IsTabStop" Value="False"/>
 
@@ -422,6 +423,7 @@
 	<Style TargetType="c:WindowContent" BasedOn="{StaticResource WindowContentStyle}"/>
 
 	<Style TargetType="c:DialogWindowWrapper">
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 		<Setter Property="Padding" Value="0"/>
 		<Setter Property="IsTabStop" Value="False"/>
 		<Setter Property="Focusable" Value="False"/>
@@ -532,6 +534,7 @@
 	<BorderGapMaskConverter x:Key="BorderGapMaskConverter"/>
 
 	<Style x:Key="GroupBox.Custom" TargetType="{x:Type GroupBox}">
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
 		<Setter Property="BorderThickness" Value="1"/>
 		<Setter Property="Template">
