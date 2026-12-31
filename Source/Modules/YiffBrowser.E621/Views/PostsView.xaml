@@ -181,34 +181,86 @@
 										<Button
 											x:Name="LastViewedPostButton"
 											AutomationProperties.AutomationId="LastViewedPostButton"
+											Width="100"
 											Height="30"
-											Padding="4,0,10,0"
+											Padding="0"
+											HorizontalContentAlignment="Stretch"
+											VerticalContentAlignment="Stretch"
 											Command="{Binding OpenLastViewedPostCommand}"
 											ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_LastViewedPost}}"
 											Visibility="{Binding LastViewedPost, Converter={StaticResource Object2VisibilityConverter}}">
-											<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-												<wpf:ClippingBorder
-													Width="22"
-													Height="22"
-													Margin="0,0,6,0"
-													Background="{DynamicResource SecondaryRegionBrush}"
-													CornerRadius="3"
-													Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
-													<Image Source="{Binding LastViewedPost.Preview.URL, Converter={StaticResource NullImageSourceConverter}}" Stretch="UniformToFill"/>
-												</wpf:ClippingBorder>
-												<icons:IconView
-													Margin="0,0,4,0"
-													VerticalAlignment="Center"
-													FontSize="12"
-													Foreground="{DynamicResource PrimaryBrush}"
-													Icon="ArrowUndo_Regular"/>
-												<TextBlock
-													VerticalAlignment="Center"
-													FontSize="12"
-													FontWeight="SemiBold"
-													Text="{Binding LastViewedPost.ID, StringFormat='#{0}'}"
-													TextWrapping="NoWrap"/>
-											</StackPanel>
+											<wpf:ClippingBorder Background="{DynamicResource SecondaryRegionBrush}" CornerRadius="3">
+												<Grid>
+													<Image
+														Source="{Binding LastViewedPost.Preview.URL, Converter={StaticResource NullImageSourceConverter}}"
+														Stretch="UniformToFill"
+														Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
+
+													<StackPanel
+														Margin="6,0"
+														HorizontalAlignment="Center"
+														VerticalAlignment="Center"
+														Orientation="Horizontal"
+														Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityConverter}}">
+														<icons:IconView
+															Margin="0,0,4,0"
+															VerticalAlignment="Center"
+															FontSize="12"
+															Foreground="{DynamicResource PrimaryBrush}"
+															Icon="ArrowUndo_Regular"/>
+														<TextBlock
+															VerticalAlignment="Center"
+															FontSize="12"
+															FontWeight="SemiBold"
+															Text="{Binding LastViewedPost.ID, StringFormat='#{0}'}"
+															TextTrimming="CharacterEllipsis"
+															TextWrapping="NoWrap"/>
+													</StackPanel>
+
+													<Border
+														IsHitTestVisible="False"
+														Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}">
+														<Border.Style>
+															<Style TargetType="Border">
+																<Setter Property="Background" Value="#A6000000"/>
+																<Setter Property="Opacity" Value="0"/>
+																<Style.Triggers>
+																	<DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+																		<Setter Property="Opacity" Value="1"/>
+																	</DataTrigger>
+																	<DataTrigger Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+																		<Setter Property="Opacity" Value="1"/>
+																	</DataTrigger>
+																	<DataTrigger Binding="{Binding IsPressed, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+																		<Setter Property="Background" Value="#CC000000"/>
+																		<Setter Property="Opacity" Value="1"/>
+																	</DataTrigger>
+																</Style.Triggers>
+															</Style>
+														</Border.Style>
+														<StackPanel
+															Margin="6,0"
+															HorizontalAlignment="Center"
+															VerticalAlignment="Center"
+															Orientation="Horizontal">
+															<icons:IconView
+																Margin="0,0,4,0"
+																VerticalAlignment="Center"
+																FontSize="12"
+																Foreground="White"
+																Icon="ArrowUndo_Regular"/>
+															<TextBlock
+																VerticalAlignment="Center"
+																FontSize="12"
+																FontWeight="SemiBold"
+																Foreground="White"
+																Text="{Binding LastViewedPost.ID, StringFormat='#{0}'}"
+																TextTrimming="CharacterEllipsis"
+																TextWrapping="NoWrap"/>
+														</StackPanel>
+													</Border>
+												</Grid>
+											</wpf:ClippingBorder>
 
 											<Button.ContextMenu>
 												<ContextMenu>
