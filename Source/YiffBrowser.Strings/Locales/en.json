@@ -381,7 +381,7 @@
 			"AllFolders": "All Downloaded",
 			"RootFiles": "(Root Files)",
 			"ToggleFoldersToolTip": "Show or hide folder sidebar",
-			"SearchPlaceholder": "Search local tags (AST), post ID, or file name...",
+			"SearchPlaceholder": "Search local tags, post ID, or file name...",
 			"TransferQueueButton": "Queue",
 			"TransferQueueToolTip": "Open Download Transfer Queue",
 			"LibraryMenuButton": "Library",

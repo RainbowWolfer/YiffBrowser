@@ -468,7 +468,7 @@ internal partial class PostsViewModel {
 		UnbackfilledMetadataCount = queryResult.MissingMetadataCount;
 
 		LocalizationService loc = LocalizationService.Instance;
-		string sizeText = queryResult.TotalSiteBytes.FileSizeToKB();
+		string sizeText = NetworkTrafficService.FormatBytes(queryResult.TotalSiteBytes);
 		LibrarySummaryText = queryResult.FilteredRecords.Count != queryResult.TotalSiteRecords
 			? loc.Format(LocKeys.E621_DownloadsLibrary_SummaryFilteredFormat, queryResult.FilteredRecords.Count, queryResult.TotalSiteRecords, sizeText)
 			: loc.Format(LocKeys.E621_DownloadsLibrary_SummaryTotalFormat, queryResult.TotalSiteRecords, sizeText);

@@ -381,7 +381,7 @@
 			"AllFolders": "全部已下载",
 			"RootFiles": "（根目录文件）",
 			"ToggleFoldersToolTip": "显示或折叠文件夹侧栏",
-			"SearchPlaceholder": "搜索本地标签 (支持 AST 表达式)、帖子 ID 或文件名...",
+			"SearchPlaceholder": "搜索本地标签、帖子 ID 或文件名...",
 			"TransferQueueButton": "传输队列",
 			"TransferQueueToolTip": "打开下载传输队列窗口",
 			"LibraryMenuButton": "媒体库",

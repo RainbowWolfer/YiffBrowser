@@ -109,6 +109,7 @@
 							Style="{StaticResource Button.Custom.Icon}"
 							Width="24"
 							Height="24"
+							MinHeight="0"
 							Padding="0"
 							Command="{Binding OpenCreateGroupPopupCommand}"
 							ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_NewGroup}}">
@@ -118,6 +119,7 @@
 							Style="{StaticResource Button.Custom.Icon}"
 							Width="24"
 							Height="24"
+							MinHeight="0"
 							Margin="2,0,0,0"
 							Padding="0"
 							Command="{Binding OpenNewSubscriptionPopupCommand}"
@@ -278,6 +280,7 @@
 									Style="{StaticResource Button.Custom.Icon}"
 									Width="22"
 									Height="26"
+									MinHeight="0"
 									Margin="2,0,0,0"
 									Padding="0"
 									HorizontalAlignment="Left"

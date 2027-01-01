@@ -28,8 +28,8 @@
 					x:Name="ToggleFoldersSidebarButton"
 					AutomationProperties.AutomationId="ToggleFoldersSidebarButton"
 					Style="{StaticResource Button.Custom.Icon}"
-					Width="28"
-					Height="28"
+					Width="30"
+					Height="30"
 					Margin="0,0,6,0"
 					Padding="0"
 					Command="{Binding ToggleLibraryFolderSidebarCommand}"
@@ -56,7 +56,7 @@
 					DockPanel.Dock="Right">
 					<hc:ComboBox
 						AutomationProperties.AutomationId="DownloadsLibrarySortComboBox"
-						Height="28"
+						Height="30"
 						MinWidth="152"
 						FontSize="12"
 						DisplayMemberPath="Display"
@@ -66,7 +66,7 @@
 
 					<hc:ComboBox
 						AutomationProperties.AutomationId="DownloadsLibraryMediaComboBox"
-						Height="28"
+						Height="30"
 						MinWidth="136"
 						FontSize="12"
 						DisplayMemberPath="Display"
@@ -86,7 +86,7 @@
 
 					<Button
 						AutomationProperties.AutomationId="DownloadsLibraryOpenQueueButton"
-						Height="28"
+						Height="30"
 						Padding="8,0"
 						Command="{Binding OpenDownloadQueueFromLibraryCommand}"
 						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_DownloadsLibrary_TransferQueueToolTip}}">
@@ -101,7 +101,7 @@
 						<Button
 							x:Name="LibraryMaintenanceMenuButton"
 							AutomationProperties.AutomationId="LibraryMaintenanceMenuButton"
-							Height="28"
+							Height="30"
 							Padding="8,0">
 							<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 								<icons:IconView
@@ -142,6 +142,7 @@
 									<Button
 										AutomationProperties.AutomationId="ScanAndSyncLibraryButton"
 										Height="28"
+										MinHeight="0"
 										Padding="8,0"
 										HorizontalAlignment="Stretch"
 										HorizontalContentAlignment="Left"
@@ -158,6 +159,7 @@
 
 									<Button
 										Height="28"
+										MinHeight="0"
 										Padding="8,0"
 										HorizontalAlignment="Stretch"
 										HorizontalContentAlignment="Left"
@@ -176,6 +178,7 @@
 
 									<Button
 										Height="28"
+										MinHeight="0"
 										Padding="8,0"
 										HorizontalAlignment="Stretch"
 										HorizontalContentAlignment="Left"
@@ -200,7 +203,7 @@
 					x:Name="LibrarySearchTextBox"
 					AutomationProperties.AutomationId="DownloadsLibrarySearchBox"
 					Style="{StaticResource TextBoxExtend}"
-					Height="28"
+					Height="30"
 					VerticalContentAlignment="Center"
 					FontSize="12"
 					hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_DownloadsLibrary_SearchPlaceholder}}"
@@ -222,6 +225,7 @@
 					<Button
 						Style="{StaticResource ButtonPrimary}"
 						Height="24"
+						MinHeight="0"
 						Padding="10,0"
 						FontSize="12"
 						Command="{Binding ScanAndSyncLibraryCommand}">
@@ -235,6 +239,7 @@
 						Style="{StaticResource Button.Custom.Icon}"
 						Width="24"
 						Height="24"
+						MinHeight="0"
 						Margin="6,0,0,0"
 						Padding="0"
 						Command="{Binding DismissLibraryBackfillBannerCommand}">
@@ -273,6 +278,7 @@
 				<DockPanel Grid.Row="0" Margin="0,0,0,4">
 					<Button
 						Height="22"
+						MinHeight="0"
 						Padding="8,0"
 						DockPanel.Dock="Right"
 						FontSize="12"
@@ -327,6 +333,7 @@
 						HorizontalAlignment="Right">
 						<Button
 							Height="26"
+							MinHeight="0"
 							Padding="10,0"
 							FontSize="12"
 							Command="{Binding CancelMoveToRecycleBinCommand}"
@@ -334,6 +341,7 @@
 						<Button
 							Style="{StaticResource ButtonDanger}"
 							Height="26"
+							MinHeight="0"
 							Padding="10,0"
 							FontSize="12"
 							Command="{Binding ConfirmMoveToRecycleBinCommand}"

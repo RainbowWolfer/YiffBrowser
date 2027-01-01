@@ -97,7 +97,7 @@
 								Visibility="{Binding EffectiveCollectionHeaderVisible, Converter={StaticResource Boolean2VisibilityConverter}}">
 								<DockPanel LastChildFill="True">
 									<Button
-										Height="28"
+										Height="30"
 										Margin="12,0,0,0"
 										Padding="10,0"
 										VerticalAlignment="Center"
@@ -108,7 +108,7 @@
 										<bf:HorizontalIconText IconName="Bookmark_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_SaveAsCollection}}"/>
 									</Button>
 									<Button
-										Height="28"
+										Height="30"
 										Margin="12,0,0,0"
 										Padding="10,0"
 										VerticalAlignment="Center"
@@ -120,7 +120,7 @@
 									</Button>
 									<Button
 										AutomationProperties.AutomationId="SubscribePoolHeaderButton"
-										Height="28"
+										Height="30"
 										Margin="8,0,0,0"
 										Padding="10,0"
 										VerticalAlignment="Center"
@@ -131,7 +131,7 @@
 										<bf:HorizontalIconText IconName="{Binding SubscribePoolButtonIcon}" Spacing="5" Text="{Binding SubscribePoolButtonText}"/>
 									</Button>
 									<Button
-										Height="28"
+										Height="30"
 										Margin="12,0,0,0"
 										Padding="10,0"
 										VerticalAlignment="Center"
@@ -2141,6 +2141,7 @@
 									<Button
 										Width="24"
 										Height="24"
+										MinHeight="0"
 										Padding="0"
 										BorderThickness="0"
 										Command="{Binding OpenSettingsCommand}">
@@ -2149,6 +2150,7 @@
 									<Button
 										Width="24"
 										Height="24"
+										MinHeight="0"
 										Padding="0"
 										BorderThickness="0"
 										Command="{Binding DismissDownloadCommand}">
@@ -2435,6 +2437,7 @@
 							Style="{StaticResource Button.Custom.Icon}"
 							Width="28"
 							Height="28"
+							MinHeight="0"
 							Command="{Binding CloseCommonTagsCommand}"
 							DockPanel.Dock="Right"
 							ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_CommonTags_CloseToolTip}}">

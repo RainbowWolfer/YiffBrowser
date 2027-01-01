@@ -33,8 +33,8 @@
 						x:Name="ToggleSubscriptionsSidebarButton"
 						AutomationProperties.AutomationId="ToggleSubscriptionsSidebarButton"
 						Style="{StaticResource Button.Custom.Icon}"
-						Width="28"
-						Height="28"
+						Width="30"
+						Height="30"
 						Padding="0"
 						Command="{Binding ToggleSubscriptionsSidebarCommand}"
 						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_ToggleSidebarToolTip}}">
@@ -53,6 +53,7 @@
 
 					<!-- Compact Timeline | Cards Switcher -->
 					<Border
+						Height="30"
 						Padding="2"
 						BorderThickness="1"
 						BorderBrush="{DynamicResource BorderBrush}"
@@ -62,6 +63,7 @@
 							<Button
 								AutomationProperties.AutomationId="SubscriptionsModeTimelineButton"
 								Height="24"
+								MinHeight="0"
 								Padding="8,0"
 								BorderThickness="0"
 								Command="{Binding SwitchToTimelineModeCommand}">
@@ -89,6 +91,7 @@
 							<Button
 								AutomationProperties.AutomationId="SubscriptionsModeCardsButton"
 								Height="24"
+								MinHeight="0"
 								Padding="8,0"
 								BorderThickness="0"
 								Command="{Binding SwitchToCardsModeCommand}">
@@ -132,7 +135,7 @@
 					DockPanel.Dock="Right">
 					<Button
 						AutomationProperties.AutomationId="SubscriptionsCheckNowButton"
-						Height="28"
+						Height="30"
 						Padding="8,0"
 						Command="{Binding CheckSubscriptionsNowCommand}"
 						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_CheckUpdatesToolTip}}">
@@ -148,7 +151,7 @@
 						x:Name="NewSubscriptionAnchorButton"
 						AutomationProperties.AutomationId="SubscriptionsNewButton"
 						Style="{StaticResource ButtonPrimary}"
-						Height="28"
+						Height="30"
 						Padding="10,0"
 						Command="{Binding OpenNewSubscriptionPopupCommand}">
 						<bf:HorizontalIconText
@@ -161,7 +164,7 @@
 
 					<Button
 						AutomationProperties.AutomationId="SubscriptionsMarkReadButton"
-						Height="28"
+						Height="30"
 						Padding="8,0"
 						Command="{Binding MarkCurrentScopeReadCommand}">
 						<bf:HorizontalIconText
@@ -174,7 +177,7 @@
 
 					<Button
 						AutomationProperties.AutomationId="SubscriptionsDownloadUnseenButton"
-						Height="28"
+						Height="30"
 						Padding="8,0"
 						Command="{Binding DownloadCurrentScopeUnseenCommand}"
 						ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_DownloadUnseenToolTip}}">
@@ -190,7 +193,7 @@
 						<Button
 							x:Name="SubscriptionsManageMenuButton"
 							AutomationProperties.AutomationId="SubscriptionsManageMenuButton"
-							Height="28"
+							Height="30"
 							Padding="8,0">
 							<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
 								<icons:IconView
@@ -223,6 +226,7 @@
 									<Button
 										AutomationProperties.AutomationId="ImportBookmarksToSubscriptionsButton"
 										Height="28"
+										MinHeight="0"
 										Padding="8,0"
 										HorizontalAlignment="Stretch"
 										HorizontalContentAlignment="Left"
@@ -240,6 +244,7 @@
 									<Button
 										AutomationProperties.AutomationId="OpenBatchSubscriptionsButton"
 										Height="28"
+										MinHeight="0"
 										Padding="8,0"
 										HorizontalAlignment="Stretch"
 										HorizontalContentAlignment="Left"
@@ -264,7 +269,7 @@
 					x:Name="SubscriptionsFilterBox"
 					AutomationProperties.AutomationId="SubscriptionsFilterBox"
 					Style="{StaticResource TextBoxExtend}"
-					Height="28"
+					Height="30"
 					MinWidth="140"
 					VerticalContentAlignment="Center"
 					FontSize="12"
@@ -290,6 +295,7 @@
 				<DockPanel Grid.Row="0" Margin="0,0,0,4">
 					<Button
 						Height="22"
+						MinHeight="0"
 						Padding="8,0"
 						DockPanel.Dock="Right"
 						FontSize="12"
@@ -329,6 +335,7 @@
 							Style="{StaticResource Button.Custom.Icon}"
 							Width="24"
 							Height="24"
+							MinHeight="0"
 							Padding="0"
 							DockPanel.Dock="Right"
 							Command="{Binding CancelSubscriptionEditorCommand}">
@@ -354,7 +361,7 @@
 						x:Name="EditorQueryTextBox"
 						AutomationProperties.AutomationId="SubscriptionEditorQueryBox"
 						Style="{StaticResource TextBoxExtend}"
-						Height="28"
+						Height="30"
 						FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 						FontSize="12"
 						hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_FieldQueryPlaceholder}}"
@@ -372,7 +379,7 @@
 							<TextBlock Margin="0,0,0,4" FontSize="12" FontWeight="SemiBold" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_FieldCustomTitle}}"/>
 							<TextBox
 								Style="{StaticResource TextBoxExtend}"
-								Height="28"
+								Height="30"
 								FontSize="12"
 								hc:InfoElement.ShowClearButton="True"
 								Text="{Binding DraftSubscriptionTitle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
@@ -381,7 +388,7 @@
 							<TextBlock Margin="0,0,0,4" FontSize="12" FontWeight="SemiBold" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_FieldGroup}}"/>
 							<hc:ComboBox
 								AutomationProperties.AutomationId="SubscriptionEditorGroupComboBox"
-								Height="28"
+								Height="30"
 								FontSize="12"
 								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_FieldGroupPlaceholder}}"
 								IsEditable="True"
@@ -411,7 +418,7 @@
 						<TextBox
 							AutomationProperties.AutomationId="SubscriptionEditorSubFolderBox"
 							Style="{StaticResource TextBoxExtend}"
-							Height="26"
+							Height="30"
 							FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 							FontSize="12"
 							hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_FieldSubFolderPlaceholder}}"
@@ -435,6 +442,7 @@
 						Orientation="Horizontal">
 						<Button
 							Height="28"
+							MinHeight="0"
 							MinWidth="76"
 							Padding="10,0"
 							FontSize="12"
@@ -444,6 +452,7 @@
 							AutomationProperties.AutomationId="SubscriptionEditorSaveButton"
 							Style="{StaticResource ButtonPrimary}"
 							Height="28"
+							MinHeight="0"
 							MinWidth="84"
 							Margin="8,0,0,0"
 							Padding="12,0"
@@ -471,6 +480,7 @@
 							Style="{StaticResource Button.Custom.Icon}"
 							Width="24"
 							Height="24"
+							MinHeight="0"
 							Padding="0"
 							DockPanel.Dock="Right"
 							Command="{Binding CancelBatchSubscriptionsCommand}">
@@ -512,6 +522,7 @@
 						Orientation="Horizontal">
 						<Button
 							Height="28"
+							MinHeight="0"
 							MinWidth="76"
 							Padding="10,0"
 							FontSize="12"
@@ -521,6 +532,7 @@
 							AutomationProperties.AutomationId="BatchSubscriptionsSaveButton"
 							Style="{StaticResource ButtonPrimary}"
 							Height="28"
+							MinHeight="0"
 							MinWidth="84"
 							Margin="8,0,0,0"
 							Padding="12,0"
@@ -548,13 +560,14 @@
 						x:Name="GroupNameTextBox"
 						AutomationProperties.AutomationId="SubscriptionGroupNameTextBox"
 						Style="{StaticResource TextBoxExtend}"
-						Height="28"
+						Height="30"
 						FontSize="12"
 						KeyDown="GroupNameTextBox_KeyDown"
 						Text="{Binding DraftGroupNameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 					<StackPanel Margin="0,4,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
 						<Button
 							Height="26"
+							MinHeight="0"
 							Padding="10,0"
 							FontSize="12"
 							Command="{Binding CancelGroupNamePopupCommand}"
@@ -562,6 +575,7 @@
 						<Button
 							Style="{StaticResource ButtonPrimary}"
 							Height="26"
+							MinHeight="0"
 							Margin="8,0,0,0"
 							Padding="12,0"
 							FontSize="12"
@@ -604,6 +618,7 @@
 						Orientation="Horizontal">
 						<Button
 							Height="26"
+							MinHeight="0"
 							Padding="10,0"
 							FontSize="12"
 							Command="{Binding CancelSubscriptionDeleteCommand}"
@@ -612,6 +627,7 @@
 							AutomationProperties.AutomationId="ConfirmSubscriptionDeleteButton"
 							Style="{StaticResource ButtonDanger}"
 							Height="26"
+							MinHeight="0"
 							Margin="8,0,0,0"
 							Padding="12,0"
 							FontSize="12"

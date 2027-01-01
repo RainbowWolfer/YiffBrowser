@@ -40,7 +40,7 @@
 					x:Name="NewCollectionNameBox"
 					Style="{StaticResource TextBoxExtend}"
 					Width="220"
-					Height="28"
+					Height="30"
 					Margin="0,0,6,0"
 					VerticalContentAlignment="Center"
 					hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_NewNamePlaceholder}}"
@@ -48,14 +48,14 @@
 					Text="{Binding NewCollectionName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 				<Button
 					Style="{StaticResource ButtonPrimary}"
-					Height="28"
+					Height="30"
 					Padding="10,0"
 					Command="{Binding CreateCollectionCommand}"
 					ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_CreateToolTip}}">
 					<bf:HorizontalIconText IconName="Add_Regular" Spacing="5" Text="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_Create}}"/>
 				</Button>
 				<Button
-					Height="28"
+					Height="30"
 					Margin="6,0,0,0"
 					Padding="8,0"
 					Command="{Binding RefreshCommand}"
