@@ -338,24 +338,20 @@
 			"SectionAppearance": "Fur & Looks",
 			"Language": {
 				"Title": "Speak / Bark",
-				"Hint": "Meow~ Try dialects live right here! Cancel hops back to your old bark.",
 				"FollowSystem": "Follow Pack ({0})",
 				"PseudoLocale": "Pseudo-Bork [Dev / Stress Test]",
 				"OpenFolder": "Open den speech folder"
 			},
 			"Theme": {
-				"Title": "Fur Coat (Theme)",
-				"Hint": "Woof! Match Windows or lock to Night Den / Sunny Field."
+				"Title": "Fur Coat (Theme)"
 			},
 			"SectionWindowAndTray": "Den Windows & Tray",
 			"EnableTrayIcon": {
-				"Title": "Keep tiny paw icon in tray",
-				"Hint": "Stays curled up in the Windows notification corner for quick boops."
+				"Title": "Keep tiny paw icon in tray"
 			},
 			"SectionBackupAndTransfer": "Stash Backup",
 			"Package": {
-				"Title": "Stash & pawferences pack",
-				"Hint": "Awoo~ Share or back up settings, keybinds, bookmarks, and scent rules. Login keys stay locked inside the den!"
+				"Title": "Stash & pawferences pack"
 			}
 		},
 		"Shortcuts": {
@@ -416,7 +412,6 @@
 			"PlaygroundHint": "{count, plural, one {# more boop...} other {# more boops...}}",
 			"Playground": {
 				"Title": "Toy Box (Playground)",
-				"Hint": "Yip! Preview holiday treats and sparkle confetti live!",
 				"Confetti": "Sparkles! *wag*"
 			}
 		}

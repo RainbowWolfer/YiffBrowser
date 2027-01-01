@@ -1952,29 +1952,24 @@
 			"SectionAppearance": "外观",
 			"Language": {
 				"Title": "界面语言",
-				"Hint": "切换时即时预览效果，点击取消可恢复原语言。",
 				"FollowSystem": "跟随系统 ({0})",
 				"PseudoLocale": "伪本地化 [开发者 / 布局压测]",
 				"OpenFolder": "打开语言包目录",
 				"OpenFolderError": "无法打开语言包目录"
 			},
 			"Theme": {
-				"Title": "主题",
-				"Hint": "跟随 Windows 或固定为深色 / 浅色。"
+				"Title": "主题"
 			},
 			"SectionWindowAndTray": "窗口与托盘",
 			"EnableTrayIcon": {
-				"Title": "启用系统托盘图标",
-				"Hint": "在 Windows 通知区域保留快捷入口。"
+				"Title": "启用系统托盘图标"
 			},
 			"SeparateTaskbarIcons": {
-				"Title": "每个站点使用独立任务栏图标",
-				"Hint": "为每个站点窗口单独分组，而不是堆叠在同一图标下。"
+				"Title": "每个站点使用独立任务栏图标"
 			},
 			"SectionBackupAndTransfer": "备份与迁移",
 			"Package": {
-				"Title": "设置与数据包",
-				"Hint": "按需导出或导入设置、快捷键、视频偏好、书签、标签规则与快捷搜索预设。绝不包含登录凭据。"
+				"Title": "设置与数据包"
 			}
 		},
 		"Shortcuts": {
@@ -2000,22 +1995,18 @@
 			"Tab": "浏览",
 			"SectionPagination": "分页",
 			"PostsPaginationMode": {
-				"Title": "帖子列表浏览模式",
-				"Hint": "分页器按页翻阅；无限滑动在滚动到底部时自动追加下一页。"
+				"Title": "帖子列表浏览模式"
 			},
 			"PostsPerPage": {
 				"Title": "每页帖子数量",
-				"Hint": "每页加载的帖子数（1–320，默认 75），下次加载或刷新时生效。",
 				"PresetDefault": "{0}（默认）",
 				"PresetMax": "{0}（API 上限）"
 			},
 			"CommentsPaginationMode": {
-				"Title": "评论区浏览模式",
-				"Hint": "分页器逐页翻阅评论；无限滑动连续向下追加更多评论。"
+				"Title": "评论区浏览模式"
 			},
 			"CommentsPerPage": {
 				"Title": "每页评论数量",
-				"Hint": "每页或每次追加加载的评论数（10–320，默认 25）。",
 				"PresetDefault": "{0}（默认）",
 				"PresetMax": "{0}（API 上限）"
 			},
@@ -2041,16 +2032,13 @@
 			"NewestFirst": "最新 ID 在前"
 		},
 		"PreviewQuality": {
-				"Title": "预览画质",
-				"Hint": "缩略图 (Preview) 仅加载小图；高清采样 (Sample) 会在缩略图后自动升档。"
+				"Title": "预览画质"
 			},
 			"DetailPrefetch": {
-				"Title": "详情页相邻预加载",
-				"Hint": "查看帖子详情时在后台静默预取前后相邻帖子。"
+				"Title": "详情页相邻预加载"
 			},
 			"GifAutoPlay": {
-				"Title": "GIF 预览自动播放",
-				"Hint": "设置在帖子网格中何时自动播放 GIF 动图。"
+				"Title": "GIF 预览自动播放"
 			},
 			"PostCardTypeBadge": {
 				"Title": "卡片媒体角标"
@@ -2063,8 +2051,7 @@
 				"Hint": "隐藏会直接移除匹配项；遮罩与模糊可点击临时揭开。"
 			},
 			"ShowViewedBadge": {
-				"Title": "在网格中标记已浏览帖子",
-				"Hint": "在已打开查看过的帖子卡片右下角显示低调的已读标记。"
+				"Title": "在网格中标记已浏览帖子"
 			},
 			"SectionSubscriptions": "订阅追更",
 			"SubscriptionSyncInterval": {
@@ -2075,16 +2062,13 @@
 			"Tab": "视频",
 			"SectionPlaybackDefaults": "播放默认设置",
 			"Volume": {
-				"Title": "音量",
-				"Hint": "视频默认播放音量。"
+				"Title": "音量"
 			},
 			"MuteAudio": {
-				"Title": "默认静音",
-				"Hint": "打开视频时默认静音播放。"
+				"Title": "默认静音"
 			},
 			"LoopPlayback": {
-				"Title": "循环播放",
-				"Hint": "视频播完后自动从头重播。"
+				"Title": "循环播放"
 			},
 			"AllowSimultaneous": {
 				"Title": "允许多个视频同时播放",
@@ -2092,34 +2076,27 @@
 			},
 			"SectionControlBar": "控制栏",
 			"AlwaysShowControls": {
-				"Title": "始终显示控制栏",
-				"Hint": "固定显示播放控制栏，而不是仅在悬停时浮出。"
+				"Title": "始终显示控制栏"
 			},
 			"ControlLocation": {
-				"Title": "控制栏位置",
-				"Hint": "将播放控制栏放在视频上方或下方。"
+				"Title": "控制栏位置"
 			},
 			"SectionScrubberBar": "迷你进度条",
 			"ShowScrubberBar": {
-				"Title": "显示迷你进度条",
-				"Hint": "隐藏控制栏时在视频边缘显示细长进度条。"
+				"Title": "显示迷你进度条"
 			},
 			"ScrubberLocation": {
-				"Title": "迷你进度条位置",
-				"Hint": "将迷你进度条固定在视频顶部或底部边缘。"
+				"Title": "迷你进度条位置"
 			},
 			"ScrubberHeight": {
-				"Title": "迷你进度条高度",
-				"Hint": "迷你进度条的像素粗细。"
+				"Title": "迷你进度条高度"
 			},
 			"SectionTimeDisplay": "时间显示",
 			"ShowTimeDisplay": {
-				"Title": "显示时间 / 帧数",
-				"Hint": "在控制栏上显示播放时长或帧进度。"
+				"Title": "显示时间 / 帧数"
 			},
 			"TimeFormat": {
-				"Title": "时间格式",
-				"Hint": "选择时间或帧数显示格式（也可在控制栏直接点击切换）。"
+				"Title": "时间格式"
 			},
 			"SectionToolbarButtons": "工具栏按钮",
 			"NextPrevFrameButton": "上一帧 / 下一帧按钮",
@@ -2141,12 +2118,10 @@
 			},
 			"SectionQueueAndCollisions": "队列与冲突",
 			"MaxConcurrent": {
-				"Title": "最大并发下载数",
-				"Hint": "同时进行的下载任务上限（1–10）。"
+				"Title": "最大并发下载数"
 			},
 			"FileCollision": {
-				"Title": "文件已存在时",
-				"Hint": "发生同名冲突时的处理策略：跳过、覆盖或自动重命名。"
+				"Title": "文件已存在时"
 			},
 			"SectionFileNaming": "文件命名模板",
 			"PreviewFormat": "预览：{0}",
@@ -2159,19 +2134,16 @@
 			"Tab": "存储与缓存",
 			"SectionMemoryCache": "内存缓存",
 			"MemoryCacheLimit": {
-				"Title": "内存缓存上限 (MB)",
-				"Hint": "将近期浏览的媒体保留在内存中以秒开切换。0 表示无限制。"
+				"Title": "内存缓存上限 (MB，0 为不限)"
 			},
 			"SectionDiskCache": "磁盘缓存",
 			"EnableDiskCache": {
-				"Title": "启用本地磁盘媒体缓存",
-				"Hint": "将预览与媒体缓存到磁盘（与下载目录分离）。"
+				"Title": "启用本地磁盘媒体缓存"
 			},
 			"CacheFolder": "缓存文件夹",
-			"CacheFolderHint": "留空时默认使用当前应用数据目录下的 MediaCache 文件夹。",
+			"CacheFolderPlaceholder": "默认：MediaCache",
 			"DiskCacheLimit": {
-				"Title": "磁盘缓存上限 (GB)",
-				"Hint": "超过该容量后自动清理最早的缓存文件（1–512 GB）。"
+				"Title": "磁盘缓存上限 (GB)"
 			},
 			"OpenCacheFolder": "打开缓存文件夹",
 			"ClearCache": "清理缓存",
@@ -2180,8 +2152,6 @@
 			"AppDataFolder": "数据目录",
 			"ModePortableTitle": "数据存储模式：便携模式 (UserData)",
 			"ModeStandardTitle": "数据存储模式：标准模式 (AppData\\Local)",
-			"ModePortableDesc": "设置、标签页、收藏夹与日志均保存在 YiffBrowser.exe 同级的 UserData 文件夹中。",
-			"ModeStandardDesc": "设置、标签页、收藏夹与日志均保存在 Windows 用户目录 (%LocalAppData%) 中。",
 			"SwitchToAppData": "切换至 AppData...",
 			"SwitchToPortable": "切换至便携模式...",
 			"ModeDialogTitle": "数据存储模式",
@@ -2211,8 +2181,7 @@
 			"Tab": "网络与站点",
 			"SectionProxy": "代理",
 			"ProxyMode": {
-				"Title": "代理模式",
-				"Hint": "保存后立即生效。"
+				"Title": "代理模式"
 			},
 			"Host": "主机",
 			"Port": "端口",
@@ -2254,9 +2223,7 @@
 			"PlaygroundHint": "再点击 {count} 次解锁...",
 			"Playground": {
 				"Title": "游乐场 (Playground)",
-				"Hint": "无需重启即可实时预览节日彩蛋与特效。",
 				"HolidayPreview": "节日预览",
-				"HolidayHint": "立即应用到所有已打开窗口。",
 				"Confetti": "放彩纸"
 			}
 		},

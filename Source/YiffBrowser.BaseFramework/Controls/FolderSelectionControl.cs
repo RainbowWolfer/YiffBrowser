@@ -41,6 +41,18 @@ public class FolderSelectionControl : Control {
 		new PropertyMetadata(false)
 	);
 
+	public string Placeholder {
+		get => (string)GetValue(PlaceholderProperty);
+		set => SetValue(PlaceholderProperty, value);
+	}
+
+	public static readonly DependencyProperty PlaceholderProperty = DependencyProperty.Register(
+		nameof(Placeholder),
+		typeof(string),
+		typeof(FolderSelectionControl),
+		new PropertyMetadata(string.Empty)
+	);
+
 
 
 

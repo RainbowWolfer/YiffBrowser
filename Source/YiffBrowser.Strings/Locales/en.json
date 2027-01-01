@@ -1952,29 +1952,24 @@
 			"SectionAppearance": "Appearance",
 			"Language": {
 				"Title": "Language",
-				"Hint": "Preview changes live. Cancel reverts to your previous language.",
 				"FollowSystem": "Follow system ({0})",
 				"PseudoLocale": "Pseudo-Locale [Developer / Stress Test]",
 				"OpenFolder": "Open languages folder",
 				"OpenFolderError": "Could not open the languages folder"
 			},
 			"Theme": {
-				"Title": "Theme",
-				"Hint": "Follow Windows or lock to Dark / Light."
+				"Title": "Theme"
 			},
 			"SectionWindowAndTray": "Window & Tray",
 			"EnableTrayIcon": {
-				"Title": "Enable system tray icon",
-				"Hint": "Keep quick access in the Windows notification area."
+				"Title": "Enable system tray icon"
 			},
 			"SeparateTaskbarIcons": {
-				"Title": "Separate taskbar icon per site",
-				"Hint": "Give each site window its own taskbar group instead of stacking under one icon."
+				"Title": "Separate taskbar icon per site"
 			},
 			"SectionBackupAndTransfer": "Backup & Transfer",
 			"Package": {
-				"Title": "Settings & data package",
-				"Hint": "Selectively export or import settings, shortcuts, video preferences, bookmarks, tag rules, and quick search presets. Login credentials are never included."
+				"Title": "Settings & data package"
 			}
 		},
 		"Shortcuts": {
@@ -2000,22 +1995,18 @@
 			"Tab": "Browsing",
 			"SectionPagination": "Pagination",
 			"PostsPaginationMode": {
-				"Title": "Posts browsing mode",
-				"Hint": "Paginator flips one page at a time; Infinite scroll automatically appends pages as you scroll."
+				"Title": "Posts browsing mode"
 			},
 			"PostsPerPage": {
 				"Title": "Posts per page",
-				"Hint": "Posts fetched per page (1–320, default 75). Applies on next load or refresh.",
 				"PresetDefault": "{0} (Default)",
 				"PresetMax": "{0} (API max)"
 			},
 			"CommentsPaginationMode": {
-				"Title": "Comments browsing mode",
-				"Hint": "Paginator browses comments page by page; Infinite scroll continuously appends older comments."
+				"Title": "Comments browsing mode"
 			},
 			"CommentsPerPage": {
 				"Title": "Comments per page",
-				"Hint": "Comments fetched per page or append batch (10–320, default 25).",
 				"PresetDefault": "{0} (Default)",
 				"PresetMax": "{0} (API max)"
 			},
@@ -2041,16 +2032,13 @@
 			"NewestFirst": "Newest first (ID)"
 		},
 		"PreviewQuality": {
-				"Title": "Preview quality",
-				"Hint": "Preview loads thumbnails only; Sample upgrades after preview."
+				"Title": "Preview quality"
 			},
 			"DetailPrefetch": {
-				"Title": "Adjacent post prefetch",
-				"Hint": "Preload nearby posts in the background while viewing post detail."
+				"Title": "Adjacent post prefetch"
 			},
 			"GifAutoPlay": {
-				"Title": "GIF preview auto-play",
-				"Hint": "When to animate GIF thumbnails in the grid."
+				"Title": "GIF preview auto-play"
 			},
 			"PostCardTypeBadge": {
 				"Title": "Card media badge"
@@ -2063,8 +2051,7 @@
 				"Hint": "Hide removes matches; Overlay and Blur reveal on click."
 			},
 			"ShowViewedBadge": {
-				"Title": "Mark viewed posts in grid",
-				"Hint": "Show a subtle viewed badge on post cards you have already opened."
+				"Title": "Mark viewed posts in grid"
 			},
 			"SectionSubscriptions": "Subscriptions",
 			"SubscriptionSyncInterval": {
@@ -2075,16 +2062,13 @@
 			"Tab": "Video",
 			"SectionPlaybackDefaults": "Playback Defaults",
 			"Volume": {
-				"Title": "Volume",
-				"Hint": "Default playback volume for videos."
+				"Title": "Volume"
 			},
 			"MuteAudio": {
-				"Title": "Mute audio",
-				"Hint": "Keep video audio muted by default."
+				"Title": "Mute audio"
 			},
 			"LoopPlayback": {
-				"Title": "Loop playback",
-				"Hint": "Automatically restart videos when reaching the end."
+				"Title": "Loop playback"
 			},
 			"AllowSimultaneous": {
 				"Title": "Allow simultaneous video playback",
@@ -2092,34 +2076,27 @@
 			},
 			"SectionControlBar": "Control Bar",
 			"AlwaysShowControls": {
-				"Title": "Always show control bar",
-				"Hint": "Keep playback controls docked instead of showing only on hover."
+				"Title": "Always show control bar"
 			},
 			"ControlLocation": {
-				"Title": "Control bar location",
-				"Hint": "Place the playback bar above or below the video."
+				"Title": "Control bar location"
 			},
 			"SectionScrubberBar": "Scrubber Bar",
 			"ShowScrubberBar": {
-				"Title": "Show scrubber bar",
-				"Hint": "Show a thin progress strip along the video edge when controls are hidden."
+				"Title": "Show scrubber bar"
 			},
 			"ScrubberLocation": {
-				"Title": "Scrubber bar location",
-				"Hint": "Pin the scrubber bar to the top or bottom edge."
+				"Title": "Scrubber bar location"
 			},
 			"ScrubberHeight": {
-				"Title": "Scrubber bar height",
-				"Hint": "Thickness of the scrubber bar in pixels."
+				"Title": "Scrubber bar height"
 			},
 			"SectionTimeDisplay": "Time Display",
 			"ShowTimeDisplay": {
-				"Title": "Show time display",
-				"Hint": "Display elapsed time or frame progress on the control bar."
+				"Title": "Show time display"
 			},
 			"TimeFormat": {
-				"Title": "Time format",
-				"Hint": "Choose time or frame counters (also clickable on the bar)."
+				"Title": "Time format"
 			},
 			"SectionToolbarButtons": "Toolbar Buttons",
 			"NextPrevFrameButton": "Next / previous frame buttons",
@@ -2141,12 +2118,10 @@
 			},
 			"SectionQueueAndCollisions": "Queue & Collisions",
 			"MaxConcurrent": {
-				"Title": "Max concurrent downloads",
-				"Hint": "Simultaneous active downloads (1–10)."
+				"Title": "Max concurrent downloads"
 			},
 			"FileCollision": {
-				"Title": "When file already exists",
-				"Hint": "Skip, overwrite, or rename on conflict."
+				"Title": "When file already exists"
 			},
 			"SectionFileNaming": "File Naming",
 			"PreviewFormat": "Preview: {0}",
@@ -2159,19 +2134,16 @@
 			"Tab": "Storage",
 			"SectionMemoryCache": "Memory Cache",
 			"MemoryCacheLimit": {
-				"Title": "Memory cache limit (MB)",
-				"Hint": "Keeps recent media in RAM for instant navigation. 0 = unlimited."
+				"Title": "Memory cache limit (MB, 0 = unlimited)"
 			},
 			"SectionDiskCache": "Disk Cache",
 			"EnableDiskCache": {
-				"Title": "Enable local disk media cache",
-				"Hint": "Stores previews and media on disk separately from downloads."
+				"Title": "Enable local disk media cache"
 			},
 			"CacheFolder": "Cache folder",
-			"CacheFolderHint": "Empty uses the MediaCache folder inside your active app data directory.",
+			"CacheFolderPlaceholder": "Default: MediaCache",
 			"DiskCacheLimit": {
-				"Title": "Disk cache limit (GB)",
-				"Hint": "Oldest cached files are pruned past this size (1–512 GB)."
+				"Title": "Disk cache limit (GB)"
 			},
 			"OpenCacheFolder": "Open Cache Folder",
 			"ClearCache": "Clear Cache",
@@ -2180,8 +2152,6 @@
 			"AppDataFolder": "App data folder",
 			"ModePortableTitle": "Data storage mode: Portable (UserData)",
 			"ModeStandardTitle": "Data storage mode: Standard (AppData\\Local)",
-			"ModePortableDesc": "Settings, tabs, collections, and logs are stored in the UserData folder next to YiffBrowser.exe.",
-			"ModeStandardDesc": "Settings, tabs, collections, and logs are stored in your Windows user profile (%LocalAppData%).",
 			"SwitchToAppData": "Switch to AppData...",
 			"SwitchToPortable": "Switch to Portable...",
 			"ModeDialogTitle": "Data storage mode",
@@ -2211,8 +2181,7 @@
 			"Tab": "Network",
 			"SectionProxy": "Proxy",
 			"ProxyMode": {
-				"Title": "Proxy mode",
-				"Hint": "Applies immediately after saving."
+				"Title": "Proxy mode"
 			},
 			"Host": "Host",
 			"Port": "Port",
@@ -2254,9 +2223,7 @@
 			"PlaygroundHint": "{count, plural, one {# more click...} other {# more clicks...}}",
 			"Playground": {
 				"Title": "Playground",
-				"Hint": "Preview seasonal easter eggs and effects live without restarting.",
 				"HolidayPreview": "Holiday preview",
-				"HolidayHint": "Applies immediately to open windows.",
 				"Confetti": "Confetti"
 			}
 		},

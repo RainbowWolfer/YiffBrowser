@@ -136,6 +136,13 @@
 			<Setter Property="TextWrapping" Value="Wrap"/>
 		</Style>
 
+		<Style x:Key="FieldLabel" TargetType="TextBlock">
+			<Setter Property="FontSize" Value="12"/>
+			<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+			<Setter Property="Opacity" Value="0.68"/>
+			<Setter Property="Margin" Value="0,0,0,4"/>
+		</Style>
+
 		<Style x:Key="RowDivider" TargetType="Border">
 			<Setter Property="Height" Value="1"/>
 			<Setter Property="Margin" Value="0,10"/>
@@ -224,10 +231,7 @@
 										<icons:IconView FontSize="16" Icon="FolderOpen_Regular"/>
 									</Button>
 								</StackPanel>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Language_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Language_Hint}}"/>
-								</StackPanel>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Language_Title}}"/>
 							</DockPanel>
 
 							<DockPanel LastChildFill="True">
@@ -245,12 +249,9 @@
 							<Border Style="{StaticResource RowDivider}"/>
 							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="PanelLeft_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_SectionWindowAndTray}}"/>
 
-							<CheckBox Margin="0,0,0,10" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_General_EnableTrayIcon_Title}}" IsChecked="{Binding Model.EnableTrayIcon}"/>
+							<CheckBox Margin="0,0,0,8" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_General_EnableTrayIcon_Title}}" IsChecked="{Binding Model.EnableTrayIcon}"/>
 
-							<StackPanel>
-								<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_General_SeparateTaskbarIcons_Title}}" IsChecked="{Binding Model.SeparateTaskbarIcons}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_SeparateTaskbarIcons_Hint}}"/>
-							</StackPanel>
+							<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_General_SeparateTaskbarIcons_Title}}" IsChecked="{Binding Model.SeparateTaskbarIcons}"/>
 
 							<Border Style="{StaticResource RowDivider}"/>
 							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Save_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_SectionBackupAndTransfer}}"/>
@@ -260,10 +261,7 @@
 									<Button Style="{StaticResource ButtonDefault}" Padding="12,0" Command="{Binding ExportSettingsPackageCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.Common_Export}}"/>
 									<Button Style="{StaticResource ButtonDefault}" Margin="8,0,0,0" Padding="12,0" Command="{Binding ImportSettingsPackageCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.Common_Import}}"/>
 								</StackPanel>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Package_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Package_Hint}}"/>
-								</StackPanel>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Package_Title}}"/>
 							</DockPanel>
 
 							<StackPanel
@@ -506,10 +504,7 @@
 									ItemsSource="{loc:EnumItems EnumType={x:Type enums:ListPaginationMode}}"
 									SelectedValue="{Binding Model.PostsPaginationMode, Mode=TwoWay}"
 									SelectedValuePath="Value"/>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_PostsPaginationMode_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_PostsPaginationMode_Hint}}"/>
-								</StackPanel>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_PostsPaginationMode_Title}}"/>
 							</DockPanel>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
@@ -553,10 +548,7 @@
 										</wpf:MenuButton.ContextMenu>
 									</wpf:MenuButton>
 								</Grid>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_PostsPerPage_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_PostsPerPage_Hint}}"/>
-								</StackPanel>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_PostsPerPage_Title}}"/>
 							</DockPanel>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
@@ -569,10 +561,7 @@
 									ItemsSource="{loc:EnumItems EnumType={x:Type enums:ListPaginationMode}}"
 									SelectedValue="{Binding Model.CommentsPaginationMode, Mode=TwoWay}"
 									SelectedValuePath="Value"/>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_CommentsPaginationMode_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_CommentsPaginationMode_Hint}}"/>
-								</StackPanel>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_CommentsPaginationMode_Title}}"/>
 							</DockPanel>
 
 							<DockPanel LastChildFill="True">
@@ -616,10 +605,7 @@
 										</wpf:MenuButton.ContextMenu>
 									</wpf:MenuButton>
 								</Grid>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_CommentsPerPage_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_CommentsPerPage_Hint}}"/>
-								</StackPanel>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_CommentsPerPage_Title}}"/>
 							</DockPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
@@ -634,10 +620,7 @@
 									ItemsSource="{loc:EnumItems EnumType={x:Type enums:PreviewQuality}}"
 									SelectedValue="{Binding Model.PreviewQuality, Mode=TwoWay}"
 									SelectedValuePath="Value"/>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_PreviewQuality_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_PreviewQuality_Hint}}"/>
-								</StackPanel>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_PreviewQuality_Title}}"/>
 							</DockPanel>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
@@ -650,10 +633,7 @@
 									ItemsSource="{loc:EnumItems EnumType={x:Type enums:DetailPrefetchMode}}"
 									SelectedValue="{Binding Model.DetailPrefetchMode, Mode=TwoWay}"
 									SelectedValuePath="Value"/>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_DetailPrefetch_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_DetailPrefetch_Hint}}"/>
-								</StackPanel>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_DetailPrefetch_Title}}"/>
 							</DockPanel>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
@@ -702,11 +682,9 @@
 									DockPanel.Dock="Right"
 									ItemsSource="{loc:EnumItems EnumType={x:Type enums:BlacklistDisplayMode}}"
 									SelectedValue="{Binding Model.BlacklistDisplayMode, Mode=TwoWay}"
-									SelectedValuePath="Value"/>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_Blacklist_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_Blacklist_Hint}}"/>
-								</StackPanel>
+									SelectedValuePath="Value"
+									ToolTip="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_Blacklist_Hint}}"/>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_Blacklist_Title}}"/>
 							</DockPanel>
 
 							<CheckBox
@@ -773,16 +751,11 @@
 
 							<CheckBox Margin="0,0,0,8" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_LoopPlayback_Title}}" IsChecked="{Binding VideoControls.LoopPlayback}"/>
 
-							<StackPanel>
-								<CheckBox
-									AutomationProperties.AutomationId="AllowSimultaneousPlaybackCheckBox"
-									Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_AllowSimultaneous_Title}}"
-									IsChecked="{Binding VideoControls.AllowSimultaneousPlayback}"/>
-								<TextBlock
-									Style="{StaticResource RowHint}"
-									Margin="22,2,0,0"
-									Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_AllowSimultaneous_Hint}}"/>
-							</StackPanel>
+							<CheckBox
+								AutomationProperties.AutomationId="AllowSimultaneousPlaybackCheckBox"
+								Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_AllowSimultaneous_Title}}"
+								IsChecked="{Binding VideoControls.AllowSimultaneousPlayback}"
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_AllowSimultaneous_Hint}}"/>
 
 							<Border Style="{StaticResource RowDivider}"/>
 							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Play_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_SectionControlBar}}"/>
@@ -804,10 +777,7 @@
 							<Border Style="{StaticResource RowDivider}"/>
 							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="DataBarVertical_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_SectionScrubberBar}}"/>
 
-							<StackPanel Margin="0,0,0,10">
-								<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ShowScrubberBar_Title}}" IsChecked="{Binding VideoControls.ShowScrubberBar}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ShowScrubberBar_Hint}}"/>
-							</StackPanel>
+							<CheckBox Margin="0,0,0,10" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ShowScrubberBar_Title}}" IsChecked="{Binding VideoControls.ShowScrubberBar}"/>
 
 							<StackPanel IsEnabled="{Binding VideoControls.ShowScrubberBar}">
 								<DockPanel Margin="0,0,0,10" LastChildFill="True">
@@ -849,10 +819,7 @@
 									ItemsSource="{loc:EnumItems EnumType={x:Type enums:TimeProgressFormat}}"
 									SelectedValue="{Binding VideoControls.TimeProgressFormat, Mode=TwoWay}"
 									SelectedValuePath="Value"/>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_TimeFormat_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_TimeFormat_Hint}}"/>
-								</StackPanel>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_TimeFormat_Title}}"/>
 							</DockPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
@@ -916,15 +883,19 @@
 
 							<c:FolderSelectionControl Path="{Binding Model.DownloadFolderPath}"/>
 
-							<StackPanel Margin="0,10,0,0">
-								<CheckBox ex:CheckBoxExtension.GroupName="DownloadGroup" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_GroupBySearchedTags_Title}}" IsChecked="{Binding Model.IsGroupBySearchedTags}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_GroupBySearchedTags_Hint}}"/>
-							</StackPanel>
+							<CheckBox
+								Margin="0,10,0,0"
+								ex:CheckBoxExtension.GroupName="DownloadGroup"
+								Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_GroupBySearchedTags_Title}}"
+								IsChecked="{Binding Model.IsGroupBySearchedTags}"
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_GroupBySearchedTags_Hint}}"/>
 
-							<StackPanel Margin="0,8,0,0">
-								<CheckBox ex:CheckBoxExtension.GroupName="DownloadGroup" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_GroupByAuthorTagOnly_Title}}" IsChecked="{Binding Model.IsGroupByAuthorTagOnly}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_GroupByAuthorTagOnly_Hint}}"/>
-							</StackPanel>
+							<CheckBox
+								Margin="0,8,0,0"
+								ex:CheckBoxExtension.GroupName="DownloadGroup"
+								Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_GroupByAuthorTagOnly_Title}}"
+								IsChecked="{Binding Model.IsGroupByAuthorTagOnly}"
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_GroupByAuthorTagOnly_Hint}}"/>
 
 							<Border Style="{StaticResource RowDivider}"/>
 							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="ArrowDownload_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_SectionQueueAndCollisions}}"/>
@@ -1022,16 +993,12 @@
 								Text="{loc:TrFmt Key={x:Static str:LocKeys.Settings_Download_PreviewFormat}, Arg0={Binding FileNameTemplatePreview}}"
 								Visibility="{Binding HasFileNameTemplateError, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 
-							<StackPanel Margin="0,12,0,0">
-								<CheckBox
-									AutomationProperties.AutomationId="ExportTagSidecarCheckBox"
-									Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_ExportTagSidecar_Title}}"
-									IsChecked="{Binding Model.ExportTagSidecar}"/>
-								<TextBlock
-									Style="{StaticResource RowHint}"
-									Margin="22,2,0,0"
-									Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_ExportTagSidecar_Hint}}"/>
-							</StackPanel>
+							<CheckBox
+								AutomationProperties.AutomationId="ExportTagSidecarCheckBox"
+								Margin="0,12,0,0"
+								Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_ExportTagSidecar_Title}}"
+								IsChecked="{Binding Model.ExportTagSidecar}"
+								ToolTip="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_ExportTagSidecar_Hint}}"/>
 						</StackPanel>
 					</ScrollViewer>
 				</TabItem>
@@ -1055,26 +1022,22 @@
 									DockPanel.Dock="Right"
 									Increment="100"
 									Value="{Binding Model.MediaMemoryLimitMegabytes, UpdateSourceTrigger=PropertyChanged}"/>
-								<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-									<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_MemoryCacheLimit_Title}}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_MemoryCacheLimit_Hint}}"/>
-								</StackPanel>
+								<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_MemoryCacheLimit_Title}}"/>
 							</DockPanel>
 
 							<Border Style="{StaticResource RowDivider}"/>
 							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Save_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_SectionDiskCache}}"/>
 
-							<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_EnableDiskCache_Title}}" IsChecked="{Binding EnableMediaCache}"/>
-							<TextBlock Style="{StaticResource RowHint}" Margin="22,2,0,10" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_EnableDiskCache_Hint}}"/>
+							<CheckBox Margin="0,0,0,10" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_EnableDiskCache_Title}}" IsChecked="{Binding EnableMediaCache}"/>
 
 							<StackPanel IsEnabled="{Binding EnableMediaCache}">
 								<TextBlock
-									Style="{StaticResource RowTitle}"
-									Margin="0,0,0,4"
-									FontSize="12"
+									Style="{StaticResource FieldLabel}"
 									Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_CacheFolder}}"/>
-								<c:FolderSelectionControl Path="{Binding Model.MediaCacheFolder}"/>
-								<TextBlock Style="{StaticResource RowHint}" Margin="2,2,0,10" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_CacheFolderHint}}"/>
+								<c:FolderSelectionControl
+									Margin="0,0,0,10"
+									Path="{Binding Model.MediaCacheFolder}"
+									Placeholder="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_CacheFolderPlaceholder}}"/>
 
 								<DockPanel Margin="0,0,0,10" LastChildFill="True">
 									<hc:NumericUpDown
@@ -1084,10 +1047,7 @@
 										Maximum="512"
 										DockPanel.Dock="Right"
 										Value="{Binding MediaCacheMaxGigabytes, UpdateSourceTrigger=PropertyChanged}"/>
-									<StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
-										<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_DiskCacheLimit_Title}}"/>
-										<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_DiskCacheLimit_Hint}}"/>
-									</StackPanel>
+									<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,16,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_DiskCacheLimit_Title}}"/>
 								</DockPanel>
 							</StackPanel>
 
@@ -1114,21 +1074,20 @@
 									IsEnabled="{Binding CanSwitchStorageMode}"/>
 								<StackPanel VerticalAlignment="Center">
 									<TextBlock Style="{StaticResource RowTitle}" Text="{Binding StorageModeTitle}"/>
-									<TextBlock Style="{StaticResource RowHint}" Text="{Binding StorageModeDescription}" TextWrapping="Wrap"/>
+									<TextBlock
+										Style="{StaticResource RowHint}"
+										Text="{Binding StorageModeUnavailableReason}"
+										Visibility="{Binding StorageModeUnavailableReason, Converter={StaticResource String2VisibilityConverter}}"/>
 								</StackPanel>
 							</DockPanel>
 
 							<TextBlock
-								Style="{StaticResource RowTitle}"
-								Margin="0,0,0,4"
-								FontSize="12"
+								Style="{StaticResource FieldLabel}"
 								Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_ExecutableFolder}}"/>
 							<c:FolderSelectionControl Path="{Binding AppFolderConfig.AppFolder, Mode=OneWay}" Margin="0,0,0,10" IsReadonly="True"/>
 
 							<TextBlock
-								Style="{StaticResource RowTitle}"
-								Margin="0,0,0,4"
-								FontSize="12"
+								Style="{StaticResource FieldLabel}"
 								Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_AppDataFolder}}"/>
 							<c:FolderSelectionControl Path="{Binding AppFolderConfig.TargetFolder, Mode=OneWay}" IsReadonly="True"/>
 						</StackPanel>
@@ -1165,11 +1124,11 @@
 										<ColumnDefinition Width="*"/>
 									</Grid.ColumnDefinitions>
 									<StackPanel Grid.Column="0">
-										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_Host}}"/>
+										<TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_Host}}"/>
 										<TextBox Style="{StaticResource TextBoxExtend}" hc:InfoElement.Placeholder="127.0.0.1" Text="{Binding Model.ProxyHost, UpdateSourceTrigger=PropertyChanged}"/>
 									</StackPanel>
 									<StackPanel Grid.Column="2">
-										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_Port}}"/>
+										<TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_Port}}"/>
 										<hc:NumericUpDown Minimum="1" Maximum="65535" Value="{Binding Model.ProxyPort, UpdateSourceTrigger=PropertyChanged}"/>
 									</StackPanel>
 								</Grid>
@@ -1181,11 +1140,11 @@
 										<ColumnDefinition Width="*"/>
 									</Grid.ColumnDefinitions>
 									<StackPanel Grid.Column="0">
-										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_UsernameOptional}}"/>
+										<TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_UsernameOptional}}"/>
 										<TextBox Text="{Binding Model.ProxyUsername, UpdateSourceTrigger=PropertyChanged}"/>
 									</StackPanel>
 									<StackPanel Grid.Column="2">
-										<TextBlock Style="{StaticResource RowHint}" Margin="0,0,0,4" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_PasswordOptional}}"/>
+										<TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_PasswordOptional}}"/>
 										<hc:PasswordBox
 											AutomationProperties.AutomationId="ProxyPasswordBox"
 											IsSafeEnabled="False"
@@ -1688,10 +1647,7 @@
 											Command="{Binding HidePlaygroundCommand}"
 											Content="{loc:Tr Key={x:Static str:LocKeys.Common_Hide}}"
 											DockPanel.Dock="Right"/>
-										<StackPanel VerticalAlignment="Center">
-											<TextBlock FontSize="14" FontWeight="SemiBold" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Playground_Title}}"/>
-											<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Playground_Hint}}"/>
-										</StackPanel>
+										<TextBlock VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Playground_Title}}"/>
 									</DockPanel>
 
 									<DockPanel LastChildFill="True">
@@ -1710,10 +1666,7 @@
 												Command="{Binding FireTestConfettiCommand}"
 												Content="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Playground_Confetti}}"/>
 										</StackPanel>
-										<StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
-											<TextBlock Style="{StaticResource RowTitle}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Playground_HolidayPreview}}"/>
-											<TextBlock Style="{StaticResource RowHint}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Playground_HolidayHint}}"/>
-										</StackPanel>
+										<TextBlock Style="{StaticResource RowTitle}" Margin="0,0,12,0" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Playground_HolidayPreview}}"/>
 									</DockPanel>
 								</StackPanel>
 							</Border>

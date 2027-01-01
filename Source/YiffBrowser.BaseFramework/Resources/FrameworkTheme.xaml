@@ -632,6 +632,7 @@
 							<hc:TextBox
 								HorizontalAlignment="Stretch"
 								DockPanel.Dock="Left"
+								hc:InfoElement.Placeholder="{TemplateBinding Placeholder}"
 								IsReadOnly="True"
 								Text="{TemplateBinding Path}"/>
 

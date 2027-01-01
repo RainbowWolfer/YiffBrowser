@@ -152,7 +152,7 @@ public class AppSettingsDialogViewModel(
 	private void RefreshLocalizedText() {
 		DialogTitle = localizationService.Format(LocKeys.Settings_DialogTitle, AppConfig.DisplayAppName);
 		RaisePropertyChanged(nameof(StorageModeTitle));
-		RaisePropertyChanged(nameof(StorageModeDescription));
+		RaisePropertyChanged(nameof(StorageModeUnavailableReason));
 		RaisePropertyChanged(nameof(SwitchStorageModeButtonText));
 
 		AvailablePostsPerPagePresets = BuildPostsPerPagePresets();
@@ -199,17 +199,9 @@ public class AppSettingsDialogViewModel(
 		? localizationService.GetString(LocKeys.Settings_Storage_ModePortableTitle)
 		: localizationService.GetString(LocKeys.Settings_Storage_ModeStandardTitle);
 
-	public string StorageModeDescription {
-		get {
-			if (!AppFolderConfig.CanSwitchStorageMode(out string unavailableReason)) {
-				return unavailableReason;
-			}
-
-			return AppFolderConfig.IsPortableMode
-				? localizationService.GetString(LocKeys.Settings_Storage_ModePortableDesc)
-				: localizationService.GetString(LocKeys.Settings_Storage_ModeStandardDesc);
-		}
-	}
+	public string StorageModeUnavailableReason => AppFolderConfig.CanSwitchStorageMode(out string unavailableReason)
+		? string.Empty
+		: unavailableReason;
 
 	public bool CanSwitchStorageMode => AppFolderConfig.CanSwitchStorageMode(out _);
 
