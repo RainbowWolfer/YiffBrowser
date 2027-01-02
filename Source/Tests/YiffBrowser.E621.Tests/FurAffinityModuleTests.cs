@@ -327,6 +327,128 @@ public sealed class FurAffinityModuleTests {
 	}
 
 	[Fact]
+	public void FaDownloadQueueService_ClearRemovesFailedItemsAndResetsBatchCounters() {
+		string tempRoot = Path.Combine(Path.GetTempPath(), $"YiffBrowser_FaQueueClear_{Guid.NewGuid():N}");
+		Directory.CreateDirectory(tempRoot);
+		try {
+			StubFaSettingsService settings = new(tempRoot);
+			using FaDownloadIndexService index = new(settings);
+			Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+			FaDownloadQueueService queue = new(settings, index, dispatcher);
+			StubFaWorkerHost host = new() { NavigateResult = false };
+			queue.AttachWorkerHost(host);
+
+			FaParsedSectionInfo section = new(FaSectionKind.Gallery, "kenket", "Gallery", null, 1);
+			int added = queue.EnqueueItems([
+				new FaPageLinkDto { SubmissionId = "2001", Url = "https://www.furaffinity.net/view/2001/", Title = "Fail1" },
+			], section);
+			Assert.Equal(1, added);
+
+			PumpUntil(() => queue.QueueItems.Count == 1 && queue.QueueItems[0].State == FaQueueItemState.Failed && queue.FailedCount == 1 && queue.WorkerState == FaWorkerState.Idle, TimeSpan.FromSeconds(5));
+			Assert.Equal(FaQueueItemState.Failed, queue.QueueItems[0].State);
+
+			queue.ClearCompletedAndSkipped();
+			PumpUntil(() => queue.QueueItems.Count == 0, TimeSpan.FromSeconds(2));
+			Assert.Equal(0, queue.TotalQueuedCount);
+			Assert.Equal(0, queue.SavedCount);
+			Assert.Equal(0, queue.SkippedCount);
+			Assert.Equal(0, queue.FailedCount);
+		} finally {
+			try {
+				Directory.Delete(tempRoot, recursive: true);
+			} catch {
+			}
+		}
+	}
+
+	[Fact]
+	public void FaDownloadQueueService_CancelInFlight_MarksCancelledNotFailed() {
+		string tempRoot = Path.Combine(Path.GetTempPath(), $"YiffBrowser_FaQueueCancel_{Guid.NewGuid():N}");
+		Directory.CreateDirectory(tempRoot);
+		try {
+			StubFaSettingsService settings = new(tempRoot);
+			using FaDownloadIndexService index = new(settings);
+			Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+			FaDownloadQueueService queue = new(settings, index, dispatcher);
+
+			TaskCompletionSource<bool> navStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			CancelSwallowingWorkerHost host = new(navStarted);
+			queue.AttachWorkerHost(host);
+
+			FaParsedSectionInfo section = new(FaSectionKind.Gallery, "kenket", "Gallery", null, 1);
+			_ = queue.EnqueueItems([
+				new FaPageLinkDto { SubmissionId = "3001", Url = "https://www.furaffinity.net/view/3001/", Title = "InFlight" },
+			], section);
+
+			PumpUntil(() => navStarted.Task.IsCompleted && queue.QueueItems.Count == 1, TimeSpan.FromSeconds(5));
+			queue.CancelAll();
+
+			PumpUntil(() => queue.QueueItems.Count == 1 && queue.QueueItems[0].State == FaQueueItemState.Cancelled && queue.WorkerState == FaWorkerState.Idle, TimeSpan.FromSeconds(5));
+			Assert.Equal(FaQueueItemState.Cancelled, queue.QueueItems[0].State);
+			Assert.Equal(0, queue.FailedCount);
+		} finally {
+			try {
+				Directory.Delete(tempRoot, recursive: true);
+			} catch {
+			}
+		}
+	}
+
+	[Fact]
+	public void FurAffinityMainViewModel_WorkerActionEnablement_TracksQueueState() {
+		string tempRoot = Path.Combine(Path.GetTempPath(), $"YiffBrowser_FaEnablement_{Guid.NewGuid():N}");
+		Directory.CreateDirectory(tempRoot);
+		try {
+			StubFaSettingsService settings = new(tempRoot);
+			StubFaProfileService profile = new(tempRoot);
+			using FaDownloadIndexService index = new(settings);
+			StubFaWebViewEnv env = new(tempRoot);
+			StubThemeManager theme = new();
+
+			using FurAffinityMainViewModel vm = new(settings, profile, index, env, theme);
+			StubFaWorkerHost host = new() { NavigateResult = false };
+			vm.QueueService.AttachWorkerHost(host);
+
+			Assert.False(vm.CanPauseOrResumeWorker);
+			Assert.False(vm.CanCancelWorker);
+			Assert.False(vm.CanClearQueue);
+
+			vm.QueueItems.Add(new FaQueueItem {
+				SubmissionId = "4001",
+				State = FaQueueItemState.Failed,
+			});
+			Assert.True(vm.CanClearQueue);
+			Assert.False(vm.CanPauseOrResumeWorker);
+			Assert.False(vm.CanCancelWorker);
+		} finally {
+			try {
+				Directory.Delete(tempRoot, recursive: true);
+			} catch {
+			}
+		}
+	}
+
+	private sealed class CancelSwallowingWorkerHost(TaskCompletionSource<bool> navStarted) : IFaWorkerHost {
+		public string CurrentUrl => string.Empty;
+		public Task<bool> EnsureReadyAsync(CancellationToken cancellationToken) => Task.FromResult(true);
+		public async Task<bool> NavigateAndWaitAsync(string url, CancellationToken cancellationToken) {
+			navStarted.TrySetResult(true);
+			try {
+				await Task.Delay(TimeSpan.FromSeconds(10), cancellationToken);
+			} catch (OperationCanceledException) {
+				return false;
+			}
+			return true;
+		}
+		public Task<FaPageParseResult?> ParsePageAsync(CancellationToken cancellationToken) => Task.FromResult<FaPageParseResult?>(null);
+		public Task<FaMediaParseResult?> ParseMediaAsync(CancellationToken cancellationToken) => Task.FromResult<FaMediaParseResult?>(null);
+		public Task<bool> DownloadMediaToFileAsync(string mediaUrl, string tempPartPath, CancellationToken cancellationToken) => Task.FromResult(false);
+		public Task<byte[]?> FetchImageBytesAsync(string imageUrl, CancellationToken cancellationToken) => Task.FromResult<byte[]?>(null);
+		public Task<(FaMediaParseResult? Media, byte[]? CapturedImageBytes)> LoadSubmissionForPreviewAsync(string pageUrl, CancellationToken cancellationToken) =>
+			Task.FromResult<(FaMediaParseResult?, byte[]?)>((null, null));
+	}
+
+	[Fact]
 	public void FaEnhanceScript_SupportsCleanUserExtraction_AndTightMediaWrap() {
 		string script = FaEnhanceScript.Text;
 		Assert.Contains("a.loggedin_user_avatar img", script, StringComparison.Ordinal);

@@ -467,7 +467,7 @@
 				<!-- 中间工作区：持久化多标签 WebView2 + 右侧采集侧栏 -->
 				<Grid>
 					<Grid.ColumnDefinitions>
-						<ColumnDefinition Width="*"/>
+						<ColumnDefinition Width="*" MinWidth="420"/>
 						<ColumnDefinition Width="Auto"/>
 						<ColumnDefinition x:Name="QueueColumn" Width="264"/>
 					</Grid.ColumnDefinitions>
@@ -549,7 +549,7 @@
 					<GridSplitter
 						x:Name="QueueSplitter"
 						Grid.Column="1"
-						Width="6"
+						Width="10"
 						HorizontalAlignment="Center"
 						VerticalAlignment="Stretch"
 						Background="Transparent"/>

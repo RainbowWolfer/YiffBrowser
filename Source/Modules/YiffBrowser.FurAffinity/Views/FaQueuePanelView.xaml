@@ -136,6 +136,7 @@
 							Foreground="{DynamicResource SecondaryTextBrush}"
 							Text="{Binding DelayDisplayText, Mode=OneWay}"/>
 						<TextBlock
+							Margin="0,0,8,0"
 							VerticalAlignment="Center"
 							FontSize="12"
 							FontWeight="SemiBold"
@@ -157,7 +158,8 @@
 							Margin="0,0,6,0"
 							Padding="8,0"
 							Command="{Binding PauseOrResumeWorkerCommand}"
-							FontSize="12">
+							FontSize="12"
+							IsEnabled="{Binding CanPauseOrResumeWorker}">
 							<StackPanel Orientation="Horizontal">
 								<icons:IconView Margin="0,0,4,0" FontSize="12">
 									<icons:IconView.Style>
@@ -190,14 +192,16 @@
 							Margin="0,0,6,0"
 							Padding="8,0"
 							Command="{Binding CancelWorkerCommand}"
-							FontSize="12">
+							FontSize="12"
+							IsEnabled="{Binding CanCancelWorker}">
 							<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Cancel}}" TextWrapping="NoWrap"/>
 						</Button>
 						<Button
 							Height="24"
 							Padding="8,0"
 							Command="{Binding ClearQueueCommand}"
-							FontSize="12">
+							FontSize="12"
+							IsEnabled="{Binding CanClearQueue}">
 							<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.Common_Clear}}" TextWrapping="NoWrap"/>
 						</Button>
 					</StackPanel>

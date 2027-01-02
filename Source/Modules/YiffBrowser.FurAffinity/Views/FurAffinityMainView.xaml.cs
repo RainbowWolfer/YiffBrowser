@@ -27,6 +27,7 @@ public partial class FurAffinityMainView : UserControl, IDisposable {
 	private readonly IThemeManager themeManager;
 	private readonly Dictionary<string, WebView2> tabWebViews = [];
 	private readonly FaWorkerWebViewHost workerHost;
+	private double lastQueuePanelWidth = 264;
 	private bool isDisposed;
 
 	internal FurAffinityMainViewModel ViewModel => viewModel;
@@ -104,9 +105,14 @@ public partial class FurAffinityMainView : UserControl, IDisposable {
 
 	private void ApplyQueuePanelVisibility() {
 		bool expanded = viewModel.IsQueuePanelExpanded;
+		if (!expanded && QueueColumn.ActualWidth >= 220) {
+			lastQueuePanelWidth = Math.Clamp(QueueColumn.ActualWidth, 220, 480);
+		}
 		QueuePanel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
 		QueueSplitter.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-		QueueColumn.Width = expanded ? new GridLength(264) : new GridLength(0);
+		QueueColumn.MinWidth = expanded ? 220 : 0;
+		QueueColumn.MaxWidth = expanded ? 480 : 0;
+		QueueColumn.Width = expanded ? new GridLength(Math.Clamp(lastQueuePanelWidth, 220, 480)) : new GridLength(0);
 	}
 
 	private void ApplyAirspaceState() {
@@ -373,6 +379,8 @@ public partial class FurAffinityMainView : UserControl, IDisposable {
 			viewModel.SettingsService.Model.SkipIndexedSubmissions = updated.SkipIndexedSubmissions;
 			viewModel.SettingsService.Model.SyncThemeToWebPage = updated.SyncThemeToWebPage;
 			viewModel.SettingsService.SaveSettings();
+		} else {
+			viewModel.IndexService.EnsureRoot(viewModel.SettingsService.GetEffectiveDownloadFolder());
 		}
 	}
 
@@ -402,6 +410,12 @@ public partial class FurAffinityMainView : UserControl, IDisposable {
 			ShowDialogWindow = true,
 		};
 		window.Content = wrapper;
+		window.KeyDown += (_, e) => {
+			if (e.Key == Key.Escape && !e.Handled) {
+				window.DialogResult = false;
+				e.Handled = true;
+			}
+		};
 		dialogVm.OnWindowInitialized(window);
 		return window.ShowDialog() == true;
 	}

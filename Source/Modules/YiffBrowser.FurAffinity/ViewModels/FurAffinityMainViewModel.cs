@@ -1,5 +1,6 @@
 using DevExpress.Mvvm;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -193,6 +194,9 @@ internal sealed class FurAffinityMainViewModel : ViewModelBase, IDisposable {
 	public bool IsWorkerRunning => WorkerState == FaWorkerState.Running;
 	public bool IsWorkerPausedOrNeedsVerify => WorkerState is FaWorkerState.Paused or FaWorkerState.NeedsVerification;
 	public bool IsWorkerNeedsVerification => WorkerState == FaWorkerState.NeedsVerification;
+	public bool CanPauseOrResumeWorker => WorkerState is FaWorkerState.Running or FaWorkerState.Paused or FaWorkerState.NeedsVerification;
+	public bool CanCancelWorker => WorkerState is FaWorkerState.Running or FaWorkerState.Paused or FaWorkerState.NeedsVerification;
+	public bool CanClearQueue => QueueItems.Any(x => x.State is FaQueueItemState.Completed or FaQueueItemState.Skipped or FaQueueItemState.Cancelled or FaQueueItemState.Failed);
 
 	public string WorkerSummaryText {
 		get => GetProperty(() => WorkerSummaryText);
@@ -267,6 +271,7 @@ internal sealed class FurAffinityMainViewModel : ViewModelBase, IDisposable {
 		QueueService = new FaDownloadQueueService(settingsService, indexService, dispatcher);
 		QueueService.StateChanged += OnQueueStateChanged;
 		QueueService.SubmissionSaved += OnSubmissionSaved;
+		QueueItems.CollectionChanged += OnQueueItemsCollectionChanged;
 
 		indexService.IndexChanged += OnIndexChanged;
 		settingsService.SettingsChanged += OnSettingsChanged;
@@ -654,7 +659,13 @@ internal sealed class FurAffinityMainViewModel : ViewModelBase, IDisposable {
 			FaWorkerState.Error => $"{loc.GetString(LocKeys.FurAffinity_Status_Error)}: {QueueService.CurrentJobSummary}",
 			_ => loc.GetString(LocKeys.FurAffinity_Status_Idle),
 		};
+		RaisePropertyChanged(() => CanPauseOrResumeWorker);
+		RaisePropertyChanged(() => CanCancelWorker);
+		RaisePropertyChanged(() => CanClearQueue);
 	}
+
+	private void OnQueueItemsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
+		RaisePropertyChanged(() => CanClearQueue);
 
 	private void OnQueueStateChanged(object? sender, EventArgs e) => RunOnUi(RefreshWorkerStatusUi);
 
@@ -721,6 +732,7 @@ internal sealed class FurAffinityMainViewModel : ViewModelBase, IDisposable {
 		}
 		isDisposed = true;
 		QueueService.CancelAll();
+		QueueItems.CollectionChanged -= OnQueueItemsCollectionChanged;
 		QueueService.StateChanged -= OnQueueStateChanged;
 		QueueService.SubmissionSaved -= OnSubmissionSaved;
 		indexService.IndexChanged -= OnIndexChanged;

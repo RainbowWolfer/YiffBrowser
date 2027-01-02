@@ -66,21 +66,24 @@
 					</Button>
 				</StackPanel>
 
-				<StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
-					<TextBlock
-						x:Name="TitleTextBlock"
-						FontSize="14"
-						FontWeight="SemiBold"
-						Foreground="{DynamicResource PrimaryTextBrush}"
-						TextTrimming="CharacterEllipsis"/>
+				<DockPanel VerticalAlignment="Center" Margin="0,0,12,0" LastChildFill="True">
 					<TextBlock
 						x:Name="MetaTextBlock"
 						Margin="10,0,0,0"
 						VerticalAlignment="Center"
+						DockPanel.Dock="Right"
 						FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 						FontSize="12"
-						Foreground="{DynamicResource SecondaryTextBrush}"/>
-				</StackPanel>
+						Foreground="{DynamicResource SecondaryTextBrush}"
+						TextWrapping="NoWrap"/>
+					<TextBlock
+						x:Name="TitleTextBlock"
+						VerticalAlignment="Center"
+						FontSize="14"
+						FontWeight="SemiBold"
+						Foreground="{DynamicResource PrimaryTextBrush}"
+						TextTrimming="CharacterEllipsis"/>
+				</DockPanel>
 			</DockPanel>
 		</Border>
 
@@ -97,7 +100,8 @@
 					VerticalAlignment="Center"
 					FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 					FontSize="12"
-					Foreground="{DynamicResource SecondaryTextBrush}"/>
+					Foreground="{DynamicResource SecondaryTextBrush}"
+					TextTrimming="CharacterEllipsis"/>
 			</DockPanel>
 		</Border>
 
@@ -109,6 +113,7 @@
 				Height="36"
 				HorizontalAlignment="Center"
 				VerticalAlignment="Center"
+				IsRunning="False"
 				Visibility="Collapsed"/>
 			<TextBlock
 				x:Name="ErrorTextBlock"

@@ -31,13 +31,13 @@ public partial class FaImageLightboxOverlay : UserControl {
 		currentBitmap = null;
 		Viewer.Clear();
 		ErrorTextBlock.Visibility = Visibility.Collapsed;
-		LoadingIndicator.Visibility = Visibility.Visible;
+		SetLoading(true);
 
 		TitleTextBlock.Text = string.IsNullOrWhiteSpace(request.Title) ? $"#{request.SubmissionId}" : request.Title;
 		MetaTextBlock.Text = string.IsNullOrWhiteSpace(request.Artist)
 			? $"#{request.SubmissionId}"
 			: $"@{request.Artist} · #{request.SubmissionId}";
-		StatusTextBlock.Text = LocalizationService.Instance.GetString(LocKeys.FurAffinity_Lightbox_Loading);
+		SetStatus(LocalizationService.Instance.GetString(LocKeys.FurAffinity_Lightbox_Loading));
 
 		loadCts?.Cancel();
 		loadCts?.Dispose();
@@ -93,7 +93,7 @@ public partial class FaImageLightboxOverlay : UserControl {
 		} catch (Exception ex) {
 			ShowError(ex.Message);
 		} finally {
-			LoadingIndicator.Visibility = Visibility.Collapsed;
+			SetLoading(false);
 		}
 	}
 
@@ -109,24 +109,35 @@ public partial class FaImageLightboxOverlay : UserControl {
 		currentBytes = bytes;
 		currentBitmap = bitmap;
 		Viewer.SetBitmapImage(bitmap);
-		LoadingIndicator.Visibility = Visibility.Collapsed;
+		SetLoading(false);
 		ErrorTextBlock.Visibility = Visibility.Collapsed;
-		StatusTextBlock.Text = $"{bitmap.PixelWidth}×{bitmap.PixelHeight} · {bytes.Length / 1024.0:F0} KB · {sourceLabel}";
+		SetStatus($"{bitmap.PixelWidth}×{bitmap.PixelHeight} · {bytes.Length / 1024.0:F0} KB · {sourceLabel}");
 	}
 
 	private void ShowError(string message) {
-		LoadingIndicator.Visibility = Visibility.Collapsed;
+		SetLoading(false);
 		ErrorTextBlock.Text = message;
 		ErrorTextBlock.Visibility = Visibility.Visible;
-		StatusTextBlock.Text = message;
+		SetStatus(message);
 	}
 
 	public void Reset() {
 		loadCts?.Cancel();
+		SetLoading(false);
 		currentRequest = null;
 		currentBytes = null;
 		currentBitmap = null;
 		Viewer.Clear();
+	}
+
+	private void SetLoading(bool isLoading) {
+		LoadingIndicator.IsRunning = isLoading;
+		LoadingIndicator.Visibility = isLoading ? Visibility.Visible : Visibility.Collapsed;
+	}
+
+	private void SetStatus(string text) {
+		StatusTextBlock.Text = text;
+		StatusTextBlock.ToolTip = text;
 	}
 
 	private void CopyImage_Click(object sender, RoutedEventArgs e) {
@@ -134,7 +145,7 @@ public partial class FaImageLightboxOverlay : UserControl {
 			? FaClipboardHelper.TryCopyImageBytes(currentBytes)
 			: FaClipboardHelper.TryCopyBitmap(currentBitmap);
 		if (ok) {
-			StatusTextBlock.Text = LocalizationService.Instance.GetString(LocKeys.FurAffinity_Lightbox_Copied);
+			SetStatus(LocalizationService.Instance.GetString(LocKeys.FurAffinity_Lightbox_Copied));
 		}
 	}
 

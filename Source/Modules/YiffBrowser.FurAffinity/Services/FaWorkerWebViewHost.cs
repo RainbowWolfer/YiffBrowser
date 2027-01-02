@@ -150,11 +150,13 @@ internal sealed class FaWorkerWebViewHost(
 				}
 			}
 
-			using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-			timeout.CancelAfter(TimeSpan.FromSeconds(30));
-			using (timeout.Token.Register(() => tcs.TrySetResult(false))) {
-				bool ok = await tcs.Task.ConfigureAwait(false);
-				return ok && File.Exists(tempPartPath) && new FileInfo(tempPartPath).Length > 0;
+			using (cancellationToken.Register(() => tcs.TrySetCanceled(cancellationToken))) {
+				using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+				timeout.CancelAfter(TimeSpan.FromSeconds(30));
+				using (timeout.Token.Register(() => tcs.TrySetResult(false))) {
+					bool ok = await tcs.Task.ConfigureAwait(false);
+					return ok && File.Exists(tempPartPath) && new FileInfo(tempPartPath).Length > 0;
+				}
 			}
 		} finally {
 			await dispatcher.InvokeAsync(() => {

@@ -38,7 +38,8 @@
 					FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 					FontSize="12"
 					IsReadOnly="True"
-					Text="{Binding DownloadFolder, Mode=OneWay}"/>
+					Text="{Binding DownloadFolder, Mode=OneWay}"
+					ToolTip="{Binding DownloadFolder, Mode=OneWay}"/>
 				<Button
 					Grid.Column="1"
 					Height="28"

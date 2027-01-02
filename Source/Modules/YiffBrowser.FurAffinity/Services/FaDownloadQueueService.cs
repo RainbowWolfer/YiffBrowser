@@ -68,6 +68,7 @@ public sealed class FaDownloadQueueService {
 			return;
 		}
 
+		ResetBatchCountersIfIdleAndFinished();
 		pendingSections.Enqueue(new PendingSectionCrawl(startUrl, info, followNextPages));
 		if (includeScraps && info.Kind == FaSectionKind.Gallery) {
 			string? scrapsUrl = FaPathBuilder.BuildScrapsUrl(info.Artist);
@@ -81,6 +82,7 @@ public sealed class FaDownloadQueueService {
 	}
 
 	public int EnqueueItems(IEnumerable<FaPageLinkDto> links, FaParsedSectionInfo sectionInfo) {
+		ResetBatchCountersIfIdleAndFinished();
 		FaSettingsModel settings = settingsService.Model;
 		int added = 0;
 
@@ -172,12 +174,27 @@ public sealed class FaDownloadQueueService {
 	public void ClearCompletedAndSkipped() {
 		RunOnUi(() => {
 			for (int i = QueueItems.Count - 1; i >= 0; i--) {
-				if (QueueItems[i].State is FaQueueItemState.Completed or FaQueueItemState.Skipped or FaQueueItemState.Cancelled) {
+				if (QueueItems[i].State is FaQueueItemState.Completed or FaQueueItemState.Skipped or FaQueueItemState.Cancelled or FaQueueItemState.Failed) {
 					QueueItems.RemoveAt(i);
 				}
 			}
+			if (QueueItems.Count == 0 && WorkerState == FaWorkerState.Idle) {
+				TotalQueuedCount = 0;
+				SavedCount = 0;
+				SkippedCount = 0;
+				FailedCount = 0;
+			}
+			NotifyState();
 		});
-		NotifyState();
+	}
+
+	private void ResetBatchCountersIfIdleAndFinished() {
+		if (!isProcessing && WorkerState == FaWorkerState.Idle && pendingItems.Count == 0 && pendingSections.Count == 0) {
+			TotalQueuedCount = 0;
+			SavedCount = 0;
+			SkippedCount = 0;
+			FailedCount = 0;
+		}
 	}
 
 	private void EnsureProcessingLoop() {
@@ -326,6 +343,7 @@ public sealed class FaDownloadQueueService {
 
 		try {
 			bool navigated = await host.NavigateAndWaitAsync(item.PageUrl, token).ConfigureAwait(false);
+			token.ThrowIfCancellationRequested();
 			if (!navigated) {
 				MarkItem(item, FaQueueItemState.Failed, "Failed", "Navigation failed");
 				FailedCount++;
@@ -333,6 +351,7 @@ public sealed class FaDownloadQueueService {
 			}
 
 			FaMediaParseResult? media = await host.ParseMediaAsync(token).ConfigureAwait(false);
+			token.ThrowIfCancellationRequested();
 			if (media == null) {
 				MarkItem(item, FaQueueItemState.Failed, "Failed", "Media link not found");
 				FailedCount++;
@@ -348,6 +367,7 @@ public sealed class FaDownloadQueueService {
 					return;
 				}
 				media = await host.ParseMediaAsync(token).ConfigureAwait(false);
+				token.ThrowIfCancellationRequested();
 				if (media == null || string.IsNullOrWhiteSpace(media.Url)) {
 					MarkItem(item, FaQueueItemState.Failed, "Failed", "Verification retry failed");
 					FailedCount++;
@@ -406,6 +426,7 @@ public sealed class FaDownloadQueueService {
 			TryDeleteFile(partPath);
 
 			bool downloaded = await host.DownloadMediaToFileAsync(media.Url, partPath, token).ConfigureAwait(false);
+			token.ThrowIfCancellationRequested();
 			if (!downloaded || !File.Exists(partPath) || new FileInfo(partPath).Length == 0) {
 				TryDeleteFile(partPath);
 				MarkItem(item, FaQueueItemState.Failed, "Failed", "WebView download returned empty file");
@@ -435,6 +456,9 @@ public sealed class FaDownloadQueueService {
 		} catch (OperationCanceledException) {
 			throw;
 		} catch (Exception ex) {
+			if (token.IsCancellationRequested) {
+				throw new OperationCanceledException(token);
+			}
 			MarkItem(item, FaQueueItemState.Failed, "Failed", ex.Message);
 			FailedCount++;
 		} finally {
