@@ -208,10 +208,10 @@ public sealed class CursorPaginationTests {
 				DataContext = restoredVm,
 			};
 			livePagination.SetBinding(
-				HandyControl.Controls.Pagination.MaxPageCountProperty,
+				YiffBrowser.BaseFramework.Controls.PaginationEx.MaxPageCountProperty,
 				new System.Windows.Data.Binding(nameof(PostsViewModel.PaginationMaxPage)));
 			livePagination.SetBinding(
-				HandyControl.Controls.Pagination.PageIndexProperty,
+				YiffBrowser.BaseFramework.Controls.PaginationEx.PageIndexProperty,
 				new System.Windows.Data.Binding(nameof(PostsViewModel.CurrentPage)) {
 					Mode = System.Windows.Data.BindingMode.TwoWay,
 					UpdateSourceTrigger = System.Windows.Data.UpdateSourceTrigger.PropertyChanged,

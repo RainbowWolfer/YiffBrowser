@@ -9,7 +9,6 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:ex="clr-namespace:YiffBrowser.E621.Extensions"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
@@ -376,7 +375,7 @@
 												VerticalAlignment="Center"
 												FontSize="12"
 												Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_SlideshowIntervalSec}}"/>
-											<hc:NumericUpDown Minimum="1" Maximum="60" Value="{Binding SlideshowIntervalSeconds, Mode=TwoWay}"/>
+											<bf:NumericUpDown Minimum="1" Maximum="60" Value="{Binding SlideshowIntervalSeconds, Mode=TwoWay}"/>
 										</DockPanel>
 
 										<CheckBox Content="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_SlideshowShuffle}}" IsChecked="{Binding SlideshowShuffle, Mode=TwoWay}"/>

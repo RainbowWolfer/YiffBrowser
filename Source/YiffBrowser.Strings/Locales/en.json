@@ -8,6 +8,8 @@
 	},
 	"Common": {
 		"OK": "OK",
+		"Yes": "Yes",
+		"No": "No",
 		"Confirm": "Confirm",
 		"Cancel": "Cancel",
 		"Close": "Close",
@@ -16,6 +18,7 @@
 		"Retry": "Retry",
 		"Delete": "Delete",
 		"Copy": "Copy",
+		"Copied": "Copied",
 		"All": "All",
 		"None": "None",
 		"Hide": "Hide",

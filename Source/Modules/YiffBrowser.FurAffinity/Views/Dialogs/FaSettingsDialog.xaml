@@ -4,7 +4,6 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:bf="clr-namespace:YiffBrowser.BaseFramework.Controls;assembly=YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -178,7 +177,7 @@
 				<TextBlock
 					Style="{StaticResource FaFieldLabel}"
 					Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Settings_ItemDelayMs}}"/>
-				<hc:NumericUpDown
+				<bf:NumericUpDown
 					Height="28"
 					FontSize="12"
 					Increment="100"
@@ -191,7 +190,7 @@
 				<TextBlock
 					Style="{StaticResource FaFieldLabel}"
 					Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Settings_MaxPages}}"/>
-				<hc:NumericUpDown
+				<bf:NumericUpDown
 					Height="28"
 					FontSize="12"
 					Maximum="5000"

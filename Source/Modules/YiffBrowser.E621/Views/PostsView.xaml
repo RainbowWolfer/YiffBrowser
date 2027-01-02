@@ -10,7 +10,6 @@
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
 	xmlns:ex="clr-namespace:YiffBrowser.E621.Extensions"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
@@ -1136,7 +1135,7 @@
 																				</Style>
 																			</Button.Style>
 																			<StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
-																				<hc:CircleProgressBar
+																				<bf:CircleProgressBar
 																					Width="16"
 																					Height="16"
 																					Margin="0,0,8,0"
@@ -2213,7 +2212,7 @@
 														HorizontalAlignment="Right">
 
 														<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_From}}"/>
-														<hc:NumericUpDown
+														<bf:NumericUpDown
 															Style="{DynamicResource NumericUpDownPlus.Small}"
 															MinWidth="40"
 															Padding="4,0"
@@ -2224,7 +2223,7 @@
 														<Border Width="1"/>
 
 														<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_DownloadOverlay_To}}"/>
-														<hc:NumericUpDown
+														<bf:NumericUpDown
 															Style="{DynamicResource NumericUpDownPlus.Small}"
 															MinWidth="40"
 															Padding="4,0"
@@ -2239,7 +2238,7 @@
 													</wpf:SpacingStackPanel>
 												</Grid>
 
-												<hc:RangeSlider
+												<bf:RangeSlider
 													Minimum="1"
 													Maximum="{Binding PageRangeMax}"
 													Background="{DynamicResource BorderBrush}"
@@ -2378,7 +2377,7 @@
 							</Border.Effect>
 
 							<StackPanel MinWidth="160">
-								<hc:CircleProgressBar
+								<bf:CircleProgressBar
 									Width="40"
 									Height="40"
 									Margin="4"
@@ -2570,7 +2569,7 @@
 							</dxmvvm:Interaction.Behaviors>
 						</bf:PaginationEx>
 
-						<hc:NumericUpDown
+						<bf:NumericUpDown
 							MinWidth="84"
 							Minimum="1"
 							Maximum="{Binding JumpMaxPageDouble}"

@@ -8,7 +8,6 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:dd="urn:gong-wpf-dragdrop"
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -197,7 +196,7 @@
 																Visibility="{Binding Comment.HasAvatarImage, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 														</Grid>
 													</wpf:ClippingBorder>
-													<hc:CircleProgressBar
+													<bf:CircleProgressBar
 														Width="16"
 														Height="16"
 														HorizontalAlignment="Center"
@@ -351,7 +350,7 @@
 																					Visibility="{Binding Comment.HasAvatarImage, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 																			</Grid>
 																		</wpf:ClippingBorder>
-																		<hc:CircleProgressBar
+																		<bf:CircleProgressBar
 																			Width="20"
 																			Height="20"
 																			HorizontalAlignment="Center"
@@ -476,7 +475,7 @@
 																	Text="OP"/>
 															</Border>
 
-															<hc:CircleProgressBar
+															<bf:CircleProgressBar
 																Width="12"
 																Height="12"
 																Margin="5,0,0,0"

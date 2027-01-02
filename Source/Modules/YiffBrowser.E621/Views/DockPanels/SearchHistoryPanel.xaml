@@ -7,7 +7,6 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:dd="urn:gong-wpf-dragdrop"
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
@@ -44,7 +43,7 @@
 						<icons:IconView Icon="ArrowClockwise_Regular"/>
 					</Button>
 
-					<hc:SearchBar
+					<bf:SearchBox
 						Style="{StaticResource SearchBarPlus}"
 						Width="260"
 						bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_SearchHistory_SearchContent}}"

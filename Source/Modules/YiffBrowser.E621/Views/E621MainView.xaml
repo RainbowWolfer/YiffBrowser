@@ -10,7 +10,6 @@
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
 	xmlns:ex="clr-namespace:YiffBrowser.E621.Extensions"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:i="clr-namespace:YiffBrowser.E621.Interfaces"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
@@ -96,7 +95,7 @@
 		<bf:AppSettingsDialogService/>
 		<bf:DownloadDialogService/>
 	</dxmvvm:Interaction.Behaviors>
-	<hc:ConfettiCannonContainer x:Name="ConfettiContainer">
+	<bf:ConfettiOverlay x:Name="ConfettiContainer">
 		<Grid x:Name="MainRoot">
 			<DockPanel>
 				<DockPanel.Style>
@@ -789,7 +788,7 @@
 											</Grid>
 
 											<!-- Loading Spinner (strictly bound to active bool) -->
-											<hc:CircleProgressBar
+											<bf:CircleProgressBar
 												Width="26"
 												Height="26"
 												HorizontalAlignment="Center"
@@ -1006,6 +1005,6 @@
 				</Grid>
 			</Popup>
 		</Grid>
-	</hc:ConfettiCannonContainer>
+	</bf:ConfettiOverlay>
 
 </UserControl>

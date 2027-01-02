@@ -9,7 +9,6 @@
 	xmlns:dd="urn:gong-wpf-dragdrop"
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
@@ -109,20 +108,20 @@
 								<RadioButton Content="≤" IsChecked="{Binding TagsSearchService.ScoreCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=LessOrEqual}"/>
 								<RadioButton Content="[ ... ]" IsChecked="{Binding TagsSearchService.ScoreCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Range}"/>
 							</bf:ButtonGroup>
-							<hc:NumericUpDown
+							<bf:NumericUpDown
 								Minimum="-999999"
 								Maximum="999999"
 								DecimalPlaces="0"
 								Increment="10"
 								Value="{Binding TagsSearchService.ScoreFrom, UpdateSourceTrigger=PropertyChanged}"/>
-							<hc:NumericUpDown
+							<bf:NumericUpDown
 								Minimum="-999999"
 								Maximum="999999"
 								DecimalPlaces="0"
 								Increment="10"
 								Value="{Binding TagsSearchService.ScoreTo, UpdateSourceTrigger=PropertyChanged}">
-								<hc:NumericUpDown.Style>
-									<Style TargetType="hc:NumericUpDown" BasedOn="{StaticResource {x:Type hc:NumericUpDown}}">
+								<bf:NumericUpDown.Style>
+									<Style TargetType="bf:NumericUpDown" BasedOn="{StaticResource {x:Type bf:NumericUpDown}}">
 										<Setter Property="Visibility" Value="Collapsed"/>
 										<Style.Triggers>
 											<DataTrigger Binding="{Binding TagsSearchService.ScoreCompare}" Value="{x:Static enums:MetaCompare.Range}">
@@ -130,8 +129,8 @@
 											</DataTrigger>
 										</Style.Triggers>
 									</Style>
-								</hc:NumericUpDown.Style>
-							</hc:NumericUpDown>
+								</bf:NumericUpDown.Style>
+							</bf:NumericUpDown>
 						</wpf:SpacingStackPanel>
 					</Border>
 				</wpf:ButtonPopup>
@@ -145,20 +144,20 @@
 								<RadioButton Content="≤" IsChecked="{Binding TagsSearchService.FavCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=LessOrEqual}"/>
 								<RadioButton Content="[ ... ]" IsChecked="{Binding TagsSearchService.FavCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Range}"/>
 							</bf:ButtonGroup>
-							<hc:NumericUpDown
+							<bf:NumericUpDown
 								Minimum="0"
 								Maximum="999999"
 								DecimalPlaces="0"
 								Increment="10"
 								Value="{Binding TagsSearchService.FavFrom, UpdateSourceTrigger=PropertyChanged}"/>
-							<hc:NumericUpDown
+							<bf:NumericUpDown
 								Minimum="0"
 								Maximum="999999"
 								DecimalPlaces="0"
 								Increment="10"
 								Value="{Binding TagsSearchService.FavTo, UpdateSourceTrigger=PropertyChanged}">
-								<hc:NumericUpDown.Style>
-									<Style TargetType="hc:NumericUpDown" BasedOn="{StaticResource {x:Type hc:NumericUpDown}}">
+								<bf:NumericUpDown.Style>
+									<Style TargetType="bf:NumericUpDown" BasedOn="{StaticResource {x:Type bf:NumericUpDown}}">
 										<Setter Property="Visibility" Value="Collapsed"/>
 										<Style.Triggers>
 											<DataTrigger Binding="{Binding TagsSearchService.FavCompare}" Value="{x:Static enums:MetaCompare.Range}">
@@ -166,8 +165,8 @@
 											</DataTrigger>
 										</Style.Triggers>
 									</Style>
-								</hc:NumericUpDown.Style>
-							</hc:NumericUpDown>
+								</bf:NumericUpDown.Style>
+							</bf:NumericUpDown>
 						</wpf:SpacingStackPanel>
 					</Border>
 				</wpf:ButtonPopup>

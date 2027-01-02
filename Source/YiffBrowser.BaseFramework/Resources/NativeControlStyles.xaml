@@ -1279,4 +1279,528 @@
 
 	<Style TargetType="{x:Type c:ButtonGroup}" BasedOn="{StaticResource ButtonGroupSolid}"/>
 
+	<!-- ==================== NUMERIC UP DOWN ==================== -->
+	<Style x:Key="NumericUpDownStepButtonStyle" TargetType="{x:Type RepeatButton}">
+		<Setter Property="OverridesDefaultStyle" Value="True"/>
+		<Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="Focusable" Value="False"/>
+		<Setter Property="IsTabStop" Value="False"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type RepeatButton}">
+					<Border x:Name="Bd" Background="{TemplateBinding Background}" SnapsToDevicePixels="True">
+						<Path
+							Width="7"
+							Height="4"
+							HorizontalAlignment="Center"
+							VerticalAlignment="Center"
+							Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+							Fill="{TemplateBinding Foreground}"
+							Stretch="Uniform"/>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="Bd" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+							<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+						</Trigger>
+						<Trigger Property="IsPressed" Value="True">
+							<Setter TargetName="Bd" Property="Background" Value="{DynamicResource BorderBrush}"/>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style x:Key="NumericUpDownBaseStyle" TargetType="{x:Type c:NumericUpDown}" BasedOn="{StaticResource BaseStyle}">
+		<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+		<Setter Property="BorderThickness" Value="1"/>
+		<Setter Property="MinHeight" Value="{StaticResource DefaultControlHeight}"/>
+		<Setter Property="Padding" Value="8,2"/>
+		<Setter Property="VerticalContentAlignment" Value="Center"/>
+		<Setter Property="HorizontalContentAlignment" Value="Left"/>
+		<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type c:NumericUpDown}">
+					<Border
+						x:Name="BorderRoot"
+						Background="{TemplateBinding Background}"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{Binding Path=(c:ChromeAssist.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
+						SnapsToDevicePixels="True">
+						<Grid>
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="*"/>
+								<ColumnDefinition Width="18"/>
+							</Grid.ColumnDefinitions>
+
+							<TextBox
+								x:Name="PART_TextBox"
+								Grid.Column="0"
+								MinHeight="0"
+								Padding="{TemplateBinding Padding}"
+								HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+								VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+								Background="Transparent"
+								BorderThickness="0"
+								CaretBrush="{DynamicResource PrimaryTextBrush}"
+								FontSize="{TemplateBinding FontSize}"
+								Foreground="{TemplateBinding Foreground}"
+								IsReadOnly="{TemplateBinding IsReadOnly}"/>
+
+							<Border
+								Grid.Column="1"
+								BorderBrush="{DynamicResource BorderBrush}"
+								BorderThickness="1,0,0,0">
+								<Grid>
+									<Grid.RowDefinitions>
+										<RowDefinition Height="*"/>
+										<RowDefinition Height="*"/>
+									</Grid.RowDefinitions>
+									<RepeatButton
+										x:Name="PART_UpButton"
+										Style="{StaticResource NumericUpDownStepButtonStyle}"
+										Grid.Row="0"
+										Content="{StaticResource UpGeometry}"/>
+									<RepeatButton
+										x:Name="PART_DownButton"
+										Style="{StaticResource NumericUpDownStepButtonStyle}"
+										Grid.Row="1"
+										Content="{StaticResource DownGeometry}"/>
+								</Grid>
+							</Border>
+						</Grid>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="BorderRoot" Property="BorderBrush" Value="{DynamicResource SecondaryBorderBrush}"/>
+						</Trigger>
+						<Trigger Property="IsKeyboardFocusWithin" Value="True">
+							<Setter TargetName="BorderRoot" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+						</Trigger>
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter Property="Opacity" Value="0.45"/>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style x:Key="NumericUpDownPlus.Small" TargetType="{x:Type c:NumericUpDown}" BasedOn="{StaticResource NumericUpDownBaseStyle}">
+		<Setter Property="MinHeight" Value="24"/>
+		<Setter Property="Height" Value="24"/>
+		<Setter Property="Padding" Value="4,0"/>
+	</Style>
+
+	<Style TargetType="{x:Type c:NumericUpDown}" BasedOn="{StaticResource NumericUpDownBaseStyle}"/>
+
+	<!-- ==================== CIRCLE PROGRESS BAR ==================== -->
+	<Style x:Key="CircleProgressBarBaseStyle" TargetType="{x:Type c:CircleProgressBar}">
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+		<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+		<Setter Property="ArcThickness" Value="4"/>
+		<Setter Property="ShowText" Value="True"/>
+		<Setter Property="FontSize" Value="12"/>
+		<Setter Property="Focusable" Value="False"/>
+		<Setter Property="IsTabStop" Value="False"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type c:CircleProgressBar}">
+					<ControlTemplate.Resources>
+						<Storyboard x:Key="SpinStoryboard" RepeatBehavior="Forever">
+							<DoubleAnimation
+								Storyboard.TargetName="SpinTransform"
+								Storyboard.TargetProperty="Angle"
+								From="0"
+								To="360"
+								Duration="0:0:0.9"/>
+						</Storyboard>
+					</ControlTemplate.Resources>
+					<Grid SnapsToDevicePixels="False">
+						<Ellipse
+							Stroke="{TemplateBinding Background}"
+							StrokeThickness="{TemplateBinding ArcThickness}"/>
+
+						<Path
+							x:Name="PART_IndicatorArc"
+							Stroke="{TemplateBinding Foreground}"
+							StrokeEndLineCap="Round"
+							StrokeStartLineCap="Round"
+							StrokeThickness="{TemplateBinding ArcThickness}"/>
+
+						<Path
+							x:Name="PART_IndeterminateArc"
+							RenderTransformOrigin="0.5,0.5"
+							Stroke="{TemplateBinding Foreground}"
+							StrokeEndLineCap="Round"
+							StrokeStartLineCap="Round"
+							StrokeThickness="{TemplateBinding ArcThickness}"
+							Visibility="Collapsed">
+							<Path.RenderTransform>
+								<RotateTransform x:Name="SpinTransform" Angle="0"/>
+							</Path.RenderTransform>
+						</Path>
+
+						<TextBlock
+							x:Name="PART_Text"
+							HorizontalAlignment="Center"
+							VerticalAlignment="Center"
+							FontSize="{TemplateBinding FontSize}"
+							Foreground="{DynamicResource PrimaryTextBrush}"
+							Text="{TemplateBinding Text}"
+							Visibility="{TemplateBinding ShowText, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+					</Grid>
+					<ControlTemplate.Triggers>
+						<Trigger Property="Text" Value="{x:Null}">
+							<Setter TargetName="PART_Text" Property="Visibility" Value="Collapsed"/>
+						</Trigger>
+						<Trigger Property="IsIndeterminate" Value="True">
+							<Setter TargetName="PART_IndicatorArc" Property="Visibility" Value="Collapsed"/>
+							<Setter TargetName="PART_IndeterminateArc" Property="Visibility" Value="Visible"/>
+							<Setter TargetName="PART_Text" Property="Visibility" Value="Collapsed"/>
+						</Trigger>
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="IsIndeterminate" Value="True"/>
+								<Condition Property="IsVisible" Value="True"/>
+							</MultiTrigger.Conditions>
+							<MultiTrigger.EnterActions>
+								<BeginStoryboard x:Name="IndeterminateSpin" Storyboard="{StaticResource SpinStoryboard}"/>
+							</MultiTrigger.EnterActions>
+							<MultiTrigger.ExitActions>
+								<RemoveStoryboard BeginStoryboardName="IndeterminateSpin"/>
+							</MultiTrigger.ExitActions>
+						</MultiTrigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style TargetType="{x:Type c:CircleProgressBar}" BasedOn="{StaticResource CircleProgressBarBaseStyle}"/>
+
+	<!-- ==================== PASSWORD BOX EX ==================== -->
+	<Style x:Key="PasswordBoxExBaseStyle" TargetType="{x:Type c:PasswordBoxEx}" BasedOn="{StaticResource BaseStyle}">
+		<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+		<Setter Property="BorderThickness" Value="1"/>
+		<Setter Property="MinHeight" Value="{StaticResource DefaultControlHeight}"/>
+		<Setter Property="Padding" Value="8,4"/>
+		<Setter Property="VerticalContentAlignment" Value="Center"/>
+		<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type c:PasswordBoxEx}">
+					<Border
+						x:Name="BorderRoot"
+						Background="{TemplateBinding Background}"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{Binding Path=(c:ChromeAssist.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
+						SnapsToDevicePixels="True">
+						<Grid>
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="*"/>
+								<ColumnDefinition Width="Auto"/>
+							</Grid.ColumnDefinitions>
+
+							<PasswordBox
+								x:Name="PART_PasswordBox"
+								Grid.Column="0"
+								Padding="{TemplateBinding Padding}"
+								VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+								Background="Transparent"
+								BorderThickness="0"
+								CaretBrush="{DynamicResource PrimaryTextBrush}"
+								FontSize="{TemplateBinding FontSize}"
+								Foreground="{TemplateBinding Foreground}"
+								SelectionBrush="{DynamicResource PrimaryBrush}"/>
+
+							<TextBox
+								x:Name="PART_PlainTextBox"
+								Grid.Column="0"
+								MinHeight="0"
+								Padding="{TemplateBinding Padding}"
+								VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+								Background="Transparent"
+								BorderThickness="0"
+								CaretBrush="{DynamicResource PrimaryTextBrush}"
+								FontSize="{TemplateBinding FontSize}"
+								Foreground="{TemplateBinding Foreground}"
+								Visibility="Collapsed"/>
+
+							<ToggleButton
+								x:Name="PART_EyeButton"
+								Grid.Column="1"
+								Width="26"
+								Height="24"
+								Margin="0,0,2,0"
+								Padding="0"
+								VerticalAlignment="Center"
+								Background="Transparent"
+								BorderThickness="0"
+								Focusable="False"
+								Foreground="{DynamicResource SecondaryTextBrush}"
+								IsChecked="{Binding IsPasswordRevealed, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+								Visibility="{TemplateBinding ShowEyeButton, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<ToggleButton.Template>
+									<ControlTemplate TargetType="{x:Type ToggleButton}">
+										<Border x:Name="EyeBg" Background="Transparent" CornerRadius="3">
+											<icons:IconView
+												x:Name="EyeIcon"
+												HorizontalAlignment="Center"
+												VerticalAlignment="Center"
+												FontSize="14"
+												Foreground="{DynamicResource SecondaryTextBrush}"
+												Icon="Eye_Regular"/>
+										</Border>
+										<ControlTemplate.Triggers>
+											<Trigger Property="IsMouseOver" Value="True">
+												<Setter TargetName="EyeBg" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+												<Setter TargetName="EyeIcon" Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+											</Trigger>
+											<Trigger Property="IsChecked" Value="True">
+												<Setter TargetName="EyeIcon" Property="Icon" Value="EyeOff_Regular"/>
+												<Setter TargetName="EyeIcon" Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+											</Trigger>
+										</ControlTemplate.Triggers>
+									</ControlTemplate>
+								</ToggleButton.Template>
+							</ToggleButton>
+						</Grid>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="IsPasswordRevealed" Value="True">
+							<Setter TargetName="PART_PasswordBox" Property="Visibility" Value="Collapsed"/>
+							<Setter TargetName="PART_PlainTextBox" Property="Visibility" Value="Visible"/>
+						</Trigger>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="BorderRoot" Property="BorderBrush" Value="{DynamicResource SecondaryBorderBrush}"/>
+						</Trigger>
+						<Trigger Property="IsKeyboardFocusWithin" Value="True">
+							<Setter TargetName="BorderRoot" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+						</Trigger>
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter Property="Opacity" Value="0.45"/>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style TargetType="{x:Type c:PasswordBoxEx}" BasedOn="{StaticResource PasswordBoxExBaseStyle}"/>
+
+	<!-- ==================== SEARCH BOX ==================== -->
+	<Style x:Key="SearchBoxBaseStyle" TargetType="{x:Type c:SearchBox}" BasedOn="{StaticResource TextBoxBaseStyle}">
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type c:SearchBox}">
+					<Border
+						x:Name="BorderRoot"
+						Background="{TemplateBinding Background}"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{Binding Path=(c:ChromeAssist.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
+						SnapsToDevicePixels="True">
+						<Grid>
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="*"/>
+								<ColumnDefinition Width="Auto"/>
+								<ColumnDefinition Width="Auto"/>
+							</Grid.ColumnDefinitions>
+
+							<ScrollViewer
+								x:Name="PART_ContentHost"
+								Grid.Column="0"
+								Margin="0"
+								Padding="{TemplateBinding Padding}"
+								VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+								Focusable="False"
+								HorizontalScrollBarVisibility="Hidden"
+								VerticalScrollBarVisibility="Hidden"/>
+
+							<TextBlock
+								x:Name="PlaceholderText"
+								Grid.Column="0"
+								Margin="{TemplateBinding Padding}"
+								HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+								VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+								FontSize="{TemplateBinding FontSize}"
+								Foreground="{DynamicResource ThirdlyTextBrush}"
+								IsHitTestVisible="False"
+								Text="{Binding Path=(c:InputAssist.Placeholder), RelativeSource={RelativeSource TemplatedParent}}"
+								TextTrimming="CharacterEllipsis"
+								Visibility="Collapsed"/>
+
+							<Button
+								x:Name="PART_ClearButton"
+								Grid.Column="1"
+								Width="22"
+								Height="22"
+								Margin="0,0,2,0"
+								Padding="0"
+								VerticalAlignment="Center"
+								Background="Transparent"
+								BorderThickness="0"
+								Command="{x:Static c:InputAssist.ClearInputCommand}"
+								CommandParameter="{Binding RelativeSource={RelativeSource TemplatedParent}}"
+								Focusable="False"
+								Foreground="{DynamicResource SecondaryTextBrush}"
+								Visibility="Collapsed">
+								<icons:IconView FontSize="12" Icon="Dismiss_Regular"/>
+							</Button>
+
+							<Button
+								x:Name="PART_SearchButton"
+								Grid.Column="2"
+								Width="26"
+								Height="22"
+								Margin="0,0,2,0"
+								Padding="0"
+								VerticalAlignment="Center"
+								Background="Transparent"
+								BorderThickness="0"
+								Focusable="False"
+								Foreground="{DynamicResource SecondaryTextBrush}">
+								<icons:IconView FontSize="14" Icon="Search_Regular"/>
+							</Button>
+						</Grid>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="Text" Value="">
+							<Setter TargetName="PlaceholderText" Property="Visibility" Value="Visible"/>
+						</Trigger>
+						<Trigger Property="c:InputAssist.Placeholder" Value="">
+							<Setter TargetName="PlaceholderText" Property="Visibility" Value="Collapsed"/>
+						</Trigger>
+						<MultiTrigger>
+							<MultiTrigger.Conditions>
+								<Condition Property="c:InputAssist.ShowClearButton" Value="True"/>
+								<Condition Property="IsReadOnly" Value="False"/>
+							</MultiTrigger.Conditions>
+							<Setter TargetName="PART_ClearButton" Property="Visibility" Value="Visible"/>
+						</MultiTrigger>
+						<Trigger Property="Text" Value="">
+							<Setter TargetName="PART_ClearButton" Property="Visibility" Value="Collapsed"/>
+						</Trigger>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="BorderRoot" Property="BorderBrush" Value="{DynamicResource SecondaryBorderBrush}"/>
+						</Trigger>
+						<Trigger Property="IsKeyboardFocused" Value="True">
+							<Setter TargetName="BorderRoot" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+						</Trigger>
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter Property="Opacity" Value="0.45"/>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style x:Key="SearchBarPlus" TargetType="{x:Type c:SearchBox}" BasedOn="{StaticResource SearchBoxBaseStyle}"/>
+	<Style TargetType="{x:Type c:SearchBox}" BasedOn="{StaticResource SearchBoxBaseStyle}"/>
+
+	<!-- ==================== VARIANT C RANGE SLIDER ==================== -->
+	<Style x:Key="RangeSliderBaseStyle" TargetType="{x:Type c:RangeSlider}" BasedOn="{StaticResource BaseStyle}">
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+		<Setter Property="Focusable" Value="False"/>
+		<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type c:RangeSlider}">
+					<Grid Background="Transparent" SnapsToDevicePixels="True">
+						<Grid.RowDefinitions>
+							<RowDefinition Height="22"/>
+							<RowDefinition Height="Auto"/>
+						</Grid.RowDefinitions>
+
+						<Canvas x:Name="PART_TrackArea" Grid.Row="0" Height="22" Background="Transparent">
+							<Border
+								Canvas.Top="9"
+								Width="{Binding ActualWidth, ElementName=PART_TrackArea}"
+								Height="4"
+								Background="{DynamicResource Slider.Track.Background}"
+								CornerRadius="2"
+								IsHitTestVisible="False"/>
+
+							<Border
+								x:Name="PART_RangeFill"
+								Canvas.Top="9"
+								Height="4"
+								Background="{DynamicResource PrimaryBrush}"
+								CornerRadius="2"
+								IsHitTestVisible="False"/>
+
+							<Thumb
+								x:Name="PART_StartThumb"
+								Style="{StaticResource SliderThumbHorizontalStyle}"
+								Canvas.Top="2"/>
+
+							<Thumb
+								x:Name="PART_EndThumb"
+								Style="{StaticResource SliderThumbHorizontalStyle}"
+								Canvas.Top="2"/>
+						</Canvas>
+
+						<TickBar
+							x:Name="BottomTick"
+							Grid.Row="1"
+							Height="4"
+							Margin="5,2,5,0"
+							Fill="{DynamicResource SecondaryTextBrush}"
+							Minimum="{TemplateBinding Minimum}"
+							Maximum="{TemplateBinding Maximum}"
+							Placement="Bottom"
+							TickFrequency="{TemplateBinding TickFrequency}"
+							Visibility="Collapsed"/>
+					</Grid>
+					<ControlTemplate.Triggers>
+						<Trigger Property="TickPlacement" Value="BottomRight">
+							<Setter TargetName="BottomTick" Property="Visibility" Value="Visible"/>
+						</Trigger>
+						<Trigger Property="TickPlacement" Value="Both">
+							<Setter TargetName="BottomTick" Property="Visibility" Value="Visible"/>
+						</Trigger>
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter Property="Opacity" Value="0.45"/>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style TargetType="{x:Type c:RangeSlider}" BasedOn="{StaticResource RangeSliderBaseStyle}"/>
+
+	<!-- ==================== CONFETTI OVERLAY ==================== -->
+	<Style x:Key="ConfettiOverlayBaseStyle" TargetType="{x:Type c:ConfettiOverlay}">
+		<Setter Property="Focusable" Value="False"/>
+		<Setter Property="IsTabStop" Value="False"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type c:ConfettiOverlay}">
+					<Grid>
+						<ContentPresenter/>
+						<Canvas
+							x:Name="PART_ConfettiCanvas"
+							ClipToBounds="True"
+							IsHitTestVisible="False"/>
+					</Grid>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style TargetType="{x:Type c:ConfettiOverlay}" BasedOn="{StaticResource ConfettiOverlayBaseStyle}"/>
+
 </ResourceDictionary>

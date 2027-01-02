@@ -1,6 +1,6 @@
-using HandyControl.Controls;
 using System.Windows;
 using System.Windows.Media;
+using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.Strings;
 
@@ -130,7 +130,7 @@ public sealed class HolidayTheme {
 		_ => null,
 	};
 
-	/// <summary>Fires a themed confetti celebration inside the specified <see cref="ConfettiCannonContainer"/> token.</summary>
+	/// <summary>Fires a themed confetti celebration inside the specified <see cref="ConfettiOverlay"/> token.</summary>
 	public static void FireCelebration(HolidayKind kind, string? token) {
 		HolidayTheme? theme = ForKind(kind);
 		List<string> colors = theme != null
@@ -141,7 +141,7 @@ public sealed class HolidayTheme {
 
 		if (kind == HolidayKind.Christmas) {
 			// Gentle snowy drift from the top + festive burst from center-bottom
-			ConfettiCannon.Fire(new ConfettiCannon.Options {
+			ConfettiOverlay.Fire(new ConfettiOptions {
 				Token = resolvedToken,
 				ParticleCount = 45,
 				Angle = 270,
@@ -155,7 +155,7 @@ public sealed class HolidayTheme {
 				Colors = ["#FFFFFF", "#E0F2FE", "#FEF08A"],
 				Scalar = 0.9,
 			});
-			ConfettiCannon.Fire(new ConfettiCannon.Options {
+			ConfettiOverlay.Fire(new ConfettiOptions {
 				Token = resolvedToken,
 				ParticleCount = 55,
 				Angle = 90,
@@ -168,7 +168,7 @@ public sealed class HolidayTheme {
 		}
 
 		// Classic dual side cannons meeting in the center
-		ConfettiCannon.Fire(new ConfettiCannon.Options {
+		ConfettiOverlay.Fire(new ConfettiOptions {
 			Token = resolvedToken,
 			ParticleCount = 55,
 			Angle = 58,
@@ -177,7 +177,7 @@ public sealed class HolidayTheme {
 			Origin = new Point(0.05, 0.85),
 			Colors = colors,
 		});
-		ConfettiCannon.Fire(new ConfettiCannon.Options {
+		ConfettiOverlay.Fire(new ConfettiOptions {
 			Token = resolvedToken,
 			Angle = 122,
 			ParticleCount = 55,

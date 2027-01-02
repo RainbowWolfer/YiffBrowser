@@ -4,7 +4,6 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.FurAffinity.Views"
@@ -686,7 +685,7 @@
 							FontSize="12"
 							Foreground="{DynamicResource SecondaryTextBrush}"
 							Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Settings_ItemDelayMs}}"/>
-						<hc:NumericUpDown
+						<bf:NumericUpDown
 							Width="96"
 							Height="26"
 							HorizontalAlignment="Right"

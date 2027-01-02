@@ -1,9 +1,9 @@
-﻿using HandyControl.Controls;
-using RW.Common.WPF.Extensions;
+﻿using RW.Common.WPF.Extensions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Helpers;
 
 namespace YiffBrowser;

@@ -4,7 +4,6 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Controls"
@@ -123,7 +122,7 @@
 		</Grid.RowDefinitions>
 
 		<Border>
-			<hc:SearchBar x:Name="TagsSearchBar"
+			<bf:SearchBox x:Name="TagsSearchBar"
 				Style="{DynamicResource SearchBarPlus}"
 				BorderThickness="0,0,0,1"
 				bf:TextBoxExtension.EscapeToClearFocus="True"

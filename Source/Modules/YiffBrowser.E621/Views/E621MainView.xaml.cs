@@ -74,7 +74,7 @@ public partial class E621MainView : UserControl {
 		E621MainViewModel viewModel = IoC.Resolve<E621MainViewModel>()!;
 		viewModel.Initialize(viewParameter);
 		DataContext = viewModel;
-		HandyControl.Controls.ConfettiCannon.SetToken(ConfettiContainer, viewModel.ConfettiToken);
+		ConfettiContainer.Token = viewModel.ConfettiToken;
 		viewModel.PropertyChanged += ViewModel_PropertyChanged;
 		viewModel.EditTabTagsRequested += ViewModel_EditTabTagsRequested;
 		viewModel.CloseEditTabTagsRequested += ViewModel_CloseEditTabTagsRequested;

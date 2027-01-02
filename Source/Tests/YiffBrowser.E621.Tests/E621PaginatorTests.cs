@@ -1,5 +1,4 @@
 using DevExpress.Mvvm;
-using HandyControl.Controls;
 using Mapster;
 using MapsterMapper;
 using Newtonsoft.Json;
@@ -17,6 +16,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Xunit;
 using YiffBrowser.BaseFramework;
+using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Interfaces;

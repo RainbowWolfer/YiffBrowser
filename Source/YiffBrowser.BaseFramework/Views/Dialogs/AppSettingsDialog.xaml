@@ -9,7 +9,6 @@
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:enums="clr-namespace:YiffBrowser.BaseFramework.Enums"
 	xmlns:ex="clr-namespace:YiffBrowser.BaseFramework.Extensions"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization"
 	xmlns:local="clr-namespace:YiffBrowser.BaseFramework.Views.Dialogs"
@@ -642,7 +641,7 @@
 										<ColumnDefinition Width="6"/>
 										<ColumnDefinition Width="30"/>
 									</Grid.ColumnDefinitions>
-									<hc:NumericUpDown
+									<c:NumericUpDown
 										AutomationProperties.AutomationId="PostsPerPageUpDown"
 										Grid.Column="0"
 										VerticalAlignment="Center"
@@ -699,7 +698,7 @@
 										<ColumnDefinition Width="6"/>
 										<ColumnDefinition Width="30"/>
 									</Grid.ColumnDefinitions>
-									<hc:NumericUpDown
+									<c:NumericUpDown
 										AutomationProperties.AutomationId="CommentsPerPageUpDown"
 										Grid.Column="0"
 										VerticalAlignment="Center"
@@ -1026,7 +1025,7 @@
 							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="ArrowDownload_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_SectionQueueAndCollisions}}"/>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
-								<hc:NumericUpDown
+								<c:NumericUpDown
 									Width="180"
 									VerticalAlignment="Center"
 									Minimum="1"
@@ -1139,7 +1138,7 @@
 							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="DataBarVertical_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_SectionMemoryCache}}"/>
 
 							<DockPanel LastChildFill="True">
-								<hc:NumericUpDown
+								<c:NumericUpDown
 									Width="180"
 									VerticalAlignment="Center"
 									Minimum="0"
@@ -1165,7 +1164,7 @@
 									Placeholder="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_CacheFolderPlaceholder}}"/>
 
 								<DockPanel Margin="0,0,0,10" LastChildFill="True">
-									<hc:NumericUpDown
+									<c:NumericUpDown
 										Width="180"
 										VerticalAlignment="Center"
 										Minimum="1"
@@ -1254,7 +1253,7 @@
 									</StackPanel>
 									<StackPanel Grid.Column="2">
 										<TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_Port}}"/>
-										<hc:NumericUpDown Minimum="1" Maximum="65535" Value="{Binding Model.ProxyPort, UpdateSourceTrigger=PropertyChanged}"/>
+										<c:NumericUpDown Minimum="1" Maximum="65535" Value="{Binding Model.ProxyPort, UpdateSourceTrigger=PropertyChanged}"/>
 									</StackPanel>
 								</Grid>
 
@@ -1270,9 +1269,8 @@
 									</StackPanel>
 									<StackPanel Grid.Column="2">
 										<TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_PasswordOptional}}"/>
-										<hc:PasswordBox
+										<c:PasswordBoxEx
 											AutomationProperties.AutomationId="ProxyPasswordBox"
-											IsSafeEnabled="False"
 											ShowEyeButton="True"
 											UnsafePassword="{Binding Model.ProxyPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 									</StackPanel>
@@ -1376,7 +1374,7 @@
 										</c:BoolContent.FalseContent>
 										<c:BoolContent.TrueContent>
 											<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-												<hc:CircleProgressBar
+												<c:CircleProgressBar
 													Width="14"
 													Height="14"
 													Margin="0,0,6,0"
@@ -1719,7 +1717,7 @@
 									</c:BoolContent.FalseContent>
 									<c:BoolContent.TrueContent>
 										<StackPanel Orientation="Horizontal">
-											<hc:CircleProgressBar
+											<c:CircleProgressBar
 												Width="16"
 												Height="16"
 												Margin="0,0,6,0"

@@ -4,7 +4,6 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -107,13 +106,15 @@
 
 		<Grid>
 			<bf:ImageViewer x:Name="Viewer"/>
-			<hc:LoadingCircle
+			<bf:CircleProgressBar
 				x:Name="LoadingIndicator"
 				Width="36"
 				Height="36"
 				HorizontalAlignment="Center"
 				VerticalAlignment="Center"
-				IsRunning="False"
+				ArcThickness="3"
+				IsIndeterminate="False"
+				ShowText="False"
 				Visibility="Collapsed"/>
 			<TextBlock
 				x:Name="ErrorTextBlock"

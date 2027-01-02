@@ -10,7 +10,6 @@
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
 	xmlns:ex="clr-namespace:YiffBrowser.E621.Extensions"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:i="clr-namespace:YiffBrowser.E621.Interfaces"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
@@ -164,7 +163,7 @@
 									</Style>
 								</icons:IconView.Style>
 							</icons:IconView>
-							<hc:CircleProgressBar
+							<bf:CircleProgressBar
 								Width="22"
 								Height="22"
 								HorizontalAlignment="Center"
@@ -307,7 +306,7 @@
 								</icons:IconView.Style>
 							</icons:IconView>
 							<Border Visibility="{Binding UserService.IsUserLoading, Converter={StaticResource Boolean2VisibilityConverter}}">
-								<hc:CircleProgressBar
+								<bf:CircleProgressBar
 									Width="18"
 									Height="18"
 									ArcThickness="2"

@@ -402,6 +402,8 @@ public partial class FurAffinityMainView : UserControl, IDisposable {
 		AppSettingsDialogViewModel dialogVm = content.DataContext as AppSettingsDialogViewModel
 			?? IoC.Resolve<AppSettingsDialogViewModel>()
 			?? throw new InvalidOperationException("Could not resolve AppSettingsDialogViewModel.");
+		((DevExpress.Mvvm.ISupportParentViewModel)dialogVm).ParentViewModel = viewModel;
+		((DevExpress.Mvvm.ISupportParameter)dialogVm).Parameter = new object();
 		content.DataContext = dialogVm;
 		_ = ShowModalDialog(content, dialogVm, LocalizationService.Instance.GetString(LocKeys.E621_Rail_Settings), ResizeMode.CanResizeWithGrip);
 	}

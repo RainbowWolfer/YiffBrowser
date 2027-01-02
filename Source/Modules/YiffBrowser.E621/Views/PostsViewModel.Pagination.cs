@@ -1,11 +1,11 @@
 using DevExpress.Mvvm;
-using HandyControl.Data;
 using RW.Common.Helpers;
 using RW.Common.WPF.Utilities.Timers;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Services;
@@ -632,9 +632,9 @@ internal partial class PostsViewModel {
 		return await TabItem.Api.GetPostsByIdsAsync(pageIds, token);
 	}
 
-	private DelegateCommand<FunctionEventArgs<int>>? pageUpdatedCommand;
+	private DelegateCommand<ValueEventArgs<int>>? pageUpdatedCommand;
 	public IDelegateCommand PageUpdatedCommand => pageUpdatedCommand ??= new(PageUpdated);
-	private void PageUpdated(FunctionEventArgs<int> args) {
+	private void PageUpdated(ValueEventArgs<int> args) {
 		RequestUserRefresh(reloadPageCount: false, resetScroll: true, isSamePageRefresh: false);
 		PaginationButtonPopupService?.Object?.Hide();
 	}

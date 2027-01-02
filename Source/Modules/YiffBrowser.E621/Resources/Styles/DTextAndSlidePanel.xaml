@@ -8,7 +8,6 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:dd="urn:gong-wpf-dragdrop"
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -558,7 +557,7 @@
 										Visibility="{Binding HasImageError, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 								</Border>
 
-								<hc:CircleProgressBar x:Name="loading"
+								<bf:CircleProgressBar x:Name="loading"
 									Width="28"
 									Height="28"
 									IsIndeterminate="{Binding IsImageLoading, RelativeSource={RelativeSource TemplatedParent}}"

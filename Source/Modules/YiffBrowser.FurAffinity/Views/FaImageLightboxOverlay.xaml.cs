@@ -131,7 +131,7 @@ public partial class FaImageLightboxOverlay : UserControl {
 	}
 
 	private void SetLoading(bool isLoading) {
-		LoadingIndicator.IsRunning = isLoading;
+		LoadingIndicator.IsIndeterminate = isLoading;
 		LoadingIndicator.Visibility = isLoading ? Visibility.Visible : Visibility.Collapsed;
 	}
 

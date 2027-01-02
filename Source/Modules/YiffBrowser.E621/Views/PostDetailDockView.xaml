@@ -7,7 +7,6 @@
 	xmlns:c="clr-namespace:YiffBrowser.E621.Controls"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
@@ -435,7 +434,7 @@
 													</Style>
 												</Button.Style>
 												<StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
-													<hc:CircleProgressBar
+													<bf:CircleProgressBar
 														Width="14"
 														Height="14"
 														Margin="0,0,7,0"
@@ -584,7 +583,7 @@
 													PageIndex="{Binding CommentsPaginatorIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
 													PageUpdated="CommentsPaginationControl_PageUpdated"/>
 
-												<hc:NumericUpDown
+												<bf:NumericUpDown
 													MinWidth="56"
 													Minimum="1"
 													Maximum="{Binding CommentsMaxPageDouble}"

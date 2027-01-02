@@ -24,7 +24,7 @@ public sealed class UiAuditBatch5Tests {
 
 		XElement? proxyPasswordBox = doc
 			.Descendants()
-			.FirstOrDefault(e => e.Name.LocalName == "PasswordBox"
+			.FirstOrDefault(e => e.Name.LocalName == "PasswordBoxEx"
 				&& e.Attributes().Any(a => a.Name.LocalName == "AutomationProperties.AutomationId" && a.Value == "ProxyPasswordBox"));
 		Assert.NotNull(proxyPasswordBox);
 		Assert.Equal("True", proxyPasswordBox!.Attribute("ShowEyeButton")?.Value);

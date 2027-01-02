@@ -277,7 +277,7 @@ public partial class PostDetailDockView : UserControl, INotifyPropertyChanged {
 		}
 	}
 
-	private async void CommentsPaginationControl_PageUpdated(object sender, HandyControl.Data.FunctionEventArgs<int> e) {
+	private async void CommentsPaginationControl_PageUpdated(object sender, YiffBrowser.BaseFramework.Controls.ValueEventArgs<int> e) {
 		if (IsCommentsPaginatorMode && !isLoadingComments && e.Info >= 1) {
 			CommentsPaginationPopup?.Hide();
 			await NavigateCommentsPageAsync(e.Info);

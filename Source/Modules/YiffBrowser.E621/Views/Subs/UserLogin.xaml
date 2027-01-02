@@ -1,4 +1,4 @@
-﻿<UserControl
+<UserControl
 	x:Class="YiffBrowser.E621.Views.Subs.UserLogin"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -6,7 +6,6 @@
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.Subs"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -30,7 +29,7 @@
 
 		<bf:HorizontalIconText Margin="4,2" IconName="Password_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Account_ApiKey}}"/>
 
-		<hc:PasswordBox IsSafeEnabled="False" ShowEyeButton="True" UnsafePassword="{Binding ApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+		<bf:PasswordBoxEx ShowEyeButton="True" UnsafePassword="{Binding ApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
 		<TextBlock Margin="4,2,4,0" TextWrapping="Wrap">
 			<bf:HyperlinkEx NavigateString="{Binding ApiKeyHelpUrl}"><Run Text="{loc:Tr Key={x:Static str:LocKeys.E621_Account_GetApiKey}}"/></bf:HyperlinkEx>

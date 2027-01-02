@@ -8,6 +8,8 @@
 	},
 	"Common": {
 		"OK": "确定",
+		"Yes": "是",
+		"No": "否",
 		"Confirm": "确认",
 		"Cancel": "取消",
 		"Close": "关闭",
@@ -16,6 +18,7 @@
 		"Retry": "重试",
 		"Delete": "删除",
 		"Copy": "复制",
+		"Copied": "已复制",
 		"All": "全部",
 		"None": "无",
 		"Hide": "隐藏",

@@ -1,6 +1,7 @@
-﻿using DevExpress.Mvvm;
+using DevExpress.Mvvm;
 using RW.Base.WPF.ViewModelServices;
 using System.Windows;
+using YiffBrowser.BaseFramework.Services;
 
 namespace YiffBrowser.BaseFramework.ViewModelServices;
 
@@ -8,14 +9,15 @@ public class MessageBoxServiceEx : MessageBoxService, IMessageBoxServiceEx {
 	public MessageBoxServiceEx() => MessageTitle = AppConfig.AppName;
 
 	public override MessageResult Show(string messageBoxText, string caption, MessageButton button, MessageIcon icon, MessageResult defaultResult) {
-
-		MessageBoxResult result;
 		Window? window = AssociatedObject != null ? Window.GetWindow(AssociatedObject) : null;
-		if (window == null) {
-			result = HandyControl.Controls.MessageBox.Show(messageBoxText, caption, button.ToMessageBoxButton(), icon.ToMessageBoxImage(), defaultResult.ToMessageBoxResult());
-		} else {
-			result = HandyControl.Controls.MessageBox.Show(window, messageBoxText, caption, button.ToMessageBoxButton(), icon.ToMessageBoxImage(), defaultResult.ToMessageBoxResult());
-		}
+		MessageBoxResult result = ThemedMessageBox.Show(
+			window,
+			messageBoxText,
+			caption,
+			button.ToMessageBoxButton(),
+			icon.ToMessageBoxImage(),
+			defaultResult.ToMessageBoxResult());
+
 		return result switch {
 			MessageBoxResult.None => MessageResult.None,
 			MessageBoxResult.OK => MessageResult.OK,

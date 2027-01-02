@@ -10,7 +10,6 @@
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
 	xmlns:ex="clr-namespace:YiffBrowser.E621.Extensions"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:i="clr-namespace:YiffBrowser.E621.Interfaces"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
@@ -257,7 +256,7 @@
 													<TextBox AcceptsReturn="False" Text="{Binding DraftTagsText, UpdateSourceTrigger=PropertyChanged}"/>
 												</StackPanel>
 												<TextBlock Opacity="0.75" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Bookmarks_Page}}"/>
-												<hc:NumericUpDown Minimum="1" Value="{Binding DraftPage, UpdateSourceTrigger=PropertyChanged}"/>
+												<bf:NumericUpDown Minimum="1" Value="{Binding DraftPage, UpdateSourceTrigger=PropertyChanged}"/>
 												<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel2}" HorizontalAlignment="Right">
 													<Button
 														Padding="8,2"

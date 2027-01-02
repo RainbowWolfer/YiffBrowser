@@ -8,6 +8,8 @@
 	},
 	"Common": {
 		"OK": "Yip! (OK)",
+		"Yes": "Yip! (Yes)",
+		"No": "Nuh-uh (No)",
 		"Confirm": "Awoo! (Confirm)",
 		"Cancel": "*ears droop* Cancel",
 		"Close": "Tuck Away",
@@ -16,6 +18,7 @@
 		"Retry": "Sniff Again",
 		"Delete": "Bury Away",
 		"Copy": "Yoink Copy",
+		"Copied": "Yoinked!",
 		"All": "All Floofs",
 		"None": "Nopaws",
 		"Hide": "Hide Tail",

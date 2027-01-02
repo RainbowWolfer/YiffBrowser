@@ -1,5 +1,4 @@
 ﻿using DevExpress.Mvvm;
-using HandyControl.Data;
 using RW.Base.WPF.Events;
 using RW.Base.WPF.Extensions;
 using RW.Common.Helpers;
@@ -11,6 +10,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Enums;
 using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Helpers;
@@ -189,7 +189,7 @@ public partial class TagsListView : UserControl {
 		}
 	}
 
-	private void TagsSearchBar_SearchStarted(object? sender, FunctionEventArgs<string> e) => UpdateSearchCondition();
+	private void TagsSearchBar_SearchStarted(object? sender, ValueEventArgs<string> e) => UpdateSearchCondition();
 
 	private void TagsSearchBar_TextChanged(object sender, TextChangedEventArgs e) => UpdateSearchCondition();
 
