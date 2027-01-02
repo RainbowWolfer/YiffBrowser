@@ -487,7 +487,7 @@ public partial class VideoDisplayer {
 				? args with { TotalBytes = totalBytes }
 				: args;
 
-			LoadingStatus.SetProgress(progress, displayModel.FormatStageText());
+			LoadingStatus.SetProgress(progress, displayModel.FormatStageText(includePercent: false));
 		}
 	}
 

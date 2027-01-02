@@ -513,7 +513,7 @@
 			"SyncFailedToast": "Subscription check failed",
 			"CardNeverChecked": "Not checked yet",
 			"CardPostsCachedFormat": "{0, plural, one {# cached} other {# cached}}",
-			"SummaryScopeFormat": "{0, plural, one {# subscription} other {# subscriptions}} · {1} unseen"
+			"SummaryScopeFormat": "{0, plural, one {# subscription} other {# subscriptions}}, {1} unseen"
 		},
 		"StatusBar": {
 			"OpenDownloadsToolTip": "Open Download Manager",
@@ -592,7 +592,7 @@
 			"TitlePoolId": "Pool #{0}",
 			"TitleSetNamed": "Set: {0}",
 			"TitleSetId": "Set #{0}",
-			"TitleRelations": "Relations · #{0}",
+			"TitleRelations": "Relations #{0}",
 			"TitlePostId": "Post #{0}",
 			"TitlePinnedCount": "Pinned ({0})",
 			"TitleCollectionFallback": "Collection",
@@ -1266,7 +1266,7 @@
 			"RevealBlacklistedPreview": "Reveal Blacklisted Preview",
 			"RoleCurrentRoot": "Current · Root",
 			"RoleCurrent": "Current",
-			"RoleParentRoot": "Parent · Root",
+			"RoleParentRoot": "Parent / Root",
 			"RoleParent": "Parent",
 			"RoleRootDelta": "Root · -{0}",
 			"RoleAncestorDelta": "Ancestor · -{0}",
@@ -2332,8 +2332,9 @@
 			"Title": "Queue & Collector",
 			"Collapse": "Collapse queue panel",
 			"PageTotal": "Page",
-			"PagePending": "Pending",
+			"PagePending": "Unsaved",
 			"PageSaved": "Saved",
+			"EmptyHint": "No queued downloads",
 			"PreviewItem": "Preview in ImageViewer",
 			"RevealInExplorer": "Reveal in Explorer"
 		},
@@ -2344,6 +2345,7 @@
 			"SkipCurrent": "Skip current",
 			"Diagnostic": "Worker View",
 			"DiagnosticTitle": "Background Worker Diagnostic",
+			"DiagnosticIdleHint": "Background worker is idle. Start a download queue to inspect live page scraping.",
 			"BackgroundBadge": "Background Worker"
 		},
 		"Status": {

@@ -104,7 +104,7 @@ public class RelationsGraphTests {
 		Dictionary<int, RelationNodeRoleInfo> roles = RelationGraphLayoutEngine.ComputeRoles(root, seedId: 20);
 
 		Assert.Equal(RelationNodeRole.Parent, roles[10].Role);
-		Assert.Equal("Parent · Root", roles[10].BadgeText);
+		Assert.Equal("Parent / Root", roles[10].BadgeText);
 		Assert.Equal(RelationNodeRole.Current, roles[20].Role);
 		Assert.Equal("Current", roles[20].BadgeText);
 	}

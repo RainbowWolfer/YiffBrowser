@@ -70,6 +70,99 @@
 	<Style TargetType="Menu" BasedOn="{StaticResource Menu.Small}"/>
 	<Style TargetType="ContextMenu" BasedOn="{StaticResource ContextMenu.Custom}"/>
 
+	<!-- Theme-aware CheckBox without HandyControl's white unchecked box or animated StrokeDashOffset checkmark glitches -->
+	<Style x:Key="CheckBoxBaseStyle" TargetType="CheckBox">
+		<Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisualRadius4Margin0}"/>
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+		<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+		<Setter Property="BorderThickness" Value="1"/>
+		<Setter Property="VerticalContentAlignment" Value="Center"/>
+		<Setter Property="HorizontalContentAlignment" Value="Left"/>
+		<Setter Property="Padding" Value="6,0,0,0"/>
+		<Setter Property="SnapsToDevicePixels" Value="True"/>
+		<Setter Property="UseLayoutRounding" Value="True"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="CheckBox">
+					<Grid x:Name="templateRoot" Background="Transparent" SnapsToDevicePixels="True">
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="Auto"/>
+							<ColumnDefinition Width="*"/>
+						</Grid.ColumnDefinitions>
+						<Border x:Name="checkBoxBorder"
+							Grid.Column="0"
+							Width="16"
+							Height="16"
+							HorizontalAlignment="Center"
+							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+							Background="{TemplateBinding Background}"
+							BorderBrush="{TemplateBinding BorderBrush}"
+							BorderThickness="{TemplateBinding BorderThickness}"
+							CornerRadius="3">
+							<Grid x:Name="markGrid">
+								<Path x:Name="optionMark"
+									Margin="2.5"
+									HorizontalAlignment="Center"
+									VerticalAlignment="Center"
+									Data="M 0.5,4.2 L 3.4,7.2 L 9.5,1"
+									Opacity="0"
+									SnapsToDevicePixels="False"
+									Stroke="{DynamicResource TextIconBrush}"
+									StrokeEndLineCap="Round"
+									StrokeLineJoin="Round"
+									StrokeStartLineCap="Round"
+									StrokeThickness="1.8"/>
+								<Rectangle x:Name="indeterminateMark"
+									Width="8"
+									Height="2"
+									HorizontalAlignment="Center"
+									VerticalAlignment="Center"
+									Fill="{DynamicResource TextIconBrush}"
+									Opacity="0"
+									RadiusX="1"
+									RadiusY="1"/>
+							</Grid>
+						</Border>
+						<ContentPresenter x:Name="contentPresenter"
+							Grid.Column="1"
+							Margin="{TemplateBinding Padding}"
+							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+							Focusable="False"
+							RecognizesAccessKey="True"
+							SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+					</Grid>
+					<ControlTemplate.Triggers>
+						<Trigger Property="HasContent" Value="False">
+							<Setter Property="Padding" Value="0"/>
+						</Trigger>
+						<Trigger Property="IsMouseOver" Value="True">
+							<Setter TargetName="checkBoxBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+						</Trigger>
+						<Trigger Property="IsChecked" Value="True">
+							<Setter TargetName="checkBoxBorder" Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+							<Setter TargetName="checkBoxBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+							<Setter TargetName="optionMark" Property="Opacity" Value="1"/>
+							<Setter TargetName="indeterminateMark" Property="Opacity" Value="0"/>
+						</Trigger>
+						<Trigger Property="IsChecked" Value="{x:Null}">
+							<Setter TargetName="checkBoxBorder" Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+							<Setter TargetName="checkBoxBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+							<Setter TargetName="optionMark" Property="Opacity" Value="0"/>
+							<Setter TargetName="indeterminateMark" Property="Opacity" Value="1"/>
+						</Trigger>
+						<Trigger Property="IsEnabled" Value="False">
+							<Setter TargetName="templateRoot" Property="Opacity" Value="0.45"/>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style TargetType="CheckBox" BasedOn="{StaticResource CheckBoxBaseStyle}"/>
+
 	<Style x:Key="TitleContent.Custom" TargetType="wpf:TitleContent" BasedOn="{StaticResource TitleContentBaseStyle}">
 		<Setter Property="LeftTitlePadding" Value="0,7,6,0"/>
 		<Setter Property="TopTitlePadding" Value="8,0,0,5"/>

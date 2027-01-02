@@ -83,8 +83,9 @@ public partial class ShortcutCaptureBox : UserControl {
 			DisplayText.Text = LocalizationService.Instance.GetString(LocKeys.Common_PressKey);
 			DisplayText.Opacity = 0.95;
 			DisplayText.FontStyle = FontStyles.Italic;
-			DisplayText.SetResourceReference(TextBlock.ForegroundProperty, "PrimaryBrush");
-			ClearButton.Visibility = Visibility.Collapsed;
+			DisplayText.SetResourceReference(TextBlock.ForegroundProperty, "AccentTextBrush");
+			ClearButton.IsEnabled = false;
+			ClearButton.Opacity = 0.25;
 			return;
 		}
 
@@ -93,12 +94,14 @@ public partial class ShortcutCaptureBox : UserControl {
 			DisplayText.Text = g.ToDisplayString();
 			DisplayText.Opacity = 1.0;
 			DisplayText.SetResourceReference(TextBlock.ForegroundProperty, HasConflict ? "DangerBrush" : "PrimaryTextBrush");
-			ClearButton.Visibility = Visibility.Visible;
+			ClearButton.IsEnabled = true;
+			ClearButton.Opacity = 1.0;
 		} else {
 			DisplayText.Text = Placeholder ?? LocalizationService.Instance.GetString(LocKeys.Common_Unbound);
-			DisplayText.Opacity = 0.42;
+			DisplayText.Opacity = 0.48;
 			DisplayText.SetResourceReference(TextBlock.ForegroundProperty, "PrimaryTextBrush");
-			ClearButton.Visibility = Visibility.Collapsed;
+			ClearButton.IsEnabled = false;
+			ClearButton.Opacity = 0.25;
 		}
 	}
 

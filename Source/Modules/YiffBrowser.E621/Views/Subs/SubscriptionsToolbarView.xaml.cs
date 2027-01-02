@@ -1,11 +1,33 @@
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
 namespace YiffBrowser.E621.Views.Subs;
 
 internal partial class SubscriptionsToolbarView : UserControl {
+	private const double CompactToolbarThreshold = 1040;
+
+	public static readonly DependencyProperty IsCompactToolbarProperty = DependencyProperty.Register(
+		nameof(IsCompactToolbar),
+		typeof(bool),
+		typeof(SubscriptionsToolbarView),
+		new PropertyMetadata(false));
+
+	public bool IsCompactToolbar {
+		get => (bool)GetValue(IsCompactToolbarProperty);
+		private set => SetValue(IsCompactToolbarProperty, value);
+	}
+
 	public SubscriptionsToolbarView() {
 		InitializeComponent();
+		SizeChanged += (_, e) => UpdateCompactToolbar(e.NewSize.Width);
+		Loaded += (_, _) => UpdateCompactToolbar(ActualWidth);
+	}
+
+	private void UpdateCompactToolbar(double width) {
+		if (width > 0) {
+			IsCompactToolbar = width < CompactToolbarThreshold;
+		}
 	}
 
 	private void SubscriptionsFilterBox_PreviewKeyDown(object sender, KeyEventArgs e) {

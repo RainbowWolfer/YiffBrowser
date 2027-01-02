@@ -524,11 +524,17 @@
 										</StackPanel>
 									</Border>
 
-									<wpf:ButtonPopup x:Name="TabItemsDropDownButtonPopup" SourceButton="{Binding ElementName=TabItemsDropDownButton}">
+									<wpf:ButtonPopup
+										x:Name="TabItemsDropDownButtonPopup"
+										HorizontalOffset="-160"
+										Placement="Bottom"
+										SourceButton="{Binding ElementName=TabItemsDropDownButton}"
+										VerticalOffset="4">
 											<Border Style="{DynamicResource ButtonPopupBorder}">
 												<ListBox Name="tabItemsList"
 													Style="{DynamicResource ListBox.Custom.ScrollBar.Small}"
-													MinWidth="200"
+													MinWidth="220"
+													MaxWidth="340"
 													MaxHeight="500"
 													Padding="0,0,0,0"
 													BorderThickness="0"
@@ -540,6 +546,7 @@
 													hc:ScrollViewerAttach.AutoHide="False"
 													Background="Transparent"
 													ItemTemplate="{TemplateBinding TabListItemTemplate}"
+													ScrollViewer.HorizontalScrollBarVisibility="Disabled"
 													ScrollViewer.VerticalScrollBarVisibility="Auto"
 													SelectedItem="{Binding RelativeSource={RelativeSource Mode=TemplatedParent}, Path=SelectedItem, Mode=TwoWay}"
 													ItemsSource="{TemplateBinding ItemsSource}">
@@ -568,13 +575,38 @@
 																			SnapsToDevicePixels="true">
 																			<Grid>
 																				<Grid.ColumnDefinitions>
+																					<ColumnDefinition Width="Auto"/>
 																					<ColumnDefinition Width="*"/>
-																					<ColumnDefinition Width="auto"/>
+																					<ColumnDefinition Width="Auto"/>
+																					<ColumnDefinition Width="Auto"/>
 																				</Grid.ColumnDefinitions>
-																				<ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+																				<Border
+																					x:Name="ActiveIndicator"
+																					Grid.Column="0"
+																					Width="3"
+																					Height="14"
+																					Margin="-2,0,6,0"
+																					VerticalAlignment="Center"
+																					Background="{DynamicResource PrimaryBrush}"
+																					CornerRadius="1.5"
+																					Visibility="Collapsed"/>
+																				<ContentPresenter
+																					Grid.Column="1"
+																					HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+																					VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+																					SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+																				<icons:IconView
+																					x:Name="SelectedCheck"
+																					Grid.Column="2"
+																					Margin="6,0,0,0"
+																					VerticalAlignment="Center"
+																					FontSize="12"
+																					Foreground="{DynamicResource AccentTextBrush}"
+																					Icon="Checkmark_Regular"
+																					Visibility="Collapsed"/>
 
 																				<Border Name="ActionBorder"
-																					Grid.Column="1"
+																					Grid.Column="3"
 																					Margin="4,0,0,0"
 																					VerticalAlignment="Center"
 																					Visibility="Hidden">
@@ -599,6 +631,10 @@
 																		<ControlTemplate.Triggers>
 																			<Trigger Property="IsMouseOver" Value="True">
 																				<Setter TargetName="ActionBorder" Property="Visibility" Value="Visible"/>
+																			</Trigger>
+																			<Trigger Property="IsSelected" Value="True">
+																				<Setter TargetName="ActiveIndicator" Property="Visibility" Value="Visible"/>
+																				<Setter TargetName="SelectedCheck" Property="Visibility" Value="Visible"/>
 																			</Trigger>
 																		</ControlTemplate.Triggers>
 
@@ -800,7 +836,7 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType=TabControl}}" Value="Top"/>
 							</MultiDataTrigger.Conditions>
 							<Setter Property="Panel.ZIndex" Value="1"/>
-							<Setter TargetName="contentPresenter" Property="TextBlock.Foreground" Value="{DynamicResource PrimaryBrush}"/>
+							<Setter TargetName="contentPresenter" Property="TextBlock.Foreground" Value="{DynamicResource AccentTextBrush}"/>
 							<Setter TargetName="mainBorder" Property="BorderThickness" Value="0,0,0,2"/>
 						</MultiDataTrigger>
 						<MultiDataTrigger>
@@ -809,7 +845,7 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType=TabControl}}" Value="Left"/>
 							</MultiDataTrigger.Conditions>
 							<Setter Property="Panel.ZIndex" Value="1"/>
-							<Setter TargetName="contentPresenter" Property="TextBlock.Foreground" Value="{DynamicResource PrimaryBrush}"/>
+							<Setter TargetName="contentPresenter" Property="TextBlock.Foreground" Value="{DynamicResource AccentTextBrush}"/>
 							<Setter TargetName="mainBorder" Property="BorderThickness" Value="0,0,2,0"/>
 						</MultiDataTrigger>
 						<MultiDataTrigger>
@@ -818,7 +854,7 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType=TabControl}}" Value="Bottom"/>
 							</MultiDataTrigger.Conditions>
 							<Setter Property="Panel.ZIndex" Value="1"/>
-							<Setter TargetName="contentPresenter" Property="TextBlock.Foreground" Value="{DynamicResource PrimaryBrush}"/>
+							<Setter TargetName="contentPresenter" Property="TextBlock.Foreground" Value="{DynamicResource AccentTextBrush}"/>
 							<Setter TargetName="mainBorder" Property="BorderThickness" Value="0,2,0,0"/>
 						</MultiDataTrigger>
 						<MultiDataTrigger>
@@ -827,7 +863,7 @@
 								<Condition Binding="{Binding TabStripPlacement, RelativeSource={RelativeSource AncestorType=TabControl}}" Value="Right"/>
 							</MultiDataTrigger.Conditions>
 							<Setter Property="Panel.ZIndex" Value="1"/>
-							<Setter TargetName="contentPresenter" Property="TextBlock.Foreground" Value="{DynamicResource PrimaryBrush}"/>
+							<Setter TargetName="contentPresenter" Property="TextBlock.Foreground" Value="{DynamicResource AccentTextBrush}"/>
 							<Setter TargetName="mainBorder" Property="BorderThickness" Value="2,0,0,0"/>
 						</MultiDataTrigger>
 					</ControlTemplate.Triggers>
@@ -863,10 +899,11 @@
 								Padding="0"
 								wpf:ScrollViewerExtension.DefaultWheelScrollHorizontally="True"
 								Background="Transparent"
-								HorizontalScrollBarVisibility="Hidden"
+								HorizontalScrollBarVisibility="Auto"
 								IsInertiaEnabled="True"
 								PanningMode="HorizontalOnly"
 								Stylus.IsFlicksEnabled="False"
+								Template="{StaticResource ScrollViewer.TabControl}"
 								VerticalScrollBarVisibility="Disabled">
 								<StackPanel Background="Transparent" IsItemsHost="true" Orientation="Horizontal"/>
 							</c:ScrollViewerEx>

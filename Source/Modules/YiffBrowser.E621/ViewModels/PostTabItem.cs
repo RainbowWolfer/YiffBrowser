@@ -1,13 +1,18 @@
 ﻿using DevExpress.Mvvm;
+using RW.Icons;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Localization;
+using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Enums;
+using YiffBrowser.E621.Helpers;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.Services;
@@ -67,10 +72,30 @@ internal class PostTabItem : BindableBase, IDisposable {
 	/// <summary>Up to four preview URLs for the tabs-manage 2×2 card mosaic.</summary>
 	public ObservableCollection<string?> CoverPreviewUrls { get; } = [];
 
+	/// <summary>Up to four cached <see cref="BitmapSource"/> thumbnails loaded via <see cref="BitmapCacheService"/>.</summary>
+	public ObservableCollection<BitmapSource?> CoverPreviewImages { get; } = [];
+
+	private readonly BitmapCacheItem?[] coverCacheItems = new BitmapCacheItem?[4];
+
 	public string? CoverImageUrl {
 		get => GetProperty(() => CoverImageUrl);
 		private set => SetProperty(() => CoverImageUrl, value);
 	}
+
+	public BitmapSource? CoverImage {
+		get => GetProperty(() => CoverImage);
+		private set => SetProperty(() => CoverImage, value);
+	}
+
+	public IconNameEnum EmptyPlaceholderIcon => Kind switch {
+		PostTabKind.Subscriptions => IconNameEnum.Rss_Regular,
+		PostTabKind.Downloads => IconNameEnum.Folder_Regular,
+		PostTabKind.Collection => IconNameEnum.Bookmark_Regular,
+		PostTabKind.Relations => IconNameEnum.Organization_Regular,
+		PostTabKind.Pool => IconNameEnum.Grid_Regular,
+		PostTabKind.Set => IconNameEnum.Grid_Regular,
+		_ => IconNameEnum.Search_Regular,
+	};
 
 	public bool HasAnyCoverPreview {
 		get => GetProperty(() => HasAnyCoverPreview);
@@ -354,6 +379,7 @@ internal class PostTabItem : BindableBase, IDisposable {
 
 		for (int i = 0; i < 4; i++) {
 			CoverPreviewUrls.Add(null);
+			CoverPreviewImages.Add(null);
 		}
 
 		Posts.CollectionChanged += OnPostsCollectionChanged;
@@ -494,12 +520,10 @@ internal class PostTabItem : BindableBase, IDisposable {
 	private void UpdateCoverPreviews() {
 		int nonNullCount = 0;
 		for (int i = 0; i < 4; i++) {
-			string? url = null;
-			if (i < Posts.Count) {
-				url = Posts[i].Preview?.URL;
-				if (string.IsNullOrWhiteSpace(url)) {
-					url = null;
-				}
+			E621Post? post = i < Posts.Count ? Posts[i] : null;
+			string? url = post?.Preview?.URL;
+			if (string.IsNullOrWhiteSpace(url)) {
+				url = null;
 			}
 
 			if (url != null) {
@@ -508,12 +532,82 @@ internal class PostTabItem : BindableBase, IDisposable {
 
 			if (!string.Equals(CoverPreviewUrls[i], url, StringComparison.Ordinal)) {
 				CoverPreviewUrls[i] = url;
+				BindCoverCacheSlot(i, post, url);
+			} else if (url != null && CoverPreviewImages[i] == null && coverCacheItems[i] == null) {
+				BindCoverCacheSlot(i, post, url);
 			}
 		}
 
 		CoverImageUrl = CoverPreviewUrls.FirstOrDefault(u => u != null);
+		CoverImage = CoverPreviewImages.FirstOrDefault(img => img != null);
 		HasAnyCoverPreview = nonNullCount > 0;
 		HasMultipleCoverPreviews = nonNullCount > 1;
+	}
+
+	private void BindCoverCacheSlot(int slotIndex, E621Post? post, string? url) {
+		UnbindCoverCacheSlot(slotIndex);
+
+		if (post == null || string.IsNullOrWhiteSpace(url)) {
+			CoverPreviewImages[slotIndex] = null;
+			return;
+		}
+
+		BitmapCacheItem item = BitmapCacheService.Get(url, E621MediaCacheKeys.For(post, E621MediaCacheKeys.Preview, url));
+		if (item.IsNull) {
+			CoverPreviewImages[slotIndex] = null;
+			return;
+		}
+
+		BitmapSource? immediate = TabSwitcherEntry.ExtractStaticBitmap(item);
+		if (immediate != null) {
+			CoverPreviewImages[slotIndex] = immediate;
+			return;
+		}
+
+		CoverPreviewImages[slotIndex] = null;
+		coverCacheItems[slotIndex] = item;
+		item.Updated += OnCoverCacheItemUpdated;
+		if (!item.HasCompleted && !item.HasError) {
+			item.Initialize(MediaDownloadPriority.Visible);
+		}
+	}
+
+	private void UnbindCoverCacheSlot(int slotIndex) {
+		BitmapCacheItem? existing = coverCacheItems[slotIndex];
+		if (existing != null) {
+			existing.Updated -= OnCoverCacheItemUpdated;
+			coverCacheItems[slotIndex] = null;
+		}
+	}
+
+	private void OnCoverCacheItemUpdated(BitmapCacheItem sender, CacheLoadingModel args) {
+		if (!args.HasCompleted && !args.HasError) {
+			return;
+		}
+
+		void Apply() {
+			bool anyUpdated = false;
+			for (int i = 0; i < coverCacheItems.Length; i++) {
+				if (!ReferenceEquals(coverCacheItems[i], sender)) {
+					continue;
+				}
+				coverCacheItems[i] = null;
+				sender.Updated -= OnCoverCacheItemUpdated;
+				CoverPreviewImages[i] = TabSwitcherEntry.ExtractStaticBitmap(sender);
+				anyUpdated = true;
+			}
+
+			if (anyUpdated) {
+				CoverImage = CoverPreviewImages.FirstOrDefault(img => img != null);
+			}
+		}
+
+		Dispatcher? dispatcher = Application.Current?.Dispatcher;
+		if (dispatcher == null || dispatcher.CheckAccess()) {
+			Apply();
+		} else {
+			_ = dispatcher.BeginInvoke(Apply);
+		}
 	}
 
 	public void Refresh() => content.RefreshPosts();
@@ -529,6 +623,9 @@ internal class PostTabItem : BindableBase, IDisposable {
 	}
 
 	public void Dispose() {
+		for (int i = 0; i < coverCacheItems.Length; i++) {
+			UnbindCoverCacheSlot(i);
+		}
 		if (group != null) {
 			group.PropertyChanged -= OnGroupPropertyChanged;
 			group = null;

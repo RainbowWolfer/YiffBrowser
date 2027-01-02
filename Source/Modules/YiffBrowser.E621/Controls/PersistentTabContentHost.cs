@@ -2,6 +2,8 @@ using System.Collections;
 using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 
 namespace YiffBrowser.E621.Controls;
 
@@ -122,10 +124,52 @@ internal class PersistentTabContentHost : Grid {
 			AddPresenter(selected);
 		}
 
+		bool hidAnyPresenter = false;
 		foreach (KeyValuePair<object, ContentPresenter> pair in presenters) {
-			pair.Value.Visibility = ReferenceEquals(pair.Key, selected)
+			Visibility targetVisibility = ReferenceEquals(pair.Key, selected)
 				? Visibility.Visible
 				: Visibility.Collapsed;
+			if (pair.Value.Visibility == Visibility.Visible && targetVisibility == Visibility.Collapsed) {
+				hidAnyPresenter = true;
+			}
+
+			pair.Value.Visibility = targetVisibility;
+		}
+
+		if (hidAnyPresenter) {
+			DismissOpenToolTips();
+		}
+	}
+
+	internal static void DismissOpenToolTips() {
+		try {
+			List<PresentationSource> sources = [];
+			foreach (PresentationSource source in PresentationSource.CurrentSources) {
+				sources.Add(source);
+			}
+
+			foreach (PresentationSource source in sources) {
+				Visual? root = source.RootVisual;
+				if (root is ToolTip directToolTip && directToolTip.IsOpen) {
+					directToolTip.IsOpen = false;
+					continue;
+				}
+
+				if (root is FrameworkElement fe && fe.Parent is Popup popup && popup.IsOpen) {
+					if (popup.Child is ToolTip popupToolTip) {
+						popupToolTip.IsOpen = false;
+						popup.IsOpen = false;
+					} else if (fe.GetType().Name == "PopupRoot" && VisualTreeHelper.GetChildrenCount(fe) > 0) {
+						DependencyObject firstChild = VisualTreeHelper.GetChild(fe, 0);
+						if (firstChild is ToolTip nestedToolTip && nestedToolTip.IsOpen) {
+							nestedToolTip.IsOpen = false;
+							popup.IsOpen = false;
+						}
+					}
+				}
+			}
+		} catch {
+			// Best-effort dismissal during tab switching.
 		}
 	}
 

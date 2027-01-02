@@ -8,6 +8,7 @@ using System.Windows.Threading;
 using YiffBrowser.BaseFramework.Attributes;
 using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.Strings;
+using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Interfaces;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Services;
@@ -228,9 +229,16 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 					return;
 				}
 
+				if (ViewParameter.ModuleType == ModuleType.E926 && items.Length > 0) {
+					items = await FilterSafePoolsAsync(api, items, token);
+					if (version != loadVersion || token.IsCancellationRequested) {
+						return;
+					}
+				}
+
 				Pools.Clear();
 				Pools.AddRange(items);
-				MaxPageCount = items.Length < PageSize ? Math.Max(1, page) : page + 1;
+				MaxPageCount = items.Length < PageSize && ViewParameter.ModuleType != ModuleType.E926 ? Math.Max(1, page) : page + 1;
 			} else {
 				int? creatorId = OnlyMySets && userService?.LoggedInUser is { Id: > 0 } user ? user.Id : null;
 				E621PostSet[] items = await api.GetPostSetsAsync(query, page, PageSize, token, creatorId);
@@ -238,9 +246,16 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 					return;
 				}
 
+				if (ViewParameter.ModuleType == ModuleType.E926 && items.Length > 0) {
+					items = await FilterSafeSetsAsync(api, items, token);
+					if (version != loadVersion || token.IsCancellationRequested) {
+						return;
+					}
+				}
+
 				Sets.Clear();
 				Sets.AddRange(items);
-				MaxPageCount = items.Length < PageSize ? Math.Max(1, page) : page + 1;
+				MaxPageCount = items.Length < PageSize && ViewParameter.ModuleType != ModuleType.E926 ? Math.Max(1, page) : page + 1;
 			}
 
 			LoadingStatus.Done();
@@ -254,6 +269,90 @@ internal class PoolsPanelViewModel : DockPanelViewModelBase<PoolsPanelItem> {
 				RaisePropertyChanged(() => IsSetsEmpty);
 			}
 		}
+	}
+
+	internal static async Task<E621Pool[]> FilterSafePoolsAsync(E621API api, E621Pool[] pools, CancellationToken token) {
+		List<int> samplePostIds = CollectSamplePostIds(pools.Select(p => p.PostIDs));
+		if (samplePostIds.Count == 0) {
+			return [];
+		}
+
+		HashSet<int> safeIds = await FetchSafePostIdsAsync(api, samplePostIds, token);
+		return FilterPoolsBySafePostIds(pools, safeIds);
+	}
+
+	internal static async Task<E621PostSet[]> FilterSafeSetsAsync(E621API api, E621PostSet[] sets, CancellationToken token) {
+		List<int> samplePostIds = CollectSamplePostIds(sets.Select(s => s.PostIds));
+		if (samplePostIds.Count == 0) {
+			return [];
+		}
+
+		HashSet<int> safeIds = await FetchSafePostIdsAsync(api, samplePostIds, token);
+		return FilterSetsBySafePostIds(sets, safeIds);
+	}
+
+	internal static List<int> CollectSamplePostIds(IEnumerable<IReadOnlyList<int>?> postIdCollections) {
+		List<int> ids = [];
+		HashSet<int> seen = [];
+		foreach (IReadOnlyList<int>? postIds in postIdCollections) {
+			if (postIds == null || postIds.Count == 0) {
+				continue;
+			}
+
+			int taken = 0;
+			for (int i = 0; i < postIds.Count && taken < 2; i++) {
+				int id = postIds[i];
+				if (id <= 0) {
+					continue;
+				}
+				taken++;
+				if (seen.Add(id)) {
+					ids.Add(id);
+				}
+			}
+		}
+
+		return ids;
+	}
+
+	internal static E621Pool[] FilterPoolsBySafePostIds(IEnumerable<E621Pool> pools, IReadOnlySet<int> safePostIds) {
+		return pools.Where(pool => HasSafeSamplePost(pool.PostIDs, safePostIds)).ToArray();
+	}
+
+	internal static E621PostSet[] FilterSetsBySafePostIds(IEnumerable<E621PostSet> sets, IReadOnlySet<int> safePostIds) {
+		return sets.Where(set => HasSafeSamplePost(set.PostIds, safePostIds)).ToArray();
+	}
+
+	private static bool HasSafeSamplePost(IReadOnlyList<int>? postIds, IReadOnlySet<int> safePostIds) {
+		if (postIds == null || postIds.Count == 0) {
+			return false;
+		}
+
+		int checkedCount = 0;
+		for (int i = 0; i < postIds.Count && checkedCount < 2; i++) {
+			int id = postIds[i];
+			if (id <= 0) {
+				continue;
+			}
+			checkedCount++;
+			if (safePostIds.Contains(id)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private static async Task<HashSet<int>> FetchSafePostIdsAsync(E621API api, List<int> samplePostIds, CancellationToken token) {
+		HashSet<int> safeIds = [];
+		E621Post[] safePosts = await api.GetPostsByIdsAsync(samplePostIds, token: token);
+		foreach (E621Post post in safePosts) {
+			if (post.Rating == E621Rating.Safe) {
+				safeIds.Add(post.ID);
+			}
+		}
+
+		return safeIds;
 	}
 
 	public override void Dispose() {

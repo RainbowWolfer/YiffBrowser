@@ -72,9 +72,18 @@ public partial class FurAffinityMainView : UserControl, IDisposable {
 
 		Loaded += OnLoaded;
 		Unloaded += OnUnloaded;
+		SizeChanged += (_, e) => UpdateCompactChrome(e.NewSize.Width);
 
 		ApplyQueuePanelVisibility();
 		ApplyAirspaceState();
+	}
+
+	private void UpdateCompactChrome(double width) {
+		if (width <= 0) {
+			return;
+		}
+		bool compact = width < 980;
+		LoggedInUserNameText.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
 	}
 
 	private void OnLoaded(object sender, RoutedEventArgs e) {
@@ -96,7 +105,8 @@ public partial class FurAffinityMainView : UserControl, IDisposable {
 			ApplyQueuePanelVisibility();
 		} else if (e.PropertyName == nameof(FurAffinityMainViewModel.IsWebViewAirspaceSuspended)) {
 			ApplyAirspaceState();
-		} else if (e.PropertyName == nameof(FurAffinityMainViewModel.IsWorkerDiagnosticOpen)) {
+		} else if (e.PropertyName == nameof(FurAffinityMainViewModel.IsWorkerDiagnosticOpen)
+			|| e.PropertyName == nameof(FurAffinityMainViewModel.IsWorkerIdle)) {
 			ApplyWorkerDiagnosticHost();
 		} else if (e.PropertyName == nameof(FurAffinityMainViewModel.IsLightboxOpen)) {
 			LightboxOverlay.Visibility = viewModel.IsLightboxOpen ? Visibility.Visible : Visibility.Collapsed;
@@ -122,9 +132,13 @@ public partial class FurAffinityMainView : UserControl, IDisposable {
 
 	private void ApplyWorkerDiagnosticHost() {
 		bool showDiag = viewModel.IsWorkerDiagnosticOpen;
-		WorkerDiagnosticHeader.Visibility = showDiag ? Visibility.Visible : Visibility.Collapsed;
+		bool showIdlePlaceholder = showDiag && viewModel.IsWorkerIdle;
+		bool showLiveWebView = showDiag && !showIdlePlaceholder;
 
-		if (showDiag) {
+		WorkerDiagnosticHeader.Visibility = showDiag ? Visibility.Visible : Visibility.Collapsed;
+		WorkerDiagnosticEmptyOverlay.Visibility = showIdlePlaceholder ? Visibility.Visible : Visibility.Collapsed;
+
+		if (showLiveWebView) {
 			WorkerWebViewContainer.Width = double.NaN;
 			WorkerWebViewContainer.Height = double.NaN;
 			WorkerWebViewContainer.HorizontalAlignment = HorizontalAlignment.Stretch;
@@ -361,14 +375,13 @@ public partial class FurAffinityMainView : UserControl, IDisposable {
 	}
 
 	private void OnSettingsDialogRequested(object? sender, EventArgs e) {
-		using IDisposable guard = viewModel.SuspendAirspace();
 		FaSettingsDialogViewModel dialogVm = new(
 			viewModel.SettingsService,
 			viewModel.IndexService,
 			ClearBrowserCacheAsync);
 		FaSettingsDialog content = new() { DataContext = dialogVm };
 
-		if (ShowModalDialog(content, dialogVm, LocalizationService.Instance.GetString(LocKeys.FurAffinity_Settings_Title)) && dialogVm.Result != null) {
+		if (ShowModalDialog(content, dialogVm, LocalizationService.Instance.GetString(LocKeys.FurAffinity_Settings_Title), ResizeMode.NoResize) && dialogVm.Result != null) {
 			FaSettingsModel updated = dialogVm.Result;
 			viewModel.SettingsService.Model.DownloadFolder = updated.DownloadFolder;
 			viewModel.SettingsService.Model.ArchiveLayout = updated.ArchiveLayout;
@@ -385,19 +398,23 @@ public partial class FurAffinityMainView : UserControl, IDisposable {
 	}
 
 	private void OnAppSettingsDialogRequested(object? sender, EventArgs e) {
-		using IDisposable guard = viewModel.SuspendAirspace();
 		AppSettingsDialog content = new();
 		AppSettingsDialogViewModel dialogVm = content.DataContext as AppSettingsDialogViewModel
 			?? IoC.Resolve<AppSettingsDialogViewModel>()
 			?? throw new InvalidOperationException("Could not resolve AppSettingsDialogViewModel.");
 		content.DataContext = dialogVm;
-		_ = ShowModalDialog(content, dialogVm, LocalizationService.Instance.GetString(LocKeys.E621_Rail_Settings));
+		_ = ShowModalDialog(content, dialogVm, LocalizationService.Instance.GetString(LocKeys.E621_Rail_Settings), ResizeMode.CanResizeWithGrip);
 	}
 
-	private bool ShowModalDialog(FrameworkElement content, YiffBrowser.BaseFramework.ViewModels.IDialogViewModel dialogVm, string title) {
+	private bool ShowModalDialog(
+		FrameworkElement content,
+		YiffBrowser.BaseFramework.ViewModels.IDialogViewModel dialogVm,
+		string title,
+		ResizeMode resizeMode = ResizeMode.CanResizeWithGrip) {
 		WindowBase window = new() {
 			Title = title,
 			Owner = Window.GetWindow(this),
+			ResizeMode = resizeMode,
 			SizeToContent = SizeToContent.WidthAndHeight,
 			WindowStartupLocation = WindowStartupLocation.CenterOwner,
 			ShowInTaskbar = false,

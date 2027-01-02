@@ -98,7 +98,7 @@
 							FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 							FontSize="14"
 							FontWeight="SemiBold"
-							Foreground="{DynamicResource PrimaryBrush}"
+							Foreground="{DynamicResource AccentTextBrush}"
 							Text="{Binding PagePendingCount, Mode=OneWay}"/>
 						<TextBlock
 							HorizontalAlignment="Center"
@@ -210,14 +210,14 @@
 
 			<Border DockPanel.Dock="Bottom" Padding="10,6" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0">
 				<DockPanel>
-					<Button
+					<ToggleButton
 						Height="24"
 						Padding="8,0"
-						Command="{Binding OpenWorkerDiagnosticCommand}"
 						DockPanel.Dock="Right"
-						FontSize="12">
+						FontSize="12"
+						IsChecked="{Binding IsWorkerDiagnosticOpen, Mode=TwoWay}">
 						<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Worker_Diagnostic}}" TextWrapping="NoWrap"/>
-					</Button>
+					</ToggleButton>
 					<TextBlock
 						VerticalAlignment="Center"
 						FontSize="12"
@@ -227,14 +227,15 @@
 				</DockPanel>
 			</Border>
 
-			<ListBox
-				Background="Transparent"
-				BorderThickness="0"
-				ItemsSource="{Binding QueueItems}"
-				ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-				ScrollViewer.PanningMode="VerticalOnly"
-				Stylus.IsFlicksEnabled="False"
-				VirtualizingPanel.IsVirtualizing="True">
+			<Grid>
+				<ListBox
+					Background="Transparent"
+					BorderThickness="0"
+					ItemsSource="{Binding QueueItems}"
+					ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+					ScrollViewer.PanningMode="VerticalOnly"
+					Stylus.IsFlicksEnabled="False"
+					VirtualizingPanel.IsVirtualizing="True">
 				<ListBox.ItemContainerStyle>
 					<Style TargetType="ListBoxItem">
 						<Setter Property="Padding" Value="8,5"/>
@@ -277,7 +278,7 @@
 										<Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
 										<Style.Triggers>
 											<DataTrigger Binding="{Binding State}" Value="{x:Static models:FaQueueItemState.Downloading}">
-												<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+												<Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
 											</DataTrigger>
 											<DataTrigger Binding="{Binding State}" Value="{x:Static models:FaQueueItemState.Completed}">
 												<Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
@@ -303,7 +304,27 @@
 						</DockPanel>
 					</DataTemplate>
 				</ListBox.ItemTemplate>
-			</ListBox>
+				</ListBox>
+				<StackPanel
+					HorizontalAlignment="Center"
+					VerticalAlignment="Center"
+					IsHitTestVisible="False"
+					Visibility="{Binding IsQueueEmpty, Converter={StaticResource Boolean2VisibilityConverter}}">
+					<icons:IconView
+						HorizontalAlignment="Center"
+						FontSize="20"
+						Foreground="{DynamicResource SecondaryTextBrush}"
+						Icon="ArrowDownload_Regular"
+						Opacity="0.45"/>
+					<TextBlock
+						Margin="0,6,0,0"
+						HorizontalAlignment="Center"
+						FontSize="12"
+						Foreground="{DynamicResource SecondaryTextBrush}"
+						Opacity="0.72"
+						Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Queue_EmptyHint}}"/>
+				</StackPanel>
+			</Grid>
 		</DockPanel>
 	</Border>
 </UserControl>

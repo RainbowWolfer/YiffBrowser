@@ -263,7 +263,7 @@
 																<Setter Property="Opacity" Value="0.75"/>
 																<Style.Triggers>
 																	<DataTrigger Binding="{Binding IsSeed}" Value="True">
-																		<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
+																		<Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}"/>
 																		<Setter Property="FontWeight" Value="SemiBold"/>
 																		<Setter Property="Opacity" Value="1"/>
 																	</DataTrigger>

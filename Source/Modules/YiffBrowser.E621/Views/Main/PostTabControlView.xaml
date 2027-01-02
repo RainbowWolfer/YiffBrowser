@@ -88,7 +88,7 @@
 
 			<c:TabControlEx.TabListItemTemplate>
 				<DataTemplate>
-					<DockPanel>
+					<DockPanel LastChildFill="True">
 						<Ellipse
 							Width="8"
 							Height="8"
@@ -98,11 +98,35 @@
 							Fill="{Binding GroupAccentBrush}"
 							ToolTip="{Binding GroupDisplayName}"
 							Visibility="{Binding IsInGroup, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+						<icons:IconView
+							Margin="0,0,6,0"
+							VerticalAlignment="Center"
+							DockPanel.Dock="Left"
+							FontSize="12"
+							Icon="{Binding EmptyPlaceholderIcon}"
+							Opacity="0.72"/>
+						<Border
+							Margin="6,0,0,0"
+							Padding="4,1"
+							VerticalAlignment="Center"
+							Background="{DynamicResource RegionBrush}"
+							BorderBrush="{DynamicResource BorderBrush}"
+							BorderThickness="1"
+							CornerRadius="3"
+							DockPanel.Dock="Right"
+							Visibility="{Binding ShowPageBadge, Converter={StaticResource Boolean2VisibilityConverter}}">
+							<TextBlock
+								FontSize="10"
+								Opacity="0.82"
+								Text="{Binding CurrentPage, StringFormat=P{0}}"
+								TextWrapping="NoWrap"/>
+						</Border>
 						<hc:CircleProgressBar
 							Width="14"
 							Height="14"
 							Margin="0,0,4,0"
 							ArcThickness="2"
+							DockPanel.Dock="Left"
 							IsIndeterminate="{Binding LoadingStatus.ShowLoading}"
 							Visibility="{Binding LoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 						<TextBlock VerticalAlignment="Center" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>

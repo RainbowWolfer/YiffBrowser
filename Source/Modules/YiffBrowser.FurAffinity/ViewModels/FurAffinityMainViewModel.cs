@@ -157,7 +157,18 @@ internal sealed class FurAffinityMainViewModel : ViewModelBase, IDisposable {
 
 	public int IndexedCount {
 		get => GetProperty(() => IndexedCount);
-		private set => SetProperty(() => IndexedCount, value);
+		private set {
+			if (SetProperty(() => IndexedCount, value)) {
+				RaisePropertyChanged(() => IndexedSummaryText);
+			}
+		}
+	}
+
+	public string IndexedSummaryText {
+		get {
+			string prefix = LocalizationService.Instance.GetString(LocKeys.FurAffinity_Status_IndexedPrefix).TrimEnd();
+			return $"{prefix} {IndexedCount:N0}";
+		}
 	}
 
 	public string IndexFilePath {
@@ -187,14 +198,21 @@ internal sealed class FurAffinityMainViewModel : ViewModelBase, IDisposable {
 				RaisePropertyChanged(() => IsWorkerPausedOrNeedsVerify);
 				RaisePropertyChanged(() => IsWorkerNeedsVerification);
 				RaisePropertyChanged(() => IsWorkerRunning);
+				RaisePropertyChanged(() => IsWorkerIdle);
+				RaisePropertyChanged(() => CanSkipWorkerItem);
+				RaisePropertyChanged(() => CanResumeFromDiagnostic);
 			}
 		}
 	}
 
 	public bool IsWorkerRunning => WorkerState == FaWorkerState.Running;
+	public bool IsWorkerIdle => WorkerState == FaWorkerState.Idle && QueueItems.Count == 0;
+	public bool IsQueueEmpty => QueueItems.Count == 0;
 	public bool IsWorkerPausedOrNeedsVerify => WorkerState is FaWorkerState.Paused or FaWorkerState.NeedsVerification;
 	public bool IsWorkerNeedsVerification => WorkerState == FaWorkerState.NeedsVerification;
 	public bool CanPauseOrResumeWorker => WorkerState is FaWorkerState.Running or FaWorkerState.Paused or FaWorkerState.NeedsVerification;
+	public bool CanSkipWorkerItem => WorkerState is FaWorkerState.Running or FaWorkerState.Paused or FaWorkerState.NeedsVerification;
+	public bool CanResumeFromDiagnostic => WorkerState is FaWorkerState.Paused or FaWorkerState.NeedsVerification;
 	public bool CanCancelWorker => WorkerState is FaWorkerState.Running or FaWorkerState.Paused or FaWorkerState.NeedsVerification;
 	public bool CanClearQueue => QueueItems.Any(x => x.State is FaQueueItemState.Completed or FaQueueItemState.Skipped or FaQueueItemState.Cancelled or FaQueueItemState.Failed);
 
@@ -520,6 +538,7 @@ internal sealed class FurAffinityMainViewModel : ViewModelBase, IDisposable {
 	public ICommand ClearQueueCommand => field ??= new DelegateCommand(() => QueueService.ClearCompletedAndSkipped());
 
 	public ICommand OpenWorkerDiagnosticCommand => field ??= new DelegateCommand(() => IsWorkerDiagnosticOpen = true);
+	public ICommand ToggleWorkerDiagnosticCommand => field ??= new DelegateCommand(() => IsWorkerDiagnosticOpen = !IsWorkerDiagnosticOpen);
 	public ICommand CloseWorkerDiagnosticCommand => field ??= new DelegateCommand(() => IsWorkerDiagnosticOpen = false);
 
 	public ICommand ResumeFromDiagnosticCommand => field ??= new DelegateCommand(() => {
@@ -660,12 +679,20 @@ internal sealed class FurAffinityMainViewModel : ViewModelBase, IDisposable {
 			_ => loc.GetString(LocKeys.FurAffinity_Status_Idle),
 		};
 		RaisePropertyChanged(() => CanPauseOrResumeWorker);
+		RaisePropertyChanged(() => CanSkipWorkerItem);
+		RaisePropertyChanged(() => CanResumeFromDiagnostic);
 		RaisePropertyChanged(() => CanCancelWorker);
 		RaisePropertyChanged(() => CanClearQueue);
+		RaisePropertyChanged(() => IsWorkerIdle);
+		RaisePropertyChanged(() => IsQueueEmpty);
+		RaisePropertyChanged(() => IndexedSummaryText);
 	}
 
-	private void OnQueueItemsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) =>
+	private void OnQueueItemsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) {
 		RaisePropertyChanged(() => CanClearQueue);
+		RaisePropertyChanged(() => IsWorkerIdle);
+		RaisePropertyChanged(() => IsQueueEmpty);
+	}
 
 	private void OnQueueStateChanged(object? sender, EventArgs e) => RunOnUi(RefreshWorkerStatusUi);
 

@@ -697,8 +697,8 @@
 			"IsParentPost": "父帖子 (Parent)",
 			"Placeholder": "在此输入搜索标签...",
 			"IdleHint": "在左侧输入标签以获取自动补全建议",
-			"Pools": "图集 (Pools)",
-			"Sets": "合集 (Sets)"
+			"Pools": "图集",
+			"Sets": "合集"
 		},
 		"Posts": {
 			"SaveAsCollection": "保存为收藏夹",
@@ -1446,8 +1446,8 @@
 		},
 		"PoolsPanel": {
 			"SearchName": "搜索名称",
-			"Pools": "图集 (Pools)",
-			"Sets": "合集 (Sets)",
+			"Pools": "图集",
+			"Sets": "合集",
 			"MySets": "我的合集",
 			"MySetsToolTip": "仅显示当前登录账号创建的合集",
 			"EmptyPools": "未找到匹配的图集",
@@ -1996,7 +1996,7 @@
 			"ImportToolTip": "导入设置或快捷键包",
 			"ResetAll": "全部重置",
 			"ResetAllToolTip": "将所有快捷键重置为左手默认键位",
-			"SearchPlaceholder": "搜索快捷键、功能或按键（支持中英文）...",
+			"SearchPlaceholder": "搜索快捷键或动作...",
 			"Hint": "点击主/副键位槽录制按键或鼠标侧键/中键；点击外部或右键可取消录制。",
 			"ShowConflictsOnly": "仅显示冲突",
 			"ConflictBanner": "{count} 个快捷键动作在重叠作用域内存在键位冲突。",
@@ -2334,6 +2334,7 @@
 			"PageTotal": "本页",
 			"PagePending": "未下",
 			"PageSaved": "已存",
+			"EmptyHint": "暂无队列任务",
 			"PreviewItem": "用 ImageViewer 预览",
 			"RevealInExplorer": "在资源管理器中显示"
 		},
@@ -2344,6 +2345,7 @@
 			"SkipCurrent": "跳过当前",
 			"Diagnostic": "诊断视图",
 			"DiagnosticTitle": "后台工作线程诊断视图",
+			"DiagnosticIdleHint": "后台工作线程当前空闲。发起采集队列后，可在此实时查看抓取页面。",
 			"BackgroundBadge": "后台工作线程"
 		},
 		"Status": {

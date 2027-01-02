@@ -72,6 +72,11 @@
 			InputMethod.IsInputMethodEnabled="False"
 			SelectedIndex="{Binding SelectedTabIndex, Mode=TwoWay}"
 			SelectionChanged="DockTabs_SelectionChanged">
+			<TabControl.ItemContainerStyle>
+				<Style TargetType="TabItem" BasedOn="{StaticResource TabItem.Custom.DockPanel}">
+					<Setter Property="Padding" Value="10,5"/>
+				</Style>
+			</TabControl.ItemContainerStyle>
 			<TabControl.Template>
 				<ControlTemplate TargetType="TabControl">
 					<Grid Background="{TemplateBinding Background}" ClipToBounds="True" SnapsToDevicePixels="True">

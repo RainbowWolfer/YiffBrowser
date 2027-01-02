@@ -174,7 +174,10 @@ internal partial class PostsViewModel {
 
 	public bool IsStandardGridVisible => !IsSubscriptionsCardsMode;
 
-	public bool ShowPostGridSubToolbar => !IsImmersiveFullScreen && !IsSubscriptionsCardsMode;
+	public bool ShowPostGridSubToolbar => !IsImmersiveFullScreen
+		&& !IsSubscriptionsCardsMode
+		&& !IsSubscriptionsEmptyNoItems
+		&& !(IsDownloadsTab && !HasConfiguredDownloadFolder);
 
 	public SubscriptionsWorkspaceMode SubscriptionsMode {
 		get => GetProperty(() => SubscriptionsMode);
@@ -868,6 +871,7 @@ internal partial class PostsViewModel {
 		RaisePropertyChanged(() => IsSubscriptionsEmptyFiltered);
 		RaisePropertyChanged(() => IsSubscriptionsEmptyUncached);
 		RaisePropertyChanged(() => IsSubscriptionsCardsEmpty);
+		RaisePropertyChanged(() => ShowPostGridSubToolbar);
 	}
 
 	private async Task<E621Post[]> LoadSubscriptionsTimelinePageAsync(int pageLimit, CancellationToken token) {

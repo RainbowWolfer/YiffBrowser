@@ -512,6 +512,7 @@ internal partial class PostsViewModel(
 		if (IsDownloadsTab) {
 			DownloadIndexService.EnsureRoot(appSettingsService.Model.DownloadFolderPath);
 			RaisePropertyChanged(() => HasConfiguredDownloadFolder);
+			RaisePropertyChanged(() => ShowPostGridSubToolbar);
 			RaisePropertyChanged(() => LibraryRootPathText);
 			scanAndSyncLibraryCommand?.RaiseCanExecuteChanged();
 			pruneMissingLibraryCommand?.RaiseCanExecuteChanged();

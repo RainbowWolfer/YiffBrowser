@@ -12,4 +12,10 @@
 	<Color x:Key="SlidePanelImageControl.Background.Color">#424242</Color>
 
 	<SolidColorBrush x:Key="SlidePanelImageControl.Background" Color="{DynamicResource ListBoxItem.IsMouseOver.Background.Color}"/>
+
+	<!-- High-contrast semantic accent text & subtle text brushes for dark theme -->
+	<Color x:Key="AccentTextColor">#66D66E</Color>
+	<SolidColorBrush x:Key="AccentTextBrush" Color="{DynamicResource AccentTextColor}"/>
+	<SolidColorBrush x:Key="SecondaryTextBrush" Color="#B0B0B0"/>
+	<SolidColorBrush x:Key="ThirdlyTextBrush" Color="#9A9A9A"/>
 </ResourceDictionary>

@@ -553,7 +553,7 @@
 																<wpf:ClippingBorder Grid.Row="2" Background="{DynamicResource ThirdlyRegionBrush}" CornerRadius="0,0,4,4">
 																	<Grid>
 																		<ItemsControl
-																			ItemsSource="{Binding CoverPreviewUrls}"
+																			ItemsSource="{Binding CoverPreviewImages}"
 																			Visibility="{Binding HasMultipleCoverPreviews, Converter={StaticResource Boolean2VisibilityConverter}}"
 																			d:ItemsSource="{d:SampleData ItemCount=4}">
 																			<ItemsControl.ItemsPanel>
@@ -590,7 +590,7 @@
 																				</Style>
 																			</Border.Style>
 																			<Image
-																				Source="{Binding CoverImageUrl, Converter={StaticResource NullImageSourceConverter}}"
+																				Source="{Binding CoverImage, Converter={StaticResource NullImageSourceConverter}}"
 																				Stretch="UniformToFill"
 																				Visibility="{Binding Source={x:Static bf:AppConfig.SafeMode}, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 																		</Border>
@@ -599,8 +599,8 @@
 																			HorizontalAlignment="Center"
 																			VerticalAlignment="Center"
 																			FontSize="28"
-																			Icon="Search_Regular"
-																			Opacity="0.22"
+																			Icon="{Binding EmptyPlaceholderIcon}"
+																			Opacity="0.28"
 																			Visibility="{Binding HasAnyCoverPreview, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 																	</Grid>
 																</wpf:ClippingBorder>

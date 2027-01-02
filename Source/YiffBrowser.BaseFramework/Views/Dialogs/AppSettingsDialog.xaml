@@ -343,19 +343,19 @@
 						</Border>
 
 						<!-- Column Header -->
-						<Grid Grid.Row="2" Margin="8,0,14,6">
+						<Grid Grid.Row="2" Margin="8,0,28,6">
 							<Grid.ColumnDefinitions>
 								<ColumnDefinition Width="*"/>
-								<ColumnDefinition Width="120"/>
-								<ColumnDefinition Width="136"/>
-								<ColumnDefinition Width="6"/>
-								<ColumnDefinition Width="136"/>
+								<ColumnDefinition Width="116"/>
+								<ColumnDefinition Width="162"/>
+								<ColumnDefinition Width="10"/>
+								<ColumnDefinition Width="162"/>
 								<ColumnDefinition Width="32"/>
 							</Grid.ColumnDefinitions>
-							<TextBlock Grid.Column="0" FontSize="12" FontWeight="SemiBold" Opacity="0.65" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColAction}}"/>
-							<TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold" Opacity="0.65" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColScope}}"/>
-							<TextBlock Grid.Column="2" FontSize="12" FontWeight="SemiBold" Opacity="0.65" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColPrimary}}"/>
-							<TextBlock Grid.Column="4" FontSize="12" FontWeight="SemiBold" Opacity="0.65" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColSecondary}}"/>
+							<TextBlock Grid.Column="0" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColAction}}"/>
+							<TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColScope}}"/>
+							<TextBlock Grid.Column="2" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColPrimary}}"/>
+							<TextBlock Grid.Column="4" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColSecondary}}"/>
 						</Grid>
 
 						<!-- Shortcut Rows -->
@@ -390,10 +390,10 @@
 												<Grid>
 													<Grid.ColumnDefinitions>
 														<ColumnDefinition Width="*"/>
-														<ColumnDefinition Width="120"/>
-														<ColumnDefinition Width="136"/>
-														<ColumnDefinition Width="6"/>
-														<ColumnDefinition Width="136"/>
+														<ColumnDefinition Width="116"/>
+														<ColumnDefinition Width="162"/>
+														<ColumnDefinition Width="10"/>
+														<ColumnDefinition Width="162"/>
 														<ColumnDefinition Width="32"/>
 													</Grid.ColumnDefinitions>
 
@@ -1565,7 +1565,7 @@
 									Grid.Column="1"
 									Margin="0,2"
 									FontSize="12"
-									Text="{Binding AppManager.AppStartupTimeSpan, Mode=OneWay}"/>
+									Text="{Binding AppManager.FormattedStartupTime, Mode=OneWay}"/>
 
 								<TextBlock
 									Grid.Row="6"

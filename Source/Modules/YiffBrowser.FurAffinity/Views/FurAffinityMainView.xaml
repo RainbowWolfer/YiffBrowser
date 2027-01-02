@@ -43,31 +43,13 @@
 				<DockPanel>
 					<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
 						<TextBlock
-							Margin="0,0,14,0"
+							Margin="0,0,22,0"
 							FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 							FontSize="12"
 							Foreground="{DynamicResource SecondaryTextBrush}"
-							Text="{Binding IndexFilePath, Mode=OneWay}"
-							TextTrimming="CharacterEllipsis"
-							MaxWidth="320"
+							Text="{Binding IndexedSummaryText, Mode=OneWay}"
+							TextWrapping="NoWrap"
 							ToolTip="{Binding IndexFilePath, Mode=OneWay}"/>
-						<TextBlock
-							Margin="0,0,14,0"
-							FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
-							FontSize="12"
-							Foreground="{DynamicResource PrimaryTextBrush}"
-							TextWrapping="NoWrap">
-							<Run Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Status_IndexedPrefix}}"/>
-							<Run Text=" "/>
-							<Run Text="{Binding IndexedCount, Mode=OneWay, StringFormat=N0}"/>
-						</TextBlock>
-						<TextBlock
-							Margin="0,0,18,0"
-							FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
-							FontSize="12"
-							Foreground="{DynamicResource SecondaryTextBrush}"
-							Text="{Binding DelayDisplayText, Mode=OneWay}"
-							TextWrapping="NoWrap"/>
 					</StackPanel>
 
 					<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -392,6 +374,7 @@
 						<!-- 地址栏与已登录用户名 -->
 						<Border
 							Height="28"
+							MinWidth="160"
 							Padding="8,0"
 							Background="{DynamicResource ThirdlyRegionBrush}"
 							BorderBrush="{DynamicResource BorderBrush}"
@@ -400,13 +383,16 @@
 							VerticalAlignment="Center">
 							<DockPanel>
 								<StackPanel
+									x:Name="LoggedInUserBadge"
 									DockPanel.Dock="Right"
 									Orientation="Horizontal"
 									VerticalAlignment="Center"
 									Margin="8,0,0,0"
+									ToolTip="{Binding CurrentUserName, Mode=OneWay}"
 									Visibility="{Binding IsLoggedIn, Converter={StaticResource Boolean2VisibilityConverter}}">
 									<Ellipse Width="6" Height="6" Fill="{DynamicResource SuccessBrush}" Margin="0,0,4,0" VerticalAlignment="Center"/>
 									<TextBlock
+										x:Name="LoggedInUserNameText"
 										FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 										FontSize="12"
 										Foreground="{DynamicResource SecondaryTextBrush}"
@@ -489,13 +475,45 @@
 							<wv2:WebView2 x:Name="WorkerWebView"/>
 						</Border>
 
+						<!-- Worker 诊断模式空态面板（深浅色自适应，避免空闲时露出空白黑屏） -->
+						<Border
+							x:Name="WorkerDiagnosticEmptyOverlay"
+							Margin="0,38,0,0"
+							Panel.ZIndex="21"
+							Background="{DynamicResource RegionBrush}"
+							Visibility="Collapsed">
+							<StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="380">
+								<icons:IconView
+									HorizontalAlignment="Center"
+									FontSize="28"
+									Foreground="{DynamicResource SecondaryTextBrush}"
+									Icon="DeveloperTools"
+									Opacity="0.65"/>
+								<TextBlock
+									Margin="0,10,0,0"
+									HorizontalAlignment="Center"
+									FontSize="14"
+									FontWeight="SemiBold"
+									Foreground="{DynamicResource PrimaryTextBrush}"
+									Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Worker_Idle}}"/>
+								<TextBlock
+									Margin="0,6,0,0"
+									HorizontalAlignment="Center"
+									FontSize="12"
+									Foreground="{DynamicResource SecondaryTextBrush}"
+									Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Worker_DiagnosticIdleHint}}"
+									TextAlignment="Center"
+									TextWrapping="Wrap"/>
+							</StackPanel>
+						</Border>
+
 						<!-- Worker 诊断模式顶栏 -->
 						<Border
 							x:Name="WorkerDiagnosticHeader"
 							Height="38"
 							Padding="12,0"
 							VerticalAlignment="Top"
-							Panel.ZIndex="21"
+							Panel.ZIndex="22"
 							Background="{DynamicResource SecondaryRegionBrush}"
 							BorderBrush="{DynamicResource BorderBrush}"
 							BorderThickness="0,0,0,1"
@@ -507,7 +525,8 @@
 										Margin="0,0,6,0"
 										Padding="10,0"
 										Command="{Binding SkipWorkerItemCommand}"
-										FontSize="12">
+										FontSize="12"
+										IsEnabled="{Binding CanSkipWorkerItem}">
 										<TextBlock Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Worker_SkipCurrent}}" TextWrapping="NoWrap"/>
 									</Button>
 									<Button
@@ -516,6 +535,7 @@
 										Padding="10,0"
 										Command="{Binding ResumeFromDiagnosticCommand}"
 										FontSize="12"
+										IsEnabled="{Binding CanResumeFromDiagnostic}"
 										Style="{DynamicResource ButtonPrimary}">
 										<TextBlock Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Worker_Resume}}" TextWrapping="NoWrap"/>
 									</Button>
@@ -611,19 +631,25 @@
 						</wpf:SpacingStackPanel>
 					</Button>
 					<Border Height="1" Margin="4,2" Background="{DynamicResource BorderBrush}"/>
-					<Button IsEnabled="False" Style="{StaticResource FaSiteItemButtonStyle}">
+					<Border
+						Height="40"
+						Padding="6,4"
+						Background="{DynamicResource SecondaryRegionBrush}"
+						BorderBrush="{DynamicResource PrimaryBrush}"
+						BorderThickness="1"
+						CornerRadius="4">
 						<DockPanel>
-							<icons:IconView DockPanel.Dock="Right" FontSize="14" Foreground="{DynamicResource PrimaryBrush}" Icon="Checkmark_Regular"/>
+							<icons:IconView DockPanel.Dock="Right" Margin="4,0,2,0" FontSize="14" Foreground="{DynamicResource AccentTextBrush}" Icon="Checkmark_Regular"/>
 							<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
 								<Border Width="28" Height="28" CornerRadius="4">
 									<Border.Background>
 										<ImageBrush ImageSource="pack://application:,,,/YiffBrowser.Resources;component/Icons/Sites/Furaffinity.png" Stretch="Uniform"/>
 									</Border.Background>
 								</Border>
-								<TextBlock FontSize="14" FontWeight="SemiBold" Foreground="#E59A24" Text="FurAffinity" TextWrapping="NoWrap"/>
+								<TextBlock VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryTextBrush}" Text="FurAffinity" TextWrapping="NoWrap"/>
 							</wpf:SpacingStackPanel>
 						</DockPanel>
-					</Button>
+					</Border>
 				</wpf:SpacingStackPanel>
 			</Border>
 		</wpf:ButtonPopup>

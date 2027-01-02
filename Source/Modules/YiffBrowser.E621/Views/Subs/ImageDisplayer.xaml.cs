@@ -701,7 +701,7 @@ public partial class ImageDisplayer : UserControl, IPostDisplayer, INotifyProper
 			CacheLoadingModel displayModel = totalBytes > 0 && args.TotalBytes <= 0
 				? args with { TotalBytes = totalBytes, BytesReceived = (long)(totalBytes * (args.Progress / 100d)) }
 				: args;
-			string downloadInfo = displayModel.FormatStageText();
+			string downloadInfo = displayModel.FormatStageText(includePercent: false);
 			LoadingStatus.SetProgress(progress, downloadInfo);
 		}
 	}

@@ -39,9 +39,12 @@ public readonly record struct CacheLoadingModel(
 		return mb < 100 ? $"{mb:0.##} MB" : $"{mb:0.#} MB";
 	}
 
-	public string FormatStageText(string? tierLabel = null) {
+	public string FormatStageText(string? tierLabel = null, bool includePercent = true) {
 		LocalizationService loc = LocalizationService.Instance;
 		string prefix = string.IsNullOrWhiteSpace(tierLabel) ? string.Empty : $"{tierLabel} · ";
+		int displayPercent = TotalBytes > 0 && BytesReceived > 0
+			? Math.Clamp((int)Math.Round(BytesReceived * 100.0 / TotalBytes), 0, 100)
+			: Progress;
 		return Stage switch {
 			CacheLoadingStage.Pending => $"{prefix}{loc.GetString(LocKeys.CacheStage_Waiting)}",
 			CacheLoadingStage.Queued => $"{prefix}{loc.GetString(LocKeys.CacheStage_Queued)}",
@@ -51,7 +54,9 @@ public readonly record struct CacheLoadingModel(
 				? $"{prefix}{loc.Format(LocKeys.CacheStage_DecodingWithSize, FormatBytes(TotalBytes))}"
 				: $"{prefix}{loc.GetString(LocKeys.CacheStage_Decoding)}",
 			CacheLoadingStage.Downloading => TotalBytes > 0
-				? $"{prefix}{FormatBytes(BytesReceived)} / {FormatBytes(TotalBytes)} ({Progress}%)"
+				? (includePercent
+					? $"{prefix}{FormatBytes(BytesReceived)} / {FormatBytes(TotalBytes)} ({displayPercent}%)"
+					: $"{prefix}{FormatBytes(BytesReceived)} / {FormatBytes(TotalBytes)}")
 				: BytesReceived > 0
 					? $"{prefix}{FormatBytes(BytesReceived)}"
 					: $"{prefix}{loc.GetString(LocKeys.CacheStage_Downloading)}",

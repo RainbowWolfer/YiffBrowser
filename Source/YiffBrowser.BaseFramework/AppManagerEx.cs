@@ -13,6 +13,20 @@ public class AppManagerEx : AppManager {
 
 	public TimeSpan AppStartupTimeSpan {
 		get => GetProperty(() => AppStartupTimeSpan);
-		set => SetProperty(() => AppStartupTimeSpan, value);
+		set {
+			if (SetProperty(() => AppStartupTimeSpan, value)) {
+				RaisePropertyChanged(() => FormattedStartupTime);
+			}
+		}
+	}
+
+	public string FormattedStartupTime => FormatDuration(AppStartupTimeSpan);
+
+	public static string FormatDuration(TimeSpan duration) {
+		if (duration.TotalMilliseconds < 1000) {
+			return $"{Math.Round(duration.TotalMilliseconds):F0} ms";
+		}
+
+		return $"{duration.TotalSeconds:F2} s";
 	}
 }
