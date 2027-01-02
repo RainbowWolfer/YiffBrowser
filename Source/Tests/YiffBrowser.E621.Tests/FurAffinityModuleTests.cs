@@ -132,6 +132,69 @@ public sealed class FurAffinityModuleTests {
 			FaWorkerWebViewHost.PreferDownloadUrl("https://d.furaffinity.net/art/kenket/123/123.kenket_pic.png"));
 	}
 
+	[Fact]
+	public void FaTabViewModel_DetectsSubmissionPageAndId() {
+		YiffBrowser.FurAffinity.ViewModels.FaTabViewModel viewTab = new("https://www.furaffinity.net/view/58104811/");
+		Assert.True(viewTab.IsSubmissionPage);
+		Assert.Equal("58104811", viewTab.SubmissionId);
+		Assert.False(viewTab.CanScrapeCurrentSection);
+
+		YiffBrowser.FurAffinity.ViewModels.FaTabViewModel galleryTab = new("https://www.furaffinity.net/gallery/kenket/");
+		Assert.False(galleryTab.IsSubmissionPage);
+		Assert.Equal(string.Empty, galleryTab.SubmissionId);
+		Assert.True(galleryTab.CanScrapeCurrentSection);
+	}
+
+	[Fact]
+	public void FurAffinityEnums_AllMembersExistInEnAndZhLocales() {
+		YiffBrowser.BaseFramework.Localization.ParsedLocalePack en = YiffBrowser.BaseFramework.Localization.LocaleJsonParser.Parse(
+			YiffBrowser.Strings.LocaleResourceCatalog.ReadBuiltInLocaleJson(
+				YiffBrowser.Strings.LocaleResourceCatalog.EnumerateBuiltInLocales()
+					.Single(r => r.EndsWith(".en.json", StringComparison.OrdinalIgnoreCase))),
+			fallbackCode: "en",
+			strict: true);
+		YiffBrowser.BaseFramework.Localization.ParsedLocalePack zh = YiffBrowser.BaseFramework.Localization.LocaleJsonParser.Parse(
+			YiffBrowser.Strings.LocaleResourceCatalog.ReadBuiltInLocaleJson(
+				YiffBrowser.Strings.LocaleResourceCatalog.EnumerateBuiltInLocales()
+					.Single(r => r.EndsWith(".zh-Hans.json", StringComparison.OrdinalIgnoreCase))),
+			fallbackCode: "zh-Hans",
+			strict: true);
+
+		Type[] faEnums = [
+			typeof(FaArchiveLayout),
+			typeof(FaFileNameFormat),
+			typeof(FaQueueItemState),
+		];
+
+		foreach (Type enumType in faEnums) {
+			foreach (string member in Enum.GetNames(enumType)) {
+				string key = $"Enum.{enumType.Name}.{member}";
+				Assert.True(en.Entries.TryGetValue(key, out string? enVal) && !string.IsNullOrWhiteSpace(enVal), $"Missing en.json '{key}'");
+				Assert.True(zh.Entries.TryGetValue(key, out string? zhVal) && !string.IsNullOrWhiteSpace(zhVal), $"Missing zh-Hans.json '{key}'");
+			}
+		}
+	}
+
+	[Fact]
+	public void FurAffinityXaml_NeverReferencesUndefinedBackgroundBrush() {
+		DirectoryInfo? dir = new(AppContext.BaseDirectory);
+		while (dir != null && !File.Exists(Path.Combine(dir.FullName, "YiffBrowser.slnx"))) {
+			dir = dir.Parent;
+		}
+		Assert.NotNull(dir);
+
+		string faRoot = Path.Combine(dir!.FullName, "Source", "Modules", "YiffBrowser.FurAffinity");
+		foreach (string xamlFile in Directory.EnumerateFiles(faRoot, "*.xaml", SearchOption.AllDirectories)) {
+			if (xamlFile.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)
+				|| xamlFile.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase)) {
+				continue;
+			}
+			string content = File.ReadAllText(xamlFile);
+			Assert.DoesNotContain("DynamicResource BackgroundBrush", content, StringComparison.Ordinal);
+			Assert.DoesNotContain("StaticResource BackgroundBrush", content, StringComparison.Ordinal);
+		}
+	}
+
 	private sealed class StubFaSettingsService(string folder) : IFaSettingsService {
 		public event EventHandler? SettingsChanged;
 		public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;

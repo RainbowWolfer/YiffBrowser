@@ -9,9 +9,13 @@
 	xmlns:models="clr-namespace:YiffBrowser.FurAffinity.Models"
 	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:vms="clr-namespace:YiffBrowser.FurAffinity.ViewModels"
+	xmlns:wpf="RW.Common.WPF"
 	d:DataContext="{d:DesignInstance Type=vms:FurAffinityMainViewModel}"
 	mc:Ignorable="d">
-	<Border Background="{DynamicResource RegionBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0">
+	<UserControl.Resources>
+		<wpf:BindingProxy x:Key="QueueViewModelProxy" Data="{Binding}"/>
+	</UserControl.Resources>
+	<Border Background="{DynamicResource SecondaryRegionBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0">
 		<DockPanel>
 			<Border DockPanel.Dock="Top" Padding="10,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
 				<DockPanel>
@@ -35,6 +39,37 @@
 				</DockPanel>
 			</Border>
 
+			<Border
+				DockPanel.Dock="Top"
+				Padding="10,8"
+				Background="{DynamicResource ThirdlyRegionBrush}"
+				BorderBrush="{DynamicResource WarningBrush}"
+				BorderThickness="0,0,0,1"
+				Visibility="{Binding IsWorkerNeedsVerification, Converter={StaticResource Boolean2VisibilityConverter}}">
+				<DockPanel>
+					<Button
+						Height="24"
+						Margin="8,0,0,0"
+						Padding="8,0"
+						Command="{Binding OpenWorkerDiagnosticCommand}"
+						DockPanel.Dock="Right"
+						FontSize="12"
+						Style="{DynamicResource ButtonPrimary}">
+						<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Worker_Diagnostic}}" TextWrapping="NoWrap"/>
+					</Button>
+					<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+						<icons:IconView Margin="0,0,6,0" FontSize="14" Foreground="{DynamicResource WarningBrush}" Icon="Warning_Regular"/>
+						<TextBlock
+							VerticalAlignment="Center"
+							FontSize="12"
+							FontWeight="SemiBold"
+							Foreground="{DynamicResource WarningBrush}"
+							Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Status_NeedsVerification}}"
+							TextTrimming="CharacterEllipsis"/>
+					</StackPanel>
+				</DockPanel>
+			</Border>
+
 			<Border DockPanel.Dock="Top" Padding="10,8" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1">
 				<Grid>
 					<Grid.ColumnDefinitions>
@@ -48,6 +83,7 @@
 							FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 							FontSize="14"
 							FontWeight="SemiBold"
+							Foreground="{DynamicResource PrimaryTextBrush}"
 							Text="{Binding PageTotalCount, Mode=OneWay}"/>
 						<TextBlock
 							HorizontalAlignment="Center"
@@ -77,7 +113,7 @@
 							FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 							FontSize="14"
 							FontWeight="SemiBold"
-							Foreground="#16A34A"
+							Foreground="{DynamicResource SuccessBrush}"
 							Text="{Binding PageDownloadedCount, Mode=OneWay}"/>
 						<TextBlock
 							HorizontalAlignment="Center"
@@ -103,14 +139,17 @@
 							VerticalAlignment="Center"
 							FontSize="12"
 							FontWeight="SemiBold"
+							Foreground="{DynamicResource PrimaryTextBrush}"
 							Text="{Binding WorkerSummaryText, Mode=OneWay}"
 							TextTrimming="CharacterEllipsis"
 							ToolTip="{Binding WorkerSummaryText, Mode=OneWay}"/>
 					</DockPanel>
 					<ProgressBar
-						Height="6"
+						Height="4"
 						Margin="0,0,0,8"
+						Background="{DynamicResource ThirdlyRegionBrush}"
 						Maximum="{Binding WorkerProgressMaximum, Mode=OneWay}"
+						Style="{StaticResource ProgressBarFlat}"
 						Value="{Binding WorkerProgressValue, Mode=OneWay}"/>
 					<StackPanel Orientation="Horizontal">
 						<Button
@@ -198,6 +237,24 @@
 						<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
 						<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 						<Setter Property="Focusable" Value="False"/>
+						<Setter Property="ContextMenu">
+							<Setter.Value>
+								<ContextMenu>
+									<MenuItem
+										Command="{Binding Data.PreviewQueueItemCommand, Source={StaticResource QueueViewModelProxy}}"
+										CommandParameter="{Binding}"
+										Header="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Queue_PreviewItem}}"/>
+									<MenuItem
+										Command="{Binding Data.OpenQueueItemPostCommand, Source={StaticResource QueueViewModelProxy}}"
+										CommandParameter="{Binding}"
+										Header="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Lightbox_OpenPost}}"/>
+									<MenuItem
+										Command="{Binding Data.RevealQueueItemCommand, Source={StaticResource QueueViewModelProxy}}"
+										CommandParameter="{Binding}"
+										Header="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Queue_RevealInExplorer}}"/>
+								</ContextMenu>
+							</Setter.Value>
+						</Setter>
 					</Style>
 				</ListBox.ItemContainerStyle>
 				<ListBox.ItemTemplate>
@@ -209,7 +266,7 @@
 								DockPanel.Dock="Right"
 								FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 								FontSize="12"
-								Text="{Binding StatusText, Mode=OneWay}"
+								Text="{loc:EnumText Path=State}"
 								TextWrapping="NoWrap">
 								<TextBlock.Style>
 									<Style TargetType="TextBlock">
@@ -219,13 +276,13 @@
 												<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
 											</DataTrigger>
 											<DataTrigger Binding="{Binding State}" Value="{x:Static models:FaQueueItemState.Completed}">
-												<Setter Property="Foreground" Value="#16A34A"/>
+												<Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
 											</DataTrigger>
 											<DataTrigger Binding="{Binding State}" Value="{x:Static models:FaQueueItemState.Skipped}">
-												<Setter Property="Foreground" Value="#16A34A"/>
+												<Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
 											</DataTrigger>
 											<DataTrigger Binding="{Binding State}" Value="{x:Static models:FaQueueItemState.Failed}">
-												<Setter Property="Foreground" Value="#DC2626"/>
+												<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
 											</DataTrigger>
 										</Style.Triggers>
 									</Style>

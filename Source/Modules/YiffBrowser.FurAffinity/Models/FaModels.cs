@@ -191,6 +191,11 @@ public sealed class FaQueueItem : BindableBase {
 		get => GetProperty(() => ErrorMessage);
 		set => SetProperty(() => ErrorMessage, value);
 	}
+
+	public string SavedFilePath {
+		get => GetProperty(() => SavedFilePath);
+		set => SetProperty(() => SavedFilePath, value);
+	}
 }
 
 public sealed class FaLightboxRequest {

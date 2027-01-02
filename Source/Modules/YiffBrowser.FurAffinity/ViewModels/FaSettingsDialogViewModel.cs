@@ -73,6 +73,11 @@ internal sealed class FaSettingsDialogViewModel : DialogViewModelOkCancel<FaSett
 		private set => SetProperty(() => PathPreview, value);
 	}
 
+	public string DisplayPathPreview {
+		get => GetProperty(() => DisplayPathPreview);
+		private set => SetProperty(() => DisplayPathPreview, value);
+	}
+
 	public string IndexLocationText {
 		get => GetProperty(() => IndexLocationText);
 		private set => SetProperty(() => IndexLocationText, value);
@@ -182,7 +187,9 @@ internal sealed class FaSettingsDialogViewModel : DialogViewModelOkCancel<FaSett
 			FileNameFormat = FileNameFormat,
 		};
 		string rel = FaPathBuilder.BuildRelativePath(previewSettings, "58104811", "kenket", "Gallery", "night_watch", "png");
-		PathPreview = Path.Combine(root, rel);
+		string fullPreview = Path.Combine(root, rel);
+		PathPreview = fullPreview;
+		DisplayPathPreview = fullPreview.Length > 64 ? $"...\\{rel}" : fullPreview;
 		IndexLocationText = Path.Combine(root, FaDownloadIndexService.IndexFolderName, FaDownloadIndexService.IndexFileName);
 	}
 }

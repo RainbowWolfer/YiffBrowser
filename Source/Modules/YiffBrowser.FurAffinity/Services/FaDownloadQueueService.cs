@@ -14,6 +14,7 @@ public interface IFaWorkerHost {
 	Task<FaMediaParseResult?> ParseMediaAsync(CancellationToken cancellationToken);
 	Task<bool> DownloadMediaToFileAsync(string mediaUrl, string tempPartPath, CancellationToken cancellationToken);
 	Task<byte[]?> FetchImageBytesAsync(string imageUrl, CancellationToken cancellationToken);
+	Task<(FaMediaParseResult? Media, byte[]? CapturedImageBytes)> LoadSubmissionForPreviewAsync(string pageUrl, CancellationToken cancellationToken);
 	string CurrentUrl { get; }
 }
 
@@ -300,7 +301,8 @@ public sealed class FaDownloadQueueService {
 		string rootFolder = settingsService.GetEffectiveDownloadFolder();
 
 		if (settings.SkipIndexedSubmissions && indexService.IsDownloaded(item.SubmissionId)) {
-			MarkItem(item, FaQueueItemState.Skipped, "Skipped");
+			string? existingPath = indexService.TryResolveExistingFilePath(item.SubmissionId);
+			MarkItem(item, FaQueueItemState.Skipped, "Skipped", savedFilePath: existingPath ?? string.Empty);
 			SkippedCount++;
 			NotifyState();
 			return;
@@ -377,7 +379,7 @@ public sealed class FaDownloadQueueService {
 					FileSize = new FileInfo(destPath).Length,
 					DownloadedAtUtc = DateTime.UtcNow,
 				});
-				MarkItem(item, FaQueueItemState.Skipped, "Skipped");
+				MarkItem(item, FaQueueItemState.Skipped, "Skipped", savedFilePath: destPath);
 				SkippedCount++;
 				SubmissionSaved?.Invoke(this, submissionId);
 				return;
@@ -415,7 +417,7 @@ public sealed class FaDownloadQueueService {
 				DownloadedAtUtc = DateTime.UtcNow,
 			});
 
-			MarkItem(item, FaQueueItemState.Completed, "Saved");
+			MarkItem(item, FaQueueItemState.Completed, "Saved", savedFilePath: destPath);
 			SavedCount++;
 			SubmissionSaved?.Invoke(this, submissionId);
 		} catch (OperationCanceledException) {
@@ -459,11 +461,14 @@ public sealed class FaDownloadQueueService {
 		});
 	}
 
-	private void MarkItem(FaQueueItem item, FaQueueItemState state, string statusText, string error = "") {
+	private void MarkItem(FaQueueItem item, FaQueueItemState state, string statusText, string error = "", string savedFilePath = "") {
 		RunOnUi(() => {
 			item.State = state;
 			item.StatusText = statusText;
 			item.ErrorMessage = error;
+			if (!string.IsNullOrEmpty(savedFilePath)) {
+				item.SavedFilePath = savedFilePath;
+			}
 		});
 	}
 

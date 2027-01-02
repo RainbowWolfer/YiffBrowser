@@ -14,10 +14,19 @@ public sealed class FaTabViewModel : BindableBase {
 		set {
 			if (SetProperty(() => Url, value)) {
 				SectionInfo = FaPathBuilder.ParseSectionFromUrl(value);
+				SubmissionId = FaPathBuilder.ExtractSubmissionIdFromUrl(value);
 				RaisePropertyChanged(() => CanScrapeCurrentSection);
+				RaisePropertyChanged(() => IsSubmissionPage);
 			}
 		}
 	}
+
+	public string SubmissionId {
+		get => GetProperty(() => SubmissionId);
+		private set => SetProperty(() => SubmissionId, value);
+	}
+
+	public bool IsSubmissionPage => !string.IsNullOrEmpty(SubmissionId);
 
 	public string Title {
 		get => GetProperty(() => Title);
@@ -77,5 +86,6 @@ public sealed class FaTabViewModel : BindableBase {
 		Url = string.IsNullOrWhiteSpace(initialUrl) ? DefaultHomeUrl : initialUrl;
 		Title = string.IsNullOrWhiteSpace(title) ? "FurAffinity" : title;
 		SectionInfo = FaPathBuilder.ParseSectionFromUrl(Url);
+		SubmissionId = FaPathBuilder.ExtractSubmissionIdFromUrl(Url);
 	}
 }

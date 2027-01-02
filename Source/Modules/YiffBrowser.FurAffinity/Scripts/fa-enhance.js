@@ -393,6 +393,72 @@ function ybFaApplyFigureEnhancements() {
 			})(fig, id);
 		}
 	}
+
+	var submissionImg = document.getElementById("submissionImg");
+	var currentSubId = ybFaGetSubmissionId(location.href);
+	if (submissionImg && currentSubId && submissionImg.parentElement) {
+		var container = submissionImg.parentElement;
+		container.classList.add("yb-fa-fig");
+		var subCheck = container.querySelector(".yb-fa-check");
+		if (downloadedMap[currentSubId]) {
+			if (!subCheck) {
+				var badge2 = document.createElement("span");
+				badge2.className = "yb-fa-check";
+				badge2.setAttribute("title", "Downloaded");
+				container.insertBefore(badge2, container.firstChild);
+			}
+		} else if (subCheck) {
+			subCheck.remove();
+		}
+
+		if (!container.querySelector(".yb-fa-actions")) {
+			var titleNode = document.querySelector("div.submission-title h2") || document.querySelector("div.classic-submission-title h2");
+			var subTitle = titleNode ? (titleNode.textContent || "").trim() : "";
+			var subPreview = ybFaResolveUrl(submissionImg.getAttribute("data-preview-src") || submissionImg.getAttribute("src") || "", location.href) || "";
+
+			var subBar = document.createElement("div");
+			subBar.className = "yb-fa-actions";
+
+			var pvBtn = document.createElement("button");
+			pvBtn.type = "button";
+			pvBtn.className = "yb-fa-act-btn";
+			pvBtn.title = "Open in ImageViewer";
+			pvBtn.innerHTML = "<svg width='14' height='14' viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='1.6'><circle cx='7' cy='7' r='4.2'/><path d='M10.2 10.2L13.5 13.5'/></svg>";
+			pvBtn.addEventListener("click", function (ev) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				ybFaPostMessage({
+					type: "preview",
+					submissionId: currentSubId,
+					pageUrl: location.href,
+					title: subTitle,
+					thumbUrl: subPreview
+				});
+			});
+
+			var enqBtn = document.createElement("button");
+			enqBtn.type = "button";
+			enqBtn.className = "yb-fa-act-btn";
+			enqBtn.title = "Queue download";
+			enqBtn.innerHTML = "<svg width='14' height='14' viewBox='0 0 16 16' fill='none' stroke='currentColor' stroke-width='1.7'><path d='M8 2.5v7.5M5 7.5l3 3 3-3M3 13.5h10' stroke-linecap='round' stroke-linejoin='round'/></svg>";
+			enqBtn.addEventListener("click", function (ev) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				ybFaPostMessage({
+					type: "enqueue",
+					submissionId: currentSubId,
+					pageUrl: location.href,
+					title: subTitle,
+					thumbUrl: subPreview
+				});
+			});
+
+			subBar.appendChild(pvBtn);
+			subBar.appendChild(enqBtn);
+			container.insertBefore(subBar, container.firstChild);
+		}
+	}
+
 	return marked;
 }
 

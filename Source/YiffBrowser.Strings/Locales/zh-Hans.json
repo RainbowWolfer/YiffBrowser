@@ -211,6 +211,14 @@
 			"OriginalOnly": "{orig_filename}.{ext}",
 			"IdOnly": "{id}.{ext}"
 		},
+		"FaQueueItemState": {
+			"Pending": "等待中",
+			"Downloading": "下载中",
+			"Completed": "已保存",
+			"Skipped": "已跳过",
+			"Failed": "失败",
+			"Cancelled": "已取消"
+		},
 		"PostTabKind": {
 			"Search": "搜索",
 			"Pool": "图集 (Pool)",
@@ -2310,6 +2318,7 @@
 			"New": "新建标签页 (Ctrl+T)"
 		},
 		"Toolbar": {
+			"ViewOriginal": "原图看图",
 			"ScrapeSection": "抓取当前分区",
 			"ScrapePage": "仅抓本页",
 			"Options": "选项"
@@ -2324,7 +2333,9 @@
 			"Collapse": "收起队列侧栏",
 			"PageTotal": "本页",
 			"PagePending": "未下",
-			"PageSaved": "已存"
+			"PageSaved": "已存",
+			"PreviewItem": "用 ImageViewer 预览",
+			"RevealInExplorer": "在资源管理器中显示"
 		},
 		"Worker": {
 			"Idle": "空闲",

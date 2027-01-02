@@ -5,6 +5,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Modules;
 using YiffBrowser.BaseFramework.Services;
@@ -219,6 +220,25 @@ internal sealed class FurAffinityMainViewModel : ViewModelBase, IDisposable {
 	}
 
 	public bool CanScrapeCurrentSection => ActiveTab?.CanScrapeCurrentSection == true;
+	public bool IsActiveTabSubmissionPage => ActiveTab?.IsSubmissionPage == true;
+
+	public string WebViewErrorMessage {
+		get => GetProperty(() => WebViewErrorMessage);
+		private set {
+			if (SetProperty(() => WebViewErrorMessage, value)) {
+				RaisePropertyChanged(() => HasWebViewError);
+			}
+		}
+	}
+
+	public bool HasWebViewError => !string.IsNullOrWhiteSpace(WebViewErrorMessage);
+
+	public void SetWebViewError(string? message) => WebViewErrorMessage = message ?? string.Empty;
+
+	public void NotifyActiveTabUrlChanged() {
+		RaisePropertyChanged(() => CanScrapeCurrentSection);
+		RaisePropertyChanged(() => IsActiveTabSubmissionPage);
+	}
 
 	public FurAffinityMainViewModel(
 		IFaSettingsService settingsService,
@@ -496,6 +516,51 @@ internal sealed class FurAffinityMainViewModel : ViewModelBase, IDisposable {
 	public ICommand OpenFaSettingsCommand => field ??= new DelegateCommand(() => SettingsDialogRequested?.Invoke(this, EventArgs.Empty));
 	public ICommand OpenAppSettingsCommand => field ??= new DelegateCommand(() => AppSettingsDialogRequested?.Invoke(this, EventArgs.Empty));
 	public ICommand SwitchThemeCommand => field ??= new DelegateCommand(() => themeManager.ToggleTheme());
+	public ICommand DismissWebViewErrorCommand => field ??= new DelegateCommand(() => WebViewErrorMessage = string.Empty);
+
+	public ICommand PreviewActiveSubmissionCommand => field ??= new DelegateCommand(() => {
+		if (ActiveTab is not { IsSubmissionPage: true } tab) {
+			return;
+		}
+		LightboxOpenRequested?.Invoke(this, new FaLightboxRequest {
+			SubmissionId = tab.SubmissionId,
+			PageUrl = tab.Url,
+			Artist = tab.SectionInfo.Artist,
+			SectionFolderName = tab.SectionInfo.SectionFolderName,
+			Title = tab.Title,
+		});
+	});
+
+	public ICommand RevealQueueItemCommand => field ??= new DelegateCommand<FaQueueItem>(item => {
+		if (item == null) {
+			return;
+		}
+		string? path = !string.IsNullOrWhiteSpace(item.SavedFilePath)
+			? item.SavedFilePath
+			: indexService.TryResolveExistingFilePath(item.SubmissionId);
+		if (!string.IsNullOrWhiteSpace(path)) {
+			_ = ExplorerFileHelper.TryRevealInExplorer(path);
+		}
+	});
+
+	public ICommand OpenQueueItemPostCommand => field ??= new DelegateCommand<FaQueueItem>(item => {
+		if (item != null && !string.IsNullOrWhiteSpace(item.PageUrl)) {
+			OpenOrSelectTab(item.PageUrl, string.IsNullOrWhiteSpace(item.Title) ? item.SubmissionId : item.Title);
+		}
+	});
+
+	public ICommand PreviewQueueItemCommand => field ??= new DelegateCommand<FaQueueItem>(item => {
+		if (item == null) {
+			return;
+		}
+		LightboxOpenRequested?.Invoke(this, new FaLightboxRequest {
+			SubmissionId = item.SubmissionId,
+			PageUrl = item.PageUrl,
+			Artist = item.Artist,
+			SectionFolderName = item.SectionFolderName,
+			Title = item.Title,
+		});
+	});
 
 	public ICommand SwitchSiteModuleCommand => field ??= new DelegateCommand<string>(moduleId => {
 		SitePopupCloseRequested?.Invoke(this, EventArgs.Empty);
@@ -542,6 +607,7 @@ internal sealed class FurAffinityMainViewModel : ViewModelBase, IDisposable {
 			? string.Empty
 			: $"{ActiveTab.SectionInfo.Artist}\\{ActiveTab.SectionInfo.SectionFolderName}";
 		RaisePropertyChanged(() => CanScrapeCurrentSection);
+		RaisePropertyChanged(() => IsActiveTabSubmissionPage);
 	}
 
 	private void RefreshIndexInfo() {

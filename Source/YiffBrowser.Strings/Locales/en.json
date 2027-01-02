@@ -211,6 +211,14 @@
 			"OriginalOnly": "{orig_filename}.{ext}",
 			"IdOnly": "{id}.{ext}"
 		},
+		"FaQueueItemState": {
+			"Pending": "Pending",
+			"Downloading": "Saving",
+			"Completed": "Saved",
+			"Skipped": "Skipped",
+			"Failed": "Failed",
+			"Cancelled": "Cancelled"
+		},
 		"PostTabKind": {
 			"Search": "Search",
 			"Pool": "Pool",
@@ -2310,6 +2318,7 @@
 			"New": "New tab (Ctrl+T)"
 		},
 		"Toolbar": {
+			"ViewOriginal": "View Image",
 			"ScrapeSection": "Queue Section",
 			"ScrapePage": "Queue Page",
 			"Options": "Options"
@@ -2324,7 +2333,9 @@
 			"Collapse": "Collapse queue panel",
 			"PageTotal": "Page",
 			"PagePending": "Pending",
-			"PageSaved": "Saved"
+			"PageSaved": "Saved",
+			"PreviewItem": "Preview in ImageViewer",
+			"RevealInExplorer": "Reveal in Explorer"
 		},
 		"Worker": {
 			"Idle": "Idle",

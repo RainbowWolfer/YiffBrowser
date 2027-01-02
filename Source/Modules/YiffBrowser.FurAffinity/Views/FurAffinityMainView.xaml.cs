@@ -116,19 +116,25 @@ public partial class FurAffinityMainView : UserControl, IDisposable {
 
 	private void ApplyWorkerDiagnosticHost() {
 		bool showDiag = viewModel.IsWorkerDiagnosticOpen;
-		WorkerDiagnosticOverlay.Visibility = showDiag ? Visibility.Visible : Visibility.Collapsed;
+		WorkerDiagnosticHeader.Visibility = showDiag ? Visibility.Visible : Visibility.Collapsed;
 
 		if (showDiag) {
-			if (!DiagnosticWorkerHost.Children.Contains(WorkerWebView)) {
-				HiddenWorkerSlot.Child = null;
-				DiagnosticWorkerHost.Children.Add(WorkerWebView);
-			}
+			WorkerWebViewContainer.Width = double.NaN;
+			WorkerWebViewContainer.Height = double.NaN;
+			WorkerWebViewContainer.HorizontalAlignment = HorizontalAlignment.Stretch;
+			WorkerWebViewContainer.VerticalAlignment = VerticalAlignment.Stretch;
+			WorkerWebViewContainer.Margin = new Thickness(0, 38, 0, 0);
+			WorkerWebViewContainer.IsHitTestVisible = true;
+			Panel.SetZIndex(WorkerWebViewContainer, 20);
 			_ = workerHost.EnsureReadyAsync(CancellationToken.None);
 		} else {
-			if (DiagnosticWorkerHost.Children.Contains(WorkerWebView)) {
-				DiagnosticWorkerHost.Children.Remove(WorkerWebView);
-				HiddenWorkerSlot.Child = WorkerWebView;
-			}
+			WorkerWebViewContainer.Width = 1;
+			WorkerWebViewContainer.Height = 1;
+			WorkerWebViewContainer.HorizontalAlignment = HorizontalAlignment.Left;
+			WorkerWebViewContainer.VerticalAlignment = VerticalAlignment.Top;
+			WorkerWebViewContainer.Margin = new Thickness(0);
+			WorkerWebViewContainer.IsHitTestVisible = false;
+			Panel.SetZIndex(WorkerWebViewContainer, -1);
 		}
 	}
 
@@ -187,6 +193,7 @@ public partial class FurAffinityMainView : UserControl, IDisposable {
 				tab.CanGoForward = core.CanGoForward;
 				if (ReferenceEquals(viewModel.ActiveTab, tab)) {
 					viewModel.AddressText = url;
+					viewModel.NotifyActiveTabUrlChanged();
 				}
 				viewModel.SaveSessionDeferred();
 			};
@@ -229,6 +236,7 @@ public partial class FurAffinityMainView : UserControl, IDisposable {
 			core.Navigate(tab.Url);
 		} catch (Exception ex) {
 			AppLogService.Instance?.For(nameof(FurAffinityMainView)).Error(ex, "Failed to initialize FA tab WebView2");
+			viewModel.SetWebViewError(ex.Message);
 		}
 	}
 
@@ -317,34 +325,7 @@ public partial class FurAffinityMainView : UserControl, IDisposable {
 		await LightboxOverlay.OpenAsync(
 			request,
 			viewModel.IndexService,
-			workerHost,
-			FetchBytesFromActiveTabAsync);
-	}
-
-	private async Task<byte[]?> FetchBytesFromActiveTabAsync(string url, CancellationToken cancellationToken) {
-		if (viewModel.ActiveTab == null || !tabWebViews.TryGetValue(viewModel.ActiveTab.Id, out WebView2? wv) || wv.CoreWebView2 == null) {
-			return null;
-		}
-		try {
-			string escapedUrl = JsonConvert.SerializeObject(url);
-			string script = "(async function(){try{" +
-				"const r = await fetch(" + escapedUrl + ", { credentials: 'include' });" +
-				"if(!r.ok) return null;" +
-				"const b = new Uint8Array(await r.arrayBuffer());" +
-				"let s = '';" +
-				"const c = 0x8000;" +
-				"for(let i=0;i<b.length;i+=c){s+=String.fromCharCode.apply(null,b.subarray(i,i+c));}" +
-				"return btoa(s);" +
-				"}catch(e){return null;}})()";
-			string raw = await wv.CoreWebView2.ExecuteScriptAsync(script);
-			if (string.IsNullOrWhiteSpace(raw) || raw == "null") {
-				return null;
-			}
-			string? b64 = JsonConvert.DeserializeObject<string>(raw);
-			return string.IsNullOrEmpty(b64) ? null : Convert.FromBase64String(b64);
-		} catch {
-			return null;
-		}
+			workerHost);
 	}
 
 	private void OnLightboxCloseRequested(object? sender, EventArgs e) {

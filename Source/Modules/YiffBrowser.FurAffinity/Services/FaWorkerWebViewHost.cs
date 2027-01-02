@@ -180,37 +180,183 @@ internal sealed class FaWorkerWebViewHost(
 			return null;
 		}
 
-		string escapedUrl = JsonConvert.SerializeObject(imageUrl);
-		string script = "(async function(){try{" +
-			"const res = await fetch(" + escapedUrl + ", { credentials: 'include' });" +
-			"if(!res.ok) return null;" +
-			"const buf = await res.arrayBuffer();" +
-			"const bytes = new Uint8Array(buf);" +
-			"let binary = '';" +
-			"const chunk = 0x8000;" +
-			"for(let i = 0; i < bytes.length; i += chunk){" +
-			"binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));" +
-			"}" +
-			"return btoa(binary);" +
-			"}catch(e){return null;}})()";
+		TaskCompletionSource<byte[]?> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		EventHandler<CoreWebView2WebResourceResponseReceivedEventArgs>? received = null;
 
-		string rawJson = await dispatcher.InvokeAsync(async () => {
+		await dispatcher.InvokeAsync(() => {
 			if (webView.CoreWebView2 == null) {
-				return "null";
+				tcs.TrySetResult(null);
+				return;
 			}
-			return await webView.CoreWebView2.ExecuteScriptAsync(script);
-		}).Task.Unwrap().ConfigureAwait(false);
 
-		if (string.IsNullOrWhiteSpace(rawJson) || rawJson == "null") {
-			return null;
+			received = (_, args) => {
+				_ = TryCaptureImageBytesAsync(args, imageUrl, tcs);
+			};
+			webView.CoreWebView2.WebResourceResponseReceived += received;
+			webView.CoreWebView2.Navigate(imageUrl);
+		}).Task.ConfigureAwait(false);
+
+		try {
+			using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+			timeout.CancelAfter(TimeSpan.FromSeconds(25));
+			using (timeout.Token.Register(() => tcs.TrySetResult(null))) {
+				return await tcs.Task.ConfigureAwait(false);
+			}
+		} finally {
+			await dispatcher.InvokeAsync(() => {
+				if (webView.CoreWebView2 != null && received != null) {
+					webView.CoreWebView2.WebResourceResponseReceived -= received;
+				}
+			}).Task.ConfigureAwait(false);
+		}
+	}
+
+	public async Task<(FaMediaParseResult? Media, byte[]? CapturedImageBytes)> LoadSubmissionForPreviewAsync(string pageUrl, CancellationToken cancellationToken) {
+		if (string.IsNullOrWhiteSpace(pageUrl)) {
+			return (null, null);
+		}
+		bool ready = await EnsureReadyAsync(cancellationToken).ConfigureAwait(false);
+		if (!ready) {
+			return (null, null);
 		}
 
-		string? base64 = JsonConvert.DeserializeObject<string>(rawJson);
-		if (string.IsNullOrEmpty(base64)) {
-			return null;
-		}
+		byte[]? latestCdnImageBytes = null;
+		string? latestCdnImageUri = null;
+		EventHandler<CoreWebView2WebResourceResponseReceivedEventArgs>? received = null;
+		TaskCompletionSource<bool> navDone = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		EventHandler<CoreWebView2NavigationCompletedEventArgs>? navHandler = null;
 
-		return Convert.FromBase64String(base64);
+		await dispatcher.InvokeAsync(() => {
+			if (webView.CoreWebView2 == null) {
+				navDone.TrySetResult(false);
+				return;
+			}
+
+			received = (_, args) => {
+				_ = CaptureLatestSubmissionImageAsync(args, (uri, bytes) => {
+					latestCdnImageUri = uri;
+					latestCdnImageBytes = bytes;
+				});
+			};
+			navHandler = (_, args) => {
+				if (webView.CoreWebView2 != null && navHandler != null) {
+					webView.CoreWebView2.NavigationCompleted -= navHandler;
+				}
+				navDone.TrySetResult(args.IsSuccess);
+			};
+			webView.CoreWebView2.WebResourceResponseReceived += received;
+			webView.CoreWebView2.NavigationCompleted += navHandler;
+			webView.CoreWebView2.Navigate(pageUrl);
+		}).Task.ConfigureAwait(false);
+
+		try {
+			using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+			timeout.CancelAfter(TimeSpan.FromSeconds(30));
+			using (timeout.Token.Register(() => navDone.TrySetResult(false))) {
+				bool ok = await navDone.Task.ConfigureAwait(false);
+				if (!ok) {
+					return (null, null);
+				}
+			}
+
+			await Task.Delay(400, cancellationToken).ConfigureAwait(false);
+			FaMediaParseResult? media = await ParseMediaAsync(cancellationToken).ConfigureAwait(false);
+			if (media == null) {
+				return (null, latestCdnImageBytes);
+			}
+
+			bool matchedFull = latestCdnImageBytes is { Length: > 0 }
+				&& !string.IsNullOrWhiteSpace(latestCdnImageUri)
+				&& !string.IsNullOrWhiteSpace(media.Url)
+				&& IsTargetMediaRequest(latestCdnImageUri, media.Url);
+
+			return (media, matchedFull ? latestCdnImageBytes : null);
+		} finally {
+			await dispatcher.InvokeAsync(() => {
+				if (webView.CoreWebView2 == null) {
+					return;
+				}
+				if (navHandler != null) {
+					webView.CoreWebView2.NavigationCompleted -= navHandler;
+				}
+				if (received != null) {
+					webView.CoreWebView2.WebResourceResponseReceived -= received;
+				}
+			}).Task.ConfigureAwait(false);
+		}
+	}
+
+	private static async Task TryCaptureImageBytesAsync(
+		CoreWebView2WebResourceResponseReceivedEventArgs args,
+		string targetUrl,
+		TaskCompletionSource<byte[]?> tcs) {
+		try {
+			if (tcs.Task.IsCompleted || args.Response.StatusCode != 200) {
+				return;
+			}
+			string contentType = args.Response.Headers.Contains("Content-Type")
+				? args.Response.Headers.GetHeader("Content-Type")
+				: string.Empty;
+			if (!contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) {
+				return;
+			}
+			if (!string.Equals(args.Request.Uri, targetUrl, StringComparison.OrdinalIgnoreCase)
+				&& !IsTargetMediaRequest(args.Request.Uri, targetUrl)) {
+				return;
+			}
+
+			Stream? content = await args.Response.GetContentAsync().ConfigureAwait(false);
+			if (content == null) {
+				return;
+			}
+
+			await using (content)
+			using (MemoryStream ms = new()) {
+				await content.CopyToAsync(ms).ConfigureAwait(false);
+				byte[] bytes = ms.ToArray();
+				if (bytes.Length > 0) {
+					tcs.TrySetResult(bytes);
+				}
+			}
+		} catch (COMException) {
+		} catch (Exception ex) {
+			AppLogService.Instance?.For(nameof(FaWorkerWebViewHost)).Warn(ex, "Failed to capture image bytes from WebView2 response");
+		}
+	}
+
+	private static async Task CaptureLatestSubmissionImageAsync(
+		CoreWebView2WebResourceResponseReceivedEventArgs args,
+		Action<string, byte[]> onCaptured) {
+		try {
+			if (args.Response.StatusCode != 200) {
+				return;
+			}
+			string uri = args.Request.Uri;
+			if (!TryGetCdnFileName(uri, out _)) {
+				return;
+			}
+			string contentType = args.Response.Headers.Contains("Content-Type")
+				? args.Response.Headers.GetHeader("Content-Type")
+				: string.Empty;
+			if (!contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase)) {
+				return;
+			}
+
+			Stream? content = await args.Response.GetContentAsync().ConfigureAwait(false);
+			if (content == null) {
+				return;
+			}
+
+			await using (content)
+			using (MemoryStream ms = new()) {
+				await content.CopyToAsync(ms).ConfigureAwait(false);
+				byte[] bytes = ms.ToArray();
+				if (bytes.Length > 0) {
+					onCaptured(uri, bytes);
+				}
+			}
+		} catch {
+		}
 	}
 
 	private async Task<bool> ClickDownloadAnchorAsync(CancellationToken cancellationToken) {

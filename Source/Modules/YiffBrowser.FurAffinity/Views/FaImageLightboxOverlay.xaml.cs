@@ -25,8 +25,7 @@ public partial class FaImageLightboxOverlay : UserControl {
 	public async Task OpenAsync(
 		FaLightboxRequest request,
 		IFaDownloadIndexService indexService,
-		IFaWorkerHost? workerHost,
-		Func<string, CancellationToken, Task<byte[]?>>? fallbackBytesFetcher) {
+		IFaWorkerHost? workerHost) {
 		currentRequest = request;
 		currentBytes = null;
 		currentBitmap = null;
@@ -58,22 +57,27 @@ public partial class FaImageLightboxOverlay : UserControl {
 			byte[]? fetched = null;
 			string? mediaUrl = request.MediaUrl;
 
-			if (string.IsNullOrWhiteSpace(mediaUrl) && workerHost != null && !string.IsNullOrWhiteSpace(request.PageUrl)) {
-				bool navigated = await workerHost.NavigateAndWaitAsync(request.PageUrl, token);
-				if (navigated) {
-					FaMediaParseResult? parsed = await workerHost.ParseMediaAsync(token);
-					mediaUrl = parsed?.Url ?? parsed?.PreviewUrl;
+			if (!string.IsNullOrWhiteSpace(mediaUrl) && workerHost != null) {
+				fetched = await workerHost.FetchImageBytesAsync(mediaUrl, token);
+			}
+
+			if (fetched == null && workerHost != null && !string.IsNullOrWhiteSpace(request.PageUrl)) {
+				(FaMediaParseResult? parsed, byte[]? captured) = await workerHost.LoadSubmissionForPreviewAsync(request.PageUrl, token);
+				if (captured is { Length: > 0 }) {
+					fetched = captured;
+					mediaUrl = parsed?.Url ?? request.PageUrl;
+				} else if (parsed != null && !string.IsNullOrWhiteSpace(parsed.Url)) {
+					mediaUrl = parsed.Url;
+					fetched = await workerHost.FetchImageBytesAsync(mediaUrl, token);
+				} else if (parsed != null && !string.IsNullOrWhiteSpace(parsed.PreviewUrl)) {
+					mediaUrl = parsed.PreviewUrl;
+					fetched = await workerHost.FetchImageBytesAsync(mediaUrl, token);
 				}
 			}
 
-			if (!string.IsNullOrWhiteSpace(mediaUrl) && fallbackBytesFetcher != null) {
-				fetched = await fallbackBytesFetcher(mediaUrl, token);
-			}
-			if (fetched == null && !string.IsNullOrWhiteSpace(mediaUrl) && workerHost != null) {
-				fetched = await workerHost.FetchImageBytesAsync(mediaUrl, token);
-			}
-			if (fetched == null && !string.IsNullOrWhiteSpace(request.PreviewUrl) && fallbackBytesFetcher != null) {
-				fetched = await fallbackBytesFetcher(request.PreviewUrl, token);
+			if (fetched == null && workerHost != null && !string.IsNullOrWhiteSpace(request.PreviewUrl)) {
+				mediaUrl = request.PreviewUrl;
+				fetched = await workerHost.FetchImageBytesAsync(request.PreviewUrl, token);
 			}
 
 			if (token.IsCancellationRequested) {

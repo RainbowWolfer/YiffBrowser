@@ -17,6 +17,7 @@
 	d:DataContext="{d:DesignInstance Type=vms:FurAffinityMainViewModel}"
 	d:DesignHeight="760"
 	d:DesignWidth="1260"
+	Background="{DynamicResource RegionBrush}"
 	Focusable="True"
 	PreviewKeyDown="Root_PreviewKeyDown"
 	mc:Ignorable="d">
@@ -36,7 +37,7 @@
 				DockPanel.Dock="Bottom"
 				Height="24"
 				Padding="10,0"
-				Background="{DynamicResource RegionBrush}"
+				Background="{DynamicResource SecondaryRegionBrush}"
 				BorderBrush="{DynamicResource BorderBrush}"
 				BorderThickness="0,1,0,0">
 				<DockPanel>
@@ -61,6 +62,7 @@
 							<Run Text="{Binding IndexedCount, Mode=OneWay, StringFormat=N0}"/>
 						</TextBlock>
 						<TextBlock
+							Margin="0,0,18,0"
 							FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 							FontSize="12"
 							Foreground="{DynamicResource SecondaryTextBrush}"
@@ -72,16 +74,16 @@
 						<Ellipse Width="8" Height="8" Margin="0,0,6,0" VerticalAlignment="Center">
 							<Ellipse.Style>
 								<Style TargetType="Ellipse">
-									<Setter Property="Fill" Value="#16A34A"/>
+									<Setter Property="Fill" Value="{DynamicResource SuccessBrush}"/>
 									<Style.Triggers>
 										<DataTrigger Binding="{Binding WorkerState}" Value="{x:Static models:FaWorkerState.NeedsVerification}">
-											<Setter Property="Fill" Value="#D97706"/>
+											<Setter Property="Fill" Value="{DynamicResource WarningBrush}"/>
 										</DataTrigger>
 										<DataTrigger Binding="{Binding WorkerState}" Value="{x:Static models:FaWorkerState.Paused}">
-											<Setter Property="Fill" Value="#D97706"/>
+											<Setter Property="Fill" Value="{DynamicResource WarningBrush}"/>
 										</DataTrigger>
 										<DataTrigger Binding="{Binding WorkerState}" Value="{x:Static models:FaWorkerState.Error}">
-											<Setter Property="Fill" Value="#DC2626"/>
+											<Setter Property="Fill" Value="{DynamicResource DangerBrush}"/>
 										</DataTrigger>
 									</Style.Triggers>
 								</Style>
@@ -102,7 +104,7 @@
 				DockPanel.Dock="Left"
 				Width="42"
 				Padding="4"
-				Background="{DynamicResource RegionBrush}"
+				Background="{DynamicResource SecondaryRegionBrush}"
 				BorderBrush="{DynamicResource BorderBrush}"
 				BorderThickness="0,0,1,0">
 				<Grid>
@@ -125,7 +127,7 @@
 							</Button.Background>
 						</Button>
 
-						<Border Style="{StaticResource VerticalSeparator}"/>
+						<Border Height="1" Margin="4,2" Background="{DynamicResource BorderBrush}"/>
 
 						<Button
 							Width="32"
@@ -154,7 +156,7 @@
 							<icons:IconView FontSize="16" Icon="Image_Regular"/>
 						</Button>
 
-						<Border Style="{StaticResource VerticalSeparator}"/>
+						<Border Height="1" Margin="4,2" Background="{DynamicResource BorderBrush}"/>
 
 						<Button
 							Width="32"
@@ -213,15 +215,17 @@
 					DockPanel.Dock="Top"
 					Height="32"
 					Padding="4,4,4,0"
-					Background="{DynamicResource RegionBrush}"
+					Background="{DynamicResource SecondaryRegionBrush}"
 					BorderBrush="{DynamicResource BorderBrush}"
 					BorderThickness="0,0,0,1">
 					<DockPanel LastChildFill="True">
 						<Button
+							x:Name="NewTabButton"
 							Width="26"
 							Height="24"
-							Margin="4,0,0,4"
+							Margin="4,0,0,0"
 							Padding="0"
+							VerticalAlignment="Center"
 							Command="{Binding NewTabCommand}"
 							DockPanel.Dock="Right"
 							Style="{DynamicResource Button.Custom.Icon.Vertical}"
@@ -257,10 +261,10 @@
 													<Setter Property="BorderBrush" Value="Transparent"/>
 													<Style.Triggers>
 														<Trigger Property="IsMouseOver" Value="True">
-															<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+															<Setter Property="Background" Value="{DynamicResource ThirdlyRegionBrush}"/>
 														</Trigger>
 														<DataTrigger Binding="{Binding IsSelected}" Value="True">
-															<Setter Property="Background" Value="{DynamicResource BackgroundBrush}"/>
+															<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
 															<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
 														</DataTrigger>
 													</Style.Triggers>
@@ -299,7 +303,7 @@
 					DockPanel.Dock="Top"
 					Height="40"
 					Padding="6,0"
-					Background="{DynamicResource RegionBrush}"
+					Background="{DynamicResource SecondaryRegionBrush}"
 					BorderBrush="{DynamicResource BorderBrush}"
 					BorderThickness="0,0,0,1">
 					<DockPanel LastChildFill="True">
@@ -330,6 +334,18 @@
 						</StackPanel>
 
 						<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+							<Button
+								Height="28"
+								Margin="0,0,6,0"
+								Padding="10,0"
+								Command="{Binding PreviewActiveSubmissionCommand}"
+								FontSize="12"
+								Visibility="{Binding IsActiveTabSubmissionPage, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<StackPanel Orientation="Horizontal">
+									<icons:IconView Margin="0,0,4,0" FontSize="14" Icon="ZoomIn_Regular"/>
+									<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Toolbar_ViewOriginal}}" TextWrapping="NoWrap"/>
+								</StackPanel>
+							</Button>
 							<Button
 								Height="28"
 								Margin="0,0,6,0"
@@ -375,7 +391,7 @@
 						<Border
 							Height="28"
 							Padding="8,0"
-							Background="{DynamicResource SecondaryRegionBrush}"
+							Background="{DynamicResource ThirdlyRegionBrush}"
 							BorderBrush="{DynamicResource BorderBrush}"
 							BorderThickness="1"
 							CornerRadius="4"
@@ -387,7 +403,7 @@
 									VerticalAlignment="Center"
 									Margin="8,0,0,0"
 									Visibility="{Binding IsLoggedIn, Converter={StaticResource Boolean2VisibilityConverter}}">
-									<Ellipse Width="6" Height="6" Fill="#16A34A" Margin="0,0,4,0" VerticalAlignment="Center"/>
+									<Ellipse Width="6" Height="6" Fill="{DynamicResource SuccessBrush}" Margin="0,0,4,0" VerticalAlignment="Center"/>
 									<TextBlock
 										FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 										FontSize="12"
@@ -397,11 +413,14 @@
 								</StackPanel>
 								<TextBox
 									x:Name="AddressTextBox"
+									Padding="0"
 									Background="Transparent"
 									BorderThickness="0"
+									CaretBrush="{DynamicResource PrimaryTextBrush}"
 									FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 									FontSize="12"
 									Foreground="{DynamicResource PrimaryTextBrush}"
+									SelectionBrush="{DynamicResource PrimaryBrush}"
 									Text="{Binding AddressText, UpdateSourceTrigger=PropertyChanged}"
 									VerticalContentAlignment="Center">
 									<TextBox.InputBindings>
@@ -413,6 +432,36 @@
 					</DockPanel>
 				</Border>
 
+				<!-- 非模态 WebView2 错误提示条 -->
+				<Border
+					DockPanel.Dock="Top"
+					Padding="10,6"
+					Background="{DynamicResource ThirdlyRegionBrush}"
+					BorderBrush="{DynamicResource DangerBrush}"
+					BorderThickness="0,0,0,1"
+					Visibility="{Binding HasWebViewError, Converter={StaticResource Boolean2VisibilityConverter}}">
+					<DockPanel>
+						<Button
+							Width="22"
+							Height="22"
+							Padding="0"
+							Command="{Binding DismissWebViewErrorCommand}"
+							DockPanel.Dock="Right"
+							Style="{DynamicResource Button.Custom.Icon.Vertical}">
+							<icons:IconView FontSize="12" Icon="Dismiss_Regular"/>
+						</Button>
+						<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+							<icons:IconView Margin="0,0,6,0" FontSize="14" Foreground="{DynamicResource DangerBrush}" Icon="Warning_Regular"/>
+							<TextBlock
+								VerticalAlignment="Center"
+								FontSize="12"
+								Foreground="{DynamicResource DangerBrush}"
+								Text="{Binding WebViewErrorMessage, Mode=OneWay}"
+								TextTrimming="CharacterEllipsis"/>
+						</StackPanel>
+					</DockPanel>
+				</Border>
+
 				<!-- 中间工作区：持久化多标签 WebView2 + 右侧采集侧栏 -->
 				<Grid>
 					<Grid.ColumnDefinitions>
@@ -421,80 +470,78 @@
 						<ColumnDefinition x:Name="QueueColumn" Width="264"/>
 					</Grid.ColumnDefinitions>
 
-					<!-- WebView2 多标签宿主 + 常驻 1×1 隐藏 Worker 槽位 -->
-					<Grid Grid.Column="0">
+					<!-- WebView2 多标签宿主 + 单一常驻 Worker 容器（绝不跨容器重挂载） -->
+					<Grid Grid.Column="0" Background="{DynamicResource RegionBrush}">
 						<Grid x:Name="TabBrowserHost"/>
 
-						<!-- 始终拥有 HWND 的 1×1 后台 Worker 容器（避免 Collapsed 导致 EnsureCoreWebView2Async 挂起） -->
+						<!-- 单一常驻 Worker 容器：平时 1×1 置于底层（保持 HWND 不断开），诊断展开时原位拉伸至全区 -->
 						<Border
-							x:Name="HiddenWorkerSlot"
+							x:Name="WorkerWebViewContainer"
 							Width="1"
 							Height="1"
 							HorizontalAlignment="Left"
 							VerticalAlignment="Top"
-							Opacity="0.01"
+							Panel.ZIndex="-1"
+							Background="{DynamicResource RegionBrush}"
 							IsHitTestVisible="False">
 							<wv2:WebView2 x:Name="WorkerWebView"/>
+						</Border>
+
+						<!-- Worker 诊断模式顶栏 -->
+						<Border
+							x:Name="WorkerDiagnosticHeader"
+							Height="38"
+							Padding="12,0"
+							VerticalAlignment="Top"
+							Panel.ZIndex="21"
+							Background="{DynamicResource SecondaryRegionBrush}"
+							BorderBrush="{DynamicResource BorderBrush}"
+							BorderThickness="0,0,0,1"
+							Visibility="Collapsed">
+							<DockPanel>
+								<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+									<Button
+										Height="26"
+										Margin="0,0,6,0"
+										Padding="10,0"
+										Command="{Binding SkipWorkerItemCommand}"
+										FontSize="12">
+										<TextBlock Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Worker_SkipCurrent}}" TextWrapping="NoWrap"/>
+									</Button>
+									<Button
+										Height="26"
+										Margin="0,0,6,0"
+										Padding="10,0"
+										Command="{Binding ResumeFromDiagnosticCommand}"
+										FontSize="12"
+										Style="{DynamicResource ButtonPrimary}">
+										<TextBlock Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Worker_Resume}}" TextWrapping="NoWrap"/>
+									</Button>
+									<Button
+										Height="26"
+										Padding="10,0"
+										Command="{Binding CloseWorkerDiagnosticCommand}"
+										FontSize="12">
+										<TextBlock Text="{loc:Tr Key={x:Static str:LocKeys.Common_Close}}" TextWrapping="NoWrap"/>
+									</Button>
+								</StackPanel>
+								<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+									<icons:IconView Margin="0,0,6,0" FontSize="14" Foreground="{DynamicResource WarningBrush}" Icon="Warning_Regular"/>
+									<TextBlock
+										VerticalAlignment="Center"
+										FontSize="14"
+										FontWeight="SemiBold"
+										Foreground="{DynamicResource PrimaryTextBrush}"
+										Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Worker_DiagnosticTitle}}"/>
+								</StackPanel>
+							</DockPanel>
 						</Border>
 
 						<!-- 原生 ImageViewer 看图浮层 -->
 						<local:FaImageLightboxOverlay
 							x:Name="LightboxOverlay"
+							Panel.ZIndex="30"
 							Visibility="Collapsed"/>
-
-						<!-- Worker 过盾 / 诊断视图浮层 -->
-						<Border
-							x:Name="WorkerDiagnosticOverlay"
-							Background="{DynamicResource BackgroundBrush}"
-							Visibility="Collapsed">
-							<DockPanel>
-								<Border
-									DockPanel.Dock="Top"
-									Height="38"
-									Padding="12,0"
-									Background="{DynamicResource RegionBrush}"
-									BorderBrush="{DynamicResource BorderBrush}"
-									BorderThickness="0,0,0,1">
-									<DockPanel>
-										<StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-											<Button
-												Height="26"
-												Margin="0,0,6,0"
-												Padding="10,0"
-												Command="{Binding SkipWorkerItemCommand}"
-												FontSize="12">
-												<TextBlock Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Worker_SkipCurrent}}" TextWrapping="NoWrap"/>
-											</Button>
-											<Button
-												Height="26"
-												Margin="0,0,6,0"
-												Padding="10,0"
-												Command="{Binding ResumeFromDiagnosticCommand}"
-												FontSize="12"
-												Style="{DynamicResource ButtonPrimary}">
-												<TextBlock Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Worker_Resume}}" TextWrapping="NoWrap"/>
-											</Button>
-											<Button
-												Height="26"
-												Padding="10,0"
-												Command="{Binding CloseWorkerDiagnosticCommand}"
-												FontSize="12">
-												<TextBlock Text="{loc:Tr Key={x:Static str:LocKeys.Common_Close}}" TextWrapping="NoWrap"/>
-											</Button>
-										</StackPanel>
-										<StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-											<icons:IconView Margin="0,0,6,0" FontSize="14" Foreground="#D97706" Icon="Warning_Regular"/>
-											<TextBlock
-												VerticalAlignment="Center"
-												FontSize="14"
-												FontWeight="SemiBold"
-												Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Worker_DiagnosticTitle}}"/>
-										</StackPanel>
-									</DockPanel>
-								</Border>
-								<Grid x:Name="DiagnosticWorkerHost"/>
-							</DockPanel>
-						</Border>
 					</Grid>
 
 					<GridSplitter
@@ -582,6 +629,7 @@
 		<!-- 抓取选项 ButtonPopup -->
 		<wpf:ButtonPopup
 			x:Name="FaOptionsPopup"
+			HorizontalOffset="-160"
 			Placement="Bottom"
 			SourceButton="{Binding ElementName=FaOptionsButton}"
 			StaysOpen="False"

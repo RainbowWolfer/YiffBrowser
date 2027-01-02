@@ -11,8 +11,8 @@
 	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
 	xmlns:vms="clr-namespace:YiffBrowser.FurAffinity.ViewModels"
 	d:DataContext="{d:DesignInstance Type=vms:FaSettingsDialogViewModel}"
-	MinWidth="540"
-	MaxWidth="640"
+	MinWidth="660"
+	MaxWidth="760"
 	mc:Ignorable="d">
 	<StackPanel Margin="4">
 		<Grid Margin="0,0,0,10">
@@ -128,7 +128,7 @@
 					VerticalAlignment="Center"
 					FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 					FontSize="12"
-					Text="{Binding PathPreview, Mode=OneWay}"
+					Text="{Binding DisplayPathPreview, Mode=OneWay}"
 					TextTrimming="CharacterEllipsis"
 					ToolTip="{Binding PathPreview, Mode=OneWay}"/>
 			</Border>
@@ -223,9 +223,10 @@
 		<TextBlock
 			Margin="0,6,0,0"
 			FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
-			FontSize="10"
+			FontSize="12"
 			Foreground="{DynamicResource SecondaryTextBrush}"
 			Text="{Binding IndexLocationText, Mode=OneWay}"
-			TextTrimming="CharacterEllipsis"/>
+			TextTrimming="CharacterEllipsis"
+			ToolTip="{Binding IndexLocationText, Mode=OneWay}"/>
 	</StackPanel>
 </UserControl>
