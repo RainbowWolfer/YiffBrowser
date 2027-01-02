@@ -62,6 +62,9 @@ public class AppFolderConfig : FolderConfig, IFolderConfig {
 	public string DownloadsFilePath => Path.Combine(DataFolder, "Downloads.json");
 	public string TrafficStatsFilePath => Path.Combine(DataFolder, "TrafficStats.json");
 	public string E621ProfileFilePath => Path.Combine(DataFolder, "E621Profile.json");
+	public string FurAffinityProfileFilePath => Path.Combine(DataFolder, "FurAffinityProfile.json");
+	public string FurAffinitySettingsFilePath => Path.Combine(DataFolder, "FurAffinitySettings.json");
+	public string FurAffinityWebView2DataFolder => EnsureDirectory(Path.Combine(DataFolder, "WebView2", "FurAffinity"));
 	public string AppDatabaseFilePath => Path.Combine(DataFolder, "AppData.db");
 
 	public override void Initialize() {

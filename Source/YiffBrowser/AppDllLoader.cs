@@ -18,6 +18,7 @@ internal sealed class AppDllLoader : DllLoader {
 		"YiffBrowser",
 		"YiffBrowser.BaseFramework",
 		"YiffBrowser.E621",
+		"YiffBrowser.FurAffinity",
 	};
 
 	private static readonly Type[] AllowedMarkers = [

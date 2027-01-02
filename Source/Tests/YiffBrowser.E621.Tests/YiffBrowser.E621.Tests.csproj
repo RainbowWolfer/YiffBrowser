@@ -16,6 +16,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\Modules\YiffBrowser.E621\YiffBrowser.E621.csproj" />
+		<ProjectReference Include="..\..\Modules\YiffBrowser.FurAffinity\YiffBrowser.FurAffinity.csproj" />
 		<ProjectReference Include="..\..\YiffBrowser.BaseFramework\YiffBrowser.BaseFramework.csproj" />
 	</ItemGroup>
 

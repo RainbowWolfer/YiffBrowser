@@ -1699,6 +1699,12 @@ internal partial class E621MainViewModel(
 		ViewParameter?.ModuleNavigationActions?.ShowModule?.Invoke(module);
 	});
 
+	private DelegateCommand<string>? showSiteModuleCommand;
+	public ICommand ShowSiteModuleCommand => showSiteModuleCommand ??= new DelegateCommand<string>(moduleId => {
+		SitePopupService.Object.Hide();
+		ViewParameter?.ModuleNavigationActions?.ShowSiteModule?.Invoke(moduleId);
+	});
+
 
 
 	internal void OpenShortcutsSettings() {

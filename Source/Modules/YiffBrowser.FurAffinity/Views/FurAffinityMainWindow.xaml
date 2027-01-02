@@ -1,0 +1,20 @@
+<bf:WindowBase
+	x:Class="YiffBrowser.FurAffinity.Views.FurAffinityMainWindow"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:bf="YiffBrowser.BaseFramework"
+	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	d:Title="FurAffinity"
+	Style="{StaticResource WindowBaseStyle}"
+	Width="1270"
+	Height="800"
+	MinWidth="760"
+	MinHeight="500"
+	ResizeMode="CanResizeWithGrip"
+	WindowStartupLocation="CenterScreen"
+	mc:Ignorable="d">
+	<bf:WindowContent>
+		<Border x:Name="Root"/>
+	</bf:WindowContent>
+</bf:WindowBase>

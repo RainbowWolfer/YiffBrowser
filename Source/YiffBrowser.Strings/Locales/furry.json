@@ -415,5 +415,18 @@
 				"Confetti": "Sparkles! *wag*"
 			}
 		}
+	},
+	"FurAffinity": {
+		"Queue": {
+			"Title": "Hoard Queue"
+		},
+		"Worker": {
+			"Idle": "Napping",
+			"Pause": "Hold Paws",
+			"Resume": "Keep Sniffing"
+		},
+		"Settings": {
+			"ScanComplete": "Sniffed {count} new shiny file(s)!"
+		}
 	}
 }

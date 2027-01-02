@@ -545,6 +545,34 @@
 						</DockPanel>
 					</Button>
 
+					<Border Height="1" Margin="4,2" Background="{DynamicResource BorderBrush}"/>
+
+					<Button
+						Style="{StaticResource ButtonDynamicStyle}"
+						Height="40"
+						Padding="6,4"
+						HorizontalAlignment="Stretch"
+						Command="{Binding ShowSiteModuleCommand}"
+						CommandParameter="FurAffinity">
+						<wpf:SpacingStackPanel Style="{StaticResource CustomHorizontalPanel3}">
+							<Border
+								Width="32"
+								Height="32"
+								CornerRadius="4"
+								RenderOptions.BitmapScalingMode="HighQuality">
+								<Border.Background>
+									<ImageBrush ImageSource="pack://application:,,,/YiffBrowser.Resources;component/Icons/Sites/Furaffinity.png" Stretch="Uniform"/>
+								</Border.Background>
+							</Border>
+							<TextBlock
+								FontSize="16"
+								FontWeight="Bold"
+								Foreground="#E59A24"
+								Text="FurAffinity"
+								TextWrapping="NoWrap"/>
+						</wpf:SpacingStackPanel>
+					</Button>
+
 				</wpf:SpacingStackPanel>
 			</Border>
 		</wpf:ButtonPopup>

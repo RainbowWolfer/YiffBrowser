@@ -1,6 +1,7 @@
 <Solution>
 	<Folder Name="/Source/Modules/">
 		<Project Path="Source/Modules/YiffBrowser.E621/YiffBrowser.E621.csproj" />
+		<Project Path="Source/Modules/YiffBrowser.FurAffinity/YiffBrowser.FurAffinity.csproj" />
 	</Folder>
 	<Folder Name="/Source/Tests/">
 		<Project Path="Source/Tests/YiffBrowser.E621.Tests/YiffBrowser.E621.Tests.csproj" />

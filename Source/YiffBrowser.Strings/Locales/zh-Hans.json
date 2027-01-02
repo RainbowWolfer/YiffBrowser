@@ -201,6 +201,16 @@
 			"Floofgens": "Floofgens",
 			"BlepArt": "Blep.art"
 		},
+		"FaArchiveLayout": {
+			"ArtistAndSection": "按画师 + 分区两级目录 ({artist}\\{Gallery|Scraps|Folder})",
+			"ArtistOnly": "按画师目录 ({artist})",
+			"Flat": "单层扁平目录"
+		},
+		"FaFileNameFormat": {
+			"IdAndOriginal": "{id}_{orig_filename}.{ext}",
+			"OriginalOnly": "{orig_filename}.{ext}",
+			"IdOnly": "{id}.{ext}"
+		},
 		"PostTabKind": {
 			"Search": "搜索",
 			"Pool": "图集 (Pool)",
@@ -2286,5 +2296,79 @@
 			"ErrorNoSections": "该设置包不包含任何可导入的模块。"
 		},
 		"SaveError": "保存设置失败"
+	},
+	"FurAffinity": {
+		"Rail": {
+			"Home": "首页",
+			"Browse": "浏览",
+			"MyGallery": "我的画廊",
+			"QueuePanel": "采集队列",
+			"OpenFolder": "打开 FA 下载目录",
+			"FaSettings": "FurAffinity 设置"
+		},
+		"Tab": {
+			"New": "新建标签页 (Ctrl+T)"
+		},
+		"Toolbar": {
+			"ScrapeSection": "抓取当前分区",
+			"ScrapePage": "仅抓本页",
+			"Options": "选项"
+		},
+		"Options": {
+			"IncludeScraps": "同时排入 Scraps 分区",
+			"FollowNextPages": "自动翻页至分区末尾",
+			"SkipIndexed": "跳过索引已存作品"
+		},
+		"Queue": {
+			"Title": "采集与后台队列",
+			"Collapse": "收起队列侧栏",
+			"PageTotal": "本页",
+			"PagePending": "未下",
+			"PageSaved": "已存"
+		},
+		"Worker": {
+			"Idle": "空闲",
+			"Pause": "暂停",
+			"Resume": "继续",
+			"SkipCurrent": "跳过当前",
+			"Diagnostic": "诊断视图",
+			"DiagnosticTitle": "后台 Worker 诊断视图",
+			"BackgroundBadge": "Worker 1×1"
+		},
+		"Status": {
+			"Idle": "就绪",
+			"Running": "后台抓取中",
+			"Paused": "已暂停",
+			"NeedsVerification": "等待站点验证",
+			"Error": "Worker 异常",
+			"IndexedPrefix": "索引："
+		},
+		"Lightbox": {
+			"CopyImage": "复制原图",
+			"Save": "入队保存",
+			"OpenPost": "打开原帖",
+			"Loading": "正在加载原图…",
+			"LoadFailed": "无法加载图片预览。",
+			"Copied": "已复制图片到剪贴板。"
+		},
+		"Settings": {
+			"Title": "FurAffinity 设置",
+			"DownloadFolder": "FA 下载目录",
+			"Browse": "浏览…",
+			"ScanExisting": "扫描入库",
+			"Scanning": "正在扫描目录…",
+			"ScanComplete": "已索引 {count} 个新文件。",
+			"ArchiveLayout": "归档子目录",
+			"FileNameFormat": "文件命名",
+			"PathPreview": "路径预览",
+			"Throttling": "抓取节流",
+			"ItemDelayMs": "间隔 (ms)",
+			"MaxPages": "翻页上限",
+			"SkipIndexed": "跳过索引已存作品",
+			"OverwriteExisting": "覆盖同名文件",
+			"SyncTheme": "跟随软件主题注入柔和暗色",
+			"ClearCache": "清理缓存",
+			"CacheCleared": "已清理浏览器缓存。"
+		}
 	}
 }

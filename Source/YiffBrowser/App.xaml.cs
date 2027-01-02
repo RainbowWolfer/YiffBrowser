@@ -15,22 +15,26 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 using YiffBrowser.BaseFramework;
+using YiffBrowser.BaseFramework.Controls;
+using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Helpers;
 using YiffBrowser.BaseFramework.Interfaces;
 using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.BaseFramework.Logging;
+using YiffBrowser.BaseFramework.Modules;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.BaseFramework.ViewModelServices;
 using YiffBrowser.E621.Enums;
 using YiffBrowser.E621.Parameters;
 using YiffBrowser.E621.Services;
 using YiffBrowser.E621.Views;
+using YiffBrowser.FurAffinity.Views;
 using YiffBrowser.Services;
 using YiffBrowser.Strings;
 
 namespace YiffBrowser;
 
-public partial class App : ApplicationBase {
+public partial class App : ApplicationBase, ISiteModuleNavigation {
 	public static App Instance { get => field!; private set; }
 
 	private static readonly Stopwatch startupStopWatch = Stopwatch.StartNew();
@@ -49,7 +53,7 @@ public partial class App : ApplicationBase {
 
 	protected override bool EnablePipeServerStream => false;
 
-	private readonly Dictionary<ModuleType, E621MainWindow> moduleWindows = [];
+	private readonly Dictionary<string, WindowBase> moduleWindows = new(StringComparer.OrdinalIgnoreCase);
 
 	private AppLogService AppLog { get; }
 	private AppSettingsService AppSettingsService { get; }
@@ -173,6 +177,7 @@ public partial class App : ApplicationBase {
 			if (Dispatcher.CheckAccess()) {
 				CaptureAllWindowStates();
 			}
+			SessionFlushRegistry.FlushAll();
 			E621SessionFlush.FlushAll();
 			AppProfileService.FlushSave();
 		} catch (Exception ex) {
@@ -216,7 +221,15 @@ public partial class App : ApplicationBase {
 	protected override void AfterLoadingModules() {
 		base.AfterLoadingModules();
 
-		moduleNavigationActions = new ModuleNavigationActions(ShowModule);
+		moduleNavigationActions = new ModuleNavigationActions(ShowModule, ShowSiteModule);
+
+		IoC.EventAggregator.GetEvent<AppSettingsChangedEvent>().Subscribe(args => {
+			if (Dispatcher.CheckAccess()) {
+				SiteWindowTaskbarCoordinator.ApplyAll(args.Model.SeparateTaskbarIcons);
+			} else {
+				_ = Dispatcher.BeginInvoke(() => SiteWindowTaskbarCoordinator.ApplyAll(args.Model.SeparateTaskbarIcons));
+			}
+		});
 
 		SystemTrayIconService.Initialize();
 		if (AppSettingsService.Model.EnableTrayIcon) {
@@ -235,15 +248,20 @@ public partial class App : ApplicationBase {
 
 	protected override void ShowFatalDialog(Exception exception) => MessageBox.Show(exception.ToString(), "Fatal Error");
 
-	private void ShowModule(ModuleType type) {
-		if (type.IsRetired()) {
+	public void ShowModule(string moduleId) => ShowSiteModule(moduleId);
+
+	private void ShowModule(ModuleType type) => ShowSiteModule(type.ToString());
+
+	private void ShowSiteModule(string moduleId) {
+		if (SiteModuleIds.IsRetired(moduleId)) {
 			return;
 		}
 
-		bool alreadyCreated = GetCreatedWindow(type) != null;
-		E621MainWindow window = EnsureWindow(type);
+		string normalizedId = SiteModuleIds.Normalize(moduleId);
+		bool alreadyCreated = GetCreatedWindow(normalizedId) != null;
+		WindowBase window = EnsureWindow(normalizedId);
 		if (!alreadyCreated) {
-			ModuleWindowState? savedState = FindSavedWindowState(type);
+			ModuleWindowState? savedState = FindSavedWindowState(normalizedId);
 			if (savedState != null) {
 				bool previousRestoring = isRestoringWindows;
 				isRestoringWindows = true;
@@ -262,37 +280,48 @@ public partial class App : ApplicationBase {
 		window.ActivateWindow();
 	}
 
-	private ModuleWindowState? FindSavedWindowState(ModuleType type) =>
+	private ModuleWindowState? FindSavedWindowState(string moduleId) =>
 		AppProfileService.Model.Windows.LastOrDefault(w =>
-			string.Equals(w.Module, type.ToString(), StringComparison.OrdinalIgnoreCase));
+			string.Equals(w.Module, moduleId, StringComparison.OrdinalIgnoreCase));
 
-	private IEnumerable<E621MainWindow> EnumerateCreatedWindows() => moduleWindows.Values;
+	private IEnumerable<WindowBase> EnumerateCreatedWindows() => moduleWindows.Values;
 
-	private E621MainWindow? GetCreatedWindow(ModuleType type) => moduleWindows.TryGetValue(type, out E621MainWindow? window) ? window : null;
+	private WindowBase? GetCreatedWindow(string moduleId) =>
+		moduleWindows.TryGetValue(moduleId, out WindowBase? window) ? window : null;
 
-	private void SetCreatedWindow(ModuleType type, E621MainWindow window) => moduleWindows[type] = window;
+	private void SetCreatedWindow(string moduleId, WindowBase window) => moduleWindows[moduleId] = window;
 
-	private E621MainWindow EnsureWindow(ModuleType type) {
-		E621MainWindow? existing = GetCreatedWindow(type);
+	private static string GetWindowModuleId(WindowBase window) =>
+		window is IMainModuleWindow moduleWindow ? moduleWindow.ModuleId : SiteModuleIds.E621;
+
+	private WindowBase EnsureWindow(string moduleId) {
+		string normalizedId = SiteModuleIds.Normalize(moduleId);
+		WindowBase? existing = GetCreatedWindow(normalizedId);
 		if (existing != null) {
 			return existing;
 		}
 
-		moduleNavigationActions ??= new ModuleNavigationActions(ShowModule);
+		moduleNavigationActions ??= new ModuleNavigationActions(ShowModule, ShowSiteModule);
 
-		E621MainWindow window = new(new ViewParameter {
-			ModuleType = type,
-			ModuleNavigationActions = moduleNavigationActions,
-		});
+		WindowBase window;
+		if (string.Equals(normalizedId, SiteModuleIds.FurAffinity, StringComparison.OrdinalIgnoreCase)) {
+			window = new FurAffinityMainWindow(this);
+		} else {
+			ModuleType e621Type = TryParseModule(normalizedId, out ModuleType parsed) ? parsed : ModuleType.E621;
+			window = new E621MainWindow(new ViewParameter {
+				ModuleType = e621Type,
+				ModuleNavigationActions = moduleNavigationActions,
+			});
+		}
 
-		SetCreatedWindow(type, window);
+		SetCreatedWindow(normalizedId, window);
 		window.Closing += Window_Closing;
 		HookWindowStateEvents(window);
-		AppLog.For<App>().Info("Opened {Module} window", type);
+		AppLog.For<App>().Info("Opened {Module} window", normalizedId);
 		return window;
 	}
 
-	private void HookWindowStateEvents(E621MainWindow window) {
+	private void HookWindowStateEvents(WindowBase window) {
 		window.LocationChanged += (_, _) => ScheduleCaptureWindowStates();
 		window.SizeChanged += (_, _) => ScheduleCaptureWindowStates();
 		window.StateChanged += (_, _) => ScheduleCaptureWindowStates();
@@ -303,11 +332,11 @@ public partial class App : ApplicationBase {
 	}
 
 	private void Window_Activated(object? sender, EventArgs e) {
-		if (isRestoringWindows || sender is not E621MainWindow mainWindow) {
+		if (isRestoringWindows || sender is not WindowBase mainWindow) {
 			return;
 		}
 
-		AppProfileService.Model.LastFocusedModule = mainWindow.ModuleType.ToString();
+		AppProfileService.Model.LastFocusedModule = GetWindowModuleId(mainWindow);
 		MainWindow = mainWindow;
 		ScheduleCaptureWindowStates();
 	}
@@ -330,14 +359,15 @@ public partial class App : ApplicationBase {
 			.GroupBy(w => w.Module, StringComparer.OrdinalIgnoreCase)
 			.ToDictionary(g => g.Key, g => g.Last(), StringComparer.OrdinalIgnoreCase);
 
-		foreach (E621MainWindow window in EnumerateCreatedWindows()) {
-			states[window.ModuleType.ToString()] = CaptureWindowState(window);
+		foreach (WindowBase window in EnumerateCreatedWindows()) {
+			string moduleId = GetWindowModuleId(window);
+			states[moduleId] = CaptureWindowState(window, moduleId);
 		}
 
 		AppProfileService.Model.Windows = [.. states.Values];
 	}
 
-	private static ModuleWindowState CaptureWindowState(E621MainWindow window) {
+	private static ModuleWindowState CaptureWindowState(WindowBase window, string moduleId) {
 		Rect normalBounds = window.GetPersistedNormalBounds();
 		WindowState persistedState = window.GetPersistedWindowState();
 		double left = double.IsFinite(normalBounds.Left) ? normalBounds.Left : 0;
@@ -346,7 +376,7 @@ public partial class App : ApplicationBase {
 		double height = normalBounds.Height > 0 ? normalBounds.Height : 800;
 
 		return new ModuleWindowState {
-			Module = window.ModuleType.ToString(),
+			Module = moduleId,
 			IsOpen = window.Visibility == Visibility.Visible,
 			Left = left,
 			Top = top,
@@ -371,17 +401,17 @@ public partial class App : ApplicationBase {
 				.ToDictionary(g => g.Key, g => g.Last(), StringComparer.OrdinalIgnoreCase);
 
 			string? lastFocused = AppProfileService.Model.LastFocusedModule;
-			List<ModuleType> orderedModules = [.. ModuleTypeExtensions.ActiveModules
-				.OrderByDescending(t => lastFocused.IsNotBlank() && string.Equals(t.ToString(), lastFocused, StringComparison.OrdinalIgnoreCase) ? 1 : 0)];
+			List<string> orderedModules = [.. SiteModuleIds.ActiveModuleIds
+				.OrderByDescending(id => lastFocused.IsNotBlank() && string.Equals(id, lastFocused, StringComparison.OrdinalIgnoreCase) ? 1 : 0)];
 
-			List<E621MainWindow> openWindows = [];
+			List<WindowBase> openWindows = [];
 			for (int i = 0; i < orderedModules.Count; i++) {
-				ModuleType type = orderedModules[i];
-				if (!savedByModule.TryGetValue(type.ToString(), out ModuleWindowState? state) || !state.IsOpen) {
+				string moduleId = orderedModules[i];
+				if (!savedByModule.TryGetValue(moduleId, out ModuleWindowState? state) || !state.IsOpen) {
 					continue;
 				}
 
-				E621MainWindow window = EnsureWindow(type);
+				WindowBase window = EnsureWindow(moduleId);
 				ApplyWindowGeometry(window, state);
 				bool isPrimaryFocusCandidate = openWindows.Count == 0;
 				if (!isPrimaryFocusCandidate) {
@@ -395,10 +425,10 @@ public partial class App : ApplicationBase {
 				openWindows.Add(window);
 			}
 
-			E621MainWindow? focusWindow = null;
+			WindowBase? focusWindow = null;
 			if (lastFocused.IsNotBlank()) {
 				focusWindow = openWindows.FirstOrDefault(w =>
-					string.Equals(w.ModuleType.ToString(), lastFocused, StringComparison.OrdinalIgnoreCase));
+					string.Equals(GetWindowModuleId(w), lastFocused, StringComparison.OrdinalIgnoreCase));
 			}
 
 			if (focusWindow == null && openWindows.Count > 0) {
@@ -406,12 +436,12 @@ public partial class App : ApplicationBase {
 			}
 
 			if (focusWindow == null) {
-				ModuleType fallbackType = TryParseModule(lastFocused, out ModuleType parsed)
-					? parsed
-					: ModuleType.E621;
-				E621MainWindow fallback = EnsureWindow(fallbackType);
+				string fallbackId = SiteModuleIds.IsKnownActive(lastFocused)
+					? SiteModuleIds.Normalize(lastFocused)
+					: SiteModuleIds.E621;
+				WindowBase fallback = EnsureWindow(fallbackId);
 				ModuleWindowState? fallbackState = null;
-				if (savedByModule.TryGetValue(fallback.ModuleType.ToString(), out ModuleWindowState? state)) {
+				if (savedByModule.TryGetValue(fallbackId, out ModuleWindowState? state)) {
 					fallbackState = state;
 					ApplyWindowGeometry(fallback, state);
 				}
@@ -429,7 +459,7 @@ public partial class App : ApplicationBase {
 				}
 			}
 
-			AppProfileService.Model.LastFocusedModule = focusWindow.ModuleType.ToString();
+			AppProfileService.Model.LastFocusedModule = GetWindowModuleId(focusWindow);
 			MainWindow = focusWindow;
 		} finally {
 			isRestoringWindows = false;
@@ -445,7 +475,7 @@ public partial class App : ApplicationBase {
 		return false;
 	}
 
-	private static void ApplyWindowGeometry(E621MainWindow window, ModuleWindowState state) {
+	private static void ApplyWindowGeometry(WindowBase window, ModuleWindowState state) {
 		window.WindowStartupLocation = WindowStartupLocation.Manual;
 
 		double left = state.RestoreWidth > 0 ? state.RestoreLeft : state.Left;
@@ -466,7 +496,7 @@ public partial class App : ApplicationBase {
 			? WindowState.Maximized
 			: WindowState.Normal;
 
-	private static void ApplyWindowState(E621MainWindow window, ModuleWindowState state) {
+	private static void ApplyWindowState(WindowBase window, ModuleWindowState state) {
 		window.WindowState = ParsePersistedWindowState(state.WindowState);
 		if (state.IsFullScreen || state.IsImmersiveFullScreen) {
 			window.SetFullScreenMode(fullScreen: true, immersive: state.IsImmersiveFullScreen);
@@ -511,7 +541,7 @@ public partial class App : ApplicationBase {
 	protected override CultureInfo? GetCultureInfo() => null;
 
 	protected override Window? GetMainWindow() =>
-		GetCreatedWindow(ModuleType.E621) ?? moduleWindows.Values.FirstOrDefault();
+		GetCreatedWindow(SiteModuleIds.E621) ?? moduleWindows.Values.FirstOrDefault();
 
 	protected override AppManager GetAppManager() => new AppManagerEx();
 

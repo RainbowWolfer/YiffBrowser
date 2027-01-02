@@ -201,6 +201,16 @@
 			"Floofgens": "Floofgens",
 			"BlepArt": "Blep.art"
 		},
+		"FaArchiveLayout": {
+			"ArtistAndSection": "Artist / Section ({artist}\\{Gallery|Scraps|Folder})",
+			"ArtistOnly": "Artist folder ({artist})",
+			"Flat": "Flat folder"
+		},
+		"FaFileNameFormat": {
+			"IdAndOriginal": "{id}_{orig_filename}.{ext}",
+			"OriginalOnly": "{orig_filename}.{ext}",
+			"IdOnly": "{id}.{ext}"
+		},
 		"PostTabKind": {
 			"Search": "Search",
 			"Pool": "Pool",
@@ -2286,5 +2296,79 @@
 			"ErrorNoSections": "This settings package contains no importable sections."
 		},
 		"SaveError": "Saving settings error"
+	},
+	"FurAffinity": {
+		"Rail": {
+			"Home": "Home",
+			"Browse": "Browse",
+			"MyGallery": "My Gallery",
+			"QueuePanel": "Download Queue",
+			"OpenFolder": "Open FA Downloads Folder",
+			"FaSettings": "FurAffinity Settings"
+		},
+		"Tab": {
+			"New": "New tab (Ctrl+T)"
+		},
+		"Toolbar": {
+			"ScrapeSection": "Queue Section",
+			"ScrapePage": "Queue Page",
+			"Options": "Options"
+		},
+		"Options": {
+			"IncludeScraps": "Also queue Scraps section",
+			"FollowNextPages": "Follow next pages automatically",
+			"SkipIndexed": "Skip indexed submissions"
+		},
+		"Queue": {
+			"Title": "Queue & Collector",
+			"Collapse": "Collapse queue panel",
+			"PageTotal": "Page",
+			"PagePending": "Pending",
+			"PageSaved": "Saved"
+		},
+		"Worker": {
+			"Idle": "Idle",
+			"Pause": "Pause",
+			"Resume": "Resume",
+			"SkipCurrent": "Skip current",
+			"Diagnostic": "Worker View",
+			"DiagnosticTitle": "Background Worker Diagnostic",
+			"BackgroundBadge": "Worker 1×1"
+		},
+		"Status": {
+			"Idle": "Ready",
+			"Running": "Collecting",
+			"Paused": "Paused",
+			"NeedsVerification": "Verification required",
+			"Error": "Worker error",
+			"IndexedPrefix": "Index:"
+		},
+		"Lightbox": {
+			"CopyImage": "Copy Image",
+			"Save": "Queue Save",
+			"OpenPost": "Open Post",
+			"Loading": "Loading image...",
+			"LoadFailed": "Could not load image preview.",
+			"Copied": "Image copied to clipboard."
+		},
+		"Settings": {
+			"Title": "FurAffinity Settings",
+			"DownloadFolder": "Download folder",
+			"Browse": "Browse...",
+			"ScanExisting": "Scan Folder",
+			"Scanning": "Scanning folder...",
+			"ScanComplete": "Indexed {count} new file(s).",
+			"ArchiveLayout": "Folder layout",
+			"FileNameFormat": "File naming",
+			"PathPreview": "Path preview",
+			"Throttling": "Throttling",
+			"ItemDelayMs": "Delay (ms)",
+			"MaxPages": "Max pages",
+			"SkipIndexed": "Skip submissions already in index",
+			"OverwriteExisting": "Overwrite existing files",
+			"SyncTheme": "Match dark page tint to app theme",
+			"ClearCache": "Clear Cache",
+			"CacheCleared": "Browser cache cleared."
+		}
 	}
 }
