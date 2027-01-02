@@ -9,7 +9,6 @@ public static class ProjectDependencies {
 	public static readonly DependencyDescriptor[] AllDependencies = [.. new DependencyDescriptor[]{
 		new("Flyleaf.FFmpeg.ABI", "9.1.0", "https://github.com/SuRGeoNix/Flyleaf"),
 		new("FlyleafLib", "3.12.3", "https://github.com/SuRGeoNix/Flyleaf"),
-		new("HandyControls", "3.7.0", "https://github.com/ghost1372/HandyControls"),
 		new("LiteDB", "5.0.21", "https://github.com/mbdavid/LiteDB"),
 		new("Mapster", "7.4.0", "https://github.com/MapsterMapper/Mapster"),
 		new("NLog", "6.2.2", "https://nlog-project.org/"),

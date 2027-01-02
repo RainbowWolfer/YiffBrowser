@@ -171,17 +171,16 @@ public sealed class MasonryVirtualizationTests {
 			const string listTemplateXaml = """
 				<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 				                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-				                 xmlns:hc="https://handyorg.github.io/handycontrol"
 				                 xmlns:bf="clr-namespace:YiffBrowser.BaseFramework.Controls;assembly=YiffBrowser.BaseFramework"
 				                 TargetType="{x:Type bf:VariableSizedWrapGridView}">
-					<hc:ScrollViewer Name="PART_ScrollViewer"
-					                 CanContentScroll="False"
-					                 HorizontalScrollBarVisibility="Disabled"
-					                 VerticalScrollBarVisibility="Auto">
+					<ScrollViewer Name="PART_ScrollViewer"
+					              CanContentScroll="False"
+					              HorizontalScrollBarVisibility="Disabled"
+					              VerticalScrollBarVisibility="Auto">
 						<StackPanel>
 							<ItemsPresenter/>
 						</StackPanel>
-					</hc:ScrollViewer>
+					</ScrollViewer>
 				</ControlTemplate>
 				""";
 

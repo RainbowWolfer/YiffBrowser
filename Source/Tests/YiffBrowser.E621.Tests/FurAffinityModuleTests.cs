@@ -510,7 +510,7 @@ public sealed class FurAffinityModuleTests {
 	}
 
 	private sealed class StubThemeManager : IThemeManager {
-		public event HandyControl.Themes.TypedEventHandler<IThemeManager, ThemeChangedEventArgs>? ThemeChanged;
+		public event RW.Common.TypedEventHandler<IThemeManager, ThemeChangedEventArgs>? ThemeChanged;
 		public bool IsDarkTheme() => true;
 		public void ToggleTheme() => ThemeChanged?.Invoke(this, new ThemeChangedEventArgs(true));
 		public void ApplyTheme(AppThemeMode mode, bool persist) { }

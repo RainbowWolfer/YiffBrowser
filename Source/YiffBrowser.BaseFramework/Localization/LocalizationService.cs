@@ -1,4 +1,3 @@
-using HandyControl.Tools;
 using RW.Base.WPF.Events;
 using RW.Base.WPF.Interfaces;
 using System.Collections.Concurrent;
@@ -371,7 +370,7 @@ public sealed class LocalizationService : ILocalizationService, IAppInitialize {
 		if (isGlobal) {
 			// Only update DefaultThreadCurrentUICulture so numeric/protocol formatting stays safe.
 			CultureInfo.DefaultThreadCurrentUICulture = uiCulture;
-			SyncHandyControlAndWindows(isChinese);
+			SyncWindowLanguages();
 		}
 
 		if (persist && appSettingsService != null) {
@@ -425,13 +424,7 @@ public sealed class LocalizationService : ILocalizationService, IAppInitialize {
 			: FurryTextTransformer.Transform(key, english);
 	}
 
-	private void SyncHandyControlAndWindows(bool isChinese) {
-		try {
-			ConfigHelper.Instance.SetLang(isChinese ? "zh-cn" : "en");
-		} catch {
-			// Safe to ignore when running headless unit tests without HandyControl initialized.
-		}
-
+	private void SyncWindowLanguages() {
 		Application? app = Application.Current;
 		if (app == null) {
 			return;

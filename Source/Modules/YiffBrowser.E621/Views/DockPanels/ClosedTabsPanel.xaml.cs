@@ -1,5 +1,4 @@
 using DevExpress.Mvvm;
-using HandyControl.Tools.Extension;
 using RW.Common.WPF.Helpers;
 using RW.Icons;
 using System.Collections.ObjectModel;
@@ -141,7 +140,9 @@ internal class ClosedTabsPanelViewModel : DockPanelViewModelBase<ClosedTabsPanel
 		}
 
 		RecordList.Clear();
-		RecordList.AddRange(allRows.Skip((page - 1) * PageSize).Take(PageSize));
+		foreach (ClosedTabGridRow row in allRows.Skip((page - 1) * PageSize).Take(PageSize)) {
+			RecordList.Add(row);
+		}
 		RaisePropertyChanged(() => HasAnyClosedTabs);
 		RaisePropertyChanged(() => HasRecords);
 		RaisePropertyChanged(() => ClearConfirmText);

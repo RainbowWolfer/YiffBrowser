@@ -209,18 +209,15 @@ public class UiAuditBatch1Tests {
 
 	private static void SwitchTestTheme(Application app, bool isDark) {
 		Collection<ResourceDictionary> dicts = app.Resources.MergedDictionaries;
-		string hcColorName = isDark ? "Dark.xaml" : "Light.xaml";
-		Uri hcUri = new($"pack://application:,,,/HandyControl;component/Themes/Basic/Colors/{hcColorName}", UriKind.Absolute);
-		Uri ybUri = new($"pack://application:,,,/YiffBrowser.Resources;component/{hcColorName}", UriKind.Absolute);
+		string colorName = isDark ? "Dark.xaml" : "Light.xaml";
+		Uri ybUri = new($"pack://application:,,,/YiffBrowser.Resources;component/{colorName}", UriKind.Absolute);
 
 		for (int i = 0; i < dicts.Count; i++) {
 			string? src = dicts[i].Source?.OriginalString;
 			if (src == null) {
 				continue;
 			}
-			if (src.Contains("HandyControl;component/Themes/Basic/Colors/", StringComparison.OrdinalIgnoreCase)) {
-				dicts[i] = new ResourceDictionary { Source = hcUri };
-			} else if (src.Contains("YiffBrowser.Resources;component/", StringComparison.OrdinalIgnoreCase)
+			if (src.Contains("YiffBrowser.Resources;component/", StringComparison.OrdinalIgnoreCase)
 				&& (src.Contains("Dark.xaml", StringComparison.OrdinalIgnoreCase) || src.Contains("Light.xaml", StringComparison.OrdinalIgnoreCase))) {
 				dicts[i] = new ResourceDictionary { Source = ybUri };
 			}

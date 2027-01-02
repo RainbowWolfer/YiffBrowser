@@ -205,17 +205,6 @@ public partial class App : ApplicationBase, ISiteModuleNavigation {
 #if DEBUG
 		StartMcpProbes();
 #endif
-
-		// Remove design-time-only HandyControl static dictionaries by URI so runtime ThemeResources governs theming.
-		for (int i = Resources.MergedDictionaries.Count - 1; i >= 0; i--) {
-			string? src = Resources.MergedDictionaries[i].Source?.OriginalString;
-			if (src != null && (
-				src.Contains("HandyControl;component/Themes/Theme.xaml", StringComparison.OrdinalIgnoreCase)
-				|| src.Contains("HandyControl;component/Themes/Basic/Colors/Dark.xaml", StringComparison.OrdinalIgnoreCase)
-			)) {
-				Resources.MergedDictionaries.RemoveAt(i);
-			}
-		}
 	}
 
 	protected override void AfterLoadingModules() {

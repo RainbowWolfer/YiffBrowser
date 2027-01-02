@@ -203,16 +203,10 @@ internal static class WpfTestApplicationHost {
 		}
 
 		app.Resources.MergedDictionaries.Add(new ResourceDictionary {
-			Source = new Uri("pack://application:,,,/HandyControl;component/Themes/Theme.xaml", UriKind.Absolute),
-		});
-		app.Resources.MergedDictionaries.Add(new ResourceDictionary {
-			Source = new Uri("pack://application:,,,/HandyControl;component/Themes/Basic/Colors/Dark.xaml", UriKind.Absolute),
+			Source = new Uri("pack://application:,,,/YiffBrowser.Resources;component/Dark.xaml", UriKind.Absolute),
 		});
 		app.Resources.MergedDictionaries.Add(new ResourceDictionary {
 			Source = new Uri("pack://application:,,,/YiffBrowser.BaseFramework;component/Resources/FrameworkTheme.xaml", UriKind.Absolute),
-		});
-		app.Resources.MergedDictionaries.Add(new ResourceDictionary {
-			Source = new Uri("pack://application:,,,/YiffBrowser.Resources;component/Dark.xaml", UriKind.Absolute),
 		});
 	}
 }

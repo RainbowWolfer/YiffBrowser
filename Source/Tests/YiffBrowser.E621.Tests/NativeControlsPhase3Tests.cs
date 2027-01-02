@@ -156,6 +156,42 @@ public class NativeControlsPhase3Tests {
 		});
 	}
 
+	[Fact]
+	public void NoHandyControlReferences_InAnyCsprojOrXamlFile() {
+		System.IO.DirectoryInfo? dir = new(AppContext.BaseDirectory);
+		while (dir != null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "YiffBrowser.slnx"))) {
+			dir = dir.Parent;
+		}
+		Assert.NotNull(dir);
+		string sourceRoot = System.IO.Path.Combine(dir!.FullName, "Source");
+		List<string> violations = [];
+
+		foreach (string file in System.IO.Directory.EnumerateFiles(sourceRoot, "*.*", System.IO.SearchOption.AllDirectories)) {
+			if (file.Contains("\\obj\\", StringComparison.OrdinalIgnoreCase)
+				|| file.Contains("\\bin\\", StringComparison.OrdinalIgnoreCase)
+				|| file.Contains("_wpftmp.csproj", StringComparison.OrdinalIgnoreCase)) {
+				continue;
+			}
+			string ext = System.IO.Path.GetExtension(file);
+			if (!ext.Equals(".csproj", StringComparison.OrdinalIgnoreCase)
+				&& !ext.Equals(".xaml", StringComparison.OrdinalIgnoreCase)) {
+				continue;
+			}
+			string content = System.IO.File.ReadAllText(file);
+			if (content.Contains("HandyControl", StringComparison.OrdinalIgnoreCase)
+				|| content.Contains("handyorg.github.io/handycontrol", StringComparison.OrdinalIgnoreCase)) {
+				// Ignore harmless historical comments mentioning HandyControl
+				string withoutComments = System.Text.RegularExpressions.Regex.Replace(content, "<!--.*?-->", "", System.Text.RegularExpressions.RegexOptions.Singleline);
+				if (withoutComments.Contains("HandyControl", StringComparison.OrdinalIgnoreCase)
+					|| withoutComments.Contains("handyorg.github.io/handycontrol", StringComparison.OrdinalIgnoreCase)) {
+					violations.Add(System.IO.Path.GetRelativePath(dir.FullName, file));
+				}
+			}
+		}
+
+		Assert.True(violations.Count == 0, "Found remaining HandyControl references:\n" + string.Join("\n", violations));
+	}
+
 	private sealed class DelegateCommandStub(Action<object?> execute) : System.Windows.Input.ICommand {
 		public event EventHandler? CanExecuteChanged {
 			add { }

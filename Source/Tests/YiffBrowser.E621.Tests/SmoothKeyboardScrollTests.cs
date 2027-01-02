@@ -137,7 +137,7 @@ public class SmoothKeyboardScrollTests {
 			LeftHandNavigationHelper.AllowHeadlessSmoothScrollForTesting = true;
 			HwndSource? hwndSource = null;
 			try {
-				HandyControl.Controls.ScrollViewer sv = new() {
+				ScrollViewer sv = new() {
 					Width = 300,
 					Height = 300,
 					CanContentScroll = false,
@@ -256,16 +256,14 @@ public class SmoothKeyboardScrollTests {
 		const string listTemplateXaml = """
 			<ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 			                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-			                 xmlns:hc="https://handyorg.github.io/handycontrol"
 			                 xmlns:bf="clr-namespace:YiffBrowser.BaseFramework.Controls;assembly=YiffBrowser.BaseFramework"
 			                 TargetType="{x:Type bf:VariableSizedWrapGridView}">
-				<hc:ScrollViewer Name="PART_ScrollViewer"
-				                 CanContentScroll="False"
-				                 HorizontalScrollBarVisibility="Disabled"
-				                 IsInertiaEnabled="True"
-				                 VerticalScrollBarVisibility="Auto">
+				<ScrollViewer Name="PART_ScrollViewer"
+				              CanContentScroll="False"
+				              HorizontalScrollBarVisibility="Disabled"
+				              VerticalScrollBarVisibility="Auto">
 					<ItemsPresenter/>
-				</hc:ScrollViewer>
+				</ScrollViewer>
 			</ControlTemplate>
 			""";
 

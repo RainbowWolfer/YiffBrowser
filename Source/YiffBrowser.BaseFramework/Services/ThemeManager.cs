@@ -1,8 +1,8 @@
-using HandyControl.Themes;
 using Microsoft.Win32;
 using RW.Base.WPF.DependencyInjections;
 using RW.Base.WPF.Events;
 using RW.Base.WPF.Interfaces;
+using RW.Common;
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Media;
@@ -119,12 +119,6 @@ internal class ThemeManager(IEventAggregator eventAggregator, IAppSettingsServic
 		applied = true;
 
 		WindowFrameTheme.SetCurrentIsDark(isDark);
-
-		// Kept temporarily during Phases 1-3 for remaining HandyControl specialized controls; removed in Phase 4.
-		HandyControl.Themes.ThemeManager.Current.UsingSystemTheme = mode == AppThemeMode.FollowSystem;
-		HandyControl.Themes.ThemeManager.Current.ApplicationTheme = isDark
-			? ApplicationTheme.Dark
-			: ApplicationTheme.Light;
 
 		if (Application.Current != null) {
 			foreach (WindowBase window in Application.Current.Windows.OfType<WindowBase>()) {
