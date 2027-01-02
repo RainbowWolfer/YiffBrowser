@@ -895,7 +895,7 @@
 						</Grid.RowDefinitions>
 						<Grid Name="headerPanel" Grid.Row="0" Margin="0">
 							<c:ScrollViewerEx
-								Margin="0,0,32,0"
+								Margin="0,0,26,0"
 								Padding="0"
 								wpf:ScrollViewerExtension.DefaultWheelScrollHorizontally="True"
 								Background="Transparent"

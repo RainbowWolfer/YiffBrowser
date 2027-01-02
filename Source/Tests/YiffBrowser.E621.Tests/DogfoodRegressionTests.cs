@@ -150,6 +150,30 @@ public sealed class DogfoodRegressionTests {
 		Assert.Equal("Wrap", previewTextBlock!.Attribute("TextWrapping")?.Value);
 	}
 
+	[Fact]
+	public void MainDockView_Xaml_OmitsPerTabAndHeaderCloseButtons_AndUsesCompactStripHeight() {
+		string repoRoot = FindRepoRoot();
+		string xamlPath = Path.Combine(repoRoot, "Source", "Modules", "YiffBrowser.E621", "Views", "Main", "MainDockView.xaml");
+		XDocument doc = XDocument.Load(xamlPath);
+
+		XElement? itemTemplate = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "TabControl.ItemTemplate");
+		Assert.NotNull(itemTemplate);
+		Assert.DoesNotContain(itemTemplate!.Descendants(), static e => e.Name.LocalName == "Button");
+
+		XElement? contentTemplate = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "TabControl.ContentTemplate");
+		Assert.NotNull(contentTemplate);
+		Assert.DoesNotContain(
+			contentTemplate!.Descendants().Where(e => e.Name.LocalName == "Button"),
+			btn => btn.Attribute("Command")?.Value.Contains("CloseDockPanelCommand", StringComparison.Ordinal) == true);
+
+		XElement? itemStyle = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "TabControl.ItemContainerStyle");
+		Assert.NotNull(itemStyle);
+		XElement? minHeightSetter = itemStyle!.Descendants()
+			.FirstOrDefault(e => e.Name.LocalName == "Setter" && e.Attribute("Property")?.Value == "MinHeight");
+		Assert.NotNull(minHeightSetter);
+		Assert.Equal("24", minHeightSetter!.Attribute("Value")?.Value);
+	}
+
 	private static string FindRepoRoot() {
 		DirectoryInfo? dir = new(AppContext.BaseDirectory);
 		while (dir != null) {

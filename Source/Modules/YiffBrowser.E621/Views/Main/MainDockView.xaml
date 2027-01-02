@@ -56,42 +56,17 @@
 
 				<TabControl.ItemTemplate>
 					<DataTemplate DataType="{x:Type i:IDockPanel}">
-						<DockPanel>
-							<Button
-								Width="18"
-								Height="18"
-								Margin="6,-2,-4,-2"
-								Padding="0"
-								VerticalAlignment="Center"
-								BorderThickness="0"
-								Command="{StaticResource CloseDockPanelCommand}"
-								CommandParameter="{Binding}"
-								Cursor="Hand"
-								DockPanel.Dock="Right"
-								Focusable="False"
-								IsTabStop="False"
-								ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Dock_ClosePanel}}">
-								<Button.Style>
-									<Style TargetType="Button" BasedOn="{StaticResource CustomButtonStyle.Danger}">
-										<Setter Property="Opacity" Value="0.55"/>
-										<Style.Triggers>
-											<Trigger Property="IsMouseOver" Value="True">
-												<Setter Property="Opacity" Value="1"/>
-											</Trigger>
-										</Style.Triggers>
-									</Style>
-								</Button.Style>
-								<icons:IconView FontSize="10" Icon="Dismiss_Regular"/>
-							</Button>
-							<icons:IconView d:Icon="{ex:SampleIcon}" Margin="0,0,6,0" FontSize="14" Icon="{Binding Icon}"/>
-							<TextBlock VerticalAlignment="Center" Text="{Binding Name}" TextWrapping="NoWrap"/>
-						</DockPanel>
+						<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+							<icons:IconView d:Icon="{ex:SampleIcon}" Margin="0,0,5,0" VerticalAlignment="Center" FontSize="14" Icon="{Binding Icon}"/>
+							<TextBlock VerticalAlignment="Center" FontSize="12" Text="{Binding Name}" TextWrapping="NoWrap"/>
+						</StackPanel>
 					</DataTemplate>
 				</TabControl.ItemTemplate>
 
 				<TabControl.ItemContainerStyle>
 					<Style TargetType="TabItem" BasedOn="{StaticResource TabItem.Custom.DockPanel}">
-						<Setter Property="Padding" Value="10,4,8,4"/>
+						<Setter Property="MinHeight" Value="24"/>
+						<Setter Property="Padding" Value="8,2"/>
 						<EventSetter Event="PreviewMouseLeftButtonDown" Handler="DockTabItem_PreviewMouseLeftButtonDown"/>
 						<EventSetter Event="PreviewMouseLeftButtonUp" Handler="DockTabItem_PreviewMouseLeftButtonUp"/>
 						<Setter Property="ContextMenu">
@@ -132,7 +107,6 @@
 										</Border>
 
 										<StackPanel Grid.Column="1" Orientation="Horizontal">
-
 											<Button
 												Width="28"
 												Height="24"
@@ -142,19 +116,6 @@
 												Command="{StaticResource CollapseDockPanelCommand}"
 												ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Dock_CollapsePanel}}">
 												<icons:IconView FontSize="12" Icon="ChevronDown_Regular"/>
-											</Button>
-
-											<Button
-												Style="{StaticResource CustomButtonStyle.Danger}"
-												Width="28"
-												Height="24"
-												Padding="0"
-												BorderThickness="1,0,0,0"
-												hc:BorderElement.CornerRadius="0"
-												Command="{StaticResource CloseDockPanelCommand}"
-												CommandParameter="{Binding}"
-												ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Dock_ClosePanel}}">
-												<icons:IconView FontSize="10" Icon="Dismiss_Regular"/>
 											</Button>
 										</StackPanel>
 
@@ -170,8 +131,8 @@
 
 			<StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Orientation="Horizontal">
 				<Button
-					Width="30"
-					Height="30"
+					Width="24"
+					Height="24"
 					Padding="0"
 					BorderThickness="1,0,0,0"
 					hc:BorderElement.CornerRadius="0"
