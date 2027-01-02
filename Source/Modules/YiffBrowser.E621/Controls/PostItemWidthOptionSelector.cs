@@ -1,7 +1,7 @@
-﻿using HandyControl.Controls;
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using YiffBrowser.BaseFramework.Controls;
 using YiffBrowser.BaseFramework.Localization;
 using YiffBrowser.E621.Services;
 

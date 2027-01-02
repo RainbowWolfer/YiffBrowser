@@ -416,7 +416,7 @@
 						Height="28"
 						Padding="8,0"
 						VerticalContentAlignment="Center"
-						hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TabGroups_NamePlaceholder}}"
+						bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TabGroups_NamePlaceholder}}"
 						KeyDown="GroupEditorNameTextBox_KeyDown"
 						TextChanged="GroupEditorNameTextBox_TextChanged"/>
 

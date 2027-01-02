@@ -8,7 +8,6 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:dd="urn:gong-wpf-dragdrop"
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -27,8 +26,6 @@
 	</ResourceDictionary.MergedDictionaries>
 
 	<Style x:Key="TabItem.Custom.Main" TargetType="{x:Type TabItem}">
-		<Setter Property="hc:InfoElement.ContentHeight" Value="0"/>
-		<Setter Property="hc:InfoElement.MinContentHeight" Value="0"/>
 		<Setter Property="FrameworkElement.FocusVisualStyle" Value="{x:Null}"/>
 		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 		<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
@@ -497,7 +494,6 @@
 											Background="Transparent"
 											ClipToBounds="False"
 											HorizontalScrollBarVisibility="Auto"
-											IsInertiaEnabled="True"
 											PanningMode="HorizontalOnly"
 											Stylus.IsFlicksEnabled="False"
 											Template="{StaticResource ScrollViewer.TabControl}"
@@ -523,7 +519,7 @@
 													BorderThickness="0,0,1,0"
 													BorderBrush="{DynamicResource BorderBrush}"
 													Background="Transparent"
-													hc:BorderElement.CornerRadius="0"
+													bf:ChromeAssist.CornerRadius="0"
 													bf:ShortcutUI.ToolTipActionId="Global.NewTab"
 													bf:ShortcutUI.ToolTipPrefix="{loc:Tr Key={x:Static str:LocKeys.E621_Tabs_NewTab}}"
 													Command="{TemplateBinding NewTabCommand}"
@@ -536,7 +532,7 @@
 													HorizontalAlignment="Stretch"
 													HorizontalContentAlignment="Stretch"
 													BorderThickness="0"
-													hc:BorderElement.CornerRadius="0"
+													bf:ChromeAssist.CornerRadius="0"
 													bf:ShortcutUI.ToolTipActionId="Global.TabOverview"
 													Command="{TemplateBinding TabsManageCommand}">
 													<DockPanel Background="Transparent">
@@ -588,7 +584,7 @@
 												Padding="5,0"
 												HorizontalContentAlignment="Stretch"
 												BorderThickness="0"
-												hc:BorderElement.CornerRadius="4,0,0,0"
+												bf:ChromeAssist.CornerRadius="4,0,0,0"
 												bf:ShortcutUI.ToolTipActionId="Global.TabOverview"
 												Command="{TemplateBinding TabsManageCommand}">
 												<DockPanel>
@@ -620,7 +616,6 @@
 													dd:DragDrop.MinimumHorizontalDragDistance="10"
 													dd:DragDrop.MinimumVerticalDragDistance="10"
 													dd:DragDrop.SelectDroppedItems="True"
-													hc:ScrollViewerAttach.AutoHide="False"
 													Background="Transparent"
 													ItemTemplate="{TemplateBinding TabListItemTemplate}"
 													ScrollViewer.HorizontalScrollBarVisibility="Disabled"
@@ -774,7 +769,7 @@
 
 							<Setter TargetName="rightActionPanel" Property="Visibility" Value="Visible"/>
 							<Setter TargetName="rightActionPanel" Property="VerticalAlignment" Value="Bottom"/>
-							<Setter TargetName="TabsManageButton1" Property="hc:BorderElement.CornerRadius" Value="4,0,0,0"/>
+							<Setter TargetName="TabsManageButton1" Property="bf:ChromeAssist.CornerRadius" Value="4,0,0,0"/>
 							<Setter TargetName="TabItemsDropDownButtonIcon" Property="Icon" Value="ChevronDown_Regular"/>
 							<Setter TargetName="TabItemsDropDownButtonPopup" Property="Placement" Value="Bottom"/>
 
@@ -820,7 +815,7 @@
 
 							<Setter TargetName="rightActionPanel" Property="Visibility" Value="Visible"/>
 							<Setter TargetName="rightActionPanel" Property="VerticalAlignment" Value="Top"/>
-							<Setter TargetName="TabsManageButton1" Property="hc:BorderElement.CornerRadius" Value="0,0,0,4"/>
+							<Setter TargetName="TabsManageButton1" Property="bf:ChromeAssist.CornerRadius" Value="0,0,0,4"/>
 							<Setter TargetName="TabItemsDropDownButtonIcon" Property="Icon" Value="ChevronUp_Regular"/>
 							<Setter TargetName="TabItemsDropDownButtonPopup" Property="Placement" Value="Top"/>
 
@@ -882,7 +877,7 @@
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type TabItem}">
 
-					<hc:SimplePanel Name="templateRoot" Background="Transparent" SnapsToDevicePixels="true">
+					<Grid Name="templateRoot" Background="Transparent" SnapsToDevicePixels="true">
 						<Border Name="mainBorder"
 							Margin="0"
 							BorderThickness="0"
@@ -898,7 +893,7 @@
 							SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
 							TextBlock.Foreground="{DynamicResource PrimaryTextBrush}"/>
 						<Border BorderThickness="0,0,1,0" BorderBrush="{DynamicResource BorderBrush}"/>
-					</hc:SimplePanel>
+					</Grid>
 
 					<ControlTemplate.Triggers>
 						<Trigger Property="TabItem.IsSelected" Value="False">
@@ -977,7 +972,6 @@
 								wpf:ScrollViewerExtension.DefaultWheelScrollHorizontally="True"
 								Background="Transparent"
 								HorizontalScrollBarVisibility="Auto"
-								IsInertiaEnabled="True"
 								PanningMode="HorizontalOnly"
 								Stylus.IsFlicksEnabled="False"
 								Template="{StaticResource ScrollViewer.TabControl}"

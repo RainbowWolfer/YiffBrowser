@@ -1,4 +1,4 @@
-﻿<UserControl
+<UserControl
 	x:Class="YiffBrowser.E621.Views.DockPanels.SearchPanel"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -41,10 +41,10 @@
 
 		<Border Grid.Column="0" Margin="4">
 			<Grid>
-				<hc:ScrollViewer VerticalScrollBarVisibility="Auto">
+				<ScrollViewer VerticalScrollBarVisibility="Auto">
 					<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
 
-						<hc:ComboBox
+						<ComboBox
 							DisplayMemberPath="Display"
 							ItemsSource="{loc:EnumItems EnumType={x:Type enums:SortBy}}"
 							SelectedValue="{Binding TagsSearchService.SortBy, Mode=TwoWay}"
@@ -56,13 +56,13 @@
 								<ColumnDefinition Width="4"/>
 								<ColumnDefinition Width="*"/>
 							</Grid.ColumnDefinitions>
-							<hc:ComboBox
+							<ComboBox
 								Grid.Column="0"
 								DisplayMemberPath="Display"
 								ItemsSource="{loc:EnumItems EnumType={x:Type enums:SearchRating}}"
 								SelectedValue="{Binding TagsSearchService.Rating, Mode=TwoWay}"
 								SelectedValuePath="Value"/>
-							<hc:ComboBox
+							<ComboBox
 								Grid.Column="2"
 								DisplayMemberPath="Display"
 								ItemsSource="{loc:EnumItems EnumType={x:Type enums:E621FileType}, AllowNull=True, NullKey=Common.All}"
@@ -98,17 +98,17 @@
 						</WrapPanel>
 
 					</wpf:SpacingStackPanel>
-				</hc:ScrollViewer>
+				</ScrollViewer>
 
 				<wpf:ButtonPopup HorizontalOffset="4" Placement="Right" SourceButton="{Binding ElementName=ButtonScore}">
 					<Border Style="{DynamicResource ButtonPopupBorder}" Width="200">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-							<hc:ButtonGroup Style="{StaticResource ButtonGroupSolid}">
+							<bf:ButtonGroup Style="{StaticResource ButtonGroupSolid}">
 								<RadioButton Content="=" IsChecked="{Binding TagsSearchService.ScoreCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Equal}"/>
 								<RadioButton Content="≥" IsChecked="{Binding TagsSearchService.ScoreCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=GreaterOrEqual}"/>
 								<RadioButton Content="≤" IsChecked="{Binding TagsSearchService.ScoreCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=LessOrEqual}"/>
 								<RadioButton Content="[ ... ]" IsChecked="{Binding TagsSearchService.ScoreCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Range}"/>
-							</hc:ButtonGroup>
+							</bf:ButtonGroup>
 							<hc:NumericUpDown
 								Minimum="-999999"
 								Maximum="999999"
@@ -139,12 +139,12 @@
 				<wpf:ButtonPopup HorizontalOffset="4" Placement="Right" SourceButton="{Binding ElementName=ButtonFavoriteCount}">
 					<Border Style="{DynamicResource ButtonPopupBorder}" Width="200">
 						<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel2}">
-							<hc:ButtonGroup Style="{StaticResource ButtonGroupSolid}">
+							<bf:ButtonGroup Style="{StaticResource ButtonGroupSolid}">
 								<RadioButton Content="=" IsChecked="{Binding TagsSearchService.FavCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Equal}"/>
 								<RadioButton Content="≥" IsChecked="{Binding TagsSearchService.FavCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=GreaterOrEqual}"/>
 								<RadioButton Content="≤" IsChecked="{Binding TagsSearchService.FavCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=LessOrEqual}"/>
 								<RadioButton Content="[ ... ]" IsChecked="{Binding TagsSearchService.FavCompare, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Range}"/>
-							</hc:ButtonGroup>
+							</bf:ButtonGroup>
 							<hc:NumericUpDown
 								Minimum="0"
 								Maximum="999999"
@@ -190,7 +190,7 @@
 								IsIndeterminate="{Binding RandomTagsLoadingStatus.ShowLoading}"
 								Visibility="{Binding RandomTagsLoadingStatus.ShowLoading, Converter={StaticResource Boolean2VisibilityConverter}}"/>
 
-							<hc:TextBox
+							<TextBox
 								MinHeight="160"
 								Margin="0,4,0,0"
 								Padding="8,6"
@@ -201,7 +201,7 @@
 								<dxmvvm:Interaction.Behaviors>
 									<b:TypedUIObjectService Name="RandomTagsTextBoxService"/>
 								</dxmvvm:Interaction.Behaviors>
-							</hc:TextBox>
+							</TextBox>
 
 						</StackPanel>
 					</Border>
@@ -226,8 +226,7 @@
 							VerticalContentAlignment="Top"
 							bf:TextBoxExtension.ReplaceNewlineOnPaste="True"
 							bf:TextBoxExtension.SelectionChangedCommand="{Binding OnSearchTextSelectionChangedCommand}"
-							hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_Placeholder}}"
-							hc:ScrollViewerAttach.AutoHide="False"
+							bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_SearchPanel_Placeholder}}"
 							wpf:ControlExtension.LoadedCommand="{Binding OnSearchTextBoxLoadedCommand}"
 							wpf:ControlExtension.PreviewKeyDownCommand="{Binding OnSearchTextBoxPreviewKeyDownCommand}"
 							AcceptsReturn="True"
@@ -272,7 +271,7 @@
 		<Border Grid.Column="2" Margin="4">
 			<!--<Border BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}" CornerRadius="{DynamicResource DefaultCornerRadius}">
 				<wpf:SpacingStackPanel Style="{StaticResource CustomVerticalPanel3}" Margin="8">
-					<hc:ComboBox hc:TitleElement.Title=""/>
+					<ComboBox/>
 				</wpf:SpacingStackPanel>
 			</Border>-->
 			<Grid>

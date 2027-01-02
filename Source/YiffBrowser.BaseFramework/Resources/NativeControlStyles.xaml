@@ -3,7 +3,6 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:c="clr-namespace:YiffBrowser.BaseFramework.Controls"
 	xmlns:conv="clr-namespace:YiffBrowser.BaseFramework.Converters"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options"
 	xmlns:sys="clr-namespace:System;assembly=mscorlib">
@@ -18,6 +17,8 @@
 	<conv:Object2VisibilityConverter x:Key="Object2VisibilityConverter"/>
 	<conv:CornerRadiusSplitConverter x:Key="CornerRadiusSplitConverter"/>
 	<conv:DoubleMinConverter x:Key="DoubleMinConverter"/>
+	<conv:Number2PercentageConverter x:Key="Number2PercentageConverter"/>
+	<conv:TreeViewItemMarginConverter x:Key="TreeViewItemMarginConverter"/>
 	<MenuScrollingVisibilityConverter x:Key="MenuScrollingVisibilityConverter"/>
 
 	<!-- ==================== SHARED DESIGN TOKENS & GEOMETRIES ==================== -->
@@ -461,20 +462,6 @@
 								TextTrimming="CharacterEllipsis"
 								Visibility="Collapsed"/>
 
-							<!-- Transitional placeholder fallback for hc:InfoElement.Placeholder until Phase 2 migration -->
-							<TextBlock
-								x:Name="HcPlaceholderText"
-								Grid.Column="0"
-								Margin="{TemplateBinding Padding}"
-								HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-								VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-								FontSize="{TemplateBinding FontSize}"
-								Foreground="{DynamicResource ThirdlyTextBrush}"
-								IsHitTestVisible="False"
-								Text="{Binding Path=(hc:InfoElement.Placeholder), RelativeSource={RelativeSource TemplatedParent}}"
-								TextTrimming="CharacterEllipsis"
-								Visibility="Collapsed"/>
-
 							<Button
 								x:Name="PART_ClearButton"
 								Grid.Column="1"
@@ -495,32 +482,15 @@
 						</Grid>
 					</Border>
 					<ControlTemplate.Triggers>
-						<MultiTrigger>
-							<MultiTrigger.Conditions>
-								<Condition Property="Text" Value=""/>
-								<Condition Property="c:InputAssist.Placeholder" Value=""/>
-							</MultiTrigger.Conditions>
-							<Setter TargetName="HcPlaceholderText" Property="Visibility" Value="Visible"/>
-						</MultiTrigger>
 						<Trigger Property="Text" Value="">
 							<Setter TargetName="PlaceholderText" Property="Visibility" Value="Visible"/>
 						</Trigger>
 						<Trigger Property="c:InputAssist.Placeholder" Value="">
 							<Setter TargetName="PlaceholderText" Property="Visibility" Value="Collapsed"/>
 						</Trigger>
-						<Trigger Property="hc:InfoElement.Placeholder" Value="">
-							<Setter TargetName="HcPlaceholderText" Property="Visibility" Value="Collapsed"/>
-						</Trigger>
 						<MultiTrigger>
 							<MultiTrigger.Conditions>
 								<Condition Property="c:InputAssist.ShowClearButton" Value="True"/>
-								<Condition Property="IsReadOnly" Value="False"/>
-							</MultiTrigger.Conditions>
-							<Setter TargetName="PART_ClearButton" Property="Visibility" Value="Visible"/>
-						</MultiTrigger>
-						<MultiTrigger>
-							<MultiTrigger.Conditions>
-								<Condition Property="hc:InfoElement.ShowClearButton" Value="True"/>
 								<Condition Property="IsReadOnly" Value="False"/>
 							</MultiTrigger.Conditions>
 							<Setter TargetName="PART_ClearButton" Property="Visibility" Value="Visible"/>
@@ -1032,5 +1002,281 @@
 			</Setter.Value>
 		</Setter>
 	</Style>
+
+	<!-- ==================== EMPTY STATE VIEW ==================== -->
+	<Style x:Key="EmptyStateViewBaseStyle" TargetType="{x:Type c:EmptyStateView}" BasedOn="{StaticResource BaseStyle}">
+		<Setter Property="Focusable" Value="False"/>
+		<Setter Property="IsTabStop" Value="False"/>
+		<Setter Property="Foreground" Value="{DynamicResource ThirdlyTextBrush}"/>
+		<Setter Property="Background" Value="Transparent"/>
+		<Setter Property="HorizontalContentAlignment" Value="Center"/>
+		<Setter Property="VerticalContentAlignment" Value="Center"/>
+		<Setter Property="Padding" Value="12"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type c:EmptyStateView}">
+					<Border
+						Padding="{TemplateBinding Padding}"
+						Background="{TemplateBinding Background}"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="4"
+						SnapsToDevicePixels="True">
+						<StackPanel
+							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+							Opacity="0.6">
+							<icons:IconView
+								HorizontalAlignment="Center"
+								FontSize="24"
+								Foreground="{TemplateBinding Foreground}"
+								Icon="TrayItemRemove_Regular"/>
+							<ContentPresenter
+								x:Name="PART_Description"
+								Margin="0,6,0,0"
+								HorizontalAlignment="Center"
+								Content="{TemplateBinding Description}"
+								TextElement.FontSize="12"
+								TextElement.Foreground="{TemplateBinding Foreground}"/>
+						</StackPanel>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="Description" Value="{x:Null}">
+							<Setter TargetName="PART_Description" Property="Visibility" Value="Collapsed"/>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+	</Style>
+
+	<Style TargetType="{x:Type c:EmptyStateView}" BasedOn="{StaticResource EmptyStateViewBaseStyle}"/>
+
+	<!-- ==================== BUTTON GROUP ==================== -->
+	<Style x:Key="ButtonGroupItemButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource BaseStyle}">
+		<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+		<Setter Property="BorderThickness" Value="1"/>
+		<Setter Property="MinHeight" Value="24"/>
+		<Setter Property="Padding" Value="10,0"/>
+		<Setter Property="HorizontalContentAlignment" Value="Center"/>
+		<Setter Property="VerticalContentAlignment" Value="Center"/>
+		<Setter Property="Panel.ZIndex" Value="0"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type Button}">
+					<Border
+						x:Name="BorderRoot"
+						Background="{TemplateBinding Background}"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{Binding Path=(c:ChromeAssist.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
+						SnapsToDevicePixels="True">
+						<ContentPresenter
+							x:Name="ContentPresenterMain"
+							Margin="{TemplateBinding Padding}"
+							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+							RecognizesAccessKey="True"
+							SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="Content" Value="{x:Null}">
+							<Setter TargetName="ContentPresenterMain" Property="Visibility" Value="Collapsed"/>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+		<Style.Triggers>
+			<Trigger Property="IsMouseOver" Value="True">
+				<Setter Property="Panel.ZIndex" Value="1"/>
+				<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+			</Trigger>
+			<Trigger Property="IsPressed" Value="True">
+				<Setter Property="Panel.ZIndex" Value="2"/>
+				<Setter Property="Background" Value="{DynamicResource BorderBrush}"/>
+			</Trigger>
+			<Trigger Property="IsEnabled" Value="False">
+				<Setter Property="Opacity" Value="0.45"/>
+			</Trigger>
+		</Style.Triggers>
+	</Style>
+
+	<Style x:Key="ButtonGroupItemRadioStyle" TargetType="{x:Type RadioButton}" BasedOn="{StaticResource BaseStyle}">
+		<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+		<Setter Property="BorderThickness" Value="1"/>
+		<Setter Property="Height" Value="{StaticResource DefaultControlHeight}"/>
+		<Setter Property="Padding" Value="10,0"/>
+		<Setter Property="HorizontalContentAlignment" Value="Center"/>
+		<Setter Property="VerticalContentAlignment" Value="Center"/>
+		<Setter Property="Panel.ZIndex" Value="0"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type RadioButton}">
+					<Border
+						x:Name="BorderRoot"
+						Background="{TemplateBinding Background}"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{Binding Path=(c:ChromeAssist.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
+						SnapsToDevicePixels="True">
+						<ContentPresenter
+							x:Name="ContentPresenterMain"
+							Margin="{TemplateBinding Padding}"
+							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+							RecognizesAccessKey="True"
+							SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="Content" Value="{x:Null}">
+							<Setter TargetName="ContentPresenterMain" Property="Visibility" Value="Collapsed"/>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+		<Style.Triggers>
+			<Trigger Property="IsMouseOver" Value="True">
+				<Setter Property="Panel.ZIndex" Value="1"/>
+				<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+			</Trigger>
+			<Trigger Property="IsChecked" Value="True">
+				<Setter Property="Panel.ZIndex" Value="2"/>
+				<Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+				<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+				<Setter Property="Foreground" Value="{DynamicResource TextIconBrush}"/>
+			</Trigger>
+			<Trigger Property="IsEnabled" Value="False">
+				<Setter Property="Opacity" Value="0.45"/>
+			</Trigger>
+		</Style.Triggers>
+	</Style>
+
+	<Style x:Key="ButtonGroupItemToggleStyle" TargetType="{x:Type ToggleButton}" BasedOn="{StaticResource BaseStyle}">
+		<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
+		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+		<Setter Property="BorderThickness" Value="1"/>
+		<Setter Property="Height" Value="{StaticResource DefaultControlHeight}"/>
+		<Setter Property="Padding" Value="10,0"/>
+		<Setter Property="HorizontalContentAlignment" Value="Center"/>
+		<Setter Property="VerticalContentAlignment" Value="Center"/>
+		<Setter Property="Panel.ZIndex" Value="0"/>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type ToggleButton}">
+					<Border
+						x:Name="BorderRoot"
+						Background="{TemplateBinding Background}"
+						BorderBrush="{TemplateBinding BorderBrush}"
+						BorderThickness="{TemplateBinding BorderThickness}"
+						CornerRadius="{Binding Path=(c:ChromeAssist.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}"
+						SnapsToDevicePixels="True">
+						<ContentPresenter
+							x:Name="ContentPresenterMain"
+							Margin="{TemplateBinding Padding}"
+							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+							RecognizesAccessKey="True"
+							SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+					</Border>
+					<ControlTemplate.Triggers>
+						<Trigger Property="Content" Value="{x:Null}">
+							<Setter TargetName="ContentPresenterMain" Property="Visibility" Value="Collapsed"/>
+						</Trigger>
+					</ControlTemplate.Triggers>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+		<Style.Triggers>
+			<Trigger Property="IsMouseOver" Value="True">
+				<Setter Property="Panel.ZIndex" Value="1"/>
+				<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+			</Trigger>
+			<Trigger Property="IsChecked" Value="True">
+				<Setter Property="Panel.ZIndex" Value="2"/>
+				<Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+				<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+				<Setter Property="Foreground" Value="{DynamicResource TextIconBrush}"/>
+			</Trigger>
+			<Trigger Property="IsEnabled" Value="False">
+				<Setter Property="Opacity" Value="0.45"/>
+			</Trigger>
+		</Style.Triggers>
+	</Style>
+
+	<Style x:Key="ButtonGroupSolid" TargetType="{x:Type c:ButtonGroup}">
+		<Setter Property="Focusable" Value="False"/>
+		<Setter Property="IsTabStop" Value="False"/>
+		<Setter Property="SnapsToDevicePixels" Value="True"/>
+		<Setter Property="UseLayoutRounding" Value="True"/>
+		<Setter Property="ItemsPanel">
+			<Setter.Value>
+				<ItemsPanelTemplate>
+					<UniformGrid Rows="1"/>
+				</ItemsPanelTemplate>
+			</Setter.Value>
+		</Setter>
+		<Setter Property="Template">
+			<Setter.Value>
+				<ControlTemplate TargetType="{x:Type c:ButtonGroup}">
+					<ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+				</ControlTemplate>
+			</Setter.Value>
+		</Setter>
+		<Style.Resources>
+			<Style TargetType="{x:Type Button}" BasedOn="{StaticResource ButtonGroupItemButtonStyle}"/>
+			<Style TargetType="{x:Type RadioButton}" BasedOn="{StaticResource ButtonGroupItemRadioStyle}"/>
+			<Style TargetType="{x:Type ToggleButton}" BasedOn="{StaticResource ButtonGroupItemToggleStyle}"/>
+		</Style.Resources>
+		<Style.Triggers>
+			<MultiTrigger>
+				<MultiTrigger.Conditions>
+					<Condition Property="Orientation" Value="Vertical"/>
+					<Condition Property="Layout" Value="Uniform"/>
+				</MultiTrigger.Conditions>
+				<Setter Property="ItemsPanel">
+					<Setter.Value>
+						<ItemsPanelTemplate>
+							<UniformGrid Columns="1"/>
+						</ItemsPanelTemplate>
+					</Setter.Value>
+				</Setter>
+			</MultiTrigger>
+			<MultiTrigger>
+				<MultiTrigger.Conditions>
+					<Condition Property="Orientation" Value="Horizontal"/>
+					<Condition Property="Layout" Value="Stack"/>
+				</MultiTrigger.Conditions>
+				<Setter Property="ItemsPanel">
+					<Setter.Value>
+						<ItemsPanelTemplate>
+							<StackPanel Orientation="Horizontal"/>
+						</ItemsPanelTemplate>
+					</Setter.Value>
+				</Setter>
+			</MultiTrigger>
+			<MultiTrigger>
+				<MultiTrigger.Conditions>
+					<Condition Property="Orientation" Value="Vertical"/>
+					<Condition Property="Layout" Value="Stack"/>
+				</MultiTrigger.Conditions>
+				<Setter Property="ItemsPanel">
+					<Setter.Value>
+						<ItemsPanelTemplate>
+							<StackPanel Orientation="Vertical"/>
+						</ItemsPanelTemplate>
+					</Setter.Value>
+				</Setter>
+			</MultiTrigger>
+		</Style.Triggers>
+	</Style>
+
+	<Style TargetType="{x:Type c:ButtonGroup}" BasedOn="{StaticResource ButtonGroupSolid}"/>
 
 </ResourceDictionary>

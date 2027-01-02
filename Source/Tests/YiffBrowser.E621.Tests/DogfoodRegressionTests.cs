@@ -203,8 +203,8 @@ public sealed class DogfoodRegressionTests {
 		XDocument svDoc = XDocument.Load(customSvPath);
 		XNamespace xNs = "http://schemas.microsoft.com/winfx/2006/xaml";
 
-		// Both ScrollViewer templates must reserve dedicated scrollbar columns/rows (no ColumnSpan="2" / RowSpan="2" overlay).
-		foreach (string templateKey in new[] { "ScrollViewerNativeBaseControlTemplate", "ScrollViewerBaseControlTemplate" }) {
+		// ScrollViewer template must reserve dedicated scrollbar columns/rows (no ColumnSpan="2" / RowSpan="2" overlay).
+		foreach (string templateKey in new[] { "ScrollViewerNativeBaseControlTemplate" }) {
 			XElement? template = svDoc.Descendants()
 				.FirstOrDefault(e => e.Name.LocalName == "ControlTemplate" && e.Attribute(xNs + "Key")?.Value == templateKey);
 			Assert.NotNull(template);

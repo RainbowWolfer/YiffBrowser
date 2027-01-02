@@ -7,7 +7,6 @@
 	xmlns:c="clr-namespace:YiffBrowser.E621.Controls"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:dd="urn:gong-wpf-dragdrop"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
@@ -457,7 +456,7 @@
 							DockPanel.Dock="Top">
 							<DockPanel>
 								<!-- Mode Toggle (List / Text) -->
-								<hc:ButtonGroup Style="{StaticResource ButtonGroupSolid}" Margin="0,0,0,0" DockPanel.Dock="Left">
+								<bf:ButtonGroup Style="{StaticResource ButtonGroupSolid}" Margin="0,0,0,0" DockPanel.Dock="Left">
 									<RadioButton
 										x:Name="BlockListModeRadioButton"
 										Height="26"
@@ -472,7 +471,7 @@
 										Content="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_TextMode}}"
 										IsChecked="{Binding IsBlockTextMode, Mode=TwoWay}"
 										Loaded="BlockModeRadioButton_Loaded"/>
-								</hc:ButtonGroup>
+								</bf:ButtonGroup>
 
 								<!-- Account Sync Controls -->
 								<Grid
@@ -588,14 +587,13 @@
 								<Border Style="{DynamicResource HorizontalSeparator}" Margin="8,0"/>
 
 								<!-- Group Name -->
-								<hc:TextBox
+								<TextBox
 									Width="145"
 									Height="26"
 									MinHeight="0"
 									Margin="0,0,6,0"
 									Padding="6,0"
-									hc:InfoElement.MinContentHeight="0"
-									hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_GroupNamePlaceholder}}"
+									bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_GroupNamePlaceholder}}"
 									DockPanel.Dock="Left"
 									IsReadOnly="{Binding SelectedBlockGroup.IsAccount}"
 									Text="{Binding SelectedBlockGroup.DisplayName, UpdateSourceTrigger=PropertyChanged}"/>
@@ -627,12 +625,11 @@
 										<icons:IconView Icon="Add_Regular"/>
 									</Button>
 									<Grid>
-										<hc:TextBox x:Name="NewBlockRuleBox"
+										<TextBox x:Name="NewBlockRuleBox"
 											Height="26"
 											MinHeight="0"
 											Padding="6,0"
-											hc:InfoElement.MinContentHeight="0"
-											hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_AddBlockRulePlaceholder}}"
+											bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_AddBlockRulePlaceholder}}"
 											GotKeyboardFocus="NewBlockRuleBox_GotKeyboardFocus"
 											IsEnabled="{Binding CanEditSelectedBlockGroup}"
 											KeyDown="NewBlockRuleBox_KeyDown"
@@ -807,7 +804,6 @@
 								Padding="8,6"
 								VerticalContentAlignment="Top"
 								BorderThickness="0"
-								hc:ScrollViewerAttach.AutoHide="False"
 								AcceptsReturn="True"
 								FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 								FontSize="12"
@@ -1067,12 +1063,11 @@
 									</wpf:ButtonPopup>
 								</Grid>
 
-								<hc:TextBox
+								<TextBox
 									Height="26"
 									MinHeight="0"
 									Padding="6,0"
-									hc:InfoElement.MinContentHeight="0"
-									hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_GroupNamePlaceholder}}"
+									bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_GroupNamePlaceholder}}"
 									IsReadOnly="{Binding SelectedHighlightGroup.IsFollow}"
 									Text="{Binding SelectedHighlightGroup.DisplayName, UpdateSourceTrigger=PropertyChanged}"/>
 							</DockPanel>
@@ -1177,9 +1172,8 @@
 				<!-- Column 3: Compact Horizontal Rule Inspector -->
 				<Border Grid.Column="2" BorderThickness="1,0,0,0" BorderBrush="{DynamicResource BorderBrush}">
 					<Grid>
-						<hc:ScrollViewer
+						<ScrollViewer
 							Padding="12,10"
-							hc:ScrollViewerAttach.AutoHide="False"
 							IsEnabled="{Binding CanEditSelectedHighlightGroup}"
 							VerticalScrollBarVisibility="Auto"
 							Visibility="{Binding HasSelectedHighlightRule, Converter={StaticResource Boolean2VisibilityConverter}}">
@@ -1209,11 +1203,11 @@
 											FontSize="12"
 											Opacity="0.65"
 											Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_NameLabel}}"/>
-										<hc:TextBox
+										<TextBox
 											Height="28"
 											MinHeight="0"
 											Padding="6,0"
-											hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_DisplayNamePlaceholder}}"
+											bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_DisplayNamePlaceholder}}"
 											Text="{Binding SelectedHighlightRule.Name, UpdateSourceTrigger=PropertyChanged}"/>
 									</StackPanel>
 
@@ -1249,11 +1243,11 @@
 												Text="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_TagsLabel}}"/>
 										</DockPanel>
 										<Grid>
-											<hc:TextBox x:Name="HighlightTagsBox"
+											<TextBox x:Name="HighlightTagsBox"
 												Height="28"
 												MinHeight="0"
 												Padding="6,0"
-												hc:InfoElement.Placeholder="(tag1 | tag2) tag3 -exclude"
+												bf:InputAssist.Placeholder="(tag1 | tag2) tag3 -exclude"
 												FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 												GotKeyboardFocus="HighlightTagsBox_GotKeyboardFocus"
 												LostKeyboardFocus="HighlightTagsBox_LostKeyboardFocus"
@@ -1385,7 +1379,7 @@
 									</ItemsControl>
 								</DockPanel>
 							</StackPanel>
-						</hc:ScrollViewer>
+						</ScrollViewer>
 
 						<TextBlock
 							HorizontalAlignment="Center"
@@ -1502,23 +1496,21 @@
 
 						<!-- Left: Filter & Quick Hide by ID -->
 						<StackPanel Orientation="Horizontal">
-							<hc:TextBox
+							<TextBox
 								Width="280"
 								Height="26"
 								MinHeight="0"
 								Padding="6,0"
-								hc:InfoElement.MinContentHeight="0"
-								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenFilterPlaceholder}}"
-								hc:InfoElement.ShowClearButton="True"
+								bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenFilterPlaceholder}}"
+								bf:InputAssist.ShowClearButton="True"
 								Text="{Binding HiddenPostsFilterText, UpdateSourceTrigger=PropertyChanged}"/>
-							<hc:TextBox
+							<TextBox
 								Width="180"
 								Height="26"
 								MinHeight="0"
 								Margin="8,0,0,0"
 								Padding="6,0"
-								hc:InfoElement.MinContentHeight="0"
-								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenAddIdPlaceholder}}"
+								bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenAddIdPlaceholder}}"
 								KeyDown="AddHiddenPostIdBox_KeyDown"
 								Text="{Binding AddHiddenPostIdText, UpdateSourceTrigger=PropertyChanged}"/>
 							<Button
@@ -1657,14 +1649,13 @@
 												Opacity="0.55"
 												Text="{Binding HiddenAtText}"/>
 										</StackPanel>
-										<hc:TextBox
+										<TextBox
 											Grid.Column="1"
 											Height="26"
 											MinHeight="0"
 											Padding="6,0"
 											VerticalAlignment="Center"
-											hc:InfoElement.MinContentHeight="0"
-											hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenNotePlaceholder}}"
+											bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenNotePlaceholder}}"
 											KeyDown="HiddenPostNoteBox_KeyDown"
 											LostFocus="HiddenPostNoteBox_LostFocus"
 											Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
@@ -1788,23 +1779,21 @@
 
 						<!-- Left: Filter & Quick Exempt by ID -->
 						<StackPanel Orientation="Horizontal">
-							<hc:TextBox
+							<TextBox
 								Width="280"
 								Height="26"
 								MinHeight="0"
 								Padding="6,0"
-								hc:InfoElement.MinContentHeight="0"
-								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_ExemptFilterPlaceholder}}"
-								hc:InfoElement.ShowClearButton="True"
+								bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_ExemptFilterPlaceholder}}"
+								bf:InputAssist.ShowClearButton="True"
 								Text="{Binding ExemptPostsFilterText, UpdateSourceTrigger=PropertyChanged}"/>
-							<hc:TextBox
+							<TextBox
 								Width="180"
 								Height="26"
 								MinHeight="0"
 								Margin="8,0,0,0"
 								Padding="6,0"
-								hc:InfoElement.MinContentHeight="0"
-								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_ExemptAddIdPlaceholder}}"
+								bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_ExemptAddIdPlaceholder}}"
 								KeyDown="AddExemptPostIdBox_KeyDown"
 								Text="{Binding AddExemptPostIdText, UpdateSourceTrigger=PropertyChanged}"/>
 							<Button
@@ -1943,14 +1932,13 @@
 												Opacity="0.55"
 												Text="{Binding ExemptedAtText}"/>
 										</StackPanel>
-										<hc:TextBox
+										<TextBox
 											Grid.Column="1"
 											Height="26"
 											MinHeight="0"
 											Padding="6,0"
 											VerticalAlignment="Center"
-											hc:InfoElement.MinContentHeight="0"
-											hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenNotePlaceholder}}"
+											bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsManagement_HiddenNotePlaceholder}}"
 											KeyDown="ExemptPostNoteBox_KeyDown"
 											LostFocus="ExemptPostNoteBox_LostFocus"
 											Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>

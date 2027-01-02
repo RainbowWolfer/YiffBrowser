@@ -4,7 +4,6 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views"
@@ -243,7 +242,7 @@
 				</DockPanel>
 
 				<!-- Main Scrollable Content -->
-				<hc:ScrollViewer hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+				<ScrollViewer VerticalScrollBarVisibility="Auto">
 					<Grid Margin="0,0,10,0">
 						<!-- ==================== SESSION TAB ==================== -->
 						<StackPanel x:Name="SessionTabContent" Visibility="Visible">
@@ -1083,7 +1082,7 @@
 
 						</StackPanel>
 					</Grid>
-				</hc:ScrollViewer>
+				</ScrollViewer>
 			</DockPanel>
 		</Grid>
 	</bf:WindowContent>

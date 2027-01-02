@@ -1,4 +1,4 @@
-﻿<UserControl
+<UserControl
 	x:Class="YiffBrowser.E621.Views.Subs.UserView"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -6,7 +6,6 @@
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:c="clr-namespace:YiffBrowser.E621.Controls"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.Subs"

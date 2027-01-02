@@ -10,13 +10,11 @@
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:enums="clr-namespace:YiffBrowser.BaseFramework.Enums"
 	xmlns:ex="clr-namespace:YiffBrowser.BaseFramework.Extensions"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization"
 	xmlns:local="clr-namespace:YiffBrowser.BaseFramework.Views.Dialogs"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
-	xmlns:tools="clr-namespace:HandyControl.Tools;assembly=HandyControl"
 	xmlns:vm="clr-namespace:YiffBrowser.BaseFramework.ViewModels"
 	xmlns:wpf="RW.Common.WPF"
 	d:DataContext="{d:DesignInstance Type=local:DownloadDialogViewModel}"
@@ -32,19 +30,56 @@
 		<conv:EnumToBoolConverter x:Key="DownloadStateConverter"/>
 
 		<!--#region TabControl-->
+		<Style x:Key="DownloadCapsuleTabItemStyle" TargetType="{x:Type TabItem}">
+			<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+			<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
+			<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+			<Setter Property="BorderThickness" Value="1"/>
+			<Setter Property="Height" Value="28"/>
+			<Setter Property="Padding" Value="12,0"/>
+			<Setter Property="Margin" Value="0,0,4,0"/>
+			<Setter Property="FontSize" Value="12"/>
+			<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+			<Setter Property="SnapsToDevicePixels" Value="True"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="{x:Type TabItem}">
+						<Border
+							x:Name="Bd"
+							Padding="{TemplateBinding Padding}"
+							Background="{TemplateBinding Background}"
+							BorderBrush="{TemplateBinding BorderBrush}"
+							BorderThickness="{TemplateBinding BorderThickness}"
+							CornerRadius="4"
+							SnapsToDevicePixels="True">
+							<ContentPresenter
+								HorizontalAlignment="Center"
+								VerticalAlignment="Center"
+								ContentSource="Header"
+								RecognizesAccessKey="True"
+								SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+						</Border>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="Bd" Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+							</Trigger>
+							<Trigger Property="IsSelected" Value="True">
+								<Setter TargetName="Bd" Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+								<Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+								<Setter Property="Foreground" Value="{DynamicResource TextIconBrush}"/>
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+
 		<Style x:Key="TabControlCapsule.Custom" TargetType="{x:Type TabControl}">
 			<Setter Property="BorderThickness" Value="1"/>
 			<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
 			<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
 			<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
-			<Setter Property="ItemContainerStyleSelector">
-				<Setter.Value>
-					<tools:TabItemCapsuleStyleSelector/>
-				</Setter.Value>
-			</Setter>
-			<Setter Property="hc:TitleElement.BorderBrush" Value="{DynamicResource TitleBrush}"/>
-			<Setter Property="hc:TitleElement.Background" Value="{DynamicResource TitleBrush}"/>
-			<Setter Property="hc:TitleElement.Foreground" Value="{DynamicResource TextIconBrush}"/>
+			<Setter Property="ItemContainerStyle" Value="{StaticResource DownloadCapsuleTabItemStyle}"/>
 			<Setter Property="Template">
 				<Setter.Value>
 					<ControlTemplate TargetType="{x:Type TabControl}">
@@ -345,7 +380,6 @@
 			<Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
 			<Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
 			<Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
-			<Setter Property="hc:ScrollViewerAttach.AutoHide" Value="False"/>
 			<Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
 			<Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
 			<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -363,7 +397,6 @@
 							TextElement.Foreground="{TemplateBinding Foreground}">
 							<ScrollViewer
 								Padding="{TemplateBinding Padding}"
-								hc:ScrollViewerAttach.AutoHide="False"
 								CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
 								Focusable="False"
 								HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"

@@ -7,7 +7,6 @@
 	xmlns:c="clr-namespace:YiffBrowser.E621.Controls"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.Subs"
@@ -134,8 +133,8 @@
 				<bf:TextBoxExtend x:Name="SearchBox"
 					Style="{StaticResource TextBoxPlusBaseStyle}"
 					bf:TextBoxExtension.SelectionChangedCommand="{Binding OnSearchTextSelectionChangedCommand}"
-					hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Search_InputPlaceholder}}"
-					hc:InfoElement.ShowClearButton="True"
+					bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Search_InputPlaceholder}}"
+					bf:InputAssist.ShowClearButton="True"
 					wpf:ControlExtension.LoadedCommand="{Binding OnSearchTextBoxLoadedCommand}"
 					wpf:ControlExtension.PreviewKeyDownCommand="{Binding OnSearchTextBoxPreviewKeyDownCommand}"
 					AcceptsReturn="False"
@@ -296,10 +295,9 @@
 
 					<!-- Browse Mode -->
 					<Grid Visibility="{Binding IsBrowsingPresets, Converter={StaticResource Boolean2VisibilityConverter}}">
-						<hc:ScrollViewer
+						<ScrollViewer
 							MaxHeight="220"
 							Padding="4"
-							hc:ScrollViewerAttach.AutoHide="False"
 							VerticalScrollBarVisibility="Auto"
 							Visibility="{Binding HasQuickTags, Converter={StaticResource Boolean2VisibilityConverter}}">
 							<ItemsControl ItemsSource="{Binding QuickTagsItems}">
@@ -351,7 +349,7 @@
 									</DataTemplate>
 								</ItemsControl.ItemTemplate>
 							</ItemsControl>
-						</hc:ScrollViewer>
+						</ScrollViewer>
 
 						<StackPanel
 							Margin="12"
@@ -373,21 +371,21 @@
 								<ColumnDefinition Width="4"/>
 								<ColumnDefinition Width="Auto"/>
 							</Grid.ColumnDefinitions>
-							<hc:TextBox
+							<TextBox
 								Grid.Column="0"
 								Height="26"
 								MinHeight="0"
 								Padding="5,0"
-								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Search_PresetLabelPlaceholder}}"
+								bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Search_PresetLabelPlaceholder}}"
 								KeyDown="NewPresetBox_KeyDown"
 								Text="{Binding NewPresetName, UpdateSourceTrigger=PropertyChanged}"/>
-							<hc:TextBox
+							<TextBox
 								Grid.Column="2"
 								Height="26"
 								MinHeight="0"
 								Padding="5,0"
 								FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
-								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Search_PresetTagsExamplePlaceholder}}"
+								bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Search_PresetTagsExamplePlaceholder}}"
 								KeyDown="NewPresetBox_KeyDown"
 								Text="{Binding NewPresetTags, UpdateSourceTrigger=PropertyChanged}"/>
 							<Button
@@ -427,10 +425,9 @@
 						</Border>
 
 						<!-- Editable Preset List -->
-						<hc:ScrollViewer
+						<ScrollViewer
 							MaxHeight="200"
 							Padding="6,2,6,6"
-							hc:ScrollViewerAttach.AutoHide="False"
 							VerticalScrollBarVisibility="Auto">
 							<ItemsControl ItemsSource="{Binding QuickTagsItems}">
 								<ItemsControl.ItemTemplate>
@@ -443,22 +440,22 @@
 												<ColumnDefinition Width="4"/>
 												<ColumnDefinition Width="Auto"/>
 											</Grid.ColumnDefinitions>
-											<hc:TextBox
+											<TextBox
 												Grid.Column="0"
 												Height="24"
 												MinHeight="0"
 												Padding="5,0"
 												FontSize="12"
-												hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Search_PresetLabelPlaceholder}}"
+												bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Search_PresetLabelPlaceholder}}"
 												Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
-											<hc:TextBox
+											<TextBox
 												Grid.Column="2"
 												Height="24"
 												MinHeight="0"
 												Padding="5,0"
 												FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 												FontSize="12"
-												hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Search_PresetTagsPlaceholder}}"
+												bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Search_PresetTagsPlaceholder}}"
 												Text="{Binding Tags, UpdateSourceTrigger=PropertyChanged}"/>
 											<StackPanel Grid.Column="4" VerticalAlignment="Center" Orientation="Horizontal">
 												<Button
@@ -487,7 +484,7 @@
 									</DataTemplate>
 								</ItemsControl.ItemTemplate>
 							</ItemsControl>
-						</hc:ScrollViewer>
+						</ScrollViewer>
 					</DockPanel>
 				</DockPanel>
 			</Border>

@@ -497,8 +497,8 @@
 															x:Name="QuickFilterSearchBox"
 															AutomationProperties.AutomationId="QuickFilterSearchBox"
 															Style="{StaticResource TextBoxExtend}"
-															hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickFilter_SearchPlaceholder}}"
-															hc:InfoElement.ShowClearButton="True"
+															bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickFilter_SearchPlaceholder}}"
+															bf:InputAssist.ShowClearButton="True"
 															PreviewKeyDown="QuickFilterSearchBox_PreviewKeyDown"
 															Text="{Binding QuickFilterQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
@@ -510,7 +510,7 @@
 																FontSize="12"
 																Opacity="0.8"
 																Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickFilter_Media}}"/>
-															<hc:ComboBox
+															<ComboBox
 																AutomationProperties.AutomationId="QuickFilterMediaComboBox"
 																DisplayMemberPath="Display"
 																ItemsSource="{loc:EnumItems EnumType={x:Type enums:PageMediaFilter}}"
@@ -526,7 +526,7 @@
 																FontSize="12"
 																Opacity="0.8"
 																Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickFilter_Downloaded}}"/>
-															<hc:ComboBox
+															<ComboBox
 																AutomationProperties.AutomationId="QuickFilterDownloadComboBox"
 																DisplayMemberPath="Display"
 																ItemsSource="{loc:EnumItems EnumType={x:Type enums:PageDownloadFilter}}"
@@ -542,7 +542,7 @@
 																FontSize="12"
 																Opacity="0.8"
 																Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_QuickFilter_Sort}}"/>
-															<hc:ComboBox
+															<ComboBox
 																AutomationProperties.AutomationId="QuickFilterSortComboBox"
 																DisplayMemberPath="Display"
 																ItemsSource="{loc:EnumItems EnumType={x:Type enums:PageQuickSort}}"
@@ -933,7 +933,7 @@
 															FontWeight="SemiBold"
 															Opacity="0.55"
 															Text="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_PageStats_SectionHighlights}}"/>
-														<hc:ScrollViewer MaxHeight="120" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+														<ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto">
 															<ItemsControl ItemsSource="{Binding PageStats.MatchedHighlights}">
 																<ItemsControl.ItemTemplate>
 																	<DataTemplate>
@@ -969,7 +969,7 @@
 																	</DataTemplate>
 																</ItemsControl.ItemTemplate>
 															</ItemsControl>
-														</hc:ScrollViewer>
+														</ScrollViewer>
 													</StackPanel>
 
 													<!-- Matched Blacklist Rules -->
@@ -986,7 +986,7 @@
 															BorderBrush="{DynamicResource BorderBrush}"
 															Background="{DynamicResource SecondaryRegionBrush}"
 															CornerRadius="6">
-															<hc:ScrollViewer MaxHeight="100" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+															<ScrollViewer MaxHeight="100" VerticalScrollBarVisibility="Auto">
 																<ItemsControl ItemsSource="{Binding PageStats.MatchedBlacklistRules}">
 																	<ItemsControl.ItemTemplate>
 																		<DataTemplate>
@@ -1009,7 +1009,7 @@
 																		</DataTemplate>
 																	</ItemsControl.ItemTemplate>
 																</ItemsControl>
-															</hc:ScrollViewer>
+															</ScrollViewer>
 														</Border>
 													</StackPanel>
 
@@ -1036,10 +1036,10 @@
 											<wpf:SpacingStackPanel Style="{DynamicResource CustomVerticalPanel2}">
 
 												<wpf:TitleContent Title="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_PaginationMode}}">
-													<hc:ButtonGroup Style="{DynamicResource ButtonGroupSolid}" Orientation="Vertical">
+													<bf:ButtonGroup Style="{DynamicResource ButtonGroupSolid}" Orientation="Vertical">
 														<RadioButton Content="{loc:Tr Key={x:Static str:LocKeys.Enum_ListPaginationMode_Paginator}}" IsChecked="{Binding ViewConfigService.IsPostsPaginatorMode, Mode=TwoWay}"/>
 														<RadioButton Content="{loc:Tr Key={x:Static str:LocKeys.Enum_ListPaginationMode_InfiniteScroll}}" IsChecked="{Binding ViewConfigService.IsPostsInfiniteScrollMode, Mode=TwoWay}"/>
-													</hc:ButtonGroup>
+													</bf:ButtonGroup>
 												</wpf:TitleContent>
 
 												<wpf:TitleContent Title="{loc:Tr Key={x:Static str:LocKeys.E621_Posts_PostItemWidth}}">
@@ -1101,13 +1101,10 @@
 															BorderBrush="{TemplateBinding BorderBrush}"
 															Background="{TemplateBinding Background}"
 															SnapsToDevicePixels="True">
-															<hc:ScrollViewer Name="PART_ScrollViewer"
+															<ScrollViewer Name="PART_ScrollViewer"
 																Padding="{TemplateBinding Padding}"
-																hc:ScrollViewerAttach.AutoHide="False"
-																hc:ScrollViewerAttach.Orientation="Vertical"
 																CanContentScroll="False"
 																HorizontalScrollBarVisibility="Disabled"
-																IsInertiaEnabled="True"
 																PanningMode="VerticalOnly"
 																Stylus.IsFlicksEnabled="False"
 																VerticalScrollBarVisibility="Auto">
@@ -1155,7 +1152,7 @@
 																		</Button>
 																	</Border>
 																</StackPanel>
-															</hc:ScrollViewer>
+															</ScrollViewer>
 														</Border>
 													</ControlTemplate>
 												</Setter.Value>
@@ -2487,9 +2484,8 @@
 								Text="{loc:Tr Key={x:Static str:LocKeys.E621_CommonTags_Empty}}"
 								Visibility="{Binding HasCommonTags, Converter={StaticResource Boolean2VisibilityReConverter}}"/>
 
-							<hc:ScrollViewer
+							<ScrollViewer
 								MaxHeight="340"
-								hc:ScrollViewerAttach.AutoHide="False"
 								VerticalScrollBarVisibility="Auto"
 								Visibility="{Binding HasCommonTags, Converter={StaticResource Boolean2VisibilityConverter}}">
 								<ItemsControl ItemsSource="{Binding CommonTags}">
@@ -2539,7 +2535,7 @@
 										</DataTemplate>
 									</ItemsControl.ItemTemplate>
 								</ItemsControl>
-							</hc:ScrollViewer>
+							</ScrollViewer>
 						</Grid>
 					</Border>
 				</DockPanel>

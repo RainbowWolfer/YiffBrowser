@@ -4,7 +4,6 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:c="clr-namespace:YiffBrowser.BaseFramework.Controls"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -75,11 +74,11 @@
 					Style="{StaticResource TextBoxExtend}"
 					Grid.Row="1"
 					Margin="0,0,0,12"
-					hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.Shortcut_CheatSheet_SearchPlaceholder}}"
+					c:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.Shortcut_CheatSheet_SearchPlaceholder}}"
 					TextChanged="SearchBox_TextChanged"/>
 
 				<!-- Grouped List -->
-				<ScrollViewer Grid.Row="2" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+				<ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
 					<ItemsControl x:Name="GroupsItemsControl">
 						<ItemsControl.ItemTemplate>
 							<DataTemplate>

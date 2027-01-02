@@ -6,7 +6,6 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -286,8 +285,8 @@
 					MinWidth="140"
 					VerticalContentAlignment="Center"
 					FontSize="12"
-					hc:InfoElement.Placeholder="{Binding SubscriptionsFilterPlaceholder}"
-					hc:InfoElement.ShowClearButton="True"
+					bf:InputAssist.Placeholder="{Binding SubscriptionsFilterPlaceholder}"
+					bf:InputAssist.ShowClearButton="True"
 					PreviewKeyDown="SubscriptionsFilterBox_PreviewKeyDown"
 					Text="{Binding SubscriptionsFilterQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 			</DockPanel>
@@ -377,8 +376,8 @@
 						Height="30"
 						FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 						FontSize="12"
-						hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_FieldQueryPlaceholder}}"
-						hc:InfoElement.ShowClearButton="True"
+						bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_FieldQueryPlaceholder}}"
+						bf:InputAssist.ShowClearButton="True"
 						KeyDown="EditorQueryTextBox_KeyDown"
 						Text="{Binding DraftSubscriptionQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
@@ -394,16 +393,16 @@
 								Style="{StaticResource TextBoxExtend}"
 								Height="30"
 								FontSize="12"
-								hc:InfoElement.ShowClearButton="True"
+								bf:InputAssist.ShowClearButton="True"
 								Text="{Binding DraftSubscriptionTitle, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 						</StackPanel>
 						<StackPanel Grid.Column="2">
 							<TextBlock Margin="0,0,0,4" FontSize="12" FontWeight="SemiBold" Text="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_FieldGroup}}"/>
-							<hc:ComboBox
+							<ComboBox
 								AutomationProperties.AutomationId="SubscriptionEditorGroupComboBox"
 								Height="30"
 								FontSize="12"
-								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_FieldGroupPlaceholder}}"
+								bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_FieldGroupPlaceholder}}"
 								IsEditable="True"
 								ItemsSource="{Binding AvailableSubscriptionGroups}"
 								Text="{Binding DraftSubscriptionGroup, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
@@ -434,8 +433,8 @@
 							Height="30"
 							FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 							FontSize="12"
-							hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_FieldSubFolderPlaceholder}}"
-							hc:InfoElement.ShowClearButton="True"
+							bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Subscriptions_FieldSubFolderPlaceholder}}"
+							bf:InputAssist.ShowClearButton="True"
 							Text="{Binding DraftSubscriptionSubFolder, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 					</StackPanel>
 

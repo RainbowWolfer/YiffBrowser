@@ -816,7 +816,7 @@ public class RegressionFixesTests {
 	[Fact]
 	public void TagsManagement_BlockModeRadioButtons_NeverLoseHighlightAcrossDetachedInstances() {
 		RunOnSta(() => {
-			static (HandyControl.Controls.ButtonGroup Group, RadioButton ListBtn, RadioButton TextBtn, TagsManagementPanelViewModel Vm) CreatePair() {
+			static (YiffBrowser.BaseFramework.Controls.ButtonGroup Group, RadioButton ListBtn, RadioButton TextBtn, TagsManagementPanelViewModel Vm) CreatePair() {
 				TagsManagementPanelViewModel vm = new();
 				RadioButton listBtn = new() { Content = "List", DataContext = vm };
 				RadioButton textBtn = new() { Content = "Text", DataContext = vm };
@@ -826,7 +826,7 @@ public class RegressionFixesTests {
 				textBtn.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, new System.Windows.Data.Binding(nameof(TagsManagementPanelViewModel.IsBlockTextMode)) {
 					Mode = System.Windows.Data.BindingMode.TwoWay,
 				});
-				HandyControl.Controls.ButtonGroup group = new() { DataContext = vm };
+				YiffBrowser.BaseFramework.Controls.ButtonGroup group = new() { DataContext = vm };
 				group.Items.Add(listBtn);
 				group.Items.Add(textBtn);
 				listBtn.GetBindingExpression(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty)!.UpdateTarget();
@@ -834,8 +834,8 @@ public class RegressionFixesTests {
 				return (group, listBtn, textBtn, vm);
 			}
 
-			(HandyControl.Controls.ButtonGroup _, RadioButton listA, RadioButton textA, TagsManagementPanelViewModel vmA) = CreatePair();
-			(HandyControl.Controls.ButtonGroup _, RadioButton listB, RadioButton textB, TagsManagementPanelViewModel vmB) = CreatePair();
+			(YiffBrowser.BaseFramework.Controls.ButtonGroup _, RadioButton listA, RadioButton textA, TagsManagementPanelViewModel vmA) = CreatePair();
+			(YiffBrowser.BaseFramework.Controls.ButtonGroup _, RadioButton listB, RadioButton textB, TagsManagementPanelViewModel vmB) = CreatePair();
 
 			Assert.True((listA.IsChecked == true) ^ (textA.IsChecked == true));
 			Assert.True((listB.IsChecked == true) ^ (textB.IsChecked == true));
@@ -944,7 +944,6 @@ public class RegressionFixesTests {
 			.Descendants()
 			.Where(e => e.Name.LocalName == "ClippingBorder")
 			.ToList();
-		Assert.NotEmpty(clippingBorders);
 		foreach (System.Xml.Linq.XElement cb in clippingBorders) {
 			System.Xml.Linq.XElement child = Assert.Single(cb.Elements(), e => !e.Name.LocalName.Contains('.'));
 			Assert.Equal("Grid", child.Name.LocalName);

@@ -239,13 +239,13 @@
 						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Settings_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_Tab}}"/>
 					</TabItem.Header>
 
-					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+					<ScrollViewer Padding="20,16" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
 							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="BlueLight" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_General_SectionAppearance}}"/>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
 								<StackPanel VerticalAlignment="Center" DockPanel.Dock="Right" Orientation="Horizontal">
-									<hc:ComboBox
+									<ComboBox
 										AutomationProperties.AutomationId="LanguageComboBox"
 										MinWidth="220"
 										MaxWidth="300"
@@ -271,7 +271,7 @@
 							</DockPanel>
 
 							<DockPanel LastChildFill="True">
-								<hc:ComboBox
+								<ComboBox
 									MinWidth="180"
 									VerticalAlignment="Center"
 									DisplayMemberPath="Display"
@@ -339,7 +339,7 @@
 								<Button Style="{StaticResource ButtonDefault}" Margin="6,0,0,0" Padding="10,0" Command="{Binding ResetAllShortcutsCommand}" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ResetAll}}" ToolTip="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ResetAllToolTip}}"/>
 							</StackPanel>
 
-							<hc:ComboBox
+							<ComboBox
 								MinWidth="156"
 								Margin="8,0,8,0"
 								DisplayMemberPath="DisplayName"
@@ -349,7 +349,7 @@
 
 							<TextBox
 								Style="{StaticResource TextBoxExtend}"
-								hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_SearchPlaceholder}}"
+								c:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_SearchPlaceholder}}"
 								Text="{Binding ShortcutSearchText, UpdateSourceTrigger=PropertyChanged}"
 								ToolTip="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_Hint}}"/>
 						</DockPanel>
@@ -398,7 +398,6 @@
 						<!-- Grouped Shortcut Rows -->
 						<Grid Grid.Row="3">
 							<ScrollViewer
-								hc:ScrollViewerAttach.AutoHide="False"
 								VerticalScrollBarVisibility="Auto"
 								Visibility="{Binding HasFilteredShortcuts, Converter={StaticResource Boolean2VisibilityConverter}}">
 								<ItemsControl
@@ -616,12 +615,12 @@
 						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="EyeOpen" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_Tab}}"/>
 					</TabItem.Header>
 
-					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+					<ScrollViewer Padding="20,16" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
 							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Search_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_SectionPagination}}"/>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
-								<hc:ComboBox
+								<ComboBox
 									AutomationProperties.AutomationId="PostsPaginationModeComboBox"
 									MinWidth="180"
 									VerticalAlignment="Center"
@@ -678,7 +677,7 @@
 							</DockPanel>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
-								<hc:ComboBox
+								<ComboBox
 									AutomationProperties.AutomationId="CommentsPaginationModeComboBox"
 									MinWidth="180"
 									VerticalAlignment="Center"
@@ -738,7 +737,7 @@
 							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Image_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_SectionMediaDisplay}}"/>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
-								<hc:ComboBox
+								<ComboBox
 									MinWidth="180"
 									VerticalAlignment="Center"
 									DisplayMemberPath="Display"
@@ -750,7 +749,7 @@
 							</DockPanel>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
-								<hc:ComboBox
+								<ComboBox
 									AutomationProperties.AutomationId="DetailPrefetchModeComboBox"
 									MinWidth="180"
 									VerticalAlignment="Center"
@@ -763,7 +762,7 @@
 							</DockPanel>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
-								<hc:ComboBox
+								<ComboBox
 									MinWidth="180"
 									VerticalAlignment="Center"
 									DisplayMemberPath="Display"
@@ -775,7 +774,7 @@
 							</DockPanel>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
-								<hc:ComboBox
+								<ComboBox
 									AutomationProperties.AutomationId="PostCardTypeBadgeModeComboBox"
 									MinWidth="180"
 									VerticalAlignment="Center"
@@ -788,7 +787,7 @@
 							</DockPanel>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
-								<hc:ComboBox
+								<ComboBox
 									AutomationProperties.AutomationId="MediaCursorAutoHideModeComboBox"
 									MinWidth="180"
 									VerticalAlignment="Center"
@@ -801,7 +800,7 @@
 							</DockPanel>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
-								<hc:ComboBox
+								<ComboBox
 									MinWidth="180"
 									VerticalAlignment="Center"
 									DisplayMemberPath="Display"
@@ -822,7 +821,7 @@
 							<c:HorizontalIconText Style="{StaticResource SectionHeading}" IconName="Rss_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Browsing_SectionSubscriptions}}"/>
 
 							<DockPanel LastChildFill="True">
-								<hc:ComboBox
+								<ComboBox
 									AutomationProperties.AutomationId="SubscriptionSyncIntervalComboBox"
 									MinWidth="180"
 									VerticalAlignment="Center"
@@ -843,7 +842,7 @@
 						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Video_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_Tab}}"/>
 					</TabItem.Header>
 
-					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+					<ScrollViewer Padding="20,16" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
 							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Speaker2_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_SectionPlaybackDefaults}}"/>
 
@@ -889,7 +888,7 @@
 							<CheckBox Margin="0,0,0,10" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_AlwaysShowControls_Title}}" IsChecked="{Binding VideoControls.AlwaysShowControls}"/>
 
 							<DockPanel LastChildFill="True">
-								<hc:ComboBox
+								<ComboBox
 									MinWidth="180"
 									VerticalAlignment="Center"
 									DisplayMemberPath="Display"
@@ -907,7 +906,7 @@
 
 							<StackPanel IsEnabled="{Binding VideoControls.ShowScrubberBar}">
 								<DockPanel Margin="0,0,0,10" LastChildFill="True">
-									<hc:ComboBox
+									<ComboBox
 										MinWidth="180"
 										VerticalAlignment="Center"
 										DisplayMemberPath="Display"
@@ -919,7 +918,7 @@
 								</DockPanel>
 
 								<DockPanel LastChildFill="True">
-									<hc:ComboBox
+									<ComboBox
 										MinWidth="180"
 										VerticalAlignment="Center"
 										DisplayMemberPath="Display"
@@ -937,7 +936,7 @@
 							<CheckBox Margin="0,0,0,10" Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Video_ShowTimeDisplay_Title}}" IsChecked="{Binding VideoControls.ShowTimeDisplay}"/>
 
 							<DockPanel IsEnabled="{Binding VideoControls.ShowTimeDisplay}" LastChildFill="True">
-								<hc:ComboBox
+								<ComboBox
 									MinWidth="220"
 									VerticalAlignment="Center"
 									DisplayMemberPath="Display"
@@ -1003,7 +1002,7 @@
 						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="ArrowDownload_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_Tab}}"/>
 					</TabItem.Header>
 
-					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+					<ScrollViewer Padding="20,16" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
 							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Folder_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Download_SectionDestination}}"/>
 
@@ -1038,7 +1037,7 @@
 							</DockPanel>
 
 							<DockPanel LastChildFill="True">
-								<hc:ComboBox
+								<ComboBox
 									MinWidth="180"
 									VerticalAlignment="Center"
 									DisplayMemberPath="Display"
@@ -1135,7 +1134,7 @@
 						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="FolderOpen_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_Tab}}"/>
 					</TabItem.Header>
 
-					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+					<ScrollViewer Padding="20,16" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
 							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="DataBarVertical_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Storage_SectionMemoryCache}}"/>
 
@@ -1226,12 +1225,12 @@
 						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Globe_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_Tab}}"/>
 					</TabItem.Header>
 
-					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+					<ScrollViewer Padding="20,16" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
 							<c:HorizontalIconText Style="{StaticResource FirstSectionHeading}" IconName="Globe_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_SectionProxy}}"/>
 
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
-								<hc:ComboBox
+								<ComboBox
 									MinWidth="180"
 									VerticalAlignment="Center"
 									DisplayMemberPath="Display"
@@ -1251,7 +1250,7 @@
 									</Grid.ColumnDefinitions>
 									<StackPanel Grid.Column="0">
 										<TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_Host}}"/>
-										<TextBox Style="{StaticResource TextBoxExtend}" hc:InfoElement.Placeholder="127.0.0.1" Text="{Binding Model.ProxyHost, UpdateSourceTrigger=PropertyChanged}"/>
+										<TextBox Style="{StaticResource TextBoxExtend}" c:InputAssist.Placeholder="127.0.0.1" Text="{Binding Model.ProxyHost, UpdateSourceTrigger=PropertyChanged}"/>
 									</StackPanel>
 									<StackPanel Grid.Column="2">
 										<TextBlock Style="{StaticResource FieldLabel}" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Network_Port}}"/>
@@ -1346,7 +1345,7 @@
 						<c:HorizontalIconText Style="{StaticResource NavHeader}" IconName="Info_Regular" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_About_Tab}}"/>
 					</TabItem.Header>
 
-					<ScrollViewer Padding="20,16" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
+					<ScrollViewer Padding="20,16" VerticalScrollBarVisibility="Auto">
 						<StackPanel>
 							<!-- App Identity Header (click icon 5× to unlock hidden Playground) -->
 							<DockPanel Margin="0,0,0,10" LastChildFill="True">
@@ -1778,7 +1777,7 @@
 
 									<DockPanel LastChildFill="True">
 										<StackPanel VerticalAlignment="Center" DockPanel.Dock="Right" Orientation="Horizontal">
-											<hc:ComboBox
+											<ComboBox
 												MinWidth="180"
 												VerticalAlignment="Center"
 												DisplayMemberPath="Display"

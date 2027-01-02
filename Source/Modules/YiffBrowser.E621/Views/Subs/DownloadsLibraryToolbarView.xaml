@@ -6,7 +6,6 @@
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -54,7 +53,7 @@
 					Margin="8,0,0,0"
 					VerticalAlignment="Center"
 					DockPanel.Dock="Right">
-					<hc:ComboBox
+					<ComboBox
 						AutomationProperties.AutomationId="DownloadsLibrarySortComboBox"
 						Height="30"
 						MinWidth="152"
@@ -64,7 +63,7 @@
 						SelectedValue="{Binding LibrarySortMode, Mode=TwoWay}"
 						SelectedValuePath="Value"/>
 
-					<hc:ComboBox
+					<ComboBox
 						AutomationProperties.AutomationId="DownloadsLibraryMediaComboBox"
 						Height="30"
 						MinWidth="136"
@@ -206,8 +205,8 @@
 					Height="30"
 					VerticalContentAlignment="Center"
 					FontSize="12"
-					hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_DownloadsLibrary_SearchPlaceholder}}"
-					hc:InfoElement.ShowClearButton="True"
+					bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_DownloadsLibrary_SearchPlaceholder}}"
+					bf:InputAssist.ShowClearButton="True"
 					PreviewKeyDown="LibrarySearchTextBox_PreviewKeyDown"
 					Text="{Binding LibrarySearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 			</DockPanel>

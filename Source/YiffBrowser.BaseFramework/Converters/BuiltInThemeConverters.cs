@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Media;
 
 namespace YiffBrowser.BaseFramework.Converters;
 
@@ -102,6 +104,43 @@ public sealed class DoubleMinConverter : IValueConverter {
 			return Math.Max(min, v);
 		}
 		return min;
+	}
+
+	public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+		throw new NotSupportedException();
+}
+
+public sealed class Number2PercentageConverter : IMultiValueConverter {
+	public object Convert(object[]? values, Type targetType, object? parameter, CultureInfo culture) {
+		if (values is null || values.Length < 2) {
+			return 0.0;
+		}
+		if (values[0] is double val && values[1] is double max && double.IsFinite(val) && double.IsFinite(max) && max > 0) {
+			return Math.Clamp(val / max * 100.0, 0.0, 100.0);
+		}
+		return 0.0;
+	}
+
+	public object[] ConvertBack(object? value, Type[] targetTypes, object? parameter, CultureInfo culture) =>
+		throw new NotSupportedException();
+}
+
+public sealed class TreeViewItemMarginConverter : IValueConverter {
+	public double Length { get; set; } = 14.0;
+
+	public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) {
+		if (value is not TreeViewItem item) {
+			return new Thickness(0);
+		}
+		int depth = 0;
+		DependencyObject? current = VisualTreeHelper.GetParent(item);
+		while (current is not null && current is not TreeView) {
+			if (current is TreeViewItem) {
+				depth++;
+			}
+			current = current is Visual visual ? VisualTreeHelper.GetParent(visual) : LogicalTreeHelper.GetParent(current);
+		}
+		return new Thickness(depth * Length, 0, 0, 0);
 	}
 
 	public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>

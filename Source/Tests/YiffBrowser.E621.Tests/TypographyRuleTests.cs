@@ -210,7 +210,9 @@ public class TypographyRuleTests {
 	}
 
 	[Fact]
-	public void AllPlainWpfTextBoxesWithHandyControlPlaceholder_MustUseTextBoxExtendStyle() {
+	public void AllTextBoxesWithInputAssistPlaceholder_WorkWithDefaultStyle() {
+		// Since Phase 2, native TextBoxBaseStyle natively renders InputAssist.Placeholder and InputAssist.ShowClearButton.
+		// Verify no XAML file still uses legacy hc:InfoElement.Placeholder on a plain TextBox.
 		string repoRoot = FindRepoRoot();
 		string sourceRoot = Path.Combine(repoRoot, "Source");
 		XNamespace wpfNs = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
@@ -226,31 +228,16 @@ public class TypographyRuleTests {
 			string relPath = Path.GetRelativePath(repoRoot, xamlFile);
 			XDocument doc = XDocument.Load(xamlFile, LoadOptions.SetLineInfo);
 			foreach (XElement element in doc.Descendants(wpfNs + "TextBox")) {
-				if (element.Attribute(placeholderAttr) == null) {
-					continue;
+				if (element.Attribute(placeholderAttr) != null) {
+					int line = (element as System.Xml.IXmlLineInfo)?.LineNumber ?? 0;
+					violations.Add($"  {relPath}:{line}");
 				}
-
-				XAttribute? styleAttr = element.Attribute("Style");
-				if (styleAttr != null && styleAttr.Value.Contains("Extend", StringComparison.Ordinal)) {
-					continue;
-				}
-
-				XElement? styleProp = element.Element(wpfNs + "TextBox.Style");
-				bool hasExtendStyleElement = styleProp != null && styleProp.Descendants(wpfNs + "Style")
-					.Any(s => (string?)s.Attribute("BasedOn") is string basedOn && basedOn.Contains("TextBoxExtend", StringComparison.Ordinal));
-				if (hasExtendStyleElement) {
-					continue;
-				}
-
-				int line = (element as System.Xml.IXmlLineInfo)?.LineNumber ?? 0;
-				violations.Add($"  {relPath}:{line} -> <TextBox Name=\"{(string?)element.Attribute("Name") ?? (string?)element.Attribute(XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml") + "Name")}\">");
 			}
 		}
 
 		Assert.True(
 			violations.Count == 0,
-			$"Found {violations.Count} plain WPF <TextBox> element(s) using hc:InfoElement.Placeholder without Style=\"{{StaticResource TextBoxExtend}}\":\n"
-			+ string.Join("\n", violations));
+			$"Found {violations.Count} <TextBox> element(s) still using hc:InfoElement.Placeholder:\n" + string.Join("\n", violations));
 	}
 
 	[Fact]

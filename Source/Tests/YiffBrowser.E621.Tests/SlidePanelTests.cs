@@ -57,7 +57,7 @@ public class SlidePanelTests {
 			Assert.Equal(ScrollUnit.Pixel, VirtualizingPanel.GetScrollUnit(listBox));
 			ScrollViewer? sv = listBox.TemplateScrollViewer;
 			Assert.NotNull(sv);
-			Assert.False(HandyControl.Controls.ScrollViewer.GetIsInertiaEnabled(sv!));
+			Assert.True(YiffBrowser.BaseFramework.Controls.ScrollViewerAssist.GetWheelScrollsHorizontally(sv!));
 		});
 	}
 

@@ -5,7 +5,6 @@
 	xmlns:b="RW.Base.WPF"
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
@@ -61,8 +60,8 @@
 						AutomationProperties.AutomationId="ClosedTabsFilterBox"
 						Style="{StaticResource TextBoxExtend}"
 						Width="240"
-						hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_ClosedTabsPanel_SearchPlaceholder}}"
-						hc:InfoElement.ShowClearButton="True"
+						bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_ClosedTabsPanel_SearchPlaceholder}}"
+						bf:InputAssist.ShowClearButton="True"
 						Text="{Binding FilterQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
 					<Grid>

@@ -31,7 +31,7 @@ internal static class LocalCollectionDialogs {
 			Padding = new Thickness(8, 6, 8, 6),
 			FontSize = 14,
 		};
-		HandyControl.Controls.InfoElement.SetPlaceholder(nameBox, resolvedPlaceholder);
+		InputAssist.SetPlaceholder(nameBox, resolvedPlaceholder);
 
 		Button cancelBtn = new() {
 			Content = loc.GetString(LocKeys.Common_Cancel),

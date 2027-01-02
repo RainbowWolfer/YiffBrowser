@@ -674,7 +674,7 @@
 							<!-- Row 2: Vote pill (left) + ghost action buttons (right) -->
 							<DockPanel Grid.Row="2" LastChildFill="False">
 								<Grid DockPanel.Dock="Left" VerticalAlignment="Center">
-									<hc:ButtonGroup Style="{StaticResource ButtonGroupSolid}" Height="24" Layout="Stack">
+									<bf:ButtonGroup Style="{StaticResource ButtonGroupSolid}" Height="24" Layout="Stack">
 										<Button
 											Width="24"
 											Height="24"
@@ -746,7 +746,7 @@
 												</icons:IconView.Style>
 											</icons:IconView>
 										</Button>
-									</hc:ButtonGroup>
+									</bf:ButtonGroup>
 
 									<wpf:ButtonPopup Placement="Bottom" SourceButton="{Binding ElementName=CommentScoreDetailButton}" VerticalOffset="2">
 										<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="220">

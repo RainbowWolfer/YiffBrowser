@@ -29,7 +29,7 @@
 			<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
 			<Setter Property="HorizontalAlignment" Value="Stretch"/>
 			<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-			<Setter Property="hc:BorderElement.CornerRadius" Value="0"/>
+			<Setter Property="bf:ChromeAssist.CornerRadius" Value="0"/>
 			<Setter Property="Template">
 				<Setter.Value>
 					<ControlTemplate TargetType="Expander">
@@ -128,9 +128,9 @@
 				BorderThickness="0,0,0,1"
 				bf:TextBoxExtension.EscapeToClearFocus="True"
 				bf:TextBoxExtension.FocusUponClearFocus="{Binding ElementName=TagsListBox}"
-				hc:BorderElement.CornerRadius="0"
-				hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_SearchPlaceholder}}"
-				hc:InfoElement.ShowClearButton="True"
+				bf:ChromeAssist.CornerRadius="0"
+				bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TagsList_SearchPlaceholder}}"
+				bf:InputAssist.ShowClearButton="True"
 				InputMethod.IsInputMethodEnabled="True"/>
 		</Border>
 

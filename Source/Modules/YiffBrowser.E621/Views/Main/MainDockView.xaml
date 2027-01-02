@@ -10,7 +10,6 @@
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
 	xmlns:ex="clr-namespace:YiffBrowser.E621.Extensions"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:i="clr-namespace:YiffBrowser.E621.Interfaces"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
@@ -112,7 +111,7 @@
 												Height="24"
 												Padding="0"
 												BorderThickness="1,0,0,0"
-												hc:BorderElement.CornerRadius="0"
+												bf:ChromeAssist.CornerRadius="0"
 												Command="{StaticResource CollapseDockPanelCommand}"
 												ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Dock_CollapsePanel}}">
 												<icons:IconView FontSize="12" Icon="ChevronDown_Regular"/>
@@ -135,7 +134,7 @@
 					Height="24"
 					Padding="0"
 					BorderThickness="1,0,0,0"
-					hc:BorderElement.CornerRadius="0"
+					bf:ChromeAssist.CornerRadius="0"
 					Command="{Binding CloseAllDockPanelsCommand}"
 					ToolTip="{loc:Tr Key={x:Static str:LocKeys.E621_Dock_CloseAllPanels}}">
 					<icons:IconView FontSize="12" Foreground="{DynamicResource DangerBrush}" Icon="Dismiss_Regular"/>

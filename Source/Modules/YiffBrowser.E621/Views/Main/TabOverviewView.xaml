@@ -10,7 +10,6 @@
 	xmlns:dxmvvm="http://schemas.devexpress.com/winfx/2008/xaml/mvvm"
 	xmlns:enums="clr-namespace:YiffBrowser.E621.Enums"
 	xmlns:ex="clr-namespace:YiffBrowser.E621.Extensions"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:i="clr-namespace:YiffBrowser.E621.Interfaces"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
@@ -148,14 +147,14 @@
 						Text="{Binding TabsOverviewTitle}"/>
 
 					<wpf:SpacingStackPanel Style="{DynamicResource CustomHorizontalPanel2}" Grid.Column="2">
-						<hc:TextBox
+						<TextBox
 							x:Name="OverviewFilterBox"
 							AutomationProperties.AutomationId="OverviewFilterBox"
 							Width="196"
 							Height="30"
 							VerticalContentAlignment="Center"
-							hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_FilterPlaceholder}}"
-							hc:InfoElement.ShowClearButton="True"
+							bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_FilterPlaceholder}}"
+							bf:InputAssist.ShowClearButton="True"
 							Text="{Binding TabOverviewFilterText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 						<ToggleButton
 							Width="30"
@@ -178,8 +177,8 @@
 					</Grid.ColumnDefinitions>
 
 					<Border Grid.Column="0">
-						<hc:ScrollViewer hc:ScrollViewerAttach.AutoHide="False">
-							<hc:ScrollViewer.ContextMenu>
+						<ScrollViewer>
+							<ScrollViewer.ContextMenu>
 								<ContextMenu>
 									<MenuItem bf:IconExtension.Icon="SelectAllOn_Regular" Command="{StaticResource SelectAllTabsCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.Common_SelectAll}}"/>
 									<MenuItem bf:IconExtension.Icon="SelectAllOff_Regular" Command="{StaticResource DeselectAllTabsCommand}" Header="{loc:Tr Key={x:Static str:LocKeys.E621_Overview_DeselectAll}}"/>
@@ -193,7 +192,7 @@
 										ItemContainerStyle="{StaticResource RecentClosedMenuItemStyle}"
 										ItemsSource="{Binding Source={StaticResource ViewModel}, Path=Data.RecentClosedMenuItems}"/>
 								</ContextMenu>
-							</hc:ScrollViewer.ContextMenu>
+							</ScrollViewer.ContextMenu>
 							<ItemsControl
 								x:Name="TabOverviewSectionsControl"
 								Padding="12"
@@ -615,7 +614,7 @@
 									</DataTemplate>
 								</ItemsControl.ItemTemplate>
 							</ItemsControl>
-						</hc:ScrollViewer>
+						</ScrollViewer>
 					</Border>
 
 					<StackPanel
@@ -705,7 +704,7 @@
 									Height="28"
 									Padding="8,0"
 									VerticalContentAlignment="Center"
-									hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TabGroups_NamePlaceholder}}"
+									bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_TabGroups_NamePlaceholder}}"
 									KeyDown="OverviewGroupNameTextBox_KeyDown"
 									TextChanged="OverviewGroupNameTextBox_TextChanged"/>
 

@@ -125,7 +125,7 @@
 		<TextBlock
 			Style="{StaticResource FaFieldLabel}"
 			Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Settings_ArchiveLayout}}"/>
-		<hc:ComboBox
+		<ComboBox
 			Height="28"
 			Margin="0,0,0,8"
 			DisplayMemberPath="Display"
@@ -137,7 +137,7 @@
 		<TextBlock
 			Style="{StaticResource FaFieldLabel}"
 			Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Settings_FileNameFormat}}"/>
-		<hc:ComboBox
+		<ComboBox
 			Height="28"
 			Margin="0,0,0,8"
 			DisplayMemberPath="Display"

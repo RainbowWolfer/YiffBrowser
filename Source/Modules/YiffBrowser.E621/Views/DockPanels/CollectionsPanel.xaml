@@ -5,7 +5,6 @@
 	xmlns:b="RW.Base.WPF"
 	xmlns:bf="YiffBrowser.BaseFramework"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization;assembly=YiffBrowser.BaseFramework"
 	xmlns:local="clr-namespace:YiffBrowser.E621.Views.DockPanels"
@@ -43,7 +42,7 @@
 					Height="30"
 					Margin="0,0,6,0"
 					VerticalContentAlignment="Center"
-					hc:InfoElement.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_NewNamePlaceholder}}"
+					bf:InputAssist.Placeholder="{loc:Tr Key={x:Static str:LocKeys.E621_CollectionsPanel_NewNamePlaceholder}}"
 					KeyDown="NewCollectionNameBox_KeyDown"
 					Text="{Binding NewCollectionName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 				<Button

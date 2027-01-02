@@ -3,7 +3,6 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:c="clr-namespace:YiffBrowser.BaseFramework.Controls"
 	xmlns:ex="clr-namespace:YiffBrowser.BaseFramework.Extensions"
-	xmlns:hc="https://handyorg.github.io/handycontrol"
 	xmlns:icons="http://schemas.rainbowwolfer.com/icons"
 	xmlns:loc="clr-namespace:YiffBrowser.BaseFramework.Localization"
 	xmlns:str="clr-namespace:YiffBrowser.Strings;assembly=YiffBrowser.Strings"
@@ -147,7 +146,7 @@
 										Height="30"
 										Padding="0"
 										BorderThickness="0"
-										hc:BorderElement.CornerRadius="0"
+										c:ChromeAssist.CornerRadius="0"
 										ToolTip="{loc:Tr Key={x:Static str:LocKeys.Playback_PlayPauseToolTip}}">
 										<c:BoolContent Bool="{Binding IsPlaying}">
 
@@ -167,7 +166,7 @@
 										Height="30"
 										Padding="0"
 										BorderThickness="0"
-										hc:BorderElement.CornerRadius="0"
+										c:ChromeAssist.CornerRadius="0"
 										Command="{Binding Player.Commands.ShowFramePrev}"
 										ToolTip="{loc:Tr Key={x:Static str:LocKeys.Playback_PreviousFrameToolTip}}"
 										Visibility="{Binding VideoControlsParameters.NextPreviousFrameButton, Converter={StaticResource Boolean2VisibilityConverter}}">
@@ -179,7 +178,7 @@
 										Height="30"
 										Padding="0"
 										BorderThickness="0"
-										hc:BorderElement.CornerRadius="0"
+										c:ChromeAssist.CornerRadius="0"
 										Command="{Binding Player.Commands.ShowFrameNext}"
 										ToolTip="{loc:Tr Key={x:Static str:LocKeys.Playback_NextFrameToolTip}}"
 										Visibility="{Binding VideoControlsParameters.NextPreviousFrameButton, Converter={StaticResource Boolean2VisibilityConverter}}">
@@ -192,7 +191,7 @@
 										Height="30"
 										Padding="0"
 										BorderThickness="0"
-										hc:BorderElement.CornerRadius="0"
+										c:ChromeAssist.CornerRadius="0"
 										IsChecked="{Binding Player.LoopPlayback, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
 										ToolTip="{loc:Tr Key={x:Static str:LocKeys.Playback_LoopToolTip}}"
 										Visibility="{Binding VideoControlsParameters.LoopButton, Converter={StaticResource Boolean2VisibilityConverter}}">
@@ -205,7 +204,7 @@
 										Height="30"
 										Padding="0"
 										BorderThickness="0"
-										hc:BorderElement.CornerRadius="0"
+										c:ChromeAssist.CornerRadius="0"
 										IsChecked="{Binding Player.ReversePlayback, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
 										ToolTip="{loc:Tr Key={x:Static str:LocKeys.Playback_ReverseToolTip}}"
 										Visibility="{Binding VideoControlsParameters.ReversePlaybackButton, Converter={StaticResource Boolean2VisibilityConverter}}">
@@ -217,7 +216,7 @@
 										Height="30"
 										Padding="4,0"
 										BorderThickness="0"
-										hc:BorderElement.CornerRadius="0"
+										c:ChromeAssist.CornerRadius="0"
 										ToolTip="{loc:Tr Key={x:Static str:LocKeys.Playback_SpeedToolTip}}"
 										Visibility="{Binding VideoControlsParameters.SpeedButton, Converter={StaticResource Boolean2VisibilityConverter}}">
 										<TextBlock
@@ -243,7 +242,7 @@
 										Height="30"
 										Padding="4,0"
 										BorderThickness="0"
-										hc:BorderElement.CornerRadius="0"
+										c:ChromeAssist.CornerRadius="0"
 										Command="{Binding CycleAbLoopCommand}"
 										ToolTip="{Binding AbLoopToolTip}"
 										Visibility="{Binding VideoControlsParameters.SpeedButton, Converter={StaticResource Boolean2VisibilityConverter}}">
@@ -273,7 +272,7 @@
 										Height="30"
 										Padding="0"
 										BorderThickness="0"
-										hc:BorderElement.CornerRadius="0"
+										c:ChromeAssist.CornerRadius="0"
 										IsEnabled="{Binding Player.Audio.IsOpened}"
 										ToolTip="{loc:Tr Key={x:Static str:LocKeys.Playback_VolumeToolTip}}"
 										Visibility="{Binding VideoControlsParameters.VolumeButton, Converter={StaticResource Boolean2VisibilityConverter}}">

@@ -1,4 +1,4 @@
-﻿<UserControl
+<UserControl
 	x:Class="YiffBrowser.E621.Views.PostDetailView"
 	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -245,7 +245,6 @@
 						Background="Transparent"
 						ClipToBounds="True"
 						HorizontalScrollBarVisibility="Auto"
-						IsInertiaEnabled="True"
 						PanningMode="HorizontalOnly"
 						Stylus.IsFlicksEnabled="False"
 						Template="{StaticResource ScrollViewer.TabControl}"
@@ -545,7 +544,7 @@
 						</Button>
 
 						<Grid>
-							<hc:ButtonGroup Style="{StaticResource ButtonGroupSolid}" Height="30" Layout="Stack">
+							<bf:ButtonGroup Style="{StaticResource ButtonGroupSolid}" Height="30" Layout="Stack">
 								<Button
 									Width="30"
 									Height="30"
@@ -665,7 +664,7 @@
 										</icons:IconView.Style>
 									</icons:IconView>
 								</Button>
-							</hc:ButtonGroup>
+							</bf:ButtonGroup>
 
 							<wpf:ButtonPopup Placement="Bottom" SourceButton="{Binding ElementName=ScoreDetailButton}" VerticalOffset="2">
 								<Border Style="{DynamicResource ButtonPopupBorder}" MinWidth="240">
@@ -791,9 +790,8 @@
 												Text="{loc:Tr Key={x:Static str:LocKeys.E621_Detail_Highlights}}"/>
 										</DockPanel>
 
-										<hc:ScrollViewer
+										<ScrollViewer
 											MaxHeight="240"
-											hc:ScrollViewerAttach.AutoHide="False"
 											VerticalScrollBarVisibility="Auto"
 											Visibility="{Binding HasMatchedHighlights, Converter={StaticResource Boolean2VisibilityConverter}}">
 											<ItemsControl ItemsSource="{Binding MatchedHighlights}">
@@ -864,7 +862,7 @@
 													</DataTemplate>
 												</ItemsControl.ItemTemplate>
 											</ItemsControl>
-										</hc:ScrollViewer>
+										</ScrollViewer>
 
 										<Border Style="{StaticResource ScoreDetailRowBorder}" Visibility="{Binding HasMatchedHighlights, Converter={StaticResource Boolean2VisibilityReConverter}}">
 											<TextBlock
