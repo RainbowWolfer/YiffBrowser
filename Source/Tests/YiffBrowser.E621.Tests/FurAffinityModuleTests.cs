@@ -1,10 +1,13 @@
 using System.IO;
+using System.Windows.Threading;
 using Xunit;
 using YiffBrowser.BaseFramework.Enums;
+using YiffBrowser.BaseFramework.Events;
 using YiffBrowser.BaseFramework.Modules;
 using YiffBrowser.BaseFramework.Services;
 using YiffBrowser.FurAffinity.Models;
 using YiffBrowser.FurAffinity.Services;
+using YiffBrowser.FurAffinity.ViewModels;
 
 namespace YiffBrowser.E621.Tests;
 
@@ -193,6 +196,203 @@ public sealed class FurAffinityModuleTests {
 			Assert.DoesNotContain("DynamicResource BackgroundBrush", content, StringComparison.Ordinal);
 			Assert.DoesNotContain("StaticResource BackgroundBrush", content, StringComparison.Ordinal);
 		}
+	}
+
+	[Fact]
+	public void FaQueueItem_DisplayName_ExtractsFileNameAndNotifies() {
+		FaQueueItem item = new() {
+			SubmissionId = "40220892",
+			DisplayPath = Path.Combine("kenket", "Gallery", "40220892_sample.jpg"),
+		};
+		Assert.Equal("40220892_sample.jpg", item.DisplayName);
+
+		List<string> changed = [];
+		item.PropertyChanged += (_, args) => {
+			if (args.PropertyName != null) {
+				changed.Add(args.PropertyName);
+			}
+		};
+
+		item.DisplayPath = Path.Combine("kenket", "Scraps", "999_sketch.png");
+		Assert.Equal("999_sketch.png", item.DisplayName);
+		Assert.Contains(nameof(FaQueueItem.DisplayName), changed);
+
+		item.DisplayPath = string.Empty;
+		Assert.Equal("40220892", item.DisplayName);
+	}
+
+	[Fact]
+	public async Task FaDownloadQueueService_AppendsFifoOrder_AllowsRetryAfterFailure_AndUpdatesSummary() {
+		string tempRoot = Path.Combine(Path.GetTempPath(), $"YiffBrowser_FaQueueRetry_{Guid.NewGuid():N}");
+		Directory.CreateDirectory(tempRoot);
+		try {
+			StubFaSettingsService settings = new(tempRoot);
+			using FaDownloadIndexService index = new(settings);
+			Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+			FaDownloadQueueService queue = new(settings, index, dispatcher);
+
+			List<string> summaries = [];
+			queue.StateChanged += (_, _) => {
+				if (!string.IsNullOrWhiteSpace(queue.CurrentJobSummary)) {
+					lock (summaries) {
+						summaries.Add(queue.CurrentJobSummary);
+					}
+				}
+			};
+
+			StubFaWorkerHost host = new() {
+				NavigateResult = false,
+			};
+			queue.AttachWorkerHost(host);
+
+			FaParsedSectionInfo section = new(FaSectionKind.Gallery, "kenket", "Gallery", null, 1);
+			int added = queue.EnqueueItems([
+				new FaPageLinkDto { SubmissionId = "1001", Url = "https://www.furaffinity.net/view/1001/", Title = "First" },
+				new FaPageLinkDto { SubmissionId = "1002", Url = "https://www.furaffinity.net/view/1002/", Title = "Second" },
+			], section);
+			Assert.Equal(2, added);
+
+			// Pump dispatcher frames until items are inserted & processed.
+			PumpUntil(() => queue.QueueItems.Count == 2 && queue.FailedCount >= 2, TimeSpan.FromSeconds(5));
+
+			Assert.Equal("1001", queue.QueueItems[0].SubmissionId);
+			Assert.Equal("1002", queue.QueueItems[1].SubmissionId);
+			Assert.Contains(summaries, s => s.Contains("kenket\\Gallery · #1001", StringComparison.Ordinal));
+			Assert.DoesNotContain(summaries, s => s.Contains("Preparing worker...", StringComparison.Ordinal) && summaries.Count == 1);
+
+			// Retrying a failed item must succeed (ID released from enqueuedOrSeenIds).
+			host.NavigateResult = false;
+			int retried = queue.EnqueueItems([
+				new FaPageLinkDto { SubmissionId = "1001", Url = "https://www.furaffinity.net/view/1001/", Title = "First" },
+			], section);
+			Assert.Equal(1, retried);
+
+			// Cancel a pending item and verify it can also be re-enqueued.
+			queue.CancelAll();
+			await Task.Delay(50);
+			int retriedAfterCancel = queue.EnqueueItems([
+				new FaPageLinkDto { SubmissionId = "1002", Url = "https://www.furaffinity.net/view/1002/", Title = "Second" },
+			], section);
+			Assert.Equal(1, retriedAfterCancel);
+			queue.CancelAll();
+		} finally {
+			try {
+				Directory.Delete(tempRoot, recursive: true);
+			} catch {
+			}
+		}
+	}
+
+	[Fact]
+	public void FurAffinityMainViewModel_HasPageItems_NavigationStartingClears_AndCleanTitle() {
+		string tempRoot = Path.Combine(Path.GetTempPath(), $"YiffBrowser_FaVmTests_{Guid.NewGuid():N}");
+		Directory.CreateDirectory(tempRoot);
+		try {
+			StubFaSettingsService settings = new(tempRoot);
+			StubFaProfileService profile = new(tempRoot);
+			using FaDownloadIndexService index = new(settings);
+			StubFaWebViewEnv env = new(tempRoot);
+			StubThemeManager theme = new();
+
+			using FurAffinityMainViewModel vm = new(settings, profile, index, env, theme);
+			Assert.False(vm.HasPageItems);
+			Assert.False(vm.CanScrapeCurrentSection);
+
+			FaTabViewModel tab = vm.ActiveTab!;
+			tab.Url = "https://www.furaffinity.net/gallery/kenket/";
+			vm.ApplyPageParseResult(tab, new FaPageParseResult {
+				CurrentUser = "RainbowWolfer",
+				List = [
+					new FaPageLinkDto { SubmissionId = "1001", Url = "https://www.furaffinity.net/view/1001/", Title = "Art 1" },
+				],
+			});
+
+			Assert.True(vm.HasPageItems);
+			Assert.True(vm.CanScrapeCurrentSection);
+			Assert.Equal(1, vm.PageTotalCount);
+
+			vm.NotifyTabNavigationStarting(tab);
+			Assert.False(vm.HasPageItems);
+			Assert.Equal(0, vm.PageTotalCount);
+			Assert.Equal(0, vm.PagePendingCount);
+
+			Assert.Equal("Ursa Major by Kenket", FurAffinityMainViewModel.CleanSubmissionTitle("Ursa Major by Kenket -- Fur Affinity [dot] net"));
+			Assert.Equal("Plain Title", FurAffinityMainViewModel.CleanSubmissionTitle("  Plain Title  "));
+		} finally {
+			try {
+				Directory.Delete(tempRoot, recursive: true);
+			} catch {
+			}
+		}
+	}
+
+	[Fact]
+	public void FaEnhanceScript_SupportsCleanUserExtraction_AndTightMediaWrap() {
+		string script = FaEnhanceScript.Text;
+		Assert.Contains("a.loggedin_user_avatar img", script, StringComparison.Ordinal);
+		Assert.Contains(@"My\s+FA\s*\(\s*([^)]+?)\s*\)", script, StringComparison.Ordinal);
+		Assert.Contains("yb-fa-media-wrap", script, StringComparison.Ordinal);
+		Assert.Contains("b > u > a", script, StringComparison.Ordinal);
+	}
+
+	private static void PumpUntil(Func<bool> condition, TimeSpan timeout) {
+		DateTime deadline = DateTime.UtcNow + timeout;
+		while (!condition() && DateTime.UtcNow < deadline) {
+			DispatcherFrame frame = new();
+			_ = Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => frame.Continue = false));
+			Dispatcher.PushFrame(frame);
+			Thread.Sleep(20);
+		}
+		Assert.True(condition(), "Condition was not met before timeout.");
+	}
+
+	private sealed class StubFaWorkerHost : IFaWorkerHost {
+		public bool NavigateResult { get; set; }
+		public string CurrentUrl => string.Empty;
+		public Task<bool> EnsureReadyAsync(CancellationToken cancellationToken) => Task.FromResult(true);
+		public Task<bool> NavigateAndWaitAsync(string url, CancellationToken cancellationToken) => Task.FromResult(NavigateResult);
+		public Task<FaPageParseResult?> ParsePageAsync(CancellationToken cancellationToken) => Task.FromResult<FaPageParseResult?>(null);
+		public Task<FaMediaParseResult?> ParseMediaAsync(CancellationToken cancellationToken) => Task.FromResult<FaMediaParseResult?>(null);
+		public Task<bool> DownloadMediaToFileAsync(string mediaUrl, string tempPartPath, CancellationToken cancellationToken) => Task.FromResult(false);
+		public Task<byte[]?> FetchImageBytesAsync(string imageUrl, CancellationToken cancellationToken) => Task.FromResult<byte[]?>(null);
+		public Task<(FaMediaParseResult? Media, byte[]? CapturedImageBytes)> LoadSubmissionForPreviewAsync(string pageUrl, CancellationToken cancellationToken) =>
+			Task.FromResult<(FaMediaParseResult?, byte[]?)>((null, null));
+	}
+
+	private sealed class StubFaProfileService(string folder) : IFaProfileService {
+		public event EventHandler? SettingsChanged;
+		public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+		public string FilePath => Path.Combine(folder, "profile.json");
+		public FaProfileModel Model { get; } = new();
+		public FaProfileModel GetDefaultModel() => new();
+		public void LoadSettings() { }
+		public Task LoadSettingsAsync() => Task.CompletedTask;
+		public void SaveSettings() {
+			PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(Model)));
+			SettingsChanged?.Invoke(this, EventArgs.Empty);
+		}
+		public Task SaveSettingsAsync() {
+			SaveSettings();
+			return Task.CompletedTask;
+		}
+		public void NotifySettingsChanged() => SettingsChanged?.Invoke(this, EventArgs.Empty);
+		public void ResetSettings() { }
+		public void ScheduleSave() { }
+		public void FlushSave() { }
+	}
+
+	private sealed class StubFaWebViewEnv(string folder) : IFaWebViewEnvironmentService {
+		public string UserDataFolder => Path.Combine(folder, "wv2");
+		public Task<Microsoft.Web.WebView2.Core.CoreWebView2Environment> GetEnvironmentAsync() => throw new NotSupportedException();
+		public void ResetCachedEnvironment() { }
+	}
+
+	private sealed class StubThemeManager : IThemeManager {
+		public event HandyControl.Themes.TypedEventHandler<IThemeManager, ThemeChangedEventArgs>? ThemeChanged;
+		public bool IsDarkTheme() => true;
+		public void ToggleTheme() => ThemeChanged?.Invoke(this, new ThemeChangedEventArgs(true));
+		public void ApplyTheme(AppThemeMode mode, bool persist) { }
+		public void Dispose() { }
 	}
 
 	private sealed class StubFaSettingsService(string folder) : IFaSettingsService {

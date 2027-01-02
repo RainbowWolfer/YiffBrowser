@@ -352,6 +352,7 @@
 								Padding="10,0"
 								Command="{Binding ScrapeSectionCommand}"
 								FontSize="12"
+								IsEnabled="{Binding CanScrapeCurrentSection}"
 								Style="{DynamicResource ButtonPrimary}">
 								<StackPanel Orientation="Horizontal">
 									<icons:IconView Margin="0,0,4,0" FontSize="14" Foreground="White" Icon="ArrowDownload_Regular"/>
@@ -363,7 +364,8 @@
 								Margin="0,0,6,0"
 								Padding="10,0"
 								Command="{Binding ScrapePageOnlyCommand}"
-								FontSize="12">
+								FontSize="12"
+								IsEnabled="{Binding HasPageItems}">
 								<TextBlock VerticalAlignment="Center" Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Toolbar_ScrapePage}}" TextWrapping="NoWrap"/>
 							</Button>
 							<Button

@@ -28,6 +28,7 @@ public sealed class FaDownloadQueueService {
 	private readonly Queue<PendingSectionCrawl> pendingSections = new();
 	private readonly Queue<FaQueueItem> pendingItems = new();
 	private readonly HashSet<string> enqueuedOrSeenIds = new(StringComparer.OrdinalIgnoreCase);
+	private readonly object seenIdsLock = new();
 	private readonly ManualResetEventSlim pauseGate = new(initialState: true);
 
 	private bool skipCurrentRequested;
@@ -87,7 +88,11 @@ public sealed class FaDownloadQueueService {
 			if (string.IsNullOrWhiteSpace(link.SubmissionId) || string.IsNullOrWhiteSpace(link.Url)) {
 				continue;
 			}
-			if (!enqueuedOrSeenIds.Add(link.SubmissionId)) {
+			bool addedId;
+			lock (seenIdsLock) {
+				addedId = enqueuedOrSeenIds.Add(link.SubmissionId);
+			}
+			if (!addedId) {
 				continue;
 			}
 
@@ -142,7 +147,12 @@ public sealed class FaDownloadQueueService {
 
 	public void CancelAll() {
 		pendingSections.Clear();
-		pendingItems.Clear();
+		lock (seenIdsLock) {
+			while (pendingItems.Count > 0) {
+				FaQueueItem queued = pendingItems.Dequeue();
+				_ = enqueuedOrSeenIds.Remove(queued.SubmissionId);
+			}
+		}
 		skipCurrentRequested = false;
 		pauseGate.Set();
 		jobCts?.Cancel();
@@ -152,6 +162,7 @@ public sealed class FaDownloadQueueService {
 				if (item.State is FaQueueItemState.Pending or FaQueueItemState.Downloading) {
 					item.State = FaQueueItemState.Cancelled;
 					item.StatusText = "Cancelled";
+					ReleaseSeenId(item.SubmissionId);
 				}
 			}
 		});
@@ -309,6 +320,7 @@ public sealed class FaDownloadQueueService {
 		}
 
 		CurrentUrl = item.PageUrl;
+		CurrentJobSummary = $"{CompletedOrDoneCount + 1}/{Math.Max(1, TotalQueuedCount)} · {item.Artist}\\{item.SectionFolderName} · #{item.SubmissionId}";
 		MarkItem(item, FaQueueItemState.Downloading, "Loading");
 		NotifyState();
 
@@ -454,14 +466,24 @@ public sealed class FaDownloadQueueService {
 
 	private void InsertQueueItemOnUi(FaQueueItem item) {
 		RunOnUi(() => {
-			QueueItems.Insert(0, item);
+			QueueItems.Add(item);
 			while (QueueItems.Count > 250) {
-				QueueItems.RemoveAt(QueueItems.Count - 1);
+				int removeIdx = -1;
+				for (int i = 0; i < QueueItems.Count; i++) {
+					if (QueueItems[i].State is FaQueueItemState.Completed or FaQueueItemState.Skipped or FaQueueItemState.Cancelled) {
+						removeIdx = i;
+						break;
+					}
+				}
+				QueueItems.RemoveAt(removeIdx >= 0 ? removeIdx : 0);
 			}
 		});
 	}
 
 	private void MarkItem(FaQueueItem item, FaQueueItemState state, string statusText, string error = "", string savedFilePath = "") {
+		if (state is FaQueueItemState.Failed or FaQueueItemState.Cancelled) {
+			ReleaseSeenId(item.SubmissionId);
+		}
 		RunOnUi(() => {
 			item.State = state;
 			item.StatusText = statusText;
@@ -470,6 +492,15 @@ public sealed class FaDownloadQueueService {
 				item.SavedFilePath = savedFilePath;
 			}
 		});
+	}
+
+	private void ReleaseSeenId(string submissionId) {
+		if (string.IsNullOrWhiteSpace(submissionId)) {
+			return;
+		}
+		lock (seenIdsLock) {
+			_ = enqueuedOrSeenIds.Remove(submissionId);
+		}
 	}
 
 	private void RunOnUi(Action action) {

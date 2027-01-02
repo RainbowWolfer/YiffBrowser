@@ -293,7 +293,7 @@
 								FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
 								FontSize="12"
 								Foreground="{DynamicResource PrimaryTextBrush}"
-								Text="{Binding DisplayPath, Mode=OneWay}"
+								Text="{Binding DisplayName, Mode=OneWay}"
 								TextTrimming="CharacterEllipsis"
 								ToolTip="{Binding DisplayPath, Mode=OneWay}"/>
 						</DockPanel>

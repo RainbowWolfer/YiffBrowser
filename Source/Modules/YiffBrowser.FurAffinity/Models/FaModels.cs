@@ -1,6 +1,7 @@
 using DevExpress.Mvvm;
 using LiteDB;
 using Newtonsoft.Json;
+using System.IO;
 
 namespace YiffBrowser.FurAffinity.Models;
 
@@ -174,8 +175,14 @@ public sealed class FaQueueItem : BindableBase {
 
 	public string DisplayPath {
 		get => GetProperty(() => DisplayPath);
-		set => SetProperty(() => DisplayPath, value);
+		set {
+			if (SetProperty(() => DisplayPath, value)) {
+				RaisePropertyChanged(() => DisplayName);
+			}
+		}
 	}
+
+	public string DisplayName => string.IsNullOrWhiteSpace(DisplayPath) ? SubmissionId : Path.GetFileName(DisplayPath);
 
 	public FaQueueItemState State {
 		get => GetProperty(() => State);

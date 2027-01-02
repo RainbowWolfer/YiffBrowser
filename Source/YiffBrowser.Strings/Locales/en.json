@@ -2344,7 +2344,7 @@
 			"SkipCurrent": "Skip current",
 			"Diagnostic": "Worker View",
 			"DiagnosticTitle": "Background Worker Diagnostic",
-			"BackgroundBadge": "Worker 1×1"
+			"BackgroundBadge": "Background Worker"
 		},
 		"Status": {
 			"Idle": "Ready",

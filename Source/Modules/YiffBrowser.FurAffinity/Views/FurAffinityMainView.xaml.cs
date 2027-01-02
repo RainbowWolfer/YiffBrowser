@@ -206,7 +206,10 @@ public partial class FurAffinityMainView : UserControl, IDisposable {
 				}
 			};
 
-			core.NavigationStarting += (_, _) => tab.IsLoading = true;
+			core.NavigationStarting += (_, _) => {
+				tab.IsLoading = true;
+				viewModel.NotifyTabNavigationStarting(tab);
+			};
 			core.NavigationCompleted += async (_, args) => {
 				tab.IsLoading = false;
 				tab.CanGoBack = core.CanGoBack;

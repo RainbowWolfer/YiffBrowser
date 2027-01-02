@@ -220,6 +220,7 @@ internal sealed class FurAffinityMainViewModel : ViewModelBase, IDisposable {
 	}
 
 	public bool CanScrapeCurrentSection => ActiveTab?.CanScrapeCurrentSection == true;
+	public bool HasPageItems => PageTotalCount > 0;
 	public bool IsActiveTabSubmissionPage => ActiveTab?.IsSubmissionPage == true;
 
 	public string WebViewErrorMessage {
@@ -238,6 +239,14 @@ internal sealed class FurAffinityMainViewModel : ViewModelBase, IDisposable {
 	public void NotifyActiveTabUrlChanged() {
 		RaisePropertyChanged(() => CanScrapeCurrentSection);
 		RaisePropertyChanged(() => IsActiveTabSubmissionPage);
+	}
+
+	public void NotifyTabNavigationStarting(FaTabViewModel tab) {
+		tab.ParsedPageLinks = [];
+		UpdateTabPageStats(tab);
+		if (ReferenceEquals(tab, ActiveTab)) {
+			UpdatePageStatsFromActiveTab();
+		}
 	}
 
 	public FurAffinityMainViewModel(
@@ -527,9 +536,21 @@ internal sealed class FurAffinityMainViewModel : ViewModelBase, IDisposable {
 			PageUrl = tab.Url,
 			Artist = tab.SectionInfo.Artist,
 			SectionFolderName = tab.SectionInfo.SectionFolderName,
-			Title = tab.Title,
+			Title = CleanSubmissionTitle(tab.Title),
 		});
 	});
+
+	internal static string CleanSubmissionTitle(string? title) {
+		if (string.IsNullOrWhiteSpace(title)) {
+			return string.Empty;
+		}
+		string trimmed = title.Trim();
+		const string suffix = " -- Fur Affinity [dot] net";
+		if (trimmed.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) {
+			trimmed = trimmed[..^suffix.Length].Trim();
+		}
+		return trimmed;
+	}
 
 	public ICommand RevealQueueItemCommand => field ??= new DelegateCommand<FaQueueItem>(item => {
 		if (item == null) {
@@ -596,6 +617,7 @@ internal sealed class FurAffinityMainViewModel : ViewModelBase, IDisposable {
 			PagePendingCount = 0;
 			SectionLabelText = string.Empty;
 			RaisePropertyChanged(() => CanScrapeCurrentSection);
+			RaisePropertyChanged(() => HasPageItems);
 			return;
 		}
 
@@ -607,6 +629,7 @@ internal sealed class FurAffinityMainViewModel : ViewModelBase, IDisposable {
 			? string.Empty
 			: $"{ActiveTab.SectionInfo.Artist}\\{ActiveTab.SectionInfo.SectionFolderName}";
 		RaisePropertyChanged(() => CanScrapeCurrentSection);
+		RaisePropertyChanged(() => HasPageItems);
 		RaisePropertyChanged(() => IsActiveTabSubmissionPage);
 	}
 

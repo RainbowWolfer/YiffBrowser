@@ -2343,8 +2343,8 @@
 			"Resume": "继续",
 			"SkipCurrent": "跳过当前",
 			"Diagnostic": "诊断视图",
-			"DiagnosticTitle": "后台 Worker 诊断视图",
-			"BackgroundBadge": "Worker 1×1"
+			"DiagnosticTitle": "后台工作线程诊断视图",
+			"BackgroundBadge": "后台工作线程"
 		},
 		"Status": {
 			"Idle": "就绪",
