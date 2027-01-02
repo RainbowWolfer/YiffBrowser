@@ -24,13 +24,7 @@ internal static class CommentAvatarService {
 	private static readonly Dictionary<ModuleType, List<E621CommentViewModel>> pendingByModule = [];
 	private static readonly HashSet<ModuleType> flushScheduledModules = [];
 
-	private static IAppLog? TryLog() {
-		try {
-			return AppLogService.Instance.For(nameof(CommentAvatarService));
-		} catch (InvalidOperationException) {
-			return null;
-		}
-	}
+	private static IAppLog TryLog() => AppLogService.Get(nameof(CommentAvatarService));
 
 	public static void Enqueue(E621CommentViewModel viewModel) {
 		ModuleType moduleType = viewModel.ModuleType;

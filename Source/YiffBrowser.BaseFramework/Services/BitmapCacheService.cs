@@ -13,21 +13,7 @@ namespace YiffBrowser.BaseFramework.Services;
 public static class BitmapCacheService {
 	private static ConcurrentDictionary<string, BitmapCacheItem> Pool { get; } = [];
 
-	private static IAppLog? log;
-
-	internal static IAppLog? Log {
-		get {
-			if (log != null) {
-				return log;
-			}
-
-			try {
-				return log = AppLogService.Instance.For(nameof(BitmapCacheService));
-			} catch (InvalidOperationException) {
-				return null;
-			}
-		}
-	}
+	internal static IAppLog Log { get; } = AppLogService.Get(nameof(BitmapCacheService));
 
 	public static BitmapCacheItem Get(string? url, MediaCacheKey? cacheKey = null) {
 		if (url.IsBlank() || !Uri.TryCreate(url, UriKind.Absolute, out _)) {

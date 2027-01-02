@@ -11,7 +11,6 @@ public static class ProjectDependencies {
 		new("FlyleafLib", "3.12.3", "https://github.com/SuRGeoNix/Flyleaf"),
 		new("LiteDB", "5.0.21", "https://github.com/mbdavid/LiteDB"),
 		new("Mapster", "7.4.0", "https://github.com/MapsterMapper/Mapster"),
-		new("NLog", "6.2.2", "https://nlog-project.org/"),
 		new("PolySharp", "1.17.1", "https://github.com/Sergio0694/PolySharp"),
 		new("RW.Base.WPF", "1.0.56", "https://github.com/RainbowWolfer/RW.Common"),
 		new("RW.Common", "1.0.56", "https://github.com/RainbowWolfer/RW.Common"),

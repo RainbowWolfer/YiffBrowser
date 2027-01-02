@@ -142,11 +142,5 @@ public static class MediaMemoryCache {
 		}
 	}
 
-	private static IAppLog? TryLog() {
-		try {
-			return AppLogService.Instance.For(nameof(MediaMemoryCache));
-		} catch (InvalidOperationException) {
-			return null;
-		}
-	}
+	private static IAppLog TryLog() => AppLogService.Get(nameof(MediaMemoryCache));
 }

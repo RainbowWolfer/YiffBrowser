@@ -10,21 +10,7 @@ namespace YiffBrowser.BaseFramework.Services;
 public static class VideoCacheService {
 	private static ConcurrentDictionary<string, VideoCacheItem> Pool { get; } = [];
 
-	private static IAppLog? log;
-
-	internal static IAppLog? Log {
-		get {
-			if (log != null) {
-				return log;
-			}
-
-			try {
-				return log = AppLogService.Instance.For(nameof(VideoCacheService));
-			} catch (InvalidOperationException) {
-				return null;
-			}
-		}
-	}
+	internal static IAppLog Log { get; } = AppLogService.Get(nameof(VideoCacheService));
 
 	public static VideoCacheItem Get(string? url, long fileSize, MediaCacheKey? cacheKey = null) {
 		if (url.IsBlank() || !Uri.TryCreate(url, UriKind.Absolute, out _)) {
