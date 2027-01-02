@@ -160,6 +160,42 @@
 			<Setter Property="Focusable" Value="False"/>
 			<!--<Setter Property="Cursor" Value="Hand"/>-->
 		</Style>
+
+		<Style x:Key="ShortcutGroupHeaderToggle" TargetType="ToggleButton">
+			<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
+			<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+			<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+			<Setter Property="BorderThickness" Value="1"/>
+			<Setter Property="Padding" Value="8,5"/>
+			<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+			<Setter Property="VerticalContentAlignment" Value="Center"/>
+			<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="ToggleButton">
+						<Border
+							x:Name="HeaderBorder"
+							Padding="{TemplateBinding Padding}"
+							Background="{TemplateBinding Background}"
+							BorderBrush="{TemplateBinding BorderBrush}"
+							BorderThickness="{TemplateBinding BorderThickness}"
+							CornerRadius="4">
+							<ContentPresenter
+								HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+								VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+						</Border>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="HeaderBorder" Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+							</Trigger>
+							<Trigger Property="IsPressed" Value="True">
+								<Setter TargetName="HeaderBorder" Property="Opacity" Value="0.86"/>
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
 	</UserControl.Resources>
 
 	<dxmvvm:Interaction.Behaviors>
@@ -343,144 +379,234 @@
 						</Border>
 
 						<!-- Column Header -->
-						<Grid Grid.Row="2" Margin="8,0,28,6">
+						<Grid
+							Grid.Row="2"
+							Margin="8,0,14,6"
+							Visibility="{Binding HasFilteredShortcuts, Converter={StaticResource Boolean2VisibilityConverter}}">
 							<Grid.ColumnDefinitions>
 								<ColumnDefinition Width="*"/>
-								<ColumnDefinition Width="116"/>
-								<ColumnDefinition Width="162"/>
+								<ColumnDefinition Width="168"/>
 								<ColumnDefinition Width="10"/>
-								<ColumnDefinition Width="162"/>
+								<ColumnDefinition Width="168"/>
 								<ColumnDefinition Width="32"/>
 							</Grid.ColumnDefinitions>
-							<TextBlock Grid.Column="0" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColAction}}"/>
-							<TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColScope}}"/>
-							<TextBlock Grid.Column="2" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColPrimary}}"/>
-							<TextBlock Grid.Column="4" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColSecondary}}"/>
+							<TextBlock Grid.Column="0" Margin="18,0,8,0" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColAction}}"/>
+							<TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColPrimary}}"/>
+							<TextBlock Grid.Column="3" FontSize="12" FontWeight="SemiBold" Opacity="0.7" Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ColSecondary}}"/>
 						</Grid>
 
-						<!-- Shortcut Rows -->
-						<ScrollViewer Grid.Row="3" hc:ScrollViewerAttach.AutoHide="False" VerticalScrollBarVisibility="Auto">
-							<ItemsControl ItemsSource="{Binding FilteredShortcutItems}">
-								<ItemsControl.ItemTemplate>
-									<DataTemplate>
-										<Border
-											Margin="0,0,6,2"
-											Padding="8,4"
-											CornerRadius="4"
-											ToolTip="{Binding Description}">
-											<Border.Style>
-												<Style TargetType="Border">
-													<Setter Property="Background" Value="Transparent"/>
-													<Setter Property="BorderThickness" Value="0,0,0,1"/>
-													<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-													<Style.Triggers>
-														<Trigger Property="IsMouseOver" Value="True">
-															<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
-														</Trigger>
-														<DataTrigger Binding="{Binding HasAnyConflict}" Value="True">
-															<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
-															<Setter Property="BorderThickness" Value="1"/>
-															<Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
-														</DataTrigger>
-													</Style.Triggers>
-												</Style>
-											</Border.Style>
+						<!-- Grouped Shortcut Rows -->
+						<Grid Grid.Row="3">
+							<ScrollViewer
+								hc:ScrollViewerAttach.AutoHide="False"
+								VerticalScrollBarVisibility="Auto"
+								Visibility="{Binding HasFilteredShortcuts, Converter={StaticResource Boolean2VisibilityConverter}}">
+								<ItemsControl
+									AutomationProperties.AutomationId="ShortcutGroupsItemsControl"
+									ItemsSource="{Binding FilteredShortcutGroups}">
+									<ItemsControl.ItemTemplate>
+										<DataTemplate>
+											<StackPanel Margin="0,0,6,10">
+												<!-- Collapsible Scope Group Header -->
+												<ToggleButton
+													Style="{StaticResource ShortcutGroupHeaderToggle}"
+													Margin="0,0,0,2"
+													IsChecked="{Binding IsExpanded, Mode=TwoWay}">
+													<DockPanel LastChildFill="True">
+														<StackPanel VerticalAlignment="Center" DockPanel.Dock="Right" Orientation="Horizontal">
+															<TextBlock
+																Margin="0,0,10,0"
+																VerticalAlignment="Center"
+																FontSize="12"
+																FontWeight="SemiBold"
+																Foreground="{DynamicResource DangerBrush}"
+																Text="{Binding ConflictBadgeText}"
+																TextWrapping="NoWrap"
+																Visibility="{Binding HasConflicts, Converter={StaticResource Boolean2VisibilityConverter}}"/>
+															<TextBlock
+																MinWidth="20"
+																VerticalAlignment="Center"
+																FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+																FontSize="12"
+																Foreground="{DynamicResource SecondaryTextBrush}"
+																Text="{Binding Count}"
+																TextAlignment="Right"
+																TextWrapping="NoWrap"/>
+														</StackPanel>
 
-											<StackPanel>
-												<Grid>
-													<Grid.ColumnDefinitions>
-														<ColumnDefinition Width="*"/>
-														<ColumnDefinition Width="116"/>
-														<ColumnDefinition Width="162"/>
-														<ColumnDefinition Width="10"/>
-														<ColumnDefinition Width="162"/>
-														<ColumnDefinition Width="32"/>
-													</Grid.ColumnDefinitions>
+														<StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+															<icons:IconView
+																Margin="0,0,6,0"
+																VerticalAlignment="Center"
+																FontSize="12"
+																Foreground="{DynamicResource SecondaryTextBrush}">
+																<icons:IconView.Style>
+																	<Style TargetType="icons:IconView" BasedOn="{StaticResource IconViewBaseStyle}">
+																		<Setter Property="Icon" Value="ChevronRight_Regular"/>
+																		<Style.Triggers>
+																			<DataTrigger Binding="{Binding IsExpanded}" Value="True">
+																				<Setter Property="Icon" Value="ChevronDown_Regular"/>
+																			</DataTrigger>
+																		</Style.Triggers>
+																	</Style>
+																</icons:IconView.Style>
+															</icons:IconView>
+															<icons:IconView
+																Margin="0,0,6,0"
+																VerticalAlignment="Center"
+																FontSize="14"
+																Foreground="{DynamicResource AccentTextBrush}"
+																Icon="{Binding Icon}"/>
+															<TextBlock
+																VerticalAlignment="Center"
+																FontSize="12"
+																FontWeight="SemiBold"
+																Foreground="{DynamicResource PrimaryTextBrush}"
+																Text="{Binding ScopeName}"
+																TextTrimming="CharacterEllipsis"
+																TextWrapping="NoWrap"/>
+														</StackPanel>
+													</DockPanel>
+												</ToggleButton>
 
-													<TextBlock
-														Grid.Column="0"
-														Margin="0,0,8,0"
-														VerticalAlignment="Center"
-														FontSize="14"
-														Text="{Binding Title}"
-														TextTrimming="CharacterEllipsis"/>
+												<!-- Group Shortcut Items -->
+												<ItemsControl
+													ItemsSource="{Binding Items}"
+													Visibility="{Binding IsExpanded, Converter={StaticResource Boolean2VisibilityConverter}}">
+													<ItemsControl.ItemTemplate>
+														<DataTemplate>
+															<Border
+																Margin="0,0,0,1"
+																Padding="8,4"
+																CornerRadius="4"
+																ToolTip="{Binding Description}">
+																<Border.Style>
+																	<Style TargetType="Border">
+																		<Setter Property="Background" Value="Transparent"/>
+																		<Setter Property="BorderThickness" Value="0,0,0,1"/>
+																		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+																		<Style.Triggers>
+																			<Trigger Property="IsMouseOver" Value="True">
+																				<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+																			</Trigger>
+																			<DataTrigger Binding="{Binding HasAnyConflict}" Value="True">
+																				<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+																				<Setter Property="BorderThickness" Value="1"/>
+																				<Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
+																			</DataTrigger>
+																		</Style.Triggers>
+																	</Style>
+																</Border.Style>
 
-													<TextBlock
-														Grid.Column="1"
-														Margin="0,0,8,0"
-														VerticalAlignment="Center"
-														FontSize="12"
-														Opacity="0.62"
-														Text="{Binding ScopeName}"
-														TextTrimming="CharacterEllipsis"/>
+																<StackPanel>
+																	<Grid>
+																		<Grid.ColumnDefinitions>
+																			<ColumnDefinition Width="*"/>
+																			<ColumnDefinition Width="168"/>
+																			<ColumnDefinition Width="10"/>
+																			<ColumnDefinition Width="168"/>
+																			<ColumnDefinition Width="32"/>
+																		</Grid.ColumnDefinitions>
 
-													<c:ShortcutCaptureBox
-														Grid.Column="2"
-														VerticalAlignment="Center"
-														Gesture="{Binding Primary, Mode=TwoWay}"
-														HasConflict="{Binding PrimaryHasConflict}"
-														Placeholder="{loc:Tr Key={x:Static str:LocKeys.Common_Unbound}}"/>
+																		<TextBlock
+																			Grid.Column="0"
+																			Margin="18,0,10,0"
+																			VerticalAlignment="Center"
+																			FontSize="14"
+																			Text="{Binding Title}"
+																			TextTrimming="CharacterEllipsis"/>
 
-													<c:ShortcutCaptureBox
-														Grid.Column="4"
-														VerticalAlignment="Center"
-														Gesture="{Binding Secondary, Mode=TwoWay}"
-														HasConflict="{Binding SecondaryHasConflict}"
-														Placeholder="{loc:Tr Key={x:Static str:LocKeys.Common_None}}"/>
+																		<c:ShortcutCaptureBox
+																			Grid.Column="1"
+																			VerticalAlignment="Center"
+																			Gesture="{Binding Primary, Mode=TwoWay}"
+																			HasConflict="{Binding PrimaryHasConflict}"
+																			Placeholder="{loc:Tr Key={x:Static str:LocKeys.Common_Unbound}}"/>
 
-													<Button
-														Grid.Column="5"
-														Style="{StaticResource Button.Custom.Icon}"
-														Width="26"
-														Height="26"
-														Margin="6,0,0,0"
-														Padding="0"
-														VerticalAlignment="Center"
-														Command="{Binding ResetCommand}"
-														ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_ResetToDefault}}">
-														<icons:IconView FontSize="14" Icon="ArrowUndo_Regular"/>
-													</Button>
-												</Grid>
+																		<c:ShortcutCaptureBox
+																			Grid.Column="3"
+																			VerticalAlignment="Center"
+																			Gesture="{Binding Secondary, Mode=TwoWay}"
+																			HasConflict="{Binding SecondaryHasConflict}"
+																			Placeholder="{loc:Tr Key={x:Static str:LocKeys.Common_None}}"/>
 
-												<!-- Inline Conflict Resolver -->
-												<DockPanel
-													Margin="0,5,0,0"
-													LastChildFill="True"
-													Visibility="{Binding HasAnyConflict, Converter={StaticResource Boolean2VisibilityConverter}}">
-													<StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-														<Button
-															Style="{StaticResource ButtonDefault}"
-															Height="22"
-															MinHeight="0"
-															Padding="8,0"
-															FontSize="12"
-															Command="{Binding ResolveOverrideCommand}"
-															Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_KeepThis}}"/>
-														<Button
-															Style="{StaticResource ButtonDefault}"
-															Height="22"
-															MinHeight="0"
-															Margin="6,0,0,0"
-															Padding="8,0"
-															FontSize="12"
-															Command="{Binding ResolveSwapCommand}"
-															Content="{loc:Tr Key={x:Static str:LocKeys.Common_Swap}}"/>
-													</StackPanel>
-													<TextBlock
-														Margin="0,0,8,0"
-														VerticalAlignment="Center"
-														FontSize="12"
-														Foreground="{DynamicResource DangerBrush}"
-														Text="{Binding ConflictSummary}"
-														TextTrimming="CharacterEllipsis"
-														ToolTip="{Binding ConflictSummary}"/>
-												</DockPanel>
+																		<Button
+																			Grid.Column="4"
+																			Style="{StaticResource Button.Custom.Icon}"
+																			Width="26"
+																			Height="26"
+																			Margin="6,0,0,0"
+																			Padding="0"
+																			VerticalAlignment="Center"
+																			Command="{Binding ResetCommand}"
+																			ToolTip="{loc:Tr Key={x:Static str:LocKeys.Common_ResetToDefault}}">
+																			<icons:IconView FontSize="14" Icon="ArrowUndo_Regular"/>
+																		</Button>
+																	</Grid>
+
+																	<!-- Inline Conflict Resolver -->
+																	<DockPanel
+																		Margin="18,5,0,0"
+																		LastChildFill="True"
+																		Visibility="{Binding HasAnyConflict, Converter={StaticResource Boolean2VisibilityConverter}}">
+																		<StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+																			<Button
+																				Style="{StaticResource ButtonDefault}"
+																				Height="22"
+																				MinHeight="0"
+																				Padding="8,0"
+																				FontSize="12"
+																				Command="{Binding ResolveOverrideCommand}"
+																				Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_KeepThis}}"/>
+																			<Button
+																				Style="{StaticResource ButtonDefault}"
+																				Height="22"
+																				MinHeight="0"
+																				Margin="6,0,0,0"
+																				Padding="8,0"
+																				FontSize="12"
+																				Command="{Binding ResolveSwapCommand}"
+																				Content="{loc:Tr Key={x:Static str:LocKeys.Common_Swap}}"/>
+																		</StackPanel>
+																		<TextBlock
+																			Margin="0,0,8,0"
+																			VerticalAlignment="Center"
+																			FontSize="12"
+																			Foreground="{DynamicResource DangerBrush}"
+																			Text="{Binding ConflictSummary}"
+																			TextTrimming="CharacterEllipsis"
+																			ToolTip="{Binding ConflictSummary}"/>
+																	</DockPanel>
+																</StackPanel>
+															</Border>
+														</DataTemplate>
+													</ItemsControl.ItemTemplate>
+												</ItemsControl>
 											</StackPanel>
-										</Border>
-									</DataTemplate>
-								</ItemsControl.ItemTemplate>
-							</ItemsControl>
-						</ScrollViewer>
+										</DataTemplate>
+									</ItemsControl.ItemTemplate>
+								</ItemsControl>
+							</ScrollViewer>
+
+							<!-- Empty Filter State -->
+							<StackPanel
+								HorizontalAlignment="Center"
+								VerticalAlignment="Center"
+								Visibility="{Binding HasFilteredShortcuts, Converter={StaticResource Boolean2VisibilityReConverter}}">
+								<TextBlock
+									Margin="0,0,0,10"
+									HorizontalAlignment="Center"
+									FontSize="14"
+									Foreground="{DynamicResource SecondaryTextBrush}"
+									Text="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_EmptyTitle}}"/>
+								<Button
+									Style="{StaticResource ButtonDefault}"
+									HorizontalAlignment="Center"
+									Padding="12,0"
+									Command="{Binding ClearShortcutFiltersCommand}"
+									Content="{loc:Tr Key={x:Static str:LocKeys.Settings_Shortcuts_ClearFilters}}"/>
+							</StackPanel>
+						</Grid>
 					</Grid>
 				</TabItem>
 

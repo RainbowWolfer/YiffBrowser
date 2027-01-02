@@ -1,6 +1,10 @@
+using System.IO;
+using System.Xml.Linq;
 using Xunit;
 using YiffBrowser.BaseFramework;
 using YiffBrowser.BaseFramework.Models;
+using YiffBrowser.BaseFramework.Shortcuts;
+using YiffBrowser.BaseFramework.ViewModels;
 using YiffBrowser.E621.Controls;
 using YiffBrowser.E621.Models.E621;
 using YiffBrowser.E621.Views.DockPanels;
@@ -79,5 +83,81 @@ public sealed class DogfoodRegressionTests {
 	public void PersistentTabContentHost_DismissOpenToolTips_DoesNotThrowWhenNoSourcesOpen() {
 		Exception? ex = Record.Exception(PersistentTabContentHost.DismissOpenToolTips);
 		Assert.Null(ex);
+	}
+
+	[Fact]
+	public void ShortcutScopeGroupViewModel_TracksExpandedCountsAndConflicts() {
+		ShortcutScope? callbackScope = null;
+		bool? callbackExpanded = null;
+		ShortcutScopeGroupViewModel group = new(
+			ShortcutScope.Navigation,
+			initialExpanded: true,
+			onExpandedChanged: (scope, expanded) => {
+				callbackScope = scope;
+				callbackExpanded = expanded;
+			});
+
+		Assert.True(group.IsExpanded);
+		Assert.Null(callbackScope);
+		Assert.Equal(0, group.Count);
+		Assert.False(group.HasConflicts);
+
+		ShortcutActionDefinition navUp = ShortcutRegistry.All.First(d => d.Id == ShortcutActions.NavUp);
+		ShortcutEditorItemViewModel item = new(
+			navUp,
+			navUp.CreateDefaultPair(),
+			static (_, _, _) => { },
+			static _ => { },
+			static _ => { });
+		group.Items.Add(item);
+		group.RefreshCounts();
+
+		Assert.Equal(1, group.Count);
+		Assert.False(group.HasConflicts);
+
+		item.ApplyConflictState(primaryConflict: true, secondaryConflict: false, summary: "W conflicts");
+		group.RefreshCounts();
+
+		Assert.Equal(1, group.ConflictCount);
+		Assert.True(group.HasConflicts);
+		Assert.NotEmpty(group.ConflictBadgeText);
+
+		group.IsExpanded = false;
+		Assert.Equal(ShortcutScope.Navigation, callbackScope);
+		Assert.False(callbackExpanded);
+	}
+
+	[Fact]
+	public void FaSettingsDialog_Xaml_HasConstrainedWidthAndWrappedLongPaths() {
+		string repoRoot = FindRepoRoot();
+		string xamlPath = Path.Combine(repoRoot, "Source", "Modules", "YiffBrowser.FurAffinity", "Views", "Dialogs", "FaSettingsDialog.xaml");
+		XDocument doc = XDocument.Load(xamlPath);
+		XElement root = doc.Root!;
+
+		double width = double.Parse(root.Attribute("Width")!.Value, System.Globalization.CultureInfo.InvariantCulture);
+		double maxWidth = double.Parse(root.Attribute("MaxWidth")!.Value, System.Globalization.CultureInfo.InvariantCulture);
+		Assert.InRange(width, 460, 560);
+		Assert.InRange(maxWidth, width, 560);
+
+		XElement? indexTextBlock = doc.Descendants()
+			.FirstOrDefault(e => e.Name.LocalName == "TextBlock" && e.Attribute("Text")?.Value.Contains("IndexLocationText", StringComparison.Ordinal) == true);
+		Assert.NotNull(indexTextBlock);
+		Assert.Equal("Wrap", indexTextBlock!.Attribute("TextWrapping")?.Value);
+
+		XElement? previewTextBlock = doc.Descendants()
+			.FirstOrDefault(e => e.Name.LocalName == "TextBlock" && e.Attribute("Text")?.Value.Contains("DisplayPathPreview", StringComparison.Ordinal) == true);
+		Assert.NotNull(previewTextBlock);
+		Assert.Equal("Wrap", previewTextBlock!.Attribute("TextWrapping")?.Value);
+	}
+
+	private static string FindRepoRoot() {
+		DirectoryInfo? dir = new(AppContext.BaseDirectory);
+		while (dir != null) {
+			if (System.IO.File.Exists(Path.Combine(dir.FullName, "YiffBrowser.slnx"))) {
+				return dir.FullName;
+			}
+			dir = dir.Parent;
+		}
+		throw new InvalidOperationException("Could not locate YiffBrowser.slnx.");
 	}
 }

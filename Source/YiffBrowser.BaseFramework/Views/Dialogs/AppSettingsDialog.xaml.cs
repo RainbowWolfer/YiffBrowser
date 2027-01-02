@@ -167,6 +167,9 @@ public class AppSettingsDialogViewModel(
 		foreach (ShortcutEditorItemViewModel item in allShortcutItems) {
 			item.RefreshLocalization();
 		}
+		foreach (ShortcutScopeGroupViewModel group in FilteredShortcutGroups) {
+			group.RefreshLocalization();
+		}
 		RecomputeShortcutConflicts();
 		RefreshFileNameTemplateState();
 		RefreshUpdateCheckPresentation();
@@ -218,7 +221,22 @@ public class AppSettingsDialogViewModel(
 	}
 
 	private readonly List<ShortcutEditorItemViewModel> allShortcutItems = [];
+	private readonly Dictionary<ShortcutScope, bool> collapsedShortcutScopes = [];
 	public ObservableCollection<ShortcutEditorItemViewModel> FilteredShortcutItems { get; } = [];
+	public ObservableCollection<ShortcutScopeGroupViewModel> FilteredShortcutGroups { get; } = [];
+
+	public bool HasFilteredShortcuts {
+		get => GetProperty(() => HasFilteredShortcuts);
+		private set => SetProperty(() => HasFilteredShortcuts, value);
+	}
+
+	private DelegateCommand? clearShortcutFiltersCommand;
+	public IDelegateCommand ClearShortcutFiltersCommand => clearShortcutFiltersCommand ??= new(ClearShortcutFilters);
+	private void ClearShortcutFilters() {
+		ShortcutSearchText = string.Empty;
+		ShowConflictsOnly = false;
+		SelectedShortcutScopeFilter = ShortcutScopeFilters[0];
+	}
 
 	public IReadOnlyList<ShortcutScopeFilterOption> ShortcutScopeFilters { get; } = [
 		new(null),
@@ -668,16 +686,37 @@ public class AppSettingsDialogViewModel(
 		ShortcutConflictBannerText = conflictedRows > 0
 			? localizationService.FormatNamed(LocKeys.Settings_Shortcuts_ConflictBanner, ("count", conflictedRows))
 			: string.Empty;
+		foreach (ShortcutScopeGroupViewModel group in FilteredShortcutGroups) {
+			group.RefreshCounts();
+		}
 		if (!HasShortcutConflicts && ShowConflictsOnly) {
 			ShowConflictsOnly = false;
+		}
+	}
+
+	private void OnShortcutGroupExpandedChanged(ShortcutScope scope, bool isExpanded) {
+		bool isFilteredView = !string.IsNullOrWhiteSpace(ShortcutSearchText)
+			|| ShowConflictsOnly
+			|| SelectedShortcutScopeFilter?.Scope != null;
+		if (isFilteredView) {
+			return;
+		}
+		if (isExpanded) {
+			collapsedShortcutScopes.Remove(scope);
+		} else {
+			collapsedShortcutScopes[scope] = true;
 		}
 	}
 
 	private void RefreshFilteredShortcuts() {
 		ShortcutScope? scopeFilter = SelectedShortcutScopeFilter?.Scope;
 		string query = (ShortcutSearchText ?? string.Empty).Trim();
+		bool forceExpandGroups = query.Length > 0 || ShowConflictsOnly || scopeFilter.HasValue;
 
 		FilteredShortcutItems.Clear();
+		FilteredShortcutGroups.Clear();
+		Dictionary<ShortcutScope, ShortcutScopeGroupViewModel> groupsByScope = [];
+
 		foreach (ShortcutEditorItemViewModel item in allShortcutItems) {
 			if (scopeFilter.HasValue && item.Scope != scopeFilter.Value) {
 				continue;
@@ -699,8 +738,21 @@ public class AppSettingsDialogViewModel(
 					continue;
 				}
 			}
+
 			FilteredShortcutItems.Add(item);
+			if (!groupsByScope.TryGetValue(item.Scope, out ShortcutScopeGroupViewModel? group)) {
+				bool isExpanded = forceExpandGroups || !collapsedShortcutScopes.GetValueOrDefault(item.Scope);
+				group = new ShortcutScopeGroupViewModel(item.Scope, isExpanded, OnShortcutGroupExpandedChanged);
+				groupsByScope[item.Scope] = group;
+				FilteredShortcutGroups.Add(group);
+			}
+			group.Items.Add(item);
 		}
+
+		foreach (ShortcutScopeGroupViewModel group in FilteredShortcutGroups) {
+			group.RefreshCounts();
+		}
+		HasFilteredShortcuts = FilteredShortcutGroups.Count > 0;
 	}
 
 	private DelegateCommand? resetAllShortcutsCommand;
