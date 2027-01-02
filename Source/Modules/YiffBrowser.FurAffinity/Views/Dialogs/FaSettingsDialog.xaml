@@ -36,17 +36,18 @@
 			<Setter Property="Margin" Value="0,0,0,4"/>
 		</Style>
 
-		<Style x:Key="FaRowLabel" TargetType="TextBlock">
-			<Setter Property="FontSize" Value="12"/>
-			<Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}"/>
-			<Setter Property="VerticalAlignment" Value="Center"/>
-			<Setter Property="Margin" Value="0,0,10,0"/>
-			<Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+		<Style x:Key="FaReadOnlyBox" TargetType="Border">
+			<Setter Property="MinHeight" Value="28"/>
+			<Setter Property="Padding" Value="8,5"/>
+			<Setter Property="Background" Value="{DynamicResource SecondaryRegionBrush}"/>
+			<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+			<Setter Property="BorderThickness" Value="1"/>
+			<Setter Property="CornerRadius" Value="4"/>
 		</Style>
 
 		<Style x:Key="FaRowDivider" TargetType="Border">
 			<Setter Property="Height" Value="1"/>
-			<Setter Property="Margin" Value="0,12"/>
+			<Setter Property="Margin" Value="0,11"/>
 			<Setter Property="Background" Value="{DynamicResource BorderBrush}"/>
 			<Setter Property="Opacity" Value="0.5"/>
 		</Style>
@@ -62,8 +63,7 @@
 		<TextBlock
 			Style="{StaticResource FaFieldLabel}"
 			Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Settings_DownloadFolder}}"/>
-
-		<Grid>
+		<Grid Margin="0,0,0,8">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition Width="*"/>
 				<ColumnDefinition Width="Auto"/>
@@ -100,35 +100,18 @@
 			</Button>
 		</Grid>
 
-		<Border
-			Margin="0,8,0,0"
-			Padding="8,5"
-			Background="{DynamicResource SecondaryRegionBrush}"
-			BorderBrush="{DynamicResource BorderBrush}"
-			BorderThickness="1"
-			CornerRadius="4">
-			<Grid>
-				<Grid.ColumnDefinitions>
-					<ColumnDefinition Width="Auto"/>
-					<ColumnDefinition Width="*"/>
-				</Grid.ColumnDefinitions>
-				<TextBlock
-					Grid.Column="0"
-					Margin="0,0,8,0"
-					VerticalAlignment="Top"
-					FontSize="12"
-					Foreground="{DynamicResource SecondaryTextBrush}"
-					Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Settings_IndexLocation}}"
-					TextWrapping="NoWrap"/>
-				<TextBlock
-					Grid.Column="1"
-					FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
-					FontSize="12"
-					Foreground="{DynamicResource SecondaryTextBrush}"
-					Text="{Binding IndexLocationText, Mode=OneWay}"
-					TextWrapping="Wrap"
-					ToolTip="{Binding IndexLocationText, Mode=OneWay}"/>
-			</Grid>
+		<TextBlock
+			Style="{StaticResource FaFieldLabel}"
+			Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Settings_IndexLocation}}"/>
+		<Border Style="{StaticResource FaReadOnlyBox}">
+			<TextBlock
+				VerticalAlignment="Center"
+				FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+				FontSize="12"
+				Foreground="{DynamicResource SecondaryTextBrush}"
+				Text="{Binding IndexLocationText, Mode=OneWay}"
+				TextWrapping="Wrap"
+				ToolTip="{Binding IndexLocationText, Mode=OneWay}"/>
 		</Border>
 
 		<Border Style="{StaticResource FaRowDivider}"/>
@@ -139,72 +122,42 @@
 			IconName="Document_Regular"
 			Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Settings_SectionOrganization}}"/>
 
-		<Grid Margin="0,0,0,8">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="108"/>
-				<ColumnDefinition Width="*"/>
-			</Grid.ColumnDefinitions>
-			<TextBlock
-				Grid.Column="0"
-				Style="{StaticResource FaRowLabel}"
-				Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Settings_ArchiveLayout}}"/>
-			<hc:ComboBox
-				Grid.Column="1"
-				Height="28"
-				DisplayMemberPath="Display"
-				FontSize="12"
-				ItemsSource="{loc:EnumItems EnumType={x:Type models:FaArchiveLayout}}"
-				SelectedValue="{Binding ArchiveLayout, Mode=TwoWay}"
-				SelectedValuePath="Value"/>
-		</Grid>
+		<TextBlock
+			Style="{StaticResource FaFieldLabel}"
+			Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Settings_ArchiveLayout}}"/>
+		<hc:ComboBox
+			Height="28"
+			Margin="0,0,0,8"
+			DisplayMemberPath="Display"
+			FontSize="12"
+			ItemsSource="{loc:EnumItems EnumType={x:Type models:FaArchiveLayout}}"
+			SelectedValue="{Binding ArchiveLayout, Mode=TwoWay}"
+			SelectedValuePath="Value"/>
 
-		<Grid Margin="0,0,0,8">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="108"/>
-				<ColumnDefinition Width="*"/>
-			</Grid.ColumnDefinitions>
-			<TextBlock
-				Grid.Column="0"
-				Style="{StaticResource FaRowLabel}"
-				Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Settings_FileNameFormat}}"/>
-			<hc:ComboBox
-				Grid.Column="1"
-				Height="28"
-				DisplayMemberPath="Display"
-				FontSize="12"
-				ItemsSource="{loc:EnumItems EnumType={x:Type models:FaFileNameFormat}}"
-				SelectedValue="{Binding FileNameFormat, Mode=TwoWay}"
-				SelectedValuePath="Value"/>
-		</Grid>
+		<TextBlock
+			Style="{StaticResource FaFieldLabel}"
+			Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Settings_FileNameFormat}}"/>
+		<hc:ComboBox
+			Height="28"
+			Margin="0,0,0,8"
+			DisplayMemberPath="Display"
+			FontSize="12"
+			ItemsSource="{loc:EnumItems EnumType={x:Type models:FaFileNameFormat}}"
+			SelectedValue="{Binding FileNameFormat, Mode=TwoWay}"
+			SelectedValuePath="Value"/>
 
-		<Grid>
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="108"/>
-				<ColumnDefinition Width="*"/>
-			</Grid.ColumnDefinitions>
+		<TextBlock
+			Style="{StaticResource FaFieldLabel}"
+			Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Settings_PathPreview}}"/>
+		<Border Style="{StaticResource FaReadOnlyBox}">
 			<TextBlock
-				Grid.Column="0"
-				Style="{StaticResource FaRowLabel}"
-				Margin="0,5,10,0"
-				VerticalAlignment="Top"
-				Text="{loc:Tr Key={x:Static str:LocKeys.FurAffinity_Settings_PathPreview}}"/>
-			<Border
-				Grid.Column="1"
-				MinHeight="28"
-				Padding="8,5"
-				Background="{DynamicResource SecondaryRegionBrush}"
-				BorderBrush="{DynamicResource BorderBrush}"
-				BorderThickness="1"
-				CornerRadius="4">
-				<TextBlock
-					VerticalAlignment="Center"
-					FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
-					FontSize="12"
-					Text="{Binding DisplayPathPreview, Mode=OneWay}"
-					TextWrapping="Wrap"
-					ToolTip="{Binding PathPreview, Mode=OneWay}"/>
-			</Border>
-		</Grid>
+				VerticalAlignment="Center"
+				FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI, Segoe UI"
+				FontSize="12"
+				Text="{Binding DisplayPathPreview, Mode=OneWay}"
+				TextWrapping="Wrap"
+				ToolTip="{Binding PathPreview, Mode=OneWay}"/>
+		</Border>
 
 		<Border Style="{StaticResource FaRowDivider}"/>
 
@@ -262,7 +215,7 @@
 			FontSize="12"
 			IsChecked="{Binding SyncThemeToWebPage, UpdateSourceTrigger=PropertyChanged}"/>
 
-		<Border Style="{StaticResource FaRowDivider}" Margin="0,12,0,10"/>
+		<Border Style="{StaticResource FaRowDivider}" Margin="0,11,0,10"/>
 
 		<!-- ==================== MAINTENANCE ==================== -->
 		<DockPanel LastChildFill="True">
