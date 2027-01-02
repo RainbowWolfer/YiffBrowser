@@ -1,7 +1,9 @@
+using System.Globalization;
 using System.IO;
 using System.Xml.Linq;
 using Xunit;
 using YiffBrowser.BaseFramework;
+using YiffBrowser.BaseFramework.Converters;
 using YiffBrowser.BaseFramework.Models;
 using YiffBrowser.BaseFramework.Shortcuts;
 using YiffBrowser.BaseFramework.ViewModels;
@@ -172,6 +174,73 @@ public sealed class DogfoodRegressionTests {
 			.FirstOrDefault(e => e.Name.LocalName == "Setter" && e.Attribute("Property")?.Value == "MinHeight");
 		Assert.NotNull(minHeightSetter);
 		Assert.Equal("24", minHeightSetter!.Attribute("Value")?.Value);
+	}
+
+	[Fact]
+	public void ScrollBarMinThumbViewportConverter_EnforcesMinimumThumbWithoutDistortingNormalLists() {
+		ScrollBarMinThumbViewportConverter converter = new() { MinThumbLength = 32.0 };
+
+		// Huge range (100,000) with tiny natural viewport (50) on a 400px track:
+		// Effective viewport should yield thumb = 32px -> range * 32 / (400 - 32)
+		object hugeResult = converter.Convert([50.0, 0.0, 100000.0, 400.0], typeof(double), null!, CultureInfo.InvariantCulture);
+		double effectiveViewport = Assert.IsType<double>(hugeResult);
+		double resultingThumb = 400.0 * effectiveViewport / (100000.0 + effectiveViewport);
+		Assert.InRange(resultingThumb, 31.9, 32.1);
+
+		// Normal list where natural thumb is already 200px (> 32px): keeps original viewport unchanged.
+		object normalResult = converter.Convert([400.0, 0.0, 400.0, 400.0], typeof(double), null!, CultureInfo.InvariantCulture);
+		Assert.Equal(400.0, Assert.IsType<double>(normalResult));
+
+		// Guard against invalid/zero track.
+		object zeroTrack = converter.Convert([50.0, 0.0, 1000.0, 0.0], typeof(double), null!, CultureInfo.InvariantCulture);
+		Assert.Equal(50.0, Assert.IsType<double>(zeroTrack));
+	}
+
+	[Fact]
+	public void CustomScrollViewer_AndThemes_ProvideReservedSpaceOptionAScrollBar() {
+		string repoRoot = FindRepoRoot();
+		string customSvPath = Path.Combine(repoRoot, "Source", "YiffBrowser.BaseFramework", "Resources", "CustomScrollViewer.xaml");
+		XDocument svDoc = XDocument.Load(customSvPath);
+		XNamespace xNs = "http://schemas.microsoft.com/winfx/2006/xaml";
+
+		// Both ScrollViewer templates must reserve dedicated scrollbar columns/rows (no ColumnSpan="2" / RowSpan="2" overlay).
+		foreach (string templateKey in new[] { "ScrollViewerNativeBaseControlTemplate", "ScrollViewerBaseControlTemplate" }) {
+			XElement? template = svDoc.Descendants()
+				.FirstOrDefault(e => e.Name.LocalName == "ControlTemplate" && e.Attribute(xNs + "Key")?.Value == templateKey);
+			Assert.NotNull(template);
+
+			XElement? presenter = template!.Descendants().FirstOrDefault(e => e.Name.LocalName == "ScrollContentPresenter");
+			Assert.NotNull(presenter);
+			Assert.Null(presenter!.Attribute("Grid.ColumnSpan"));
+			Assert.Null(presenter.Attribute("Grid.RowSpan"));
+		}
+
+		// Both Dark.xaml and Light.xaml must define all 10 semantic ScrollBar brushes.
+		string[] requiredKeys = [
+			"ScrollBar.Track.Hover.Background",
+			"ScrollBar.Track.Hover.Border",
+			"ScrollBar.Thumb.Idle.Background",
+			"ScrollBar.Thumb.BarHover.Background",
+			"ScrollBar.Thumb.Hover.Background",
+			"ScrollBar.Thumb.Dragging.Background",
+			"ScrollBar.Arrow.Idle.Foreground",
+			"ScrollBar.Arrow.Active.Foreground",
+			"ScrollBar.Arrow.Hover.Background",
+			"ScrollBar.Arrow.Pressed.Background",
+		];
+
+		foreach (string themeFile in new[] { "Dark.xaml", "Light.xaml" }) {
+			string themePath = Path.Combine(repoRoot, "Source", "YiffBrowser.Resources", themeFile);
+			XDocument themeDoc = XDocument.Load(themePath);
+			HashSet<string> definedKeys = themeDoc.Descendants()
+				.Select(e => e.Attribute(xNs + "Key")?.Value)
+				.Where(k => k != null)
+				.Select(k => k!)
+				.ToHashSet(StringComparer.Ordinal);
+			foreach (string key in requiredKeys) {
+				Assert.Contains(key, definedKeys);
+			}
+		}
 	}
 
 	private static string FindRepoRoot() {

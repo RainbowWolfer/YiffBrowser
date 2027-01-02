@@ -381,7 +381,7 @@
 						<!-- Column Header -->
 						<Grid
 							Grid.Row="2"
-							Margin="8,0,14,6"
+							Margin="8,0,28,6"
 							Visibility="{Binding HasFilteredShortcuts, Converter={StaticResource Boolean2VisibilityConverter}}">
 							<Grid.ColumnDefinitions>
 								<ColumnDefinition Width="*"/>

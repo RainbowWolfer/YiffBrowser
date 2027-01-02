@@ -298,24 +298,6 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="DataGrid">
-					<ControlTemplate.Resources>
-						<Storyboard x:Key="StoryboardMouseEnter">
-							<DoubleAnimationUsingKeyFrames Storyboard.TargetName="PART_VerticalScrollBar" Storyboard.TargetProperty="Opacity">
-								<EasingDoubleKeyFrame KeyTime="0:0:.2" Value=".8"/>
-							</DoubleAnimationUsingKeyFrames>
-							<DoubleAnimationUsingKeyFrames Storyboard.TargetName="PART_HorizontalScrollBar" Storyboard.TargetProperty="Opacity">
-								<EasingDoubleKeyFrame KeyTime="0:0:.2" Value=".8"/>
-							</DoubleAnimationUsingKeyFrames>
-						</Storyboard>
-						<Storyboard x:Key="StoryboardMouseLeave">
-							<DoubleAnimationUsingKeyFrames Storyboard.TargetName="PART_VerticalScrollBar" Storyboard.TargetProperty="Opacity">
-								<EasingDoubleKeyFrame KeyTime="0:0:.2" Value="0"/>
-							</DoubleAnimationUsingKeyFrames>
-							<DoubleAnimationUsingKeyFrames Storyboard.TargetName="PART_HorizontalScrollBar" Storyboard.TargetProperty="Opacity">
-								<EasingDoubleKeyFrame KeyTime="0:0:.2" Value="0"/>
-							</DoubleAnimationUsingKeyFrames>
-						</Storyboard>
-					</ControlTemplate.Resources>
 					<Border
 						Padding="{TemplateBinding Padding}"
 						BorderThickness="{TemplateBinding BorderThickness}"
@@ -326,7 +308,7 @@
 						<ScrollViewer x:Name="DG_ScrollViewer" Focusable="false">
 							<ScrollViewer.Template>
 								<ControlTemplate TargetType="ScrollViewer">
-									<Grid>
+									<Grid SnapsToDevicePixels="True">
 										<Grid.ColumnDefinitions>
 											<ColumnDefinition Width="Auto"/>
 											<ColumnDefinition Width="*"/>
@@ -335,6 +317,7 @@
 										<Grid.RowDefinitions>
 											<RowDefinition Height="Auto"/>
 											<RowDefinition Height="*"/>
+											<RowDefinition Height="Auto"/>
 										</Grid.RowDefinitions>
 										<hc:SimplePanel Width="{Binding CellsPanelHorizontalOffset, RelativeSource={RelativeSource AncestorType=DataGrid}, Converter={StaticResource DoubleMinConverter}}" Margin="0,0,0,6" Visibility="Collapsed">
 											<CheckBox HorizontalAlignment="Center"/>
@@ -342,20 +325,19 @@
 										<DataGridColumnHeadersPresenter x:Name="PART_ColumnHeadersPresenter"
 											Grid.Row="0"
 											Grid.Column="1"
-											Grid.ColumnSpan="2"
 											Margin="0,0,0,6"
 											Visibility="{Binding HeadersVisibility, ConverterParameter={x:Static DataGridHeadersVisibility.Column}, Converter={x:Static DataGrid.HeadersVisibilityConverter}, RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
 										<ScrollContentPresenter x:Name="PART_ScrollContentPresenter"
 											Grid.Row="1"
 											Grid.Column="0"
-											Grid.ColumnSpan="3"
+											Grid.ColumnSpan="2"
 											HorizontalAlignment="Stretch"
 											VerticalAlignment="Stretch"
 											CanContentScroll="{TemplateBinding CanContentScroll}"/>
 										<hc:ToggleBlock
 											Grid.Row="1"
 											Grid.Column="0"
-											Grid.ColumnSpan="3"
+											Grid.ColumnSpan="2"
 											HorizontalContentAlignment="Stretch"
 											VerticalContentAlignment="Stretch"
 											IsChecked="{Binding HasItems, RelativeSource={RelativeSource AncestorType=DataGrid}, Mode=OneWay}">
@@ -368,31 +350,24 @@
 											Grid.Row="1"
 											Grid.Column="2"
 											Maximum="{TemplateBinding ScrollableHeight}"
-											Opacity="0"
 											Orientation="Vertical"
 											ViewportSize="{TemplateBinding ViewportHeight}"
 											Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"
 											Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"/>
 										<ScrollBar x:Name="PART_HorizontalScrollBar"
 											Style="{StaticResource ScrollBarBaseStyle}"
-											Grid.Row="1"
+											Grid.Row="2"
 											Grid.Column="1"
-											VerticalAlignment="Bottom"
 											Maximum="{TemplateBinding ScrollableWidth}"
-											Opacity="0"
 											Orientation="Horizontal"
 											ViewportSize="{TemplateBinding ViewportWidth}"
 											Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}"
 											Value="{Binding HorizontalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"/>
+										<Border
+											Grid.Row="2"
+											Grid.Column="2"
+											Background="Transparent"/>
 									</Grid>
-									<ControlTemplate.Triggers>
-										<EventTrigger RoutedEvent="MouseEnter">
-											<BeginStoryboard Storyboard="{StaticResource StoryboardMouseEnter}"/>
-										</EventTrigger>
-										<EventTrigger RoutedEvent="MouseLeave">
-											<BeginStoryboard Storyboard="{StaticResource StoryboardMouseLeave}"/>
-										</EventTrigger>
-									</ControlTemplate.Triggers>
 								</ControlTemplate>
 							</ScrollViewer.Template>
 							<ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>

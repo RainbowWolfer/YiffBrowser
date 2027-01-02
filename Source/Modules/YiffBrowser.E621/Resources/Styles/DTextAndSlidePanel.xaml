@@ -506,7 +506,6 @@
 						<hc:ScrollViewer Name="PART_ScrollViewer"
 							Padding="{TemplateBinding Padding}"
 							hc:ScrollViewer.IsInertiaEnabled="False"
-							hc:ScrollViewerAttach.AutoHide="True"
 							hc:ScrollViewerAttach.Orientation="Horizontal"
 							CanContentScroll="True"
 							Focusable="False"

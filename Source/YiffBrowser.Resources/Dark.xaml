@@ -18,4 +18,16 @@
 	<SolidColorBrush x:Key="AccentTextBrush" Color="{DynamicResource AccentTextColor}"/>
 	<SolidColorBrush x:Key="SecondaryTextBrush" Color="#B0B0B0"/>
 	<SolidColorBrush x:Key="ThirdlyTextBrush" Color="#9A9A9A"/>
+
+	<!-- Custom Option A ScrollBar semantic brushes (Dark) -->
+	<SolidColorBrush x:Key="ScrollBar.Track.Hover.Background" Color="#262626"/>
+	<SolidColorBrush x:Key="ScrollBar.Track.Hover.Border" Color="#383838"/>
+	<SolidColorBrush x:Key="ScrollBar.Thumb.Idle.Background" Color="#3DFFFFFF"/>
+	<SolidColorBrush x:Key="ScrollBar.Thumb.BarHover.Background" Color="#6BFFFFFF"/>
+	<SolidColorBrush x:Key="ScrollBar.Thumb.Hover.Background" Color="#8FFFFFFF"/>
+	<SolidColorBrush x:Key="ScrollBar.Thumb.Dragging.Background" Color="#B8FFFFFF"/>
+	<SolidColorBrush x:Key="ScrollBar.Arrow.Idle.Foreground" Color="#47FFFFFF"/>
+	<SolidColorBrush x:Key="ScrollBar.Arrow.Active.Foreground" Color="#B8FFFFFF"/>
+	<SolidColorBrush x:Key="ScrollBar.Arrow.Hover.Background" Color="#1AFFFFFF"/>
+	<SolidColorBrush x:Key="ScrollBar.Arrow.Pressed.Background" Color="#29FFFFFF"/>
 </ResourceDictionary>
