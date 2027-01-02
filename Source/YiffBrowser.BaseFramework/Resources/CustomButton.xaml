@@ -66,34 +66,6 @@
 		</Style.Triggers>
 	</Style>
 
-	<Style x:Key="ButtonDashedBaseStyle" TargetType="Button" BasedOn="{StaticResource ButtonBaseStyle}">
-		<Setter Property="Background" Value="Transparent"/>
-		<Setter Property="Template">
-			<Setter.Value>
-				<ControlTemplate TargetType="Button">
-					<hc:DashedBorder
-						BorderThickness="{TemplateBinding BorderThickness}"
-						BorderBrush="{TemplateBinding BorderBrush}"
-						Background="Transparent"
-						BorderDashArray="3,2"
-						CornerRadius="{Binding Path=(hc:BorderElement.CornerRadius), RelativeSource={RelativeSource TemplatedParent}}">
-						<ContentPresenter x:Name="ContentPresenterMain"
-							Margin="{TemplateBinding Padding}"
-							HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-							VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-							RecognizesAccessKey="True"
-							SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
-					</hc:DashedBorder>
-					<ControlTemplate.Triggers>
-						<Trigger Property="Content" Value="{x:Null}">
-							<Setter TargetName="ContentPresenterMain" Property="Visibility" Value="Collapsed"/>
-						</Trigger>
-					</ControlTemplate.Triggers>
-				</ControlTemplate>
-			</Setter.Value>
-		</Setter>
-	</Style>
-
 	<Style x:Key="ButtonGroupItemBaseStyle" TargetType="Button" BasedOn="{StaticResource BaseStyle}">
 		<Setter Property="Background" Value="{DynamicResource RegionBrush}"/>
 		<Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
@@ -330,81 +302,6 @@
 		<Setter Property="Width" Value="20"/>
 		<Setter Property="Height" Value="20"/>
 		<Setter Property="Padding" Value="1"/>
-		<Setter Property="hc:IconElement.Height" Value="12"/>
-	</Style>
-
-	<!-- endregion -->
-
-	<!-- region ButtonDashed -->
-
-	<Style x:Key="ButtonDashed" TargetType="Button" BasedOn="{StaticResource ButtonDashedBaseStyle}">
-		<Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}"/>
-		<Style.Triggers>
-			<Trigger Property="IsMouseOver" Value="True">
-				<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
-				<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-			</Trigger>
-		</Style.Triggers>
-	</Style>
-
-	<Style x:Key="ButtonDashed.Small" TargetType="Button" BasedOn="{StaticResource ButtonDashed}">
-		<Setter Property="Height" Value="20"/>
-		<Setter Property="Padding" Value="6,1"/>
-		<Setter Property="hc:IconElement.Height" Value="12"/>
-	</Style>
-
-	<Style x:Key="ButtonDashedPrimary" TargetType="Button" BasedOn="{StaticResource ButtonDashedBaseStyle}">
-		<Setter Property="Foreground" Value="{DynamicResource PrimaryBrush}"/>
-		<Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
-	</Style>
-
-	<Style x:Key="ButtonDashedPrimary.Small" TargetType="Button" BasedOn="{StaticResource ButtonDashedPrimary}">
-		<Setter Property="Height" Value="20"/>
-		<Setter Property="Padding" Value="6,1"/>
-		<Setter Property="hc:IconElement.Height" Value="12"/>
-	</Style>
-
-	<Style x:Key="ButtonDashedSuccess" TargetType="Button" BasedOn="{StaticResource ButtonDashedBaseStyle}">
-		<Setter Property="Foreground" Value="{DynamicResource SuccessBrush}"/>
-		<Setter Property="BorderBrush" Value="{DynamicResource SuccessBrush}"/>
-	</Style>
-
-	<Style x:Key="ButtonDashedSuccess.Small" TargetType="Button" BasedOn="{StaticResource ButtonDashedSuccess}">
-		<Setter Property="Height" Value="20"/>
-		<Setter Property="Padding" Value="6,1"/>
-		<Setter Property="hc:IconElement.Height" Value="12"/>
-	</Style>
-
-	<Style x:Key="ButtonDashedInfo" TargetType="Button" BasedOn="{StaticResource ButtonDashedBaseStyle}">
-		<Setter Property="Foreground" Value="{DynamicResource InfoBrush}"/>
-		<Setter Property="BorderBrush" Value="{DynamicResource InfoBrush}"/>
-	</Style>
-
-	<Style x:Key="ButtonDashedInfo.Small" TargetType="Button" BasedOn="{StaticResource ButtonDashedInfo}">
-		<Setter Property="Height" Value="20"/>
-		<Setter Property="Padding" Value="6,1"/>
-		<Setter Property="hc:IconElement.Height" Value="12"/>
-	</Style>
-
-	<Style x:Key="ButtonDashedWarning" TargetType="Button" BasedOn="{StaticResource ButtonDashedBaseStyle}">
-		<Setter Property="Foreground" Value="{DynamicResource WarningBrush}"/>
-		<Setter Property="BorderBrush" Value="{DynamicResource WarningBrush}"/>
-	</Style>
-
-	<Style x:Key="ButtonDashedWarning.Small" TargetType="Button" BasedOn="{StaticResource ButtonDashedWarning}">
-		<Setter Property="Height" Value="20"/>
-		<Setter Property="Padding" Value="6,1"/>
-		<Setter Property="hc:IconElement.Height" Value="12"/>
-	</Style>
-
-	<Style x:Key="ButtonDashedDanger" TargetType="Button" BasedOn="{StaticResource ButtonDashedBaseStyle}">
-		<Setter Property="Foreground" Value="{DynamicResource DangerBrush}"/>
-		<Setter Property="BorderBrush" Value="{DynamicResource DangerBrush}"/>
-	</Style>
-
-	<Style x:Key="ButtonDashedDanger.Small" TargetType="Button" BasedOn="{StaticResource ButtonDashedDanger}">
-		<Setter Property="Height" Value="20"/>
-		<Setter Property="Padding" Value="6,1"/>
 		<Setter Property="hc:IconElement.Height" Value="12"/>
 	</Style>
 

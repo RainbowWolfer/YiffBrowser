@@ -24,6 +24,7 @@
 		<ResourceDictionary Source="pack://application:,,,/RW.Common.WPF;component/Resources/Generic.xaml"/>
 		<ResourceDictionary Source="/YiffBrowser.Resources;component/ResourcesGeneric.xaml"/>
 		<ResourceDictionary Source="/YiffBrowser.BaseFramework;component/Resources/NativeControls.xaml"/>
+		<ResourceDictionary Source="/YiffBrowser.BaseFramework;component/Resources/NativeControlStyles.xaml"/>
 		<ResourceDictionary Source="/YiffBrowser.BaseFramework;component/Resources/CustomButton.xaml"/>
 		<ResourceDictionary Source="/YiffBrowser.BaseFramework;component/Resources/CustomToggleButton.xaml"/>
 		<ResourceDictionary Source="/YiffBrowser.BaseFramework;component/Resources/CustomScrollViewer.xaml"/>

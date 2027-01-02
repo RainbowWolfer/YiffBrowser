@@ -1,12 +1,14 @@
-using HandyControl.Themes;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 
 namespace YiffBrowser.BaseFramework.Controls;
 
 internal static class WindowFrameTheme {
-	public static bool IsDark() =>
-		!ThemeManager.Current.CheckAccess() || ThemeManager.Current.ActualApplicationTheme is ApplicationTheme.Dark;
+	private static volatile bool currentIsDark = true;
+
+	public static bool IsDark() => currentIsDark;
+
+	public static void SetCurrentIsDark(bool isDark) => currentIsDark = isDark;
 
 	public static void Apply(nint handle, bool isDark) {
 		if (handle == 0) {
